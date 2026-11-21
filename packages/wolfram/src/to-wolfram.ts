@@ -123,6 +123,8 @@ export const FOREIGN: Record<string, string> = {
   Depth: "the number of indices needed to reach any part of an expression",
   Word: "the token specification used by Read and Find",
   Restricted: "an Interpreter form narrowed by a condition",
+  // Ours counts a lattice's atoms (FindStat St001621).
+  AtomCount: "the number of atoms in a molecule",
   // Ours is the carrier's plural type-space symbol (https://github.com/enumeratio/notatio/wiki/Archive-Domains §2 — Element(x,
   // GaussianIntegers) checks x's carrier); Wolfram's is an option flag (IsPrime[n,
   // GaussianIntegers -> True]), never a value on its own.
@@ -259,8 +261,8 @@ const SPECIAL: Record<string, (args: MathJson[]) => string> = {
         : call("Clip", a),
   // Wolfram's Sum/Product only take an iterator; the 1-arg list form is Total /
   // Times-apply. With an iterator the names agree and `Tuple` becomes `{k, a, b}`.
-  Sum: (a) => (a.length === 1 ? `Total[${toWolfram(a[0])}]` : call("Sum", a)),
-  Product: (a) => (a.length === 1 ? `Apply[Times, ${toWolfram(a[0])}]` : call("Product", a)),
+  Sum: (a) => (a.length === 1 ? `Total[${toWolfram(a[0])}]` : call("Sum", sumIterators(a))),
+  Product: (a) => (a.length === 1 ? `Apply[Times, ${toWolfram(a[0])}]` : call("Product", sumIterators(a))),
   // A definite integral's `Limits(x, a, b)` is Wolfram's iterator `{x, a, b}`.
   Integrate: (a) =>
     call(
@@ -643,6 +645,19 @@ function localScope(head: string, args: MathJson[]): string {
 /** Whether the transpiler vouches for a head — as opposed to passing it through by name. */
 export const isWolframHead = (head: string): boolean => head in HEADS || head in SPECIAL;
 
+// An index with no bounds runs from 1 to infinity here, but Wolfram's `Sum[f, k]` is an
+// indefinite sum, so the bounds are written out. `Limits(k, Nothing, n)` defaults each bound.
+const sumIterators = (args: MathJson[]): MathJson[] =>
+  args.map((it, i) => {
+    if (i === 0) return it;
+    if (typeof it === "string" && /^[\p{L}_][\p{L}\p{N}_]*$/u.test(it)) return ["List", it, 1, "PositiveInfinity"];
+    if (Array.isArray(it) && (it[0] === "Limits" || it[0] === "Tuple") && it.length === 4) {
+      const orElse = (b: MathJson, d: MathJson) => (b === "Nothing" ? d : b);
+      return ["List", it[1], orElse(it[2], 1), orElse(it[3], "PositiveInfinity")];
+    }
+    return it;
+  });
+
 const call = (head: string, args: MathJson[]): string => `${head}[${args.map((a) => toWolfram(a)).join(", ")}]`;
 
 /** Serialise a MathJSON value to a Wolfram Language expression string. */
@@ -702,4 +717,21 @@ function numberToWolfram(n: number | string): string {
   if (s === "NaN") return "Indeterminate";
   // Wolfram's exponent marker is `*^`; `1.5e3` would parse as `1.5 * e3`.
   return s.replace(/[eE]\+?/, "*^");
+}
+/**
+ * A decimal literal read inside an `N[x, d]` with `digits` = d past a double's, as the exact
+ * rational it spells (`Rational[-20000000000000001, 10000000000000000]`), or `undefined` when
+ * `digits` is a double's or fewer or `text` is no decimal. A machine number would hold only a
+ * double's digits of the input, and a precision mark loses some to cancellation (Zeta near its
+ * zero at -2 then answers fewer than d); the rational carries as many as the call asks for.
+ */
+export function decimalLiteralToWolfram(text: string, digits: number): string | undefined {
+  if (digits <= 15 || !/[.eE]/.test(text)) return undefined;
+  const m = /^([+-]?)(\d*)\.?(\d*)(?:[eE]([+-]?\d+))?$/.exec(text.trim());
+  if (!m || (m[2] === "" && m[3] === "")) return undefined;
+  const fraction = m[3].replace(/0+$/, "");
+  const exp = Number(m[4] ?? 0) - fraction.length;
+  const mantissa = BigInt(`${m[1] === "-" ? "-" : ""}${m[2]}${fraction}` || "0");
+  if (exp >= 0) return String(mantissa * 10n ** BigInt(exp));
+  return `Rational[${mantissa}, ${10n ** BigInt(-exp)}]`;
 }

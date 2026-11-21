@@ -4,8 +4,12 @@ import {
   bigRealOperand,
   bigResult,
   exceedsDoublePrecision,
+  isExactReal,
+  isExactZero,
+  hasUnreadablePart,
   isFiniteNum,
   numberResult,
+  reSign,
   vouchesWhenComplex,
   wantsNumber,
   abs,
@@ -99,6 +103,7 @@ export function carlsonRF(x0: Cx, y0: Cx, z0: Cx): Cx {
  * agree. x = y keeps the direct definition, where the identity divides by zero.
  */
 export function carlsonRC(x: Cx, y: Cx): Cx {
+  if (y.re === 0 && y.im === 0) return x.im === 0 && x.re >= 0 ? cx(Infinity) : cx(NaN, NaN); // the pole
   if (y.im === 0 && y.re < 0 && !(x.re === y.re && x.im === 0)) {
     return mul(csqrt(div(x, sub(x, y))), carlsonRC(sub(x, y), cx(-y.re)));
   }
@@ -436,6 +441,12 @@ export const carlsonRGReal = (x: number, y: number, z: number): number => carlso
 
 // --- compute-engine declarations -----------------------------------------------------
 
+// The sign, cut and equality tests above (`x.re === y.re`, `p.re < 0`, a zero part) run on the doubles the
+// kernel computes with, so at a double's digits they decide on the operand the kernel is given. Past a double's
+// digits the bignum kernel (carlson-big.ts) tests exact values. What a double cannot carry is a part below
+// its range, which it reads as 0 (RC(1, 1e-400) is a logarithm of 10^400, not RC(1, 0)): the double
+// route declines such a call.
+
 /**
  * Past a double's digits: the bignum kernel over positive reals, else decline (stay symbolic)
  * rather than print a double's digits as more. `undefined` when no more digits were asked for.
@@ -450,7 +461,8 @@ function pastDouble(
   const args = ops.map((op) => bigRealOperand(ce, op));
   if (args.some((a) => a === undefined)) return { value: undefined };
   const value = kernel(args as BigDecimal[], ce.precision);
-  return { value: value === undefined ? undefined : bigResult(ce, value) };
+  // An infinity is the kernel's cancellation (RC(1, 1e-400) takes atanh of a 1 − 1e-400 rounded to 1), not a value.
+  return { value: value === undefined || !value.isFinite() ? undefined : bigResult(ce, value) };
 }
 
 function evaluate3(
@@ -471,6 +483,7 @@ function evaluate3(
   if (declines?.(cx(x.re, x.im), cx(y.re, y.im), cx(z.re, z.im))) return undefined;
   const past = pastDouble(ce, ops, options, big);
   if (past !== undefined) return past.value;
+  if (ops.some(hasUnreadablePart)) return undefined;
   return numberResult(ce, kernel(cx(x.re, x.im), cx(y.re, y.im), cx(z.re, z.im)), {
     vouchesImaginary: vouchesImaginary && vouchesWhenComplex(ops).vouchesImaginary,
   });
@@ -491,6 +504,19 @@ function equalArguments(
   if (x === undefined || wantsNumber(ops, options)) return undefined;
   if (!x.isConstant || x.isPositive !== true || !ops.every((op) => op.isSame(x))) return undefined;
   return ce.function("Power", [x, ce.number([exponent[0], exponent[1]])]).evaluate();
+}
+
+/**
+ * RC(x, 0): the integrand ~ 1/t at t = 0 makes ½∫ dt / [(t+y)√(t+x)] diverge logarithmically as
+ * y → 0 (DLMF 19.2.17-19: RC(x,y) ~ ln(4x/y)/(2√x)). The logarithm's real part dominates, so the
+ * value runs off along 1/√x whichever way y arrives: +∞ for real x ≥ 0 (mpmath's elliprc agrees;
+ * Wolfram writes ComplexInfinity), +i∞ or −i∞ for x < 0 by the side of the cut, and the direction
+ * of 1/√x for complex x. No directed infinity names those, so they are ComplexInfinity (mpmath's
+ * +inf there is its convention for the pole). y is read exactly: 1e-400 is not the pole.
+ */
+function atPole(ce: ComputeEngine, x: Expression, y: Expression): Expression | undefined {
+  if (!isFiniteNum(x) || !isFiniteNum(y) || !isExactZero(y)) return undefined;
+  return ce.symbol(isExactReal(x) && reSign(x) >= 0 ? "PositiveInfinity" : "ComplexInfinity");
 }
 
 /**
@@ -515,11 +541,14 @@ export function declareCarlson(ce: ComputeEngine): void {
     evaluate: (ops, options) => {
       const [x, y] = ops;
       if (x === undefined || y === undefined) return undefined;
+      const pole = atPole(ce, x, y);
+      if (pole !== undefined) return pole;
       const folded = equalArguments(ce, ops, options, [-1, 2]);
       if (folded !== undefined) return folded;
       if (!wantsNumber(ops, options) || !isFiniteNum(x) || !isFiniteNum(y)) return undefined;
       const past = pastDouble(ce, ops, options, ([a, b], d) => carlsonRCBig(a!, b!, d));
       if (past !== undefined) return past.value;
+      if (ops.some(hasUnreadablePart)) return undefined;
       return numberResult(ce, carlsonRC(cx(x.re, x.im), cx(y.re, y.im)));
     },
   });
@@ -545,6 +574,7 @@ export function declareCarlson(ce: ComputeEngine): void {
       if (carlsonRJDeclines(xc, yc, zc, pc)) return undefined; // stays symbolic — see there
       const past = pastDouble(ce, ops, options, ([a, b, c, d], digits) => carlsonRJBig(a!, b!, c!, d!, digits));
       if (past !== undefined) return past.value;
+      if (ops.some(hasUnreadablePart)) return undefined;
       const value = carlsonRJOrDecline(xc, yc, zc, pc);
       return value === undefined ? undefined : numberResult(ce, value);
     },

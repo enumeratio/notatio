@@ -829,7 +829,7 @@
       "AdjacencyDeterminant"
     ],
     "derived": true,
-    "statistics": 159
+    "statistics": 185
   },
   "LabeledGraphsByEdges": {
     "expr": "LabeledGraphsByEdges(4, 2)",
@@ -847,7 +847,7 @@
       "AdjacencyNegativeEigenvalueCount"
     ],
     "derived": true,
-    "statistics": 159
+    "statistics": 185
   },
   "LabeledTrees": {
     "expr": "LabeledTrees(4)",
@@ -1405,6 +1405,13 @@
     "columns": ["DigitCount", "DigitSum", "DivisorSum"],
     "derived": false,
     "statistics": 3
+  },
+  "Posets": {
+    "expr": "Posets(4)",
+    "glyph": "hasse",
+    "columns": ["AntichainCount", "ChainCount", "ChainPolytopeFacetCount", "CoverRelationCount"],
+    "derived": false,
+    "statistics": 68
   },
   "PowerSet": null,
   "PowerfulNumbers": {
@@ -2067,7 +2074,7 @@
       "AdjacencyDeterminant"
     ],
     "derived": false,
-    "statistics": 159
+    "statistics": 185
   },
   "UntouchableNumbers": {
     "expr": "Take(UntouchableNumbers, 15)",

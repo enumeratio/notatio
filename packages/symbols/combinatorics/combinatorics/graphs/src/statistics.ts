@@ -2,11 +2,13 @@
 // [u, v] with u < v. Every definition guards the graph with no vertices, whose ranges are empty.
 
 import { fold as typedFold } from "../../collections/src/families/tables.ts";
+import { lexUnrank } from "../../permutations/src/families/core.ts";
 import type { Definition, MathJSON } from "../../src/statistics/types.ts";
 import {
   add,
   at,
   atLeastValue,
+  atMostValue,
   bind,
   bindList,
   equals,
@@ -46,6 +48,11 @@ const withGraph = (body: MathJSON, otherwise: MathJSON = 0): MathJSON => [
   otherwise,
   bind("n", at(1), bindList("edges", at(2), body, "list<list<integer>>"), "integer"),
 ];
+
+/** `_x` has at most `limit` vertices. */
+const atMostVertices = (limit: number): MathJSON => atMostValue(at(1), limit);
+/** `_x` has at most `limit` edges. */
+const atMostEdges = (limit: number): MathJSON => atMostValue(length(at(2)), limit);
 
 /** The ends of edge e. */
 const lower = (edge: MathJSON): MathJSON => at(1, edge);
@@ -278,16 +285,97 @@ const independentSetsWithin: MathJSON = typedFolding(
   forEach(masks, one(isIndependent("m")), "m"),
   vertices,
 );
-/** The ways to color the vertices in `k` colors, each a cover by `k` independent sets, by inclusion-exclusion over the subsets left uncovered. */
-const coloringCount = (k: MathJSON): MathJSON =>
-  floored([
-    "Sum",
-    forEach(
-      masks,
-      times(["If", equals(["Mod", subtract("n", total("m")), 2], 0), 1, -1], ["Power", at(add("m", 1), "within"), k]),
-      "m",
+/**
+ * Moduli for the spectra and the colorings: primes between 2^25 and 2^26, so a product of two residues and a sum of two
+ * such products stay below 2^53.
+ */
+const SPECTRUM_PRIMES: readonly number[] = [
+  67108859, 67108837, 67108819, 67108777, 67108763, 67108757, 67108753, 67108747, 67108739, 67108729, 67108721,
+  67108709, 67108693, 67108669, 67108667, 67108661, 67108649, 67108633, 67108597, 67108579, 67108529, 67108511,
+  67108507, 67108493, 67108471, 67108463, 67108453, 67108439, 67108387, 67108373, 67108369, 67108351, 67108331,
+  67108313, 67108303, 67108289, 67108271, 67108219, 67108207, 67108201, 67108199, 67108187, 67108183, 67108177,
+  67108127, 67108109, 67108081, 67108049, 67108039, 67108037, 67108033, 67108009, 67108007, 67108003, 67107983,
+  67107977, 67107967, 67107941, 67107919, 67107913, 67107883, 67107881, 67107871, 67107863, 67107809, 67107797,
+  67107793, 67107787, 67107773, 67107757, 67107749, 67107739, 67107737, 67107713, 67107707, 67107697, 67107673,
+  67107643, 67107641, 67107631,
+];
+/** Bits every one of `SPECTRUM_PRIMES` exceeds. */
+const PRIME_BITS = 25;
+/**
+ * The primes the colorings read their count modulo: enough for 31 vertices (see `hasColoring`), far past the bounds. The
+ * definition embeds its list, so a longer one is a different source, whose stored cross-check verdict is stale and whose
+ * compiled code the build then leaves out (the interpreter takes seconds a call at five vertices).
+ */
+const COLORING_PRIMES: readonly number[] = SPECTRUM_PRIMES.slice(0, 40);
+/** `base` to the power `exponent`, modulo `prime`, by repeated multiplication: every product is below 2^53. */
+const powerResidue = (base: MathJSON, exponent: MathJSON, prime: MathJSON): MathJSON =>
+  typedFolding(["Mod", times("pw", base), prime], "pw", "t", 1, ["Range", 1, exponent, 1], "integer");
+/**
+ * Whether the vertices have a coloring in `colors` colors, each a cover by `colors` independent sets. The covers are
+ * counted by inclusion-exclusion over the subsets left uncovered, Σ (-1)^(n - |S|) i(S)^colors with `within` the
+ * independent sets i(S) inside each subset S. That count passes 2^53 (and the double range) from 13 vertices, and a
+ * rounded one is wrong where it should be 0 (the complete graph on 15 vertices in 14 colors), so it is never formed:
+ * it is read modulo enough primes that their product exceeds its bound i(V)^colors, and is zero exactly when every
+ * residue is. `bits` is the ceiling of log2 of i(V), so `primeCount` primes with 25 `primeCount` > `colors` `bits`
+ * suffice; the 40 primes serve up to 31 vertices (`colors` and `bits` are each at most n, and 1000 > 31 * 31), far
+ * past the heads' bounds.
+ */
+const hasColoring = (colors: MathJSON): MathJSON =>
+  bind(
+    "bits",
+    floored(sumOver(["Range", 0, 40], one(less(["Power", 2, "t"], "whole")), "t")),
+    bind(
+      "primeCount",
+      add(
+        floored(
+          sumOver(
+            ["Range", 1, COLORING_PRIMES.length - 1],
+            one(less(times(PRIME_BITS, "t"), add(times(colors, "bits"), 1))),
+            "t",
+          ),
+        ),
+        1,
+      ),
+      greater(
+        floored(
+          sumOver(
+            ["Range", 1, "primeCount", 1],
+            bind(
+              "prime",
+              at("q", ["List", ...COLORING_PRIMES]),
+              one(
+                greater(
+                  [
+                    "Mod",
+                    floored([
+                      "Sum",
+                      forEach(
+                        masks,
+                        [
+                          "If",
+                          equals(["Mod", subtract("n", total("m")), 2], 0),
+                          powerResidue(at(add("m", 1), "within"), colors, "prime"),
+                          subtract("prime", powerResidue(at(add("m", 1), "within"), colors, "prime")),
+                        ],
+                        "m",
+                      ),
+                    ]),
+                    "prime",
+                  ],
+                  0,
+                ),
+              ),
+              "integer",
+            ),
+            "q",
+          ),
+        ),
+        0,
+      ),
+      "integer",
     ),
-  ]);
+    "integer",
+  );
 /**
  * A table over the subsets, built up from the smaller ones: entry mask + 1 describes the matchings of the subgraph the
  * mask induces. Its lowest vertex is either left out, or matched to a neighbor in the subset; `combine` takes the entry
@@ -578,10 +666,23 @@ const isMaximalIndependent = (mask: MathJSON): MathJSON =>
     ),
   );
 /** The least k with a coloring in k colors, from the independent sets within each subset. */
-const chromaticNumber: MathJSON = bindList("within", independentSetsWithin, [
-  "Min",
-  forEach(vertices, ["If", greater(coloringCount("k"), 0), "k", "n"], "k"),
-]);
+const chromaticNumber: MathJSON = bindList(
+  "within",
+  independentSetsWithin,
+  bind(
+    "whole",
+    at(["Power", 2, "n"], "within"),
+    typedFolding(
+      ["If", greater("found", 0), "found", ["If", hasColoring("colors"), "colors", 0]],
+      "found",
+      "colors",
+      0,
+      vertices,
+      "integer",
+    ),
+    "integer",
+  ),
+);
 /** The vertices adjacent to both ends of some edge. */
 const triangleVertices: MathJSON = floored(
   sumOver(
@@ -924,18 +1025,6 @@ const maximumMultiplicity: MathJSON = bindList(
   ),
 );
 
-/**
- * Moduli for the spectra: primes between 2^25 and 2^26, so a product of two residues and a sum of two
- * such products stay below 2^53.
- */
-const SPECTRUM_PRIMES: readonly number[] = [
-  67108859, 67108837, 67108819, 67108777, 67108763, 67108757, 67108753, 67108747, 67108739, 67108729, 67108721,
-  67108709, 67108693, 67108669, 67108667, 67108661, 67108649, 67108633, 67108597, 67108579, 67108529, 67108511,
-  67108507, 67108493, 67108471, 67108463, 67108453, 67108439, 67108387, 67108373, 67108369, 67108351, 67108331,
-  67108313, 67108303, 67108289, 67108271, 67108219, 67108207, 67108201,
-];
-/** Bits every one of `SPECTRUM_PRIMES` exceeds. */
-const PRIME_BITS = 25;
 /** Euclid's round of `gcdRound` over the integers mod `prime`: no content to divide out, the cross-multiplied residues stay exact. */
 const modularGcdRound: MathJSON = bindList(
   "front",
@@ -1007,6 +1096,89 @@ const modularDerivative = (poly: MathJSON): MathJSON =>
     "j",
   );
 /**
+ * The coefficients of det(xI - M) mod `prime` for the matrix called `name`, highest power first, by Faddeev-LeVerrier as
+ * in `characteristicCoefficients` with every product reduced at once, so nothing passes 2^53 however large the integer
+ * coefficients grow. The division by k (below n, so below the prime) is the multiplication by (j prime + 1) / k, j the
+ * one value in 1 .. k - 1 that makes it exact.
+ */
+const modularCoefficients = (name: string): MathJSON =>
+  bindList(
+    "steps",
+    typedFolding(
+      bindList(
+        "product",
+        forEach(
+          vertices,
+          forEach(
+            vertices,
+            [
+              "Mod",
+              sumOver(
+                vertices,
+                ["Mod", times(["Mod", entry(name, "i", "l"), "prime"], entry("state", "l", "j")), "prime"],
+                "l",
+              ),
+              "prime",
+            ],
+            "j",
+          ),
+          "i",
+        ),
+        bind(
+          "coefficient",
+          [
+            "Mod",
+            times(
+              ["Mod", subtract(0, sumOver(vertices, entry("product", "i", "i"), "i")), "prime"],
+              [
+                "Divide",
+                add(
+                  times(
+                    sumOver(
+                      ["Range", 1, "k"],
+                      times("t", times(one(less("t", "k")), one(equals(["Mod", add(times("t", "prime"), 1), "k"], 0)))),
+                      "t",
+                    ),
+                    "prime",
+                  ),
+                  1,
+                ),
+                "k",
+              ],
+            ),
+            "prime",
+          ],
+          [
+            "Join",
+            forEach(
+              vertices,
+              forEach(
+                vertices,
+                ["Mod", add(entry("product", "i", "j"), times(one(equals("i", "j")), "coefficient")), "prime"],
+                "j",
+              ),
+              "i",
+            ),
+            [
+              "List",
+              forEach(vertices, ["If", equals("j", "k"), "coefficient", at("j", at(add("n", 1), "state"))], "j"),
+            ],
+          ],
+          "integer",
+        ),
+        "list<list<integer>>",
+      ),
+      "state",
+      "k",
+      ["Join", identityRows, ["List", forEach(vertices, 0, "j")]],
+      vertices,
+      "list<list<integer>>",
+    ),
+    ["Join", ["List", 1], at(add("n", 1), "steps")],
+    "list<list<integer>>",
+  );
+
+/**
  * `perPrime`, a list of integers over the primes of `SPECTRUM_PRIMES` with `polynomial` the characteristic
  * polynomial's coefficients reduced mod `prime`, lowest power first. The roots of the reduced polynomial are the images of
  * the eigenvalues, so it has at most as many distinct roots, and none of a lower multiplicity, than the integer one
@@ -1055,7 +1227,11 @@ const overPrimes = (name: string, perPrime: MathJSON, pick: "Max" | "Min", other
                 at("q", ["List", ...SPECTRUM_PRIMES]),
                 bindList(
                   "polynomial",
-                  forEach(polynomialPositions, ["Mod", at("j", "integral"), "prime"], "j"),
+                  bindList(
+                    "reduced",
+                    modularCoefficients(name),
+                    forEach(polynomialPositions, at(subtract(add("n", 2), "j"), "reduced"), "j"),
+                  ),
                   perPrime,
                 ),
                 "integer",
@@ -1072,53 +1248,45 @@ const overPrimes = (name: string, perPrime: MathJSON, pick: "Max" | "Min", other
   );
 /** The distinct eigenvalues of the symmetric integer matrix called `name` (its characteristic polynomial's coefficients bound as `coefficients`), mod primes; the integer route beyond the primes. */
 const distinctSpectrumValues = (name: string): MathJSON =>
-  bindList(
-    "integral",
-    ascendingCoefficients,
-    overPrimes(
-      name,
-      subtract("n", degreeOf(modularGcd("polynomial", modularDerivative("polynomial")))),
-      "Max",
-      distinctEigenvalues,
-    ),
+  overPrimes(
+    name,
+    subtract("n", degreeOf(modularGcd("polynomial", modularDerivative("polynomial")))),
+    "Max",
+    withCoefficients(name, distinctEigenvalues),
   );
 const maximumSpectrumMultiplicity = (name: string): MathJSON =>
-  bindList(
-    "integral",
-    ascendingCoefficients,
-    overPrimes(
-      name,
+  overPrimes(
+    name,
+    at(
+      1,
       at(
-        1,
-        at(
-          2,
-          typedFolding(
-            bindList(
-              "current",
-              at(1, "chain"),
+        2,
+        typedFolding(
+          bindList(
+            "current",
+            at(1, "chain"),
+            [
+              "If",
+              equals(degreeOf("current"), 0),
+              "chain",
               [
-                "If",
-                equals(degreeOf("current"), 0),
-                "chain",
-                [
-                  "List",
-                  modularGcd("current", modularDerivative("current")),
-                  forEach(polynomialPositions, ["If", equals("j", 1), add(at(1, at(2, "chain")), 1), 0], "j"),
-                ],
+                "List",
+                modularGcd("current", modularDerivative("current")),
+                forEach(polynomialPositions, ["If", equals("j", 1), add(at(1, at(2, "chain")), 1), 0], "j"),
               ],
-              "list<integer>",
-            ),
-            "chain",
-            "turn",
-            ["List", "polynomial", forEach(polynomialPositions, 0, "j")],
-            ["Range", 1, "n"],
-            "list<list<integer>>",
+            ],
+            "list<integer>",
           ),
+          "chain",
+          "turn",
+          ["List", "polynomial", forEach(polynomialPositions, 0, "j")],
+          ["Range", 1, "n"],
+          "list<list<integer>>",
         ),
       ),
-      "Min",
-      maximumMultiplicity,
     ),
+    "Min",
+    withCoefficients(name, maximumMultiplicity),
   );
 
 /** The Laplacian, degrees on the diagonal and minus the adjacency off it. */
@@ -1133,18 +1301,17 @@ const signlessLaplacianRows: MathJSON = forEach(
   forEach(vertices, ["If", equals("i", "j"), degree("i"), adjacent("i", "j")], "j"),
   "i",
 );
-const withMatrix = (name: string, rows: MathJSON, body: MathJSON, otherwise: MathJSON = 0): MathJSON =>
+const withMatrixRows = (name: string, rows: MathJSON, body: MathJSON, otherwise: MathJSON = 0): MathJSON =>
   withDegrees(
-    bindList(
-      "adjacency",
-      adjacencyMatrix,
-      bindList(name, rows, withCoefficients(name, body), "list<list<integer>>"),
-      "list<list<integer>>",
-    ),
+    bindList("adjacency", adjacencyMatrix, bindList(name, rows, body, "list<list<integer>>"), "list<list<integer>>"),
     otherwise,
   );
+const withMatrix = (name: string, rows: MathJSON, body: MathJSON, otherwise: MathJSON = 0): MathJSON =>
+  withMatrixRows(name, rows, withCoefficients(name, body), otherwise);
 const withAdjacencySpectrum = (body: MathJSON): MathJSON => withAdjacency(withCoefficients("adjacency", body));
 const withLaplacianSpectrum = (body: MathJSON): MathJSON => withMatrix("laplacian", laplacianRows, body);
+/** The distinct and repeated eigenvalues are read mod primes, which bind the coefficients themselves only where the integer route answers. */
+const withLaplacianModularSpectrum = (body: MathJSON): MathJSON => withMatrixRows("laplacian", laplacianRows, body);
 const withSignlessSpectrum = (body: MathJSON, otherwise: MathJSON = 0): MathJSON =>
   withMatrix("signless", signlessLaplacianRows, body, otherwise);
 const withEigenvalueSigns = (body: MathJSON): MathJSON =>
@@ -1163,13 +1330,15 @@ const distanceLaplacianRows: MathJSON = forEach(
   "i",
 );
 /** `body` over the matrix called `name`, for a connected graph; any other gives 0. */
-const withConnectedSpectrum = (name: string, rows: MathJSON, body: MathJSON): MathJSON =>
+const withConnectedSpectrum = (name: string, rows: MathJSON, body: MathJSON, modular = false): MathJSON =>
   withDistances([
     "If",
     equals(componentsIn("distances"), 1),
     name === "distances"
-      ? withCoefficients(name, body)
-      : bindList(name, rows, withCoefficients(name, body), "list<list<integer>>"),
+      ? modular
+        ? body
+        : withCoefficients(name, body)
+      : bindList(name, rows, modular ? body : withCoefficients(name, body), "list<list<integer>>"),
     0,
   ]);
 
@@ -1492,6 +1661,556 @@ const power = (base: number, exponent: MathJSON): MathJSON =>
 const tutteAt = (x: number, y: number, wrap?: (sum: MathJSON, full: MathJSON) => MathJSON): MathJSON =>
   overEdgeSubsets((size, rank, corank) => times(power(x - 1, corank), power(y - 1, subtract(size, rank))), 1, wrap);
 
+/** The pairs (corank a, nullity b) of the edge subsets as keys a * width + b, `width` the edges plus one: the keys 0 .. n * width - 1. */
+const keyRange: MathJSON = ["Range", 0, subtract(times("n", "width"), 1)];
+const corankOfKey: MathJSON = ["Divide", subtract("t", ["Mod", "t", "width"]), "width"];
+const nullityOfKey: MathJSON = ["Mod", "t", "width"];
+
+// ─── Folds over the permutations of the vertices, by rank ───
+// `Permutations(n)` has no compiled form, so the permutation of rank q in lex order is read from its mixed-radix digits
+// (`lexUnrank`), and the ranks 0 .. n! - 1 are folded or mapped over. A permutation is the list `p` with p(i) its
+// image of vertex i; an ordering of the vertices is the same list read as position -> vertex.
+
+const notEqual = (a: MathJSON, b: MathJSON): MathJSON => ["NotEqual", a, b];
+/** 2^(vertex - 1) with a non-negative exponent, which Epsil types an integer where `bitValue` is a rational. */
+const wholeBit = (vertex: MathJSON): MathJSON => ["Power", 2, ["Max", subtract(vertex, 1), 0]];
+/** The ranks of the permutations of 1 .. n in lex order, identity first. */
+const permutationRanks: MathJSON = ["Range", 0, subtract(["Factorial", "n"], 1)];
+/** The permutation of rank `rank` (a variable), as a list of integers. */
+const permutationOfRank = (rank: string): MathJSON => lexUnrank("n", "n", rank) as MathJSON;
+/** `body` (reading the permutation as `p`) at each permutation, as a list. */
+const overPermutations = (body: MathJSON): MathJSON =>
+  forEach(permutationRanks, bindList("p", permutationOfRank("q"), body), "q");
+/** The quotient of the integer a by b. */
+const quotient = (a: MathJSON, b: MathJSON): MathJSON => ["Divide", subtract(a, ["Mod", a, b]), b];
+/** The number of edges a permutation `p` maps to an edge: all of them exactly when `p` is an automorphism. */
+const edgesPreserved: MathJSON = floored(sumOver("edges", adjacent(at(lower("e"), "p"), at(upper("e"), "p")), "e"));
+/** The automorphisms, in lex order of their ranks, the identity first, as the list `auts`. */
+const automorphisms: MathJSON = forEach(
+  [
+    "Filter",
+    permutationRanks,
+    ["Function", bindList("p", permutationOfRank("q"), equals(edgesPreserved, length("edges"))), "q"],
+  ],
+  bindList("p", permutationOfRank("q"), "p"),
+  "q",
+);
+/** `body` reading the list of automorphisms as `auts`; the graph with no vertices gives `otherwise`. */
+const withAutomorphisms = (body: MathJSON, otherwise: MathJSON = 0): MathJSON =>
+  withAdjacency(bindList("auts", automorphisms, body, "list<list<integer>>"), otherwise);
+/** 1 when the permutation `p` moves some vertex. */
+const isNontrivial: MathJSON = one(less(0, floored(sumOver(vertices, one(notEqual(at("v", "p"), "v")), "v"))));
+/** The length of the cycle of `p` through vertex `i`: the first step at which the walk i, p(i), ... returns, found within n steps. The state packs the position x and the length found so far (0 until found) as x + (n + 1) * length. */
+const cycleLength = (i: MathJSON): MathJSON =>
+  bind(
+    "found",
+    typedFolding(
+      bind(
+        "x",
+        ["Mod", "s", add("n", 1)],
+        bind(
+          "x2",
+          at("x", "p"),
+          bind(
+            "len",
+            ["If", greater(quotient("s", add("n", 1)), 0), quotient("s", add("n", 1)), ["If", equals("x2", i), "k", 0]],
+            add("x2", times(add("n", 1), "len")),
+            "integer",
+          ),
+          "integer",
+        ),
+        "integer",
+      ),
+      "s",
+      "k",
+      i,
+      vertices,
+      "integer",
+    ),
+    quotient("found", add("n", 1)),
+    "integer",
+  );
+
+/** A pattern statistic: the fewest occurrences over all orderings of the vertices of a pattern on `size` positions, whose `must` pairs of positions are edges and `mustNot` pairs are not. The occurrences are the increasing position tuples, found by nested sums that skip a tuple once two positions fail to increase. */
+const patternStat = (
+  head: string,
+  summary: string,
+  size: number,
+  must: readonly (readonly [number, number])[],
+  mustNot: readonly (readonly [number, number])[],
+  note: string,
+): Definition => {
+  const slot = (a: number): string => `s${a}`;
+  const joined = (a: number, b: number): MathJSON => adjacent(at(slot(a), "p"), at(slot(b), "p"));
+  const holds = [...must.map(([a, b]) => joined(a, b)), ...mustNot.map(([a, b]) => subtract(1, joined(a, b)))].reduce(
+    (product, factor) => times(product, factor),
+  );
+  const nested = (a: number): MathJSON =>
+    a === size
+      ? holds
+      : floored(
+          sumOver(vertices, a === 0 ? nested(a + 1) : ["If", less(slot(a - 1), slot(a)), nested(a + 1), 0], slot(a)),
+        );
+  return stat(
+    head,
+    summary,
+    withAdjacency(["Min", overPermutations(nested(0))]),
+    `${note} With fewer than ${size} vertices there is no occurrence, so 0. ${NO_VERTICES}`,
+  );
+};
+
+/** The largest subject (vertices plus edge ends) the build's compile cross-check interprets for a head that folds over the permutations: the interpreter takes 2 to 7 s a graph on 4 vertices and tens of seconds on 5, so larger graphs are held by the compiled tests. */
+const PERMUTATION_CHECK_WEIGHT = 7;
+/** The same for the two heads that also enumerate colorings or partitions of the orbits (k^n and r^r of them), hours for the edgeless graph on 5 vertices. */
+const ENUMERATING_CHECK_WEIGHT = 3;
+const PERMUTATION_FOLDS: ReadonlySet<string> = new Set([
+  "AutomorphismGroupSize",
+  "DistinctAdjacencyMatrixCount",
+  "AutomorphismGroupExponent",
+  "VertexOrbitCount",
+  "DistinguishingNumber",
+  "OddAutomorphismCount",
+  "AutomorphismBaseSize",
+  "AutomorphismGroupFactorCount",
+  "DistinguishingIndex",
+  "MinimumForestPatternOccurrenceCount",
+  "MinimumStarPatternOccurrenceCount",
+  "MinimumPathPatternOccurrenceCount",
+  "MinimumChordalPatternOccurrenceCount",
+  "MinimumComparabilityPatternOccurrenceCount",
+  "MinimumIntervalPatternOccurrenceCount",
+  "MinimumSplitPatternOccurrenceCount",
+  "MinimumBipartitePatternOccurrenceCount",
+  "MinimumOuterplanarPatternOccurrenceCount",
+  "MinimumThreeColorablePatternOccurrenceCount",
+]);
+
+/**
+ * The vertices a head that folds over the vertex orders answers through (n! orders a call): the largest size at which
+ * the slowest of the edgeless, complete, complete bipartite, triangle, edge, cycle and path graphs takes about 2 s
+ * compiled, and the independent reading has been run and agrees. One size more takes 2.4 s (a pattern, 9) to 95 s
+ * (`AutomorphismBaseSize`, 9). `DistinguishingNumber` checks Bell(n) colorings against n! automorphisms: 0.65 s on the
+ * edgeless and the complete graph on 7 vertices, 30 s on 8; `DistinguishingIndex` colors k^m times and takes 48 s on the
+ * complete graph on 7.
+ */
+export const VERTEX_LIMITS: Readonly<Record<string, number>> = {
+  AutomorphismGroupSize: 9,
+  DistinctAdjacencyMatrixCount: 9,
+  VertexOrbitCount: 9,
+  OddAutomorphismCount: 9,
+  AutomorphismGroupExponent: 8,
+  AutomorphismBaseSize: 7,
+  AutomorphismGroupFactorCount: 7,
+  DistinguishingIndex: 6,
+  DistinguishingNumber: 7,
+  MinimumForestPatternOccurrenceCount: 8,
+  MinimumStarPatternOccurrenceCount: 8,
+  MinimumPathPatternOccurrenceCount: 8,
+  MinimumChordalPatternOccurrenceCount: 8,
+  MinimumComparabilityPatternOccurrenceCount: 8,
+  MinimumIntervalPatternOccurrenceCount: 8,
+  MinimumSplitPatternOccurrenceCount: 8,
+  MinimumBipartitePatternOccurrenceCount: 8,
+  MinimumOuterplanarPatternOccurrenceCount: 8,
+  MinimumThreeColorablePatternOccurrenceCount: 8,
+};
+
+/** A head over the table of every subset of the edges answers through this many edges: 2^m rows, 0.5 to 2.7 s compiled at 21. The complete graph on 7 vertices has 21. */
+export const EDGE_TABLE_LIMIT = 21;
+/** A row is a column wider for each vertex, isolated ones included (100 vertices take 5 s at 21 edges): a graph with 21 edges and no isolated vertex has at most 42. */
+const EDGE_TABLE_VERTEX_LIMIT = 42;
+/** The heads over that table, and the vertices each answers through where its cost grows faster than the width. */
+export const EDGE_TABLE_HEADS: Readonly<Record<string, number>> = {
+  ComponentPreservingSpanningSubgraphCount: EDGE_TABLE_VERTEX_LIMIT,
+  ContainedForestCount: EDGE_TABLE_VERTEX_LIMIT,
+  TutteXYCoefficient: EDGE_TABLE_VERTEX_LIMIT,
+  ChromaticPolynomialDerivativeAtOne: EDGE_TABLE_VERTEX_LIMIT,
+  BetaInvariant: EDGE_TABLE_VERTEX_LIMIT,
+  TutteEvaluationAtThreeAndThree: EDGE_TABLE_VERTEX_LIMIT,
+  NowhereZeroThreeFlowCount: EDGE_TABLE_VERTEX_LIMIT,
+  TutteEvaluationAtTwoAndMinusOne: EDGE_TABLE_VERTEX_LIMIT,
+  TutteEvaluationAtOneAndZero: EDGE_TABLE_VERTEX_LIMIT,
+  TutteEvaluationAtOneAndMinusOne: EDGE_TABLE_VERTEX_LIMIT,
+  NowhereZeroFiveFlowCount: EDGE_TABLE_VERTEX_LIMIT,
+  NowhereZeroFourFlowCount: EDGE_TABLE_VERTEX_LIMIT,
+  TwoComponentSpanningForestCount: EDGE_TABLE_VERTEX_LIMIT,
+  OverfullSubgraphCount: EDGE_TABLE_VERTEX_LIMIT,
+  LargestRegularSpanningSubgraphDegree: EDGE_TABLE_VERTEX_LIMIT,
+  MaximalSpanningForestCount: EDGE_TABLE_VERTEX_LIMIT,
+  StronglyConnectedOrientationCount: EDGE_TABLE_VERTEX_LIMIT,
+  StronglyConnectedOutdegreeSequenceCount: EDGE_TABLE_VERTEX_LIMIT,
+  ChromaticDiscriminant: EDGE_TABLE_VERTEX_LIMIT,
+  TutteMinusOneSpanningTreeQuotient: EDGE_TABLE_VERTEX_LIMIT,
+  // Past 30 vertices 21 edges take 2.4 s and more (2.9 s at 42).
+  LargestRegularSubgraphDegree: 30,
+  // Degree columns as well: 21 edges take 2.0 s at 17 vertices, 2.6 s at 21 and 4.8 s at 42.
+  LongestTrailLength: 17,
+  // The tally of the monomials sums over every pair of exponents and every key: 2.5 s for the complete graph on 7 vertices,
+  // 2.6 s at 8 vertices and 12.9 s at 42.
+  TutteMonomialCount: 8,
+  // 2^n sets of vertices for the chromatic number: 21 edges take 2.0 s at 17 vertices and double with each vertex after (24 s at 22).
+  MinimumProperColoringCount: 17,
+};
+
+/**
+ * The vertices a head whose cost doubles with each vertex answers through (the subsets of the vertices, the paths and
+ * cycles, an expansion by minors, and `RegularEdgeEditNumber`'s 2^(n(n-1)/2) edge sets): the largest size at which the
+ * slowest of the edgeless, complete, complete bipartite, triangle, edge, cycle, path and star graphs takes 2.5 s or less
+ * compiled, and the independent reading has been run and agrees there, or the value is held to a closed form (see
+ * `graph-statistic-caps.test.ts`). One size more takes 2.6 s to over a minute. The eigenvalue counts are not doubling: they
+ * answer in milliseconds, and the complete graph one size past the bound does not finish (`DistanceMatrixDeterminant`'s
+ * path at 22), so the bound is where that stops.
+ */
+export const SUBSET_LIMITS: Readonly<Record<string, number>> = {
+  // 2^n subsets: 2.0 s at 17 and 4.5 s at 18, and the reading agrees through 17.
+  FourCliqueCount: 17,
+  IndependentSetCount: 17,
+  AnnihilationNumber: 17,
+  InducedDiamondCount: 17,
+  CommonIndependenceNumber: 17,
+  // The same, but the reading stops at 16 (it spreads 2^17 values into `Math.max`, or takes over a minute), or 17
+  // takes more than 2.5 s (`TwoPackingDifferential` 4.2 s).
+  IndependenceNumber: 16,
+  CliqueNumber: 16,
+  MaximalIndependentSetCount: 16,
+  VertexCoverNumber: 16,
+  MinimumVertexCoverCount: 16,
+  MaximumCutSize: 16,
+  BipartiteEdgeDeletionNumber: 16,
+  CliqueCocliqueNumber: 16,
+  IndependenceGap: 16,
+  TuranEdgeExcess: 16,
+  TwoPackingDifferential: 16,
+  // The complete graph is the slowest of the worst graphs (every color count up to n is tried): 2.3 to 2.5 s at 16,
+  // 5.2 s at 17.
+  ChromaticNumber: 16,
+  ChromaticCliqueGap: 16,
+  // The reading reaches 8 vertices (11 for `MatchingNumber`, the two determinants and `DistanceMatrixDeterminant`; 9 for
+  // `GraphLongestCycleLength`; 8 and 7 for `ShortestMaximalPathLength` and `AcyclicOrientationCount`): the value at the
+  // bound is held to its closed form on the complete graph and on a path.
+  GraphEdgeConnectivity: 17,
+  SpanningTreeCount: 15,
+  // 15 takes 3.2 to 4.4 s.
+  ConnectedInducedSubgraphCount: 14,
+  HosoyaIndex: 14,
+  PerfectMatchingCount: 14,
+  GraphVertexConnectivity: 14,
+  MatchingNumber: 14,
+  AdjacencyDeterminant: 14,
+  AbsoluteAdjacencyDeterminant: 14,
+  // Every subset with a test over its pairs or its neighbors: 14 takes 2.6 to 3.4 s.
+  InducedMatchingNumber: 13,
+  DominationNumber: 13,
+  DominatingSetCount: 13,
+  MinimalDominatingSetCount: 13,
+  UpperDominationNumber: 13,
+  IndependentDominationNumber: 13,
+  GraphDifferential: 13,
+  Degeneracy: 13,
+  DissociationNumber: 13,
+  InducedFourCycleCount: 13,
+  GraphPackingNumber: 13,
+  GraphOpenPackingNumber: 13,
+  GraphTwoLimitedPackingNumber: 13,
+  InducedPathOnFourVerticesCount: 13,
+  InducedStarOnFourVerticesCount: 13,
+  LargestInducedStarSize: 13,
+  ClosedVertexSetCount: 13,
+  MaximumDissociationSetCount: 13,
+  HalfDominatingNonblockingSetCount: 13,
+  RestrainedDominationNumber: 13,
+  UpperIrredundanceNumber: 13,
+  IrredundanceNumber: 13,
+  ProperSeparationCount: 13,
+  ConvexVertexSetCount: 13,
+  NonconvexVertexSetCount: 13,
+  GeneralPositionNumber: 13,
+  LargestInducedPathSize: 13,
+  // Cycles and paths: 13 takes 3.7 to 4.2 s.
+  GraphCycleCount: 12,
+  HamiltonianCycleCount: 12,
+  GraphLongestCycleLength: 12,
+  // The call takes 0.5 s at 12 but the reading reaches 12 (11 for the next three), and its value past that is not held to
+  // anything.
+  LargestComponentPreservingForestSize: 12,
+  TriangleFreeVertexDeletionNumber: 12,
+  LongestPathLength: 11,
+  FeedbackVertexSetNumber: 11,
+  LargestInducedForestSize: 11,
+  // Paths: 12 takes 8.7 s.
+  MaximumSimplePathCount: 11,
+  ShortestMaximalPathLength: 11,
+  // These answer in milliseconds, then one size more does not finish within 30 s on the complete graph; the bound is the
+  // size before.
+  LaplacianPositiveEigenvalueCount: 12,
+  AltshulerSteinbergDeterminant: 11,
+  AltshulerSteinbergQuarter: 11,
+  // The six spectrum heads read the characteristic polynomial modulo the 80 primes of `SPECTRUM_PRIMES` (0.5 s or less on
+  // the eight worst graphs at their bounds), and the bound is the largest size at which those primes certainly cover it:
+  // `overPrimes` needs 25 * 80 = 2000 >= n (n - 1) bits + 1, `bits` the ceiling of log2 of the Gershgorin radius 2 rho, whose
+  // greatest value is 2 (n - 1) for the adjacency matrix (6 bits: n = 18 needs 1837, 19 needs 2053), 4 (n - 1) for the
+  // Laplacian (6 bits: 17 needs 1633; 18 has 7 bits and needs 2143) and 2 n (n - 1) for the distance Laplacian of a path
+  // (9 bits: 15 needs 1891, 16 needs 2161). Past it the integer route answers, which overflows.
+  DistinctEigenvalueCount: 18,
+  MaximumEigenvalueMultiplicity: 18,
+  DistinctLaplacianEigenvalueCount: 17,
+  MaximumLaplacianEigenvalueMultiplicity: 17,
+  DistinctDistanceLaplacianEigenvalueCount: 15,
+  MaximumDistanceLaplacianEigenvalueMultiplicity: 15,
+  // 3^k deletions for an answer of k edges: the complete graph on 7 vertices takes 0.13 s, on 8 5 s.
+  TriangleFreeEdgeDeletionNumber: 7,
+  DistanceMatrixDeterminant: 21,
+  // n! orientations of the complete graph: 11 takes 2.7 s.
+  AcyclicOrientationCount: 10,
+  // 2^(n(n-1)/2) rows: 7 takes 1.6 s, 8 does not fit in memory.
+  RegularEdgeEditNumber: 7,
+};
+
+/** `definition` with the size bound of its head as its `where`, ahead of the condition it has. */
+const bounded = (definition: Definition): Definition => {
+  const vertices = VERTEX_LIMITS[definition.head] ?? SUBSET_LIMITS[definition.head];
+  const tableVertices = EDGE_TABLE_HEADS[definition.head];
+  const bound =
+    vertices !== undefined
+      ? atMostVertices(vertices)
+      : tableVertices !== undefined
+        ? ["And", atMostEdges(EDGE_TABLE_LIMIT), atMostVertices(tableVertices)]
+        : undefined;
+  if (bound === undefined) return definition;
+  return { ...definition, where: definition.where === undefined ? bound : ["And", bound, definition.where] };
+};
+
+/**
+ * The fewest edges that meet every triangle, searched by the size of the set. A set of deleted edges is the bitmask of
+ * their indices in `edges` (`n` vertices have at most 45 edges at 10 vertices, far below 2^53). Level d holds every
+ * mask that deletes one edge of the first triangle it has not yet met, d times: an answer of k edges takes 3^k masks,
+ * not the 2^m subsets of the edges. Pass `depth` of the fold reads level depth - 1; a level with a mask that meets every
+ * triangle ends the search, and the answer, depth - 1, is kept as the negative first entry -depth so the remaining passes
+ * do nothing.
+ */
+const triangleFreeDeletion: MathJSON = (() => {
+  const edgeCount = length("edges");
+  /** The a-th, b-th or c-th vertex of the triple coded by `r` (base n digits). */
+  const digit = (position: number): MathJSON => add(["Mod", quotient("r", ["Power", "n", position]), "n"], 1);
+  const edgeIndex = (u: MathJSON, w: MathJSON): MathJSON => entry("index", u, w);
+  /** Triples a < b < c of vertices whose three edges all exist, as codes. */
+  const triangleCodes: MathJSON = [
+    "Filter",
+    ["Range", 0, subtract(["Power", "n", 3], 1)],
+    [
+      "Function",
+      bind(
+        "a",
+        digit(0),
+        bind(
+          "b",
+          digit(1),
+          bind(
+            "c",
+            digit(2),
+            [
+              "And",
+              less("a", "b"),
+              less("b", "c"),
+              greater(edgeIndex("a", "b"), 0),
+              greater(edgeIndex("a", "c"), 0),
+              greater(edgeIndex("b", "c"), 0),
+            ],
+            "integer",
+          ),
+          "integer",
+        ),
+        "integer",
+      ),
+      "r",
+    ],
+  ];
+  /** The index of the edge of each triangle joining its two lowest, outer and two highest vertices. */
+  const sideOf = (u: number, w: number): MathJSON =>
+    forEach(
+      "codes",
+      bind(
+        "a",
+        digit(0),
+        bind(
+          "b",
+          digit(1),
+          bind("c", digit(2), edgeIndex(["a", "b", "c"][u]!, ["a", "b", "c"][w]!), "integer"),
+          "integer",
+        ),
+        "integer",
+      ),
+      "r",
+    );
+  const met = (mask: MathJSON, side: string, triangle: MathJSON): MathJSON => one(hasBit(mask, at(triangle, side)));
+  /** The first triangle the mask does not meet, 0 when it meets them all. */
+  const firstUnmet = (mask: MathJSON): MathJSON =>
+    typedFolding(
+      [
+        "If",
+        greater("found", 0),
+        "found",
+        [
+          "If",
+          equals(add(add(met(mask, "sideAB", "t"), met(mask, "sideAC", "t")), met(mask, "sideBC", "t")), 0),
+          "t",
+          0,
+        ],
+      ],
+      "found",
+      "t",
+      0,
+      ["Range", 1, length("codes")],
+      "integer",
+    );
+  /** The masks one level deeper: each of the three edges of the first unmet triangle, for every mask. */
+  const deeper: MathJSON = bindList("unmet", forEach("level", firstUnmet("m"), "m"), [
+    "If",
+    equals(["Min", "unmet"], 0),
+    ["List", subtract(0, "depth")],
+    [
+      "Join",
+      ...["sideAB", "sideAC", "sideBC"].map((side) =>
+        forEach(["Range", 1, length("level")], add(at("j", "level"), wholeBit(at(at("j", "unmet"), side))), "j"),
+      ),
+    ],
+  ]);
+  return [
+    "If",
+    equals(edgeCount, 0),
+    0,
+    bindList(
+      "index",
+      forEach(
+        vertices,
+        forEach(
+          vertices,
+          floored(
+            sumOver(
+              ["Range", 1, edgeCount],
+              times("k", times(one(equals(lower(at("k", "edges")), "a")), one(equals(upper(at("k", "edges")), "b")))),
+              "k",
+            ),
+          ),
+          "b",
+        ),
+        "a",
+      ),
+      bindList("codes", triangleCodes, [
+        "If",
+        equals(length("codes"), 0),
+        0,
+        bindList(
+          "sideAB",
+          sideOf(0, 1),
+          bindList(
+            "sideAC",
+            sideOf(0, 2),
+            bindList(
+              "sideBC",
+              sideOf(1, 2),
+              subtract(
+                0,
+                add(
+                  at(
+                    1,
+                    typedFolding(
+                      ["If", less(at(1, "level"), 0), "level", deeper],
+                      "level",
+                      "depth",
+                      ["List", 0],
+                      ["Range", 1, add(edgeCount, 1)],
+                      "list<integer>",
+                    ),
+                  ),
+                  1,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ]),
+      "list<list<integer>>",
+    ),
+  ];
+})();
+
+/**
+ * The fewest blocks of a restricted growth string of the n vertices that no nontrivial automorphism preserves. A string
+ * is the packed state blocks + (n + 1) * code, `code` its digits in base n; level i appends digit i (at most `blocks`,
+ * the largest digit so far plus one), the n * (states) candidates kept where valid. The trivial group needs 1 color.
+ */
+const distinguishingColoring: MathJSON = (() => {
+  const base = add("n", 1);
+  const child: MathJSON = bind(
+    "s",
+    at(add(quotient("j", "n"), 1), "states"),
+    bind(
+      "blocks",
+      ["Mod", "s", base],
+      bind(
+        "t",
+        ["Mod", "j", "n"],
+        [
+          "If",
+          atMostValue("t", "blocks"),
+          add(["Max", "blocks", add("t", 1)], times(base, add(quotient("s", base), times(["Power", "n", "i"], "t")))),
+          -1,
+        ],
+        "integer",
+      ),
+      "integer",
+    ),
+    "integer",
+  );
+  const levels: MathJSON = typedFolding(
+    [
+      "Filter",
+      forEach(["Range", 0, subtract(times("n", length("states")), 1)], child, "j"),
+      ["Function", atLeastValue("x", 0), "x"],
+    ],
+    "states",
+    "i",
+    ["List", 1],
+    ["Range", 1, subtract("n", 1)],
+    "list<integer>",
+  );
+  /** The number of blocks of the state `s` when no automorphism but the identity preserves its coloring, else n. */
+  const blocksIfDistinguishing: MathJSON = bind(
+    "code",
+    quotient("s", base),
+    bindList("colors", forEach(vertices, ["Mod", quotient("code", ["Power", "n", subtract("w", 1)]), "n"], "w"), [
+      "If",
+      equals(
+        floored(
+          sumOver(
+            ["Range", 2, length("auts")],
+            one(
+              equals(
+                floored(
+                  sumOver(vertices, one(notEqual(at("w", "colors"), at(at("w", at("q", "auts")), "colors"))), "w"),
+                ),
+                0,
+              ),
+            ),
+            "q",
+          ),
+        ),
+        0,
+      ),
+      ["Mod", "s", base],
+      "n",
+    ]),
+    "integer",
+  );
+  return [
+    "If",
+    equals(length("auts"), 1),
+    1,
+    bindList("states", levels, ["Min", forEach("states", blocksIfDistinguishing, "s")]),
+  ];
+})();
+
 export const GRAPH_STATISTICS: readonly Definition[] = [
   stat("GraphEdgeCount", "The edges of the graph.", length(at(2)), `FindStat's St000081. ${NO_VERTICES}`),
   stat(
@@ -1798,7 +2517,7 @@ export const GRAPH_STATISTICS: readonly Definition[] = [
     "ChromaticNumber",
     "The fewest colors for the vertices so that adjacent vertices differ.",
     withMasks(chromaticNumber),
-    `FindStat's St000098. The colorings in k colors are counted as the covers of the vertices by k independent sets, Σ over the subsets S of (-1)^(n - |S|) i(S)^k with i(S) the independent sets inside S, and the number is the least k with one. ${NO_VERTICES}`,
+    `FindStat's St000098. The colorings in k colors are counted as the covers of the vertices by k independent sets, Σ over the subsets S of (-1)^(n - |S|) i(S)^k with i(S) the independent sets inside S, and the number is the least k with one. The count passes 2^53, so it is read modulo as many primes as its bound i(V)^k needs, and is zero when every residue is. ${NO_VERTICES}`,
   ),
   stat(
     "IndependentSetCount",
@@ -2620,25 +3339,25 @@ export const GRAPH_STATISTICS: readonly Definition[] = [
   spectrumStat(
     "DistinctEigenvalueCount",
     "The distinct eigenvalues of the adjacency matrix.",
-    withAdjacencySpectrum(distinctSpectrumValues("adjacency")),
+    withAdjacency(distinctSpectrumValues("adjacency")),
     `FindStat's St000452. The characteristic polynomial has as many distinct roots as its degree less that of its greatest common divisor with its derivative. ${NO_VERTICES}`,
   ),
   spectrumStat(
     "DistinctLaplacianEigenvalueCount",
     "The distinct eigenvalues of the Laplacian.",
-    withLaplacianSpectrum(distinctSpectrumValues("laplacian")),
+    withLaplacianModularSpectrum(distinctSpectrumValues("laplacian")),
     `FindStat's St000453. ${NO_VERTICES}`,
   ),
   spectrumStat(
     "MaximumEigenvalueMultiplicity",
     "The greatest multiplicity of an eigenvalue of the adjacency matrix.",
-    withAdjacencySpectrum(maximumSpectrumMultiplicity("adjacency")),
+    withAdjacency(maximumSpectrumMultiplicity("adjacency")),
     `FindStat's St000776. A root of multiplicity m is a root of the m - 1 greatest common divisors of the polynomial with its derivatives in turn. ${NO_VERTICES}`,
   ),
   spectrumStat(
     "MaximumLaplacianEigenvalueMultiplicity",
     "The greatest multiplicity of an eigenvalue of the Laplacian.",
-    withLaplacianSpectrum(maximumSpectrumMultiplicity("laplacian")),
+    withLaplacianModularSpectrum(maximumSpectrumMultiplicity("laplacian")),
     `FindStat's St000774. ${NO_VERTICES}`,
   ),
   stat(
@@ -2662,13 +3381,23 @@ export const GRAPH_STATISTICS: readonly Definition[] = [
   spectrumStat(
     "DistinctDistanceLaplacianEigenvalueCount",
     "The distinct eigenvalues of the distance Laplacian.",
-    withConnectedSpectrum("distanceLaplacian", distanceLaplacianRows, distinctSpectrumValues("distanceLaplacian")),
+    withConnectedSpectrum(
+      "distanceLaplacian",
+      distanceLaplacianRows,
+      distinctSpectrumValues("distanceLaplacian"),
+      true,
+    ),
     `FindStat's St000777, of a connected graph; a disconnected graph gives 0. ${NO_VERTICES}`,
   ),
   spectrumStat(
     "MaximumDistanceLaplacianEigenvalueMultiplicity",
     "The greatest multiplicity of an eigenvalue of the distance Laplacian.",
-    withConnectedSpectrum("distanceLaplacian", distanceLaplacianRows, maximumSpectrumMultiplicity("distanceLaplacian")),
+    withConnectedSpectrum(
+      "distanceLaplacian",
+      distanceLaplacianRows,
+      maximumSpectrumMultiplicity("distanceLaplacian"),
+      true,
+    ),
     `FindStat's St000771, of a connected graph; a disconnected graph gives 0. ${NO_VERTICES}`,
   ),
   stat(
@@ -3090,70 +3819,7 @@ export const GRAPH_STATISTICS: readonly Definition[] = [
   stat(
     "TriangleFreeEdgeDeletionNumber",
     "The fewest edges whose deletion leaves a graph with no triangle.",
-    withGraph([
-      "If",
-      equals(length("edges"), 0),
-      0,
-      bindList(
-        "index",
-        forEach(
-          vertices,
-          forEach(
-            vertices,
-            floored(
-              sumOver(
-                ["Range", 1, length("edges")],
-                times("k", times(one(equals(lower(at("k", "edges")), "a")), one(equals(upper(at("k", "edges")), "b")))),
-                "k",
-              ),
-            ),
-            "b",
-          ),
-          "a",
-        ),
-        [
-          "Min",
-          forEach(
-            ["Range", 0, subtract(["Power", 2, length("edges")], 1)],
-            [
-              "If",
-              equals(
-                floored(
-                  sumOver(
-                    vertices,
-                    floored(
-                      sumOver(
-                        vertices,
-                        floored(
-                          sumOver(
-                            vertices,
-                            times(
-                              one(hasBit("m", entry("index", "a", "b"))),
-                              times(
-                                one(hasBit("m", entry("index", "a", "c"))),
-                                one(hasBit("m", entry("index", "b", "c"))),
-                              ),
-                            ),
-                            "c",
-                          ),
-                        ),
-                        "b",
-                      ),
-                    ),
-                    "a",
-                  ),
-                ),
-                0,
-              ),
-              subtract(length("edges"), floored(sumOver(["Range", 1, length("edges")], one(hasBit("m", "k")), "k"))),
-              length("edges"),
-            ],
-            "m",
-          ),
-        ],
-        "list<list<integer>>",
-      ),
-    ]),
+    withGraph(triangleFreeDeletion),
     `FindStat's St001573: the edges less the most edges of a set with no triangle. A triangle is three vertices a < b < c whose three edges are all in the set. ${NO_VERTICES}`,
   ),
   stat(
@@ -3172,4 +3838,604 @@ export const GRAPH_STATISTICS: readonly Definition[] = [
     ),
     `FindStat's St001574: the fewest differences between the edges and those of a regular graph on the same vertices; the graph with no edges is regular. ${NO_VERTICES}`,
   ),
-];
+  stat(
+    "MaximalSpanningForestCount",
+    "The spanning forests with as many edges as the graph's rank: the Tutte polynomial at x = 1, y = 1.",
+    tutteAt(1, 1),
+    `FindStat's St000267: one spanning tree for each connected component, chosen independently. The graph with no vertices has one, the empty forest, a convention and not a FindStat row: 1.`,
+  ),
+  stat(
+    "StronglyConnectedOrientationCount",
+    "The ways to direct every edge so that the result is strongly connected: the Tutte polynomial at x = 0, y = 2.",
+    tutteAt(0, 2),
+    `FindStat's St000268. The graph with no vertices has one, the empty orientation, a convention and not a FindStat row: 1.`,
+  ),
+  stat(
+    "StronglyConnectedOutdegreeSequenceCount",
+    "The outdegree sequences of the strongly connected orientations: the Tutte polynomial at x = 0, y = 1.",
+    tutteAt(0, 1),
+    `FindStat's St000344. The graph with no vertices has one, the empty sequence, a convention and not a FindStat row: 1.`,
+  ),
+  stat(
+    "ChromaticDiscriminant",
+    "The absolute value of the coefficient of q in the chromatic polynomial.",
+    overEdgeSubsets(
+      (size, rank) => times(["Power", -1, size], one(equals(rank, subtract("n", 1)))),
+      0,
+      (sum) => ["Abs", sum],
+    ),
+    `FindStat's St000948: the chromatic polynomial is the sum over sets of edges A of (-1)^|A| q^components(A), and its coefficient of q is the sum over the sets of rank n - 1, those that leave one component; a disconnected graph has none and gives 0. A single vertex gives 1. The graph with no vertices gives 0, a convention and not a FindStat row.`,
+  ),
+  stat(
+    "MinimumProperColoringCount",
+    "The proper colorings of the vertices in the fewest colors the graph allows.",
+    withMasks(
+      bind(
+        "k",
+        chromaticNumber,
+        overEdgeSubsets((size, rank) => times(["Power", -1, size], ["Power", "k", subtract("n", rank)])),
+        "integer",
+      ),
+      1,
+    ),
+    `FindStat's St001109: the chromatic polynomial, the sum over sets of edges A of (-1)^|A| k^components(A), at k the chromatic number. The graph with no vertices has one coloring, the empty one, a convention and not a FindStat row: 1.`,
+  ),
+  stat(
+    "TutteMonomialCount",
+    "The monomials of the Tutte polynomial.",
+    withGraph(
+      bind(
+        "width",
+        add(length("edges"), 1),
+        summarizeSubsetRows(
+          RANK_COLUMNS,
+          (row) =>
+            bind(
+              "rank",
+              rankOfRow(row),
+              add(times(subtract("full", "rank"), "width"), subtract(at(1, row), "rank")),
+              "integer",
+            ),
+          (keys, last) =>
+            bind(
+              "full",
+              rankOfRow(last),
+              bindList(
+                "tally",
+                typedFolding(
+                  forEach(
+                    keyRange,
+                    ["If", equals("t", "key"), add(at(add("t", 1), "tally"), 1), at(add("t", 1), "tally")],
+                    "t",
+                  ),
+                  "tally",
+                  "key",
+                  forEach(keyRange, 0, "t"),
+                  keys,
+                  "list<integer>",
+                ),
+                floored(
+                  sumOver(
+                    ["Range", 0, subtract("n", 1)],
+                    floored(
+                      sumOver(
+                        ["Range", 0, subtract("width", 1)],
+                        one([
+                          "NotEqual",
+                          floored(
+                            sumOver(
+                              keyRange,
+                              [
+                                "If",
+                                atLeastValue(corankOfKey, "i"),
+                                [
+                                  "If",
+                                  atLeastValue(nullityOfKey, "j"),
+                                  times(
+                                    times(at(add("t", 1), "tally"), ["Binomial", corankOfKey, "i"]),
+                                    times(
+                                      ["Binomial", nullityOfKey, "j"],
+                                      ["Power", -1, add(subtract(corankOfKey, "i"), subtract(nullityOfKey, "j"))],
+                                    ),
+                                  ),
+                                  0,
+                                ],
+                                0,
+                              ],
+                              "t",
+                            ),
+                          ),
+                          0,
+                        ]),
+                        "j",
+                      ),
+                    ),
+                    "i",
+                  ),
+                ),
+                "list<integer>",
+              ),
+              "integer",
+            ),
+        ),
+        "integer",
+      ),
+      1,
+    ),
+    `FindStat's St001546. With N(a, b) the sets of edges of corank a and nullity b, the coefficient of x^i y^j is the sum over a >= i, b >= j of N(a, b) C(a, i) C(b, j) (-1)^(a - i + b - j), and the nonzero ones are counted. The graph with no vertices has the Tutte polynomial 1, one monomial, a convention and not a FindStat row: 1.`,
+  ),
+  stat(
+    "TutteMinusOneSpanningTreeQuotient",
+    "The spanning trees divided, rounded down, by the absolute value of the Tutte polynomial at x = -1, y = -1.",
+    withGraph(
+      summarizeSubsetRows(
+        RANK_COLUMNS,
+        (row) =>
+          bind(
+            "rank",
+            rankOfRow(row),
+            times(["Power", -2, subtract("full", "rank")], ["Power", -2, subtract(at(1, row), "rank")]),
+            "integer",
+          ),
+        (bodies, last) =>
+          bind(
+            "full",
+            rankOfRow(last),
+            [
+              "Floor",
+              [
+                "Divide",
+                floored(
+                  sumOver(
+                    "table",
+                    bind(
+                      "rank",
+                      rankOfRow("row"),
+                      times(one(equals(at(1, "row"), "rank")), one(equals("rank", subtract("n", 1)))),
+                      "integer",
+                    ),
+                    "row",
+                  ),
+                ),
+                ["Abs", ["Sum", bodies]],
+              ],
+            ],
+            "integer",
+          ),
+      ),
+    ),
+    `FindStat's St001796: SpanningTreeCount over the absolute value of the Tutte polynomial at (-1, -1), which is never 0; the sets of edges with size = rank = n - 1 are the spanning trees, so a disconnected graph has none and gives 0. The graph with no vertices has no spanning-tree count, as SpanningTreeCount: 0.`,
+  ),
+  stat(
+    "AutomorphismGroupSize",
+    "The permutations of the vertices that map every edge to an edge.",
+    withAutomorphisms(length("auts"), 1),
+    `FindStat's St000244, the order of the automorphism group. The graph with no vertices has one automorphism, the empty permutation, a convention and not a FindStat row: 1.`,
+  ),
+  stat(
+    "DistinctAdjacencyMatrixCount",
+    "The distinct adjacency matrices a relabeling of the vertices gives.",
+    withAutomorphisms(["Divide", ["Factorial", "n"], length("auts")], 1),
+    `FindStat's St000349: n! divided by the order of the automorphism group. The graph with no vertices has one, a convention and not a FindStat row: 1.`,
+  ),
+  stat(
+    "AutomorphismGroupExponent",
+    "The least common multiple of the orders of the automorphisms.",
+    withAutomorphisms(
+      typedFolding(
+        ["LCM", "g", typedFolding(["LCM", "h", cycleLength("i")], "h", "i", 1, vertices, "integer")],
+        "g",
+        "p",
+        1,
+        "auts",
+        "integer",
+      ),
+      1,
+    ),
+    `FindStat's St000364. The rows count the least common multiple of the orders of the automorphisms, each the least common multiple of its cycle lengths; the title's "least common multiple of orbit sizes" is not what the rows hold (143 rows differ). The graph with no vertices gives 1, a convention and not a FindStat row.`,
+  ),
+  stat(
+    "VertexOrbitCount",
+    "The vertices that no automorphism sends to a smaller vertex.",
+    withAutomorphisms(floored(sumOver(vertices, one(equals(["Min", forEach("auts", at("v", "p"), "p")], "v")), "v"))),
+    `FindStat's St000388: one vertex for each orbit of the automorphism group, its least. The graph with no vertices gives 0, a convention and not a FindStat row.`,
+  ),
+  stat(
+    "DistinguishingNumber",
+    "The fewest colors of the vertices such that no nontrivial automorphism preserves every color.",
+    withAutomorphisms(distinguishingColoring),
+    `FindStat's St000469. A coloring is read as a restricted growth string (the digits of c in base n, vertex v the digit at position v - 1, each digit at most one more than the largest before it): renaming colors never changes which automorphisms preserve it, so these Bell(n) colorings stand for all of them, and the fewest colors is the fewest blocks of one that no nontrivial automorphism preserves; all n blocks always works. A graph with no nontrivial automorphism needs 1 color. The graph with no vertices gives 0, a convention and not a FindStat row.`,
+  ),
+  stat(
+    "OddAutomorphismCount",
+    "The automorphisms with an odd number of edges whose ends swap order.",
+    withAutomorphisms(
+      floored(
+        sumOver(
+          "auts",
+          ["Mod", floored(sumOver("edges", one(greater(at(lower("e"), "p"), at(upper("e"), "p"))), "e")), 2],
+          "p",
+        ),
+      ),
+    ),
+    `FindStat's St001783: the automorphisms p for which the number of edges (u, v), u < v, with p(u) > p(v) is odd. The graph with no vertices gives 0, a convention and not a FindStat row.`,
+  ),
+  stat(
+    "AutomorphismBaseSize",
+    "The fewest vertices that only the identity automorphism fixes pointwise.",
+    withAutomorphisms(
+      bindList(
+        "moved",
+        forEach("auts", floored(sumOver(vertices, times(one(notEqual(at("v", "p"), "v")), wholeBit("v")), "v")), "p"),
+        [
+          "Min",
+          forEach(
+            masks,
+            [
+              "If",
+              equals(
+                [
+                  "Min",
+                  forEach(
+                    "moved",
+                    [
+                      "If",
+                      equals("mv", 0),
+                      1,
+                      one(
+                        less(0, floored(sumOver(vertices, times(one(hasBit("mk", "w")), one(hasBit("mv", "w"))), "w"))),
+                      ),
+                    ],
+                    "mv",
+                  ),
+                ],
+                1,
+              ),
+              maskSize("mk"),
+              "n",
+            ],
+            "mk",
+          ),
+        ],
+      ),
+    ),
+    `FindStat's St001949: a set of vertices is a base when every nontrivial automorphism moves one of them; each automorphism's moved vertices are a bitmask. A graph with no nontrivial automorphism has the empty base, 0. The graph with no vertices gives 0, a convention and not a FindStat row.`,
+  ),
+  stat(
+    "AutomorphismGroupFactorCount",
+    "The most blocks in a partition of the vertex orbits into unions whose restrictions multiply to the order of the automorphism group.",
+    withAutomorphisms(
+      bindList(
+        "rep",
+        forEach(vertices, ["Min", forEach("auts", at("v", "p"), "p")], "v"),
+        bindList(
+          "orbitNo",
+          forEach(
+            vertices,
+            floored(
+              sumOver(vertices, times(one(equals(at("w", "rep"), "w")), one(atMostValue("w", at("v", "rep")))), "w"),
+            ),
+            "v",
+          ),
+          bind(
+            "r",
+            floored(sumOver(vertices, one(equals(at("w", "rep"), "w")), "w")),
+            bindList(
+              "kernel",
+              forEach(
+                masks,
+                floored(
+                  sumOver(
+                    "auts",
+                    one(
+                      equals(
+                        floored(
+                          sumOver(vertices, times(one(hasBit("mk", "w")), one(notEqual(at("w", "p"), "w"))), "w"),
+                        ),
+                        0,
+                      ),
+                    ),
+                    "p",
+                  ),
+                ),
+                "mk",
+              ),
+              bind(
+                "order",
+                length("auts"),
+                [
+                  "If",
+                  equals("order", 1),
+                  "n",
+                  [
+                    "Max",
+                    forEach(
+                      ["Range", 0, subtract(["Power", "r", "r"], 1)],
+                      bindList(
+                        "blocks",
+                        forEach(
+                          ["Range", 0, subtract("r", 1)],
+                          floored(
+                            sumOver(
+                              vertices,
+                              times(
+                                one(
+                                  equals(
+                                    ["Mod", quotient("c", ["Power", "r", subtract(at("w", "orbitNo"), 1)]), "r"],
+                                    "l",
+                                  ),
+                                ),
+                                wholeBit("w"),
+                              ),
+                              "w",
+                            ),
+                          ),
+                          "l",
+                        ),
+                        [
+                          "If",
+                          equals(
+                            typedFolding(
+                              times("acc", ["If", equals("m", 0), 1, ["Divide", "order", at(add("m", 1), "kernel")]]),
+                              "acc",
+                              "m",
+                              1,
+                              "blocks",
+                              "integer",
+                            ),
+                            "order",
+                          ),
+                          floored(sumOver("blocks", one(greater("m", 0)), "m")),
+                          0,
+                        ],
+                      ),
+                      "c",
+                    ),
+                  ],
+                ],
+                "integer",
+              ),
+              "list<integer>",
+            ),
+            "integer",
+          ),
+        ),
+      ),
+    ),
+    `FindStat's St001951. A partition of the orbits is read as the base-r digits of c, r the orbit count, a digit the block of an orbit; the restriction of the group to a union of orbits has |G| over the automorphisms that fix those vertices. The rows count the most blocks whose restrictions multiply to |G|, so a graph with no nontrivial automorphism gives n. The graph with no vertices gives 0, a convention and not a FindStat row.`,
+  ),
+  {
+    ...stat(
+      "DistinguishingIndex",
+      "The fewest colors of the edges such that no nontrivial automorphism preserves every color.",
+      withAutomorphisms([
+        "If",
+        equals(length("edges"), 0),
+        1,
+        bindList(
+          "index",
+          forEach(
+            vertices,
+            forEach(
+              vertices,
+              floored(
+                sumOver(
+                  ["Range", 1, length("edges")],
+                  times(
+                    "f",
+                    times(one(equals(lower(at("f", "edges")), "a")), one(equals(upper(at("f", "edges")), "b"))),
+                  ),
+                  "f",
+                ),
+              ),
+              "b",
+            ),
+            "a",
+          ),
+          typedFolding(
+            [
+              "If",
+              greater("best", 0),
+              "best",
+              [
+                "If",
+                greater(
+                  typedFolding(
+                    [
+                      "If",
+                      greater("seen", 0),
+                      "seen",
+                      [
+                        "If",
+                        equals(
+                          floored(
+                            sumOver(
+                              "auts",
+                              times(
+                                isNontrivial,
+                                one(
+                                  equals(
+                                    floored(
+                                      sumOver(
+                                        ["Range", 1, length("edges")],
+                                        one(notEqual(colorOf("c", "f"), colorOf("c", edgeImage()))),
+                                        "f",
+                                      ),
+                                    ),
+                                    0,
+                                  ),
+                                ),
+                              ),
+                              "p",
+                            ),
+                          ),
+                          0,
+                        ),
+                        1,
+                        0,
+                      ],
+                    ],
+                    "seen",
+                    "c",
+                    0,
+                    ["Range", 0, subtract(["Power", "k", length("edges")], 1)],
+                    "integer",
+                  ),
+                  0,
+                ),
+                "k",
+                0,
+              ],
+            ],
+            "best",
+            "k",
+            0,
+            ["Range", 1, length("edges")],
+            "integer",
+          ),
+          "list<list<integer>>",
+        ),
+      ]),
+      `FindStat's St001060. An edge coloring is read as the digits of c in base k, edge f the digit at position f - 1; an automorphism sends edge f to the edge between the images of its ends. Defined where no component is a single edge and at most one vertex is isolated, so that no nontrivial automorphism fixes every edge; elsewhere the call stays unevaluated. A single vertex gives 1 and the graph with no vertices 0, conventions and not FindStat rows.`,
+    ),
+    where: withDegrees(
+      [
+        "And",
+        equals(
+          floored(sumOver("edges", times(one(equals(degree(lower("e")), 1)), one(equals(degree(upper("e")), 1))), "e")),
+          0,
+        ),
+        atMostValue(overDegrees(one(equals("d", 0))), 1),
+      ],
+      "True",
+    ),
+  },
+  patternStat(
+    "MinimumForestPatternOccurrenceCount",
+    "The fewest occurrences, over all orderings of the vertices, of the pattern with edges 1-3 and 2-3 on three positions.",
+    3,
+    [
+      [0, 2],
+      [1, 2],
+    ],
+    [],
+    `FindStat's St001317: positions i < j < k whose vertices have edges i-k and j-k, the pair i-j free.`,
+  ),
+  patternStat(
+    "MinimumStarPatternOccurrenceCount",
+    "The fewest occurrences, over all orderings of the vertices, of the pattern with the edge 1-2 on three positions.",
+    3,
+    [[0, 1]],
+    [],
+    `FindStat's St001319: positions i < j < k whose first two vertices are joined, the others free.`,
+  ),
+  patternStat(
+    "MinimumPathPatternOccurrenceCount",
+    "The fewest occurrences, over all orderings of the vertices, of the pattern with the edge 1-3 on three positions.",
+    3,
+    [[0, 2]],
+    [],
+    `FindStat's St001320: positions i < j < k whose outer vertices are joined, the others free.`,
+  ),
+  patternStat(
+    "MinimumChordalPatternOccurrenceCount",
+    "The fewest occurrences, over all orderings of the vertices, of the pattern with edges 1-3 and 2-3 and no edge 1-2.",
+    3,
+    [
+      [0, 2],
+      [1, 2],
+    ],
+    [[0, 1]],
+    `FindStat's St001324.`,
+  ),
+  patternStat(
+    "MinimumComparabilityPatternOccurrenceCount",
+    "The fewest occurrences, over all orderings of the vertices, of the pattern with edges 1-2 and 2-3 and no edge 1-3.",
+    3,
+    [
+      [0, 1],
+      [1, 2],
+    ],
+    [[0, 2]],
+    `FindStat's St001325.`,
+  ),
+  patternStat(
+    "MinimumIntervalPatternOccurrenceCount",
+    "The fewest occurrences, over all orderings of the vertices, of the pattern with the edge 1-3 and no edge 1-2.",
+    3,
+    [[0, 2]],
+    [[0, 1]],
+    `FindStat's St001326.`,
+  ),
+  patternStat(
+    "MinimumSplitPatternOccurrenceCount",
+    "The fewest occurrences, over all orderings of the vertices, of the pattern with the edge 1-2 and no edge 2-3.",
+    3,
+    [[0, 1]],
+    [[1, 2]],
+    `FindStat's St001327.`,
+  ),
+  patternStat(
+    "MinimumBipartitePatternOccurrenceCount",
+    "The fewest occurrences, over all orderings of the vertices, of the pattern with edges 1-2 and 2-3.",
+    3,
+    [
+      [0, 1],
+      [1, 2],
+    ],
+    [],
+    `FindStat's St001328.`,
+  ),
+  patternStat(
+    "MinimumOuterplanarPatternOccurrenceCount",
+    "The fewest occurrences, over all orderings of the vertices, of the pattern with edges 1-3 and 2-4 on four positions.",
+    4,
+    [
+      [0, 2],
+      [1, 3],
+    ],
+    [],
+    `FindStat's St001329.`,
+  ),
+  patternStat(
+    "MinimumThreeColorablePatternOccurrenceCount",
+    "The fewest occurrences, over all orderings of the vertices, of the pattern with edges 1-2, 2-3 and 3-4 on four positions.",
+    4,
+    [
+      [0, 1],
+      [1, 2],
+      [2, 3],
+    ],
+    [],
+    `FindStat's St001334.`,
+  ),
+]
+  .map((definition) =>
+    PERMUTATION_FOLDS.has(definition.head)
+      ? {
+          ...definition,
+          checkWeight:
+            definition.head === "DistinguishingNumber" ||
+            definition.head === "DistinguishingIndex" ||
+            definition.head === "AutomorphismGroupFactorCount"
+              ? ENUMERATING_CHECK_WEIGHT
+              : PERMUTATION_CHECK_WEIGHT,
+        }
+      : definition,
+  )
+  .map(bounded);
+
+/** The index among the edges of the image under `p` of edge `f`: the edge between the images of its ends. */
+function edgeImage(): MathJSON {
+  return bind(
+    "pa",
+    at(lower(at("f", "edges")), "p"),
+    bind("pb", at(upper(at("f", "edges")), "p"), entry("index", ["Min", "pa", "pb"], ["Max", "pa", "pb"]), "integer"),
+    "integer",
+  );
+}
+
+/** The color of vertex w in the coloring c with k colors: digit w - 1 of c in base k. */
+function colorOf(c: MathJSON, w: MathJSON): MathJSON {
+  return ["Mod", quotient(c, ["Power", "k", subtract(w, 1)]), "k"];
+}

@@ -21,6 +21,7 @@ export const WORDS_CARRIERS: readonly Carrier[] = [
   },
   {
     name: "Endofunction",
+    readable: true,
     type: "endofunction",
     shape: "list<integer>",
     id: "endofunction",
@@ -42,6 +43,7 @@ export const WORDS_CARRIERS: readonly Carrier[] = [
   },
   {
     name: "ParkingFunction",
+    readable: true,
     type: "parking_function",
     shape: "list<integer>",
     id: "parking_function",
@@ -49,6 +51,7 @@ export const WORDS_CARRIERS: readonly Carrier[] = [
   },
   {
     name: "StirlingPermutation",
+    readable: true,
     type: "stirling_permutation",
     shape: "list<integer>",
     id: "stirling_permutation",
@@ -56,6 +59,7 @@ export const WORDS_CARRIERS: readonly Carrier[] = [
   },
   {
     name: "TernaryGrayCode",
+    readable: true,
     type: "ternary_gray_code",
     shape: "list<integer>",
     id: "ternary_gray_code",
@@ -63,6 +67,7 @@ export const WORDS_CARRIERS: readonly Carrier[] = [
   },
   {
     name: "Word",
+    readable: true,
     type: "word",
     shape: "list<integer>",
     id: "word",

@@ -4,6 +4,7 @@ import { integratePolynomialPowers } from "./patches/integrate-polynomial-powers
 import { seriesHypergeometricAtZeroPatch } from "./patches/series-hypergeometric-at-zero.ts";
 import { iteratorUpperBound } from "./patches/iterator-upper-bound.ts";
 import { steppedIterator } from "./patches/stepped-iterator.ts";
+import { replaceAllCompoundPatternsPatch } from "./patches/replace-all-compound-patterns.ts";
 import { agmComplex } from "./patches/agm-complex.ts";
 import { shapeOfUnknownElements } from "./patches/shape-of-unknown-elements.ts";
 import { matrixRankCompiles } from "./patches/matrix-rank-compiles.ts";
@@ -26,6 +27,9 @@ export { PATCHES };
 // their library file below.
 export {
   evaluateHurwitz,
+  nearButNotInteger,
+  belowDoubleShift,
+  unreadableNearOne,
   evaluateZeta,
   evaluatePolygamma,
   hurwitzZeta,
@@ -62,6 +66,11 @@ export {
   round as bigRound,
 } from "./compute-engine/numerics/hurwitz-zeta-big.ts";
 export {
+  orthogonalRecurrence,
+  MAX_RECURRENCE_ORDER,
+  type OrthogonalFamily,
+} from "./compute-engine/numerics/orthogonal-recurrence.ts";
+export {
   lerchPhiPatch,
   lerchPhi,
   lerchPhiChecked,
@@ -70,6 +79,7 @@ export {
   lerchContinued,
   lerchPhiBig,
   lerchPhiBall,
+  lerchPhiAboutOne,
 } from "./patches/lerch-phi.ts";
 export {
   dirichletEta,
@@ -93,6 +103,7 @@ export { solveDomains, evaluateSolveDomains } from "./patches/solve-domains.ts";
 export { integratePolynomialPowers, integrateExpandsPolynomials } from "./patches/integrate-polynomial-powers.ts";
 export { iteratorUpperBound } from "./patches/iterator-upper-bound.ts";
 export { steppedIterator } from "./patches/stepped-iterator.ts";
+export { replaceAllCompoundPatternsPatch } from "./patches/replace-all-compound-patterns.ts";
 export { shapeOfUnknownElements, evaluateShapeOfUnknownElements } from "./patches/shape-of-unknown-elements.ts";
 export { dictionaryOf, entriesOf } from "./compute-engine/library/core.ts";
 export { matrixRankCompiles, compileMatrixRank, matrixRank } from "./patches/matrix-rank-compiles.ts";
@@ -128,9 +139,21 @@ export {
   casin,
 } from "./compute-engine/numerics/complex-arithmetic.ts";
 export {
+  reEquals,
+  imEquals,
+  imSign,
+  reExceeds,
+  hasUnreadablePart,
+  readsDifferently,
+  UNDERFLOW_SAFE_DIGITS,
   type BoxInput,
   type NativeEval,
   type EvalOptions,
+  isExactInt,
+  isExactReal,
+  isExactZero,
+  isExactlyReal,
+  reSign,
   isRealInt,
   isFiniteNum,
   numberResult,
@@ -140,6 +163,9 @@ export {
   MIN_NORMAL,
   underflows,
   inexactComplex,
+  doubleBox,
+  bigBox,
+  clearKernelZero,
   wantsNumber,
   declined,
   local,
@@ -162,6 +188,8 @@ export {
   bigRealOperand,
   bigResult,
   exceedsDoublePrecision,
+  declineMachineAnswer,
+  isMachineNumber,
   wantsBigDigits,
   asDouble,
   hasComplexOperand,
@@ -213,6 +241,7 @@ export function applyNativeHeadPatches(ce: ComputeEngine): void {
     solveDomains,
     iteratorUpperBound,
     steppedIterator,
+    replaceAllCompoundPatternsPatch,
     shapeOfUnknownElements,
     matrixRankCompiles,
     integratePolynomialPowers,

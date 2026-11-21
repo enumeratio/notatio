@@ -2,9 +2,11 @@ import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
 import type { Json } from "@notatio/ce-patches";
 import {
   type BoxInput,
+  isExactReal,
   isFiniteNum,
   isRealInt,
   local,
+  reEquals,
   numberResult,
   vouchesWhenComplex,
   cx,
@@ -13,6 +15,8 @@ import {
   sub,
   type Cx,
 } from "@notatio/ce-patches";
+import { allExact, degreeZero, keepsKernelValue } from "./degree-zero.ts";
+import { orthogonalBig } from "./orthogonal-big.ts";
 
 // ChebyshevT(n, x) / ChebyshevU(n, x): T_0 = 1, T_1 = x, T_k = 2x T_{k-1} − T_{k-2}
 // (U seeded U_0 = 1, U_1 = 2x — the same recurrence, a different start). Wolfram uses
@@ -97,11 +101,12 @@ const MAX_EXPANDED_ORDER = 2000;
 /** T_n and U_n at x = 1, −1, 0 for any order: T_n(±1) = (±1)^n, U_n(1) = n + 1, U_n(−1) = (−1)^n (n + 1), and
  * at 0 both are 0 for odd n and (−1)^(n/2) for even n. `undefined` at any other x. */
 function closedValue(n: number, x: Expression, kind: "T" | "U"): number | undefined {
-  if (x.im !== 0 || !Number.isSafeInteger(n + 1)) return undefined;
+  if (!isExactReal(x) || !Number.isSafeInteger(n + 1)) return undefined;
   const parity = n % 2 === 0 ? 1 : -1;
-  if (x.re === 1) return kind === "T" ? 1 : n + 1;
-  if (x.re === -1) return parity * (kind === "T" ? 1 : n + 1);
-  if (x.re === 0) return n % 2 === 0 ? (n % 4 === 0 ? 1 : -1) : 0;
+  // exact points: 1 + 1e-20 is not 1 (T_n there is 1 + n²·1e-20), and 1e-400 is not 0
+  if (reEquals(x, 1)) return kind === "T" ? 1 : n + 1;
+  if (reEquals(x, -1)) return parity * (kind === "T" ? 1 : n + 1);
+  if (reEquals(x, 0)) return n % 2 === 0 ? (n % 4 === 0 ? 1 : -1) : 0;
   return undefined;
 }
 
@@ -111,16 +116,23 @@ function evaluate(
   n: Expression,
   x: Expression,
   numeric: boolean,
+  big = false,
 ): Expression | undefined {
   if (!isRealInt(n)) return undefined;
   const { index, negate, zero } = normalizeOrder(n.re, kind);
   const box = (expr: Json) => ce.box(expr as unknown as BoxInput);
   const finish = (expr: Expression) => (numeric ? expr.N() : expr.evaluate());
   if (zero) return finish(box(0));
+  if (index === 0 && !negate && allExact([n])) return degreeZero(ce, [x]);
+  // Past a double's digits the recurrence runs in bignums from the exact x, or declines.
+  const wide = orthogonalBig(ce, big, kind, index, undefined, x);
+  if (wide !== undefined) return negate ? wide.neg() : wide;
   if (numeric && isFiniteNum(x)) {
     if (index > MAX_COMPILED_ORDER) return undefined; // the loop's length: past it, decline
     const v = chebyshevAt(index, cx(x.re, x.im), kind);
-    return numberResult(ce, negate ? { re: -v.re, im: -v.im } : v, vouchesWhenComplex([x]));
+    const value = numberResult(ce, negate ? { re: -v.re, im: -v.im } : v, vouchesWhenComplex([x]));
+    // A 0 on exact operands is confirmed by the exact polynomial; on a float it is a double's and stays so.
+    if (keepsKernelValue(value, [n, x], index <= MAX_EXPANDED_ORDER)) return value;
   }
   if (index > MAX_EXPANDED_ORDER) {
     const closed = closedValue(index, x, kind);
@@ -191,8 +203,9 @@ export function evaluateChebyshevT(
   n: Expression,
   x: Expression,
   numeric: boolean,
+  big = false,
 ): Expression | undefined {
-  return evaluate(ce, "T", n, x, numeric);
+  return evaluate(ce, "T", n, x, numeric, big);
 }
 
 export function evaluateChebyshevU(
@@ -200,6 +213,7 @@ export function evaluateChebyshevU(
   n: Expression,
   x: Expression,
   numeric: boolean,
+  big = false,
 ): Expression | undefined {
-  return evaluate(ce, "U", n, x, numeric);
+  return evaluate(ce, "U", n, x, numeric, big);
 }

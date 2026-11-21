@@ -45,10 +45,26 @@ export interface Definition {
   /** The largest total of a subject's entries the build's compile cross-check interprets: for a
    *  definition whose interpreted cost grows steeply with the subject's size. */
   readonly checkWeight?: number;
+  /** Never compiled: the reason. For a definition whose compiled code works in doubles and passes 2^53 in an
+   *  intermediate while the result stays under it, so it answers wrong and passes `fromJs`. */
+  readonly interpreted?: string;
+  /** The subjects of the carrier `expr` has a value on: a boolean over `_x`, read as `expr` is. Absent
+   *  means the whole carrier. Off it the call stays unevaluated (`inDomain`, declare.ts). */
+  readonly where?: MathJSON;
+  /** An exact count: an intermediate of its definition (a factorial, a product of hook lengths) can pass 2^53 while the
+   *  answer stays under it, which doubles round silently. It compiles over BigInts only (`compile-exact`), with every
+   *  division exact; a call the BigInt code declines is interpreted, and the doubles' code is never built for it. */
+  readonly exact?: true;
 }
 
 /** `head` at `carrier`, the key a signature-addressed lookup uses. */
 export const signatureOf = (definition: Definition): string => `${definition.head}@${definition.on}`;
+
+/** The key of a definition's compiled `where`, beside its own entry. */
+export const whereSignatureOf = (definition: Definition): string => `${signatureOf(definition)} where`;
+
+/** Whether an answer is `True`: the only answer that puts a subject in a definition's domain. */
+export const isTrue = (answer: unknown): boolean => answer === "True";
 
 /** The hash a compiled entry of `definition` is stamped with: its meaning, and its flat alternative where it has one. */
 export const definitionKey = (definition: Definition): string =>

@@ -1,9 +1,14 @@
 import { wrapOperator } from "@notatio/engine";
 import type { Patch } from "../patch.ts";
-import { evaluateLerch, principalAtZero } from "../compute-engine/library/special-functions.ts";
+import {
+  evaluateLerch,
+  lerchNearOne,
+  principalAtZero,
+  unreadableNearOne,
+} from "../compute-engine/library/special-functions.ts";
 import type { Expression } from "@cortex-js/compute-engine";
 import { isFiniteNum, wantsNumber } from "../support/box.ts";
-import { DEFAULT_PRECISION } from "../support/precise.ts";
+import { declineMachineAnswer } from "../support/precise.ts";
 
 // compute-engine evaluates LerchPhi natively, exactly for rational arguments and to the engine's
 // precision at real ones, but declines a result it can't vouch for relative digits of, which
@@ -46,7 +51,11 @@ export const lerchPhiPatch: Patch = {
   issue: "https://github.com/cortex-js/compute-engine/issues/340",
   lands:
     "LerchPhi(z, s, a) on the unit circle where it is exactly 0, and Φ(0, s, a) at a negative a on the principal branch",
-  files: ["src/compute-engine/numerics/lerch-phi-big.ts", "src/compute-engine/library/special-functions.ts"],
+  files: [
+    "src/compute-engine/numerics/lerch-phi-big.ts",
+    "src/compute-engine/numerics/lerch-phi-about-one.ts",
+    "src/compute-engine/library/special-functions.ts",
+  ],
   heads: ["LerchPhi"],
 
   fixed: (ce) =>
@@ -63,22 +72,31 @@ export const lerchPhiPatch: Patch = {
       ce,
       ["LerchPhi"],
       () => true,
-      (native) => (ops, options) => {
-        // Native reads a negative base to a float power as a real root.
-        if (principalAtZero(ops, wantsNumber(ops, options)))
-          // The kernel is a double's worth: past the engine's default digits, stay unevaluated.
-          return ce.precision > DEFAULT_PRECISION ? undefined : evaluateLerch(ce, ops, true);
-        const answer = native?.(ops, options);
-        if (answer !== undefined && answer.operator !== "LerchPhi")
-          // Decline rather than answer an imaginary part that is rounding noise.
-          return unresolvableImaginary(ops, answer) ? undefined : answer;
-        return evaluateLerch(ce, ops, wantsNumber(ops, options)) ?? answer;
-      },
+      (native) => (ops, options) =>
+        // Past a double's digits, the double kernels (the continuation past |z| = 1, complex operands) decline.
+        declineMachineAnswer(
+          ce,
+          options.numericApproximation,
+          () => {
+            // Native reads a negative base to a float power as a real root.
+            if (principalAtZero(ops, wantsNumber(ops, options))) return evaluateLerch(ce, ops, true);
+            // Native reads z as a double: 1 − 1e-20 is the pole's double, and Φ there is a different number.
+            if (wantsNumber(ops, options) && unreadableNearOne(ops[0]!))
+              return lerchNearOne(ce, ops[0]!, ops[1]!, ops[2]!);
+            const answer = native?.(ops, options);
+            if (answer !== undefined && answer.operator !== "LerchPhi")
+              // Decline rather than answer an imaginary part that is rounding noise.
+              return unresolvableImaginary(ops, answer) ? undefined : answer;
+            return evaluateLerch(ce, ops, wantsNumber(ops, options)) ?? answer;
+          },
+          ops,
+        ),
     ),
 };
 
 export {
   evaluateLerch,
+  lerchNearOne,
   lerchPhi,
   lerchPhiChecked,
   lerchPhiReal,
@@ -86,4 +104,5 @@ export {
   lerchContinued,
   lerchPhiBig,
   lerchPhiBall,
+  lerchPhiAboutOne,
 } from "../compute-engine/library/special-functions.ts";

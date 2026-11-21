@@ -7,9 +7,10 @@ import {
   integerAt,
   isNumber,
   operandsOf,
+  partsOf,
   stringAt,
   symbolNameOf,
-  widenSignature,
+  widenSignatureKeepingNative,
   wrapOperator,
 } from "@notatio/engine";
 
@@ -264,7 +265,7 @@ export const positionsOf = (expr: Expr, value: Expr, first = false): number[][] 
 export function declareListLevelHeads(ce: Engine): void {
   // Partition(list, {n1, n2, …}, offset): a list of sizes cuts a rank-k array into
   // rectangular blocks, `offset` either a shared scalar or a per-dimension list.
-  widenSignature(ce, "Partition", "(any, any, any?, any?, any?) -> any");
+  widenSignatureKeepingNative(ce, "Partition", "(any, any, any?, any?, any?) -> any");
   wrapOperator(
     ce,
     ["Partition", 1, 1],
@@ -283,7 +284,10 @@ export function declareListLevelHeads(ce: Engine): void {
       const scalarOffset = integerAt(ops[2]);
       const offsets =
         scalarOffset !== undefined ? sizes.map(() => scalarOffset) : operandsOf(ops[2]).map((op) => integerAt(op)!);
-      return partitionBlocks(ce, ops[0], sizes, offsets);
+      // The blocks are cut from a nested List, so a lazy collection is read as the List of its elements.
+      const elements = ops[0].isLazyCollection ? collectionElements(ops[0]) : undefined;
+      if (ops[0].isLazyCollection && elements === undefined) return undefined;
+      return partitionBlocks(ce, elements === undefined ? ops[0] : ce.function("List", [...elements]), sizes, offsets);
     },
   );
 
@@ -318,7 +322,7 @@ export function declareListLevelHeads(ce: Engine): void {
   // Flatten(list, PositiveInfinity): an explicit infinite depth, same as the (already
   // fully-flattening) default — compute-engine's depth parameter wants a plain integer.
   // `PositiveInfinity` boxes as a number (re === Infinity), not a symbol.
-  widenSignature(ce, "Flatten", "(any, any?) -> any");
+  widenSignatureKeepingNative(ce, "Flatten", "(any, any?) -> any");
   wrapOperator(
     ce,
     ["Flatten", 1, 1],
@@ -349,8 +353,13 @@ export function declareListLevelHeads(ce: Engine): void {
     // `Flatten(array)`, for a free `array`, stays unevaluated (see `Accumulate`'s note in
     // list-frontier.ts). A lazy collection (`Map`, `Take`, `Range`) is flattened natively:
     // `Flatten(Map(f, xs))` splices the lists `f` returns, not nested `Map`s.
+    // An atom (a string, a number) has no operands to splice.
     (ops) =>
-      ops.length === 1 && ops[0].operator !== "List" && symbolNameOf(ops[0]) === undefined && !ops[0].isLazyCollection,
+      ops.length === 1 &&
+      ops[0].operator !== "List" &&
+      symbolNameOf(ops[0]) === undefined &&
+      !ops[0].isLazyCollection &&
+      operandsOf(ops[0]).length > 0,
     () => (ops) => flattenSameHead(ce, ops[0]),
   );
 
@@ -468,13 +477,31 @@ export function declareListLevelHeads(ce: Engine): void {
         }
         const nativeResult = nativeCanonical?.call(nativeOperator, ops, options);
         if (nativeResult !== undefined && nativeResult.isValid !== false) return nativeResult;
-        const items = operandsOf(ops[0]);
+        const items = partsOf(ce, ops[0]);
+        if (items === undefined) return nativeResult;
         const index = resolveIndex1Based(integerAt(ops[1])!, items.length);
         return index === undefined ? ce.symbol("NaN") : items[index];
       };
       // compile builtin: rewrites operands at canonicalization, before compile sees the expression
       declareCompile(ce, "At", "builtin");
     }
+    // A call native types as valid (`At(f(a, b), 1)`) stays as it is until evaluate, which reads its
+    // parts once its operands are bound; the canonical fallback above answers only a call native
+    // rejects.
+    wrapOperator(
+      ce,
+      ["At", 1, 1],
+      (ops) => ops[0].isCollection !== true && ![undefined, 0].includes(integerAt(ops[1])),
+      (native) => (ops, options) => {
+        const result = native?.(ops, options);
+        if (result !== undefined && result.operator !== "At") return result;
+        const items = partsOf(ce, ops[0]);
+        if (items === undefined) return result;
+        const index = resolveIndex1Based(integerAt(ops[1])!, items.length);
+        return index === undefined ? ce.symbol("NaN") : items[index];
+      },
+      { arity: 2, compile: "builtin" },
+    );
   }
 
   // FirstPosition(collection, value): the position of the first occurrence anywhere in a

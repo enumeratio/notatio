@@ -1,12 +1,14 @@
 import {
   declareCompile,
   applyFunction,
+  collectionElements,
   type Engine,
   type Expr,
   integerAt,
   operandsOf,
   symbolNameOf,
   widenSignature,
+  widenSignatureKeepingNative,
   wrapOperator,
 } from "@notatio/engine";
 import { isMatrixLike } from "./list-heads.ts";
@@ -91,12 +93,13 @@ export function declareListStats(ce: Engine): void {
     ce,
     ["Commonest", 1, 1],
     (ops) => ops.length === 2 && commonestCount(ops[1]) !== undefined,
-    () => (ops) => {
-      const items = operandsOf(ops[0]);
+    (native) => (ops, options) => {
+      const items = collectionElements(ops[0]);
+      if (items === undefined) return native?.(ops, options);
       const n = commonestCount(ops[1])!;
       const tally: { value: Expr; count: number }[] = [];
       for (const item of items) {
-        const existing = tally.find((entry) => entry.value.isEqual(item) === true);
+        const existing = tally.find((entry) => entry.value.isSame(item));
         if (existing !== undefined) existing.count++;
         else tally.push({ value: item, count: 1 });
       }
@@ -256,7 +259,7 @@ export function declareListStats(ce: Engine): void {
   // already kept, so `test` never has to be a total-order comparator, just a pairwise
   // sameness check. The 1-argument form (structural equality) is compute-engine's own,
   // untouched.
-  widenSignature(ce, "Unique", "(collection<any>, function?) -> list<any>");
+  widenSignatureKeepingNative(ce, "Unique", "(collection<any>, function?) -> list<any>");
   wrapOperator(
     ce,
     ["Unique", 1, 1],
@@ -266,7 +269,8 @@ export function declareListStats(ce: Engine): void {
       if (test.operator !== "Function" && symbolNameOf(test) === undefined) {
         return native?.(ops, options);
       }
-      const items = operandsOf(ops[0]);
+      const items = collectionElements(ops[0]);
+      if (items === undefined) return native?.(ops, options);
       const kept: Expr[] = [];
       for (const item of items) {
         const isDuplicate = kept.some((k) => symbolNameOf(applyFunction(ce, test, [k, item])) === "True");

@@ -1,15 +1,18 @@
 import {
   declareCompile,
   applyFunction,
+  collectionElements,
   type Engine,
   type Expr,
   integerAt,
   isNumber,
   operandsOf,
+  partsOf,
   refusing,
   stringAt,
   symbolNameOf,
   widenSignature,
+  widenSignatureKeepingNative,
   wrapOperator,
 } from "@notatio/engine";
 import { positionsOf } from "./list-levels.ts";
@@ -137,8 +140,8 @@ const applyOrderingSpec = (full: readonly number[], spec: OrderingSpec): number[
 
 /** A non-empty $List$ of $List$s, all the same shape — what Mean/Median thread over column-wise. */
 export const isMatrixLike = (expr: Expr): boolean => {
-  const rows = operandsOf(expr);
-  if (rows.length === 0) return false;
+  const rows = collectionElements(expr);
+  if (rows === undefined || rows.length === 0) return false;
   return rows.every((row) => row.operator === "List") && operandsOf(rows[0]).length > 0;
 };
 
@@ -161,7 +164,9 @@ const columnsOf = (rows: readonly Expr[]): Expr[][] => {
 const threadOverColumns =
   (ce: Engine, head: string) =>
   (matrix: Expr): Expr | undefined => {
-    const columns = columnsOf(operandsOf(matrix));
+    const rows = collectionElements(matrix);
+    if (rows === undefined) return undefined;
+    const columns = columnsOf(rows);
     const results = columns.map((column) => ce.function(head, [ce.box(["List", ...column])]).evaluate());
     return results.some((r) => r === undefined) ? undefined : ce.box(["List", ...(results as Expr[])]);
   };
@@ -171,19 +176,21 @@ const threadOverColumns =
  *  the moment a level is ragged or mixes lists with non-lists: that level is still a
  *  vector (depth 1) of whatever is there. A lazy `Tabulate(f, m, n, …)` reads as depth =
  *  the count of its dimension arguments, without generating a single element. */
-const arrayRank = (expr: Expr): number => {
+const arrayRank = (expr: Expr): number | undefined => {
   if (expr.operator === "Tabulate") {
     return operandsOf(expr)
       .slice(1)
       .filter((op) => integerAt(op) !== undefined).length;
   }
-  if (expr.operator !== "List") return 0;
-  const items = operandsOf(expr);
+  if (expr.operator !== "List" && !expr.isLazyCollection) return 0;
+  const items = collectionElements(expr);
+  if (items === undefined) return undefined;
   if (items.length === 0) return 1;
   if (items.every((item) => item.operator === "List")) {
     const length = operandsOf(items[0]).length;
     if (items.every((item) => operandsOf(item).length === length)) {
-      return 1 + arrayRank(items[0]);
+      const inner = arrayRank(items[0]);
+      return inner === undefined ? undefined : 1 + inner;
     }
   }
   return 1;
@@ -221,24 +228,35 @@ const joinAtLevel = (ce: Engine, lists: readonly Expr[], level: number): Expr =>
   return ce.box(["List", ...merged]);
 };
 
+/** Whether `level` is a valid `Join` level: at least 1, and every operand is a list that deep
+ *  (each element joined at level > 1 is itself a list). */
+const levelFits = (lists: readonly Expr[], level: number): boolean =>
+  level >= 1 &&
+  (level === 1 ||
+    (lists.every((list) => operandsOf(list).every((cell) => cell.operator === "List")) &&
+      levelFits(
+        lists.flatMap((list) => operandsOf(list)),
+        level - 1,
+      )));
+
 /** Declare the core list/statistics widenings, overrides and new heads. */
 export function declareListHeads(ce: Engine): void {
   // First(c, default) / Last(c, default): a fallback for an empty collection, which
   // compute-engine doesn't accept a second argument for yet.
-  widenSignature(ce, "First", "(any, any?) -> any");
+  widenSignatureKeepingNative(ce, "First", "(any, any?) -> any");
   wrapOperator(
     ce,
     ["First", 1, 1],
     () => true,
-    (native) => (ops, options) => (operandsOf(ops[0]).length === 0 ? ops[1] : native?.([ops[0]], options)),
+    (native) => (ops, options) => (collectionElements(ops[0])?.length === 0 ? ops[1] : native?.([ops[0]], options)),
     2,
   );
-  widenSignature(ce, "Last", "(any, any?) -> any");
+  widenSignatureKeepingNative(ce, "Last", "(any, any?) -> any");
   wrapOperator(
     ce,
     ["Last", 1, 1],
     () => true,
-    (native) => (ops, options) => (operandsOf(ops[0]).length === 0 ? ops[1] : native?.([ops[0]], options)),
+    (native) => (ops, options) => (collectionElements(ops[0])?.length === 0 ? ops[1] : native?.([ops[0]], options)),
     2,
   );
 
@@ -253,7 +271,8 @@ export function declareListHeads(ce: Engine): void {
     (native) => (ops, options) => {
       const result = native?.(ops, options);
       if (result !== undefined && result.operator !== "Error") return result;
-      const operands = operandsOf(ops[0]);
+      const operands = partsOf(ce, ops[0]);
+      if (operands === undefined) return result;
       if (operands.length > 0) return operands[0];
       return ops.length === 2 ? ops[1] : result;
     },
@@ -266,7 +285,8 @@ export function declareListHeads(ce: Engine): void {
     (native) => (ops, options) => {
       const result = native?.(ops, options);
       if (result !== undefined && result.operator !== "Error") return result;
-      const operands = operandsOf(ops[0]);
+      const operands = partsOf(ce, ops[0]);
+      if (operands === undefined) return result;
       if (operands.length > 0) return operands[operands.length - 1];
       return ops.length === 2 ? ops[1] : result;
     },
@@ -281,7 +301,7 @@ export function declareListHeads(ce: Engine): void {
   // Ordering(c, All, Greater): every index, sorted descending rather than ascending; the
   // one custom-test form in scope (`All` positions, `Greater` as the comparator) — any
   // other test symbol falls through unevaluated rather than guessing at its meaning.
-  widenSignature(ce, "Ordering", "(indexed_collection<any>, any?, any?) -> list<integer>");
+  widenSignatureKeepingNative(ce, "Ordering", "(indexed_collection<any>, any?, any?) -> list<integer>");
   wrapOperator(
     ce,
     ["Ordering", 1, 1],
@@ -289,8 +309,10 @@ export function declareListHeads(ce: Engine): void {
       ops.length === 1 ||
       (ops.length === 2 && orderingSpecOf(ops[1]) !== undefined) ||
       (ops.length === 3 && symbolNameOf(ops[1]) === "All" && symbolNameOf(ops[2]) === "Greater"),
-    () => (ops) => {
-      const items = operandsOf(ops[0]);
+    (native) => (ops, options) => {
+      // The elements, not the call's arguments: `Ordering(Range(4, 1, -1))` orders four elements.
+      const items = collectionElements(ops[0]);
+      if (items === undefined) return native?.(ops, options);
       const full = fullOrdering(items);
       if (ops.length === 3) {
         const reversed = [...full];
@@ -306,8 +328,10 @@ export function declareListHeads(ce: Engine): void {
   // Mean/Median thread column-wise over a matrix (a list of equal-length rows), reusing
   // the native 1-arg logic on each column rather than reimplementing the arithmetic.
   for (const head of ["Mean", "Median"] as const) {
-    // The native data parameter is a collection of numbers and refuses a matrix when boxed.
-    widenSignature(ce, head, "(list<list<any>>) -> list");
+    // The native data parameter is a collection of numbers and gives a matrix a type error, by
+    // compute-engine's design (CE-13): the column-wise form is an added overload, where native
+    // doesn't answer.
+    widenSignatureKeepingNative(ce, head, "(list<list<any>>) -> list");
     wrapOperator(
       ce,
       [head, 1],
@@ -319,7 +343,7 @@ export function declareListHeads(ce: Engine): void {
 
   // Clamp(x): defaults to Wolfram's Clip[x] range, [-1, 1]. All three arguments were
   // required before.
-  widenSignature(
+  widenSignatureKeepingNative(
     ce,
     "Clamp",
     "(real | signed_infinity, (real | signed_infinity)?, (real | signed_infinity)?) -> real | signed_infinity",
@@ -366,7 +390,8 @@ export function declareListHeads(ce: Engine): void {
     (ops) => ops[0].operator !== "List" && symbolNameOf(ops[0]) === undefined,
     (native) => (ops, options) => {
       const result = native?.(ops, options);
-      if (result !== undefined && result.operator !== "Error") return result;
+      // A lazy collection has elements, not parts to sort under its own head.
+      if ((result !== undefined && result.operator !== "Error") || ops[0].isLazyCollection) return result;
       const sorted = [...operandsOf(ops[0])];
       sorted.sort(naturalCompare);
       return ce.function(ops[0].operator, sorted);
@@ -383,7 +408,7 @@ export function declareListHeads(ce: Engine): void {
   // operand here is already a materialized, finite `List`, so there's nothing unbounded to
   // guard against; falls back to computing the union directly rather than inheriting a
   // cap Wolfram itself doesn't have.
-  widenSignature(ce, "Union", "(any+) -> collection");
+  widenSignatureKeepingNative(ce, "Union", "(any+) -> collection");
   wrapOperator(
     ce,
     ["Union", 1],
@@ -396,16 +421,20 @@ export function declareListHeads(ce: Engine): void {
       const single = result?.operator === "Set" && operandsOf(result).length === 1 ? operandsOf(result)[0] : undefined;
       if (ops.length === 1 && single !== undefined && single.isSame(ops[0]) && operandsOf(single).length > 0) {
         const parts: Expr[] = [];
-        for (const part of operandsOf(single)) if (parts.every((p) => p.isEqual(part) !== true)) parts.push(part);
+        for (const part of operandsOf(single)) if (parts.every((p) => !p.isSame(part))) parts.push(part);
         parts.sort(canonicalCompare);
         return ce.function(single.operator, parts);
       }
-      // Lists in, sorted de-duplicated list out (Wolfram); any set in, a set out.
-      if (ops.every((op) => op.operator === "List")) {
+      // Lists in, sorted de-duplicated list out (Wolfram); any set in, a set out. A lazy
+      // collection whose elements can be listed counts as a list; one that can't defers to native.
+      const listed = ops.map((op) =>
+        op.operator === "List" ? operandsOf(op) : op.isLazyCollection ? collectionElements(op) : undefined,
+      );
+      if (listed.every((items) => items !== undefined)) {
         const elements: Expr[] = [];
-        for (const op of ops) {
-          for (const element of operandsOf(op)) {
-            if (elements.every((e) => e.isEqual(element) !== true)) elements.push(element);
+        for (const items of listed) {
+          for (const element of items!) {
+            if (elements.every((e) => !e.isSame(element))) elements.push(element);
           }
         }
         elements.sort(canonicalCompare);
@@ -504,7 +533,9 @@ export function declareListHeads(ce: Engine): void {
     ["At", 1, 1],
     (ops) => ops[1].operator === "Span",
     (native) => (ops, options) => {
-      const length = operandsOf(ops[0]).length;
+      const items = collectionElements(ops[0]);
+      if (items === undefined) return native?.(ops, options);
+      const length = items.length;
       const spanOps = operandsOf(ops[1]);
       const start = integerAt(spanOps[0]) ?? 1;
       const end = integerAt(spanOps[1]) ?? -1;
@@ -532,10 +563,9 @@ export function declareListHeads(ce: Engine): void {
       (symbolNameOf(ops[1]) === "All" && ops[0].operator === "List") ||
       (ops[1].operator === "List" && ops[2].operator === "List"),
     (native) => (ops, options) => {
-      const rows =
-        symbolNameOf(ops[1]) === "All"
-          ? operandsOf(ops[0])
-          : operandsOf(native?.([ops[0], ops[1]], options) ?? ce.box(["List"]));
+      const picked = symbolNameOf(ops[1]) === "All" ? ops[0] : native?.([ops[0], ops[1]], options);
+      const rows = picked === undefined ? [] : collectionElements(picked);
+      if (rows === undefined) return native?.(ops, options);
       const results = rows.map((row) => native?.([row, ops[2]], options));
       return results.some((r) => r === undefined) ? undefined : ce.box(["List", ...(results as Expr[])]);
     },
@@ -576,15 +606,25 @@ export function declareListHeads(ce: Engine): void {
   // nothing did, once evaluate existed and didn't handle them, regressing
   // `Join(Set(1, 2), Set(3))` and `Join()` to unevaluated. Both are handled in the
   // `evaluate` wrapper below, alongside join-at-level, rather than in canonical.
+  // compute-engine's own overloads, plus a trailing integer level after two to four collections, so an
+  // unevaluated level call keeps its operands as written.
+  widenSignature(
+    ce,
+    "Join",
+    "((T+) -> T where T: string) & ((collection<any>*) -> collection) & ((collection<any>, collection<any>, integer) -> collection) & ((collection<any>, collection<any>, collection<any>, integer) -> collection) & ((collection<any>, collection<any>, collection<any>, collection<any>, integer) -> collection)",
+  );
+  // A level deeper than the operands (or below 1) is Wolfram's error and stays unevaluated.
+  // This is the one place that decides it: native would append the integer, which would make
+  // `Join([[1],[2]], [[3]], 2)` a level join but `Join([1,2], [3], 2)` an append, the reading
+  // switching on depth. If the level reading is ever replaced by compute-engine's, change it here.
   const joinsAtLevel = (
     ops: readonly Expr[],
-  ): { readonly lists: readonly Expr[]; readonly level: number } | undefined => {
+  ): { readonly lists: readonly Expr[]; readonly level: number; readonly declined: boolean } | undefined => {
     if (ops.length < 3) return undefined;
     const level = integerAt(ops[ops.length - 1]);
     const lists = ops.slice(0, -1);
-    return level !== undefined && level >= 1 && lists.every((op) => op.operator === "List")
-      ? { lists, level }
-      : undefined;
+    if (level === undefined || !lists.every((op) => op.operator === "List")) return undefined;
+    return { lists, level, declined: !levelFits(lists, level) };
   };
   // Join(a, b, …): any head, as long as every argument shares it — not just List or Set. A
   // bare symbol's `.operator` is the pseudo-head `"Symbol"`, shared by every free variable,
@@ -604,7 +644,7 @@ export function declareListHeads(ce: Engine): void {
         ops.every((op) => op.operator === ops[0].operator)),
     () => (ops) => {
       const join = joinsAtLevel(ops);
-      if (join !== undefined) return joinAtLevel(ce, join.lists, join.level);
+      if (join !== undefined) return join.declined ? undefined : joinAtLevel(ce, join.lists, join.level);
       if (ops.length === 0) return ce.box(["List"]);
       return ce.box([ops[0].operator, ...ops.flatMap((op) => operandsOf(op))]);
     },
@@ -633,6 +673,7 @@ export function declareListHeads(ce: Engine): void {
       nativeOperator.canonical = nativeCanonical;
       operator.canonical = (ops, options) => {
         const join = joinsAtLevel(ops);
+        if (join?.declined) return ce.function("Join", [...ops], { form: "raw" });
         return join !== undefined
           ? joinAtLevel(ce, join.lists, join.level)
           : nativeCanonical?.call(nativeOperator, ops, options);
@@ -650,10 +691,11 @@ export function declareListHeads(ce: Engine): void {
       // A free `c` stays unevaluated rather than answering `List()` — same trap as
       // `Accumulate` (list-frontier.ts).
       if (ops[0] === undefined || symbolNameOf(ops[0]) !== undefined) return undefined;
-      const items = operandsOf(ops[0]);
+      const items = collectionElements(ops[0]);
+      if (items === undefined) return undefined;
       const tally: { value: Expr; count: number }[] = [];
       for (const item of items) {
-        const existing = tally.find((entry) => entry.value.isEqual(item) === true);
+        const existing = tally.find((entry) => entry.value.isSame(item));
         if (existing !== undefined) existing.count++;
         else tally.push({ value: item, count: 1 });
       }
@@ -668,7 +710,7 @@ export function declareListHeads(ce: Engine): void {
   // (T) -> boolean function and answers a flat `list<integer>`. That call form — a second
   // operand that IS a function — is untouched; only a plain VALUE in the second slot (not
   // a function) gets Wolfram's value-matching, each-wrapped-in-its-own-list answer.
-  widenSignature(ce, "Position", "(indexed_collection<any>, any) -> list<integer> | list<list<integer>>");
+  widenSignatureKeepingNative(ce, "Position", "(indexed_collection<any>, any) -> list<integer> | list<list<integer>>");
   wrapOperator(
     ce,
     ["Position", 1, 1],
@@ -700,7 +742,10 @@ export function declareListHeads(ce: Engine): void {
     ce,
     ["Rank", 1],
     () => true,
-    () => (ops) => ce.number(arrayRank(ops[0])),
+    (native) => (ops, options) => {
+      const rank = arrayRank(ops[0]);
+      return rank === undefined ? native?.(ops, options) : ce.number(rank);
+    },
     1,
   );
 
@@ -751,7 +796,12 @@ export function declareListHeads(ce: Engine): void {
       operator.canonical = (ops, options) => {
         // An atom has no operands and a pseudo-head ("Symbol", "Number"): `Append(x, k)` for a
         // free `x` (a `Function` slot, say) stays the call, not `Symbol(k)`.
-        if (ops.length === 2 && !NATIVE_APPEND_HEADS.has(ops[0].operator) && operandsOf(ops[0]).length > 0) {
+        if (
+          ops.length === 2 &&
+          !NATIVE_APPEND_HEADS.has(ops[0].operator) &&
+          !ops[0].isLazyCollection &&
+          operandsOf(ops[0]).length > 0
+        ) {
           return ce.function(ops[0].operator, [...operandsOf(ops[0]), ops[1]]);
         }
         return nativeCanonical?.call(operator, ops, options);

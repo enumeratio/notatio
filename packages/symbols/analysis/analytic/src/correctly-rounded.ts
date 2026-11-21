@@ -1,5 +1,5 @@
 import { isNumber, type Expression, type ComputeEngine } from "@cortex-js/compute-engine";
-import { lower, upper, DOUBLE_DIGITS } from "@notatio/ce-patches";
+import { lower, upper, isMachineNumber, DOUBLE_DIGITS } from "@notatio/ce-patches";
 import { enclosure } from "./certified.ts";
 import { declareCompile } from "@notatio/engine";
 
@@ -86,9 +86,6 @@ function leafOf(ce: ComputeEngine, node: unknown): BigDecimal | undefined {
   return value.isFinite() && (!value.isInteger() || /[.eE]/.test(text)) ? value : undefined;
 }
 
-/** Significant digits a decimal carries. */
-const digitsOf = (x: BigDecimal): number => (x.significand < 0n ? -x.significand : x.significand).toString().length;
-
 /** `json` with every inexact number leaf -- a real, or either part of a `Complex` -- rounded to
  * `d` significant digits, ties to even. A list or a symbolic result (`x + 3.14159…`) is
  * rounded leaf by leaf. */
@@ -98,16 +95,15 @@ export function roundedTree(ce: ComputeEngine, json: unknown, d: number): unknow
   return leaf === undefined ? json : { num: leaf.toPrecision(d).toString() };
 }
 
-/** Did a head behind `json` answer with a double, ignoring the precision it was asked for?
- * Its digits then stop at a double's 15-17 however far the precision is raised, where a
- * precision-honouring head's fill the precision -- unless the value terminates early, as 1/8
- * does, which leaves far fewer digits than a double's. */
-function hasDoubleOnly(ce: ComputeEngine, json: unknown, precision: number): boolean {
-  if (Array.isArray(json)) return json.some((node) => hasDoubleOnly(ce, node, precision));
-  const leaf = leafOf(ce, json);
-  if (leaf === undefined) return false;
-  const digits = digitsOf(leaf);
-  return digits >= DOUBLE_DIGITS && digits < precision - FIRST_GUARD;
+/** Did a head behind `x` answer with a double, ignoring the precision it was asked for? Only the
+ * answer itself (or the entries of a list) is read by kind (`isMachineNumber`): an operand of a
+ * call left unevaluated (`1.2` in `F(…, 1.2)`) is an input, and only a long double-like digit run
+ * in it counts. */
+function hasDoubleOnly(x: Expression, precision: number, answer = true): boolean {
+  if (isNumber(x)) return isMachineNumber(x, precision, answer);
+  const ops = (x as Partial<{ ops: readonly Expression[] }>).ops;
+  const entries = x.operator === "List" || x.operator === "Tuple";
+  return ops?.some((op) => hasDoubleOnly(op, precision, answer && entries)) ?? false;
 }
 
 /** Is `x` a value we hold exactly or were handed -- a number literal, or an expression that
@@ -169,7 +165,7 @@ function correctlyRounded(ce: ComputeEngine, x: Expression, d: number): Expressi
   // coarser one by rounding, rather than recomputing everything one precision up.
   let guard = FIRST_GUARD;
   let finest = reading(d + 2 * guard);
-  if (d > DOUBLE_DIGITS && hasDoubleOnly(ce, finest.json, d + 2 * guard) && !isGivenValue(x)) return undefined;
+  if (d > DOUBLE_DIGITS && hasDoubleOnly(finest, d + 2 * guard) && !isGivenValue(x)) return undefined;
   let answer = key(finest);
   let agreed = key(reading(d + guard)) === answer;
   for (let doubling = 0; !agreed && doubling < MAX_DOUBLINGS; doubling++) {

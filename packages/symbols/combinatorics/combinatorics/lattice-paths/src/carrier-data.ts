@@ -14,6 +14,7 @@ export const LATTICE_PATHS_CARRIERS: readonly Carrier[] = [
   },
   {
     name: "DelannoyPath",
+    readable: true,
     type: "delannoy_path",
     shape: "list<integer>",
     id: "delannoy_path",
@@ -21,6 +22,7 @@ export const LATTICE_PATHS_CARRIERS: readonly Carrier[] = [
   },
   {
     name: "DyckPath",
+    readable: true,
     type: "dyck_path",
     shape: "list<integer>",
     id: "dyck_path",
@@ -42,6 +44,7 @@ export const LATTICE_PATHS_CARRIERS: readonly Carrier[] = [
   },
   {
     name: "LukasiewiczPath",
+    readable: true,
     type: "lukasiewicz_path",
     shape: "list<integer>",
     id: "lukasiewicz_path",
@@ -49,6 +52,7 @@ export const LATTICE_PATHS_CARRIERS: readonly Carrier[] = [
   },
   {
     name: "MotzkinPath",
+    readable: true,
     type: "motzkin_path",
     shape: "list<integer>",
     id: "motzkin_path",
@@ -63,6 +67,7 @@ export const LATTICE_PATHS_CARRIERS: readonly Carrier[] = [
   },
   {
     name: "SchroederPath",
+    readable: true,
     type: "schroeder_path",
     shape: "list<integer>",
     id: "schroeder_path",
