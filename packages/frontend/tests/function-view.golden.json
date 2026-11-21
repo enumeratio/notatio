@@ -519,21 +519,23 @@
   },
   "Beta": {
     "axis": {
-      "name": "x",
+      "name": "z",
       "position": 1
     },
-    "axisDomain": "real",
-    "window": [-10, 10],
-    "body": "Beta(a, x)",
+    "axisDomain": "complex",
+    "window": [-4, 4, -4, 4],
+    "body": "Beta(a, z)",
     "params": "{{a, 1}, -10, 10, 0.05, Slider}",
     "views": [
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
-        "body": "Beta(a, x)"
+        "window": "{x, -4, 4}",
+        "body": "Re(Beta(a, x))",
+        "note": "real slice"
       }
-    ]
+    ],
+    "reason": "the complex plot cannot lower Beta"
   },
   "BetaRegularized": {
     "axis": {
