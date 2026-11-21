@@ -25,9 +25,11 @@ test("Binomial is exact", () => {
   expect(run(["Binomial", 70, "_k"], { _k: "integer" }, { _k: 35 })).toBe(112186277816662845432n);
 });
 
-test("a fold by a function of its own declines", () => {
+// Compute-engine 0.194.0 declined a Fold by a function of its own; 0.194.3's bigint mode runs it over bigints.
+test("a fold by a function of its own is exact past 2^53", () => {
   const factorial = ["Fold", ["Function", ["Multiply", "a", "i"], "a", "i"], 1, ["Range", 1, "_n", 1]];
-  expect(declines(factorial, { _n: "integer" })).toBe(true);
+  expect(run(factorial, { _n: "integer" }, { _n: 25 })).toBe(15511210043330985984000000n);
+  expect(run(factorial, { _n: "integer" }, { _n: 0 })).toBe(1n);
 });
 
 test("Factorial is exact past 2^53, and an argument outside its range is not a finite value", () => {

@@ -51,11 +51,18 @@ const elementAt = (family: FamilyKernel, params: number[], rank: bigint): unknow
   return element.json === "Missing" || element.operator === "Error" ? undefined : element.json;
 };
 
+/**
+ * Maps compute-engine 0.194.3's interpreter cannot evaluate: FoataHan's body (a fold of nested typed lets) comes back
+ * as an unevaluated `Apply`, so it has no image to check the laws of. Its reference example is `role: aspirational`,
+ * which asserts the gap and fails when it closes; this entry leaves with it.
+ */
+const INTERPRETER_GAPS = new Set(["FoataHan"]);
+
 for (const map of MAPS.filter((m) => m.body !== undefined || m.composedOf !== undefined)) {
   const carrier = constructorOf.get(map.from) as string;
   const families = familiesOver(carrier);
 
-  test.skipIf(carrier === undefined || families.length === 0)(
+  test.skipIf(carrier === undefined || families.length === 0 || INTERPRETER_GAPS.has(map.name))(
     `${map.name} keeps its laws over ${carrier}`,
     () => {
       const rng = streamFor("laws", map.name);

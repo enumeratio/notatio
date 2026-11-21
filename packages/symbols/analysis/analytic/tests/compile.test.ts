@@ -35,13 +35,9 @@ test("a head analytic widens compiles only up to its native operand count", () =
   expect(compiled("Zeta", 2)).toBeUndefined();
 });
 
-// compute-engine 0.194.0's compiler lowers the two-operand GammaRegularized and declines the two-operand
-// Gamma (the upper incomplete gamma, which 0.156 lowered: compute-engine#447); what compiles must match evaluate.
-test("the two-operand Gamma has no compiled lowering, and the interpreter's value stands", () => {
-  expect(compileTyped(ce, ["Gamma", "x", "y"], { x: "real", y: "real" })).toBeUndefined();
-});
-
-test.each(["GammaRegularized"])("compiled two-operand %s matches evaluate", (head) => {
+// compute-engine 0.194.3's compiler lowers the two-operand Gamma (the upper incomplete gamma, which 0.194.0 declined
+// after 0.156 lowered it: compute-engine#447) as it does GammaRegularized; what compiles must match evaluate.
+test.each(["Gamma", "GammaRegularized"])("compiled two-operand %s matches evaluate", (head) => {
   const run = compileTyped(ce, [head, "x", "y"], { x: "real", y: "real" })?.run;
   expect(run, head).toBeDefined();
   for (const [x, y] of [
