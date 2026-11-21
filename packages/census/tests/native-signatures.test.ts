@@ -43,6 +43,12 @@ const NOT_YET_KEPT: Readonly<Record<string, string>> = Object.fromEntries([
     "Tanh",
   ].map((head) => [head, DOMAIN]),
   ...["Histogram", "Random"].map((head) => [head, COLLECTIONS]),
+  // Heads compute-engine 0.194 ships that were ours alone before.
+  [
+    "HarmonicNumber",
+    "a number operand where native's is `complex | infinity`, and a second operand (the order) of ours",
+  ],
+  ["IntegerPartitions", "a collection of IntegerPartition values where native's is a list of lists"],
 ]);
 
 interface Parameter {
@@ -151,6 +157,11 @@ function acceptsShape(n: Shape, d: Shape): boolean {
   return true;
 }
 
+/** Heads whose signature is deliberately not native's, apart from the `NOT_YET_KEPT` list's domain widening: IntegerPartitions
+ *  lists IntegerPartition values (a carrier, typed as such) where compute-engine 0.194's lists lists of integers, and takes
+ *  three operands where native's takes four (how many to list). */
+const OWN_RESULT = new Set(["IntegerPartitions"]);
+
 test("a head with a native signature keeps it, or is a deliberate widening that takes every native call", () => {
   const replaced = changed.filter((n) => !keepsNative(signatureOf(bare, n)!, signatureOf(full, n)!));
   expect(
@@ -158,7 +169,7 @@ test("a head with a native signature keeps it, or is a deliberate widening that 
     "replaces the native signature and is not listed as deliberate",
   ).toEqual([]);
   expect(
-    replaced.filter((n) => !acceptsNative(signatureOf(bare, n)!, signatureOf(full, n)!)),
+    replaced.filter((n) => !OWN_RESULT.has(n) && !acceptsNative(signatureOf(bare, n)!, signatureOf(full, n)!)),
     "a widening that no longer takes a call the native signature takes",
   ).toEqual([]);
 });
