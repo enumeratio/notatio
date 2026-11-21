@@ -3696,17 +3696,14 @@ export const DYCK_STATISTICS: readonly Definition[] = [
     "The sum of the indegrees of the vertices of the resolution quiver of the path's linear Nakayama algebra that have indegree at least two.",
     overResolutionQuiver(
       floored(
+        // The indegree counts the preimages of `v` directly: a let of `v` between the sum's lambda and the count's
+        // predicate leaves the interpreter an error on the empty path.
         sumOver(
           vertexIndices,
           bindList(
-            "target",
-            "v",
-            bindList(
-              "indegree",
-              count("image", equals("u", "target"), "u"),
-              ["If", atLeastValue("indegree", 2), "indegree", 0],
-              "integer",
-            ),
+            "indegree",
+            count("image", equals("u", "v"), "u"),
+            ["If", atLeastValue("indegree", 2), "indegree", 0],
             "integer",
           ),
           "v",

@@ -32,10 +32,16 @@ const PER_FAMILY = DEEP ? 60 : 6;
 const carrierByType = new Map(CARRIERS.map((carrier) => [carrier.type, carrier]));
 const carrierByName = new Map(CARRIERS.map((carrier) => [carrier.name, carrier]));
 
-/** Small elements of every family whose elements are values of `carrier`, as its contents. */
-const subjectsOf = (carrier: string): unknown[] => smallElements(ce, carrier, MAX_SIZE, PER_FAMILY, true);
-
 const ce = bareEngine();
+
+const sampled = new Map<string, unknown[]>();
+/** Small elements of every family whose elements are values of `carrier`, as its contents: taken once per carrier, since
+ *  each call enumerates every family afresh, in the interpreter where a family's operations are not compiled. */
+const subjectsOf = (carrier: string): unknown[] => {
+  let subjects = sampled.get(carrier);
+  if (subjects === undefined) sampled.set(carrier, (subjects = smallElements(ce, carrier, MAX_SIZE, PER_FAMILY, true)));
+  return subjects;
+};
 
 test("the build compiled maps", () => {
   expect(Object.keys(COMPILED_MAPS).length).toBeGreaterThan(0);
@@ -149,8 +155,10 @@ test("with no generated entry the flat body is not used", () => {
 
 // Families overlap, and the build's cross-checks cost per subject.
 test("each small element is sampled once", () => {
-  const subjects = smallElements(ce, "Permutation").map((s) => JSON.stringify(s));
-  const all = allElements(ce, "Permutation").map((s) => JSON.stringify(s));
+  // Sizes up to 3, a few ranks each: every family is enumerated twice, in the interpreter where its operations are
+  // not compiled.
+  const subjects = smallElements(ce, "Permutation", 3, 4).map((s) => JSON.stringify(s));
+  const all = allElements(ce, "Permutation", 3, 4).map((s) => JSON.stringify(s));
   expect(subjects.length).toBeGreaterThan(0);
   expect(new Set(subjects).size).toBe(subjects.length);
   expect(subjects).toEqual([...new Set(all)]);
