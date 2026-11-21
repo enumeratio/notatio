@@ -69,14 +69,20 @@ test("a surface compiles to GLSL after it compiled to JavaScript, its variables 
   expect(plot.items[0]!.code).toMatch(/float plotFn\(float x, float y\)/);
 });
 
-// compute-engine 0.194.0 lowers HurwitzZeta to JavaScript only: a surface of it has no shader, and the plot
-// takes its CPU path (the previous GLSL target had a lowering).
+// compute-engine lowers AGM to JavaScript only: a surface of it has no shader, and the plot takes its CPU path.
 test("a head with no shader lowering has no plotFn, though it compiles to JavaScript", () => {
   const engine = new ComputeEngine();
   declareAnalytic(engine);
-  const hurwitz = ["HurwitzZeta", "x", "y"];
-  expect(compilePlot(engine, hurwitz, { target: "glsl", vars: ["x", "y"], each: true }).items[0]!.code).toBeUndefined();
-  expect(compilePlot(engine, hurwitz, { target: "javascript", each: true }).items[0]!.code).toBeDefined();
+  const agm = ["AGM", "x", "y"];
+  expect(compilePlot(engine, agm, { target: "glsl", vars: ["x", "y"], each: true }).items[0]!.code).toBeUndefined();
+  expect(compilePlot(engine, agm, { target: "javascript", each: true }).items[0]!.code).toBeDefined();
+});
+
+test("HurwitzZeta has a shader lowering", () => {
+  const engine = new ComputeEngine();
+  declareAnalytic(engine);
+  const plot = compilePlot(engine, ["HurwitzZeta", "x", "y"], { target: "glsl", vars: ["x", "y"], each: true });
+  expect(plot.items[0]!.code).toMatch(/float plotFn\(float x, float y\)/);
 });
 
 test("a plot's code reads its variables as reals, whatever type the engine inferred for them before", () => {

@@ -31,14 +31,14 @@ test("N and D, compute-engine's one-letter functions, get no control as values",
   expect(inferControls(expr, { engine: ce }).map((c) => c.name)).toEqual(["a"]);
 });
 
-// compute-engine 0.194.0's compiler declines EvaluateAt, so the item has no code, and its value (a number
+// compute-engine's compiler folds an EvaluateAt of a constant, so the item has code, and its value (a number
 // with no free names) is what the page draws.
-test("a derivative with a control substituted becomes EvaluateAt, which has no code but its value", () => {
+test("a derivative with a control substituted becomes EvaluateAt, which compiles to its value", () => {
   const derivative = ["D", ["Power", "x", 2], "x"];
   expect(ce.box(derivative as never).subs({ x: ce.number(3) }).operator).toBe("EvaluateAt");
   const plot = compilePlot(ce, ["Add", derivative, "x"], { target: "javascript", bindings: { x: 3 } });
   expect(plot.unknowns).toEqual([]);
-  expect(plot.items[0]!.code).toBeUndefined();
+  expect(run(plot.items[0]!.code, {})).toBe(9);
   expect(plot.items[0]!.value).toBe(9);
 });
 

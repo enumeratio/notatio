@@ -99,7 +99,7 @@ export interface ControlHint {
 
 export interface InferContext {
   /** Declared types and assumptions are read from here. */
-  readonly engine?: Pick<ComputeEngine, "box">;
+  readonly engine?: Pick<ComputeEngine, "box"> & Partial<Pick<ComputeEngine, "verify">>;
   /** Types by name, where there is no engine to ask; the engine's, if both say. */
   readonly types?: Readonly<Record<string, string>>;
   /** Names the scope already binds: no control for these. */
@@ -332,10 +332,33 @@ const LETTER_TYPES: Readonly<Record<string, string>> = { n: "integer", m: "integ
 /** The type a symbol's letter suggests (`n` is an integer), for a host that turns the convention on. */
 export const letterType = (name: string): string | undefined => LETTER_TYPES[name];
 
+/**
+ * The sign an assumption gives a declared `integer` or `real`, as the bounded type it abbreviates:
+ * `assume()` leaves a symbol's type alone, so the bound is asked with `verify()`.
+ */
+function assumedType(engine: NonNullable<InferContext["engine"]>, name: string, type: string): string {
+  if (engine.verify === undefined || (type !== "integer" && type !== "real")) return type;
+  const verify = engine.verify.bind(engine);
+  const holds = (head: string): boolean => verify(engine.box([head, name, 0])) === true;
+  const sign = holds("Greater")
+    ? "positive"
+    : holds("GreaterEqual")
+      ? "non_negative"
+      : holds("Less")
+        ? "negative"
+        : holds("LessEqual")
+          ? "non_positive"
+          : undefined;
+  return sign === undefined ? type : `${sign}_${type}`;
+}
+
 /** What the engine says a symbol's type is, if it says anything useful. */
 function declaredType(name: string, ctx: InferContext): string | undefined {
   const asked = ctx.engine?.box(name).type?.toString();
-  const type = asked !== undefined && asked !== "unknown" && asked !== "any" ? asked : ctx.types?.[name];
+  const type =
+    asked !== undefined && asked !== "unknown" && asked !== "any"
+      ? assumedType(ctx.engine!, name, asked)
+      : ctx.types?.[name];
   return type === "unknown" || type === "any" ? undefined : type;
 }
 
