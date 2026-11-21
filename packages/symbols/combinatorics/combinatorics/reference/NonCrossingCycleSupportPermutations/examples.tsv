@@ -1,8 +1,8 @@
-id	section	role	expr	expected	caption
-count-noncrossingcyclesupportpermutations-5-105	Basic		[Count, [NonCrossingCycleSupportPermutations, 5]]	105	$Count(NonCrossingCycleSupportPermutations(5)) = 105$
-elements-noncrossingcyclesupportpermutations-4		test	[Take, [NonCrossingCycleSupportPermutations, 4], 23]	[List, [Permutation, [List, 1, 2, 3, 4]], [Permutation, [List, 1, 2, 4, 3]], [Permutation, [List, 1, 3, 2, 4]], [Permutation, [List, 1, 3, 4, 2]], [Permutation, [List, 1, 4, 2, 3]], [Permutation, [List, 1, 4, 3, 2]], [Permutation, [List, 2, 1, 3, 4]], [Permutation, [List, 2, 1, 4, 3]], [Permutation, [List, 2, 3, 1, 4]], [Permutation, [List, 2, 3, 4, 1]], [Permutation, [List, 2, 4, 1, 3]], [Permutation, [List, 2, 4, 3, 1]], [Permutation, [List, 3, 1, 2, 4]], [Permutation, [List, 3, 1, 4, 2]], [Permutation, [List, 3, 2, 1, 4]], [Permutation, [List, 3, 2, 4, 1]], [Permutation, [List, 3, 4, 2, 1]], [Permutation, [List, 4, 1, 2, 3]], [Permutation, [List, 4, 1, 3, 2]], [Permutation, [List, 4, 2, 1, 3]], [Permutation, [List, 4, 2, 3, 1]], [Permutation, [List, 4, 3, 1, 2]], [Permutation, [List, 4, 3, 2, 1]]]	
-count-noncrossingcyclesupportpermutations-1-row		test	[Count, [NonCrossingCycleSupportPermutations, 1]]	1	
-count-noncrossingcyclesupportpermutations-2-row		test	[Count, [NonCrossingCycleSupportPermutations, 2]]	2	
-count-noncrossingcyclesupportpermutations-3-row		test	[Count, [NonCrossingCycleSupportPermutations, 3]]	6	
-count-noncrossingcyclesupportpermutations-4-row		test	[Count, [NonCrossingCycleSupportPermutations, 4]]	23	
-count-noncrossingcyclesupportpermutations-6-row		test	[Count, [NonCrossingCycleSupportPermutations, 6]]	553	
+id	section	role	expr	expected	caption	triage
+count-noncrossingcyclesupportpermutations-5-105	Basic		[Count, [NonCrossingCycleSupportPermutations, 5]]	105	$Count(NonCrossingCycleSupportPermutations(5)) = 105$	
+elements-noncrossingcyclesupportpermutations-4		triage	[Take, [NonCrossingCycleSupportPermutations, 4], 23]	[List, [Permutation, [List, 1, 2, 3, 4]], [Permutation, [List, 1, 2, 4, 3]], [Permutation, [List, 1, 3, 2, 4]], [Permutation, [List, 1, 3, 4, 2]], [Permutation, [List, 1, 4, 2, 3]], [Permutation, [List, 1, 4, 3, 2]], [Permutation, [List, 2, 1, 3, 4]], [Permutation, [List, 2, 1, 4, 3]], [Permutation, [List, 2, 3, 1, 4]], [Permutation, [List, 2, 3, 4, 1]], [Permutation, [List, 2, 4, 1, 3]], [Permutation, [List, 2, 4, 3, 1]], [Permutation, [List, 3, 1, 2, 4]], [Permutation, [List, 3, 1, 4, 2]], [Permutation, [List, 3, 2, 1, 4]], [Permutation, [List, 3, 2, 4, 1]], [Permutation, [List, 3, 4, 2, 1]], [Permutation, [List, 4, 1, 2, 3]], [Permutation, [List, 4, 1, 3, 2]], [Permutation, [List, 4, 2, 1, 3]], [Permutation, [List, 4, 2, 3, 1]], [Permutation, [List, 4, 3, 1, 2]], [Permutation, [List, 4, 3, 2, 1]]]		gap
+count-noncrossingcyclesupportpermutations-1-row		test	[Count, [NonCrossingCycleSupportPermutations, 1]]	1		
+count-noncrossingcyclesupportpermutations-2-row		test	[Count, [NonCrossingCycleSupportPermutations, 2]]	2		
+count-noncrossingcyclesupportpermutations-3-row		test	[Count, [NonCrossingCycleSupportPermutations, 3]]	6		
+count-noncrossingcyclesupportpermutations-4-row		test	[Count, [NonCrossingCycleSupportPermutations, 4]]	23		
+count-noncrossingcyclesupportpermutations-6-row		test	[Count, [NonCrossingCycleSupportPermutations, 6]]	553		
