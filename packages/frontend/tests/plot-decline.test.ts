@@ -17,9 +17,10 @@ import {
 import { plotOfText } from "../src/symbols.ts";
 
 const ce = new ComputeEngine();
-// 2 / Csch(x) is 2 sinh x; compiled, its reciprocal is dropped (compute-engine 0.187).
-const TEXT = "Plot(2 / Csch(x), (x, -2, 2), PlotRange -> (-8, 8))";
-const compiled = compilePlot(ce, ["Divide", 2, ["Csch", "x"]], CURVE_SPEC);
+// With the held value of an exponent changed, (x²)^a is boxed as x^(2a), which is x at a = 1/2 where |x| is right
+// (compute-engine 0.187.1, still at the pin): a shape the compiled path declines.
+const TEXT = "Plot((x^2)^_a, (x, -2, 2), PlotRange -> (0, 3))";
+const compiled = compilePlot(ce, ["Power", ["Square", "x"], "_a"], CURVE_SPEC);
 const settings = plotOfText(TEXT)!.settings;
 
 afterEach(() => {
@@ -33,13 +34,13 @@ test("a declined item has no code, only its reason", () => {
 });
 
 test("a declined item draws through the interpreter, and its points are the true values", () => {
-  const loaded = loadCompiled(compiled, { evaluate: interpretedSampler(ce as never) });
+  const loaded = loadCompiled(compiled, { evaluate: interpretedSampler(ce as never), scope: { _a: 0.5 } });
   expect(loaded.failed).toBeUndefined();
   const curves = curvesOf(settings, loaded);
   if (!("series" in curves)) throw new Error("no series");
   const points = curves.series[0]!.points.filter((p) => Number.isFinite(p.y) && Math.abs(p.x) > 0.05);
   expect(points.length).toBeGreaterThan(20);
-  for (const p of points) expect(p.y).toBeCloseTo(2 * Math.sinh(p.x), 6);
+  for (const p of points) expect(p.y).toBeCloseTo(Math.abs(p.x), 6);
   const box = figurePlanOf(lonePlotOf("Plot", settings)!).draw([loaded]) as BoxNode;
   expect(Array.isArray(box)).toBe(true);
 });

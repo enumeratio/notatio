@@ -36,13 +36,13 @@ async function session(): Promise<(request: object) => Promise<EvaluateResponse>
 
 const epsil = (text: string): { text: string; format: "epsil" } => ({ text, format: "epsil" });
 
-test("the worker kernel's compile reports the decline of 2/Csch(x) on each target, and compiles a sound expression", async () => {
+test("the worker kernel's compile reports the decline of (x^2)^_a on each target, and compiles a sound expression", async () => {
   const ask = await session();
   for (const compile of [{ target: "javascript" }, { target: "glsl", vars: ["x", "y"] }]) {
-    const declined = await ask({ source: epsil("2/Csch(x)"), compile });
+    const declined = await ask({ source: epsil("(x^2)^_a"), compile });
     expect(declined.ok).toBe(true);
     const [item] = (declined.compiled as CompiledPlot).items;
-    expect(item!.declined).toMatch(/^ce-0187:reciprocal-hyperbolic: /);
+    expect(item!.declined).toMatch(/^ce-0187:held-value-boxing: /);
     expect(item!.code).toBeUndefined();
   }
   const sound = await ask({ source: epsil("2*Csch(x)"), compile: { target: "javascript" } });
@@ -51,9 +51,9 @@ test("the worker kernel's compile reports the decline of 2/Csch(x) on each targe
   expect(item!.code).toContain("Math.sinh");
 });
 
-test("the worker kernel's display has no code form of 2/Csch(x)", async () => {
+test("the worker kernel's display has no code form of (x^2)^_a", async () => {
   const ask = await session();
-  const answer = await ask({ source: epsil("2/Csch(x)"), evaluate: false });
+  const answer = await ask({ source: epsil("(x^2)^_a"), evaluate: false });
   const { text } = answer.boxes as { text: Record<string, string | undefined> };
   expect(text.javascript).toBeUndefined();
   expect(text.glsl).toBeUndefined();

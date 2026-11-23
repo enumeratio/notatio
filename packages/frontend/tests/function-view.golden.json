@@ -379,24 +379,6 @@
       }
     ]
   },
-  "BellNumber": {
-    "axis": {
-      "name": "n",
-      "position": 0
-    },
-    "axisDomain": "integer",
-    "window": [-10, 10],
-    "body": "BellNumber(n)",
-    "params": "",
-    "views": [
-      {
-        "head": "DiscretePlot",
-        "variable": "n",
-        "window": "{n, -10, 10}",
-        "body": "BellNumber(n)"
-      }
-    ]
-  },
   "BellY": {
     "axis": {
       "name": "n",
@@ -3419,6 +3401,26 @@
         "body": "LeftContraction(a, x)"
       }
     ]
+  },
+  "LegendreP": {
+    "axis": {
+      "name": "z",
+      "position": 1
+    },
+    "axisDomain": "complex",
+    "window": [-4, 4, -4, 4],
+    "body": "LegendreP(degree, z)",
+    "params": "{{degree, 1}, -10, 10, 1, Slider}",
+    "views": [
+      {
+        "head": "Plot",
+        "variable": "x",
+        "window": "{x, -4, 4}",
+        "body": "Re(LegendreP(degree, x))",
+        "note": "real slice"
+      }
+    ],
+    "reason": "the complex plot cannot lower LegendreP"
   },
   "LegendrePolynomial": {
     "axis": {
