@@ -112,12 +112,16 @@ function unboundedRanks(ce: Engine, family: EpsilFamily, bind: Record<string, un
   return [...ranks].filter((r) => r <= low);
 }
 
-/** A member one entry away from itself, which the family may or may not contain. */
-const nearMiss = (element: unknown): unknown =>
+/** A member one entry away from itself, which the family may or may not contain. It has the element's type, since
+ *  compiled code is handed only elements of it: the empty element's neighbour is one entry, or one row of one entry
+ *  for a family of blocks. */
+const nearMiss = (element: unknown, blocks = false): unknown =>
   Array.isArray(element)
     ? element.length > 0
       ? [nearMiss(element[0]), ...element.slice(1)]
-      : [1] // the empty element's neighbour: one entry
+      : blocks
+        ? [[1]]
+        : [1]
     : typeof element === "bigint"
       ? element + 1n
       : Number(element) + 1;
@@ -176,7 +180,7 @@ export function disagreements(
           wrong.add("rank");
       }
       if (runs.valid !== undefined)
-        for (const candidate of [element, nearMiss(element)]) {
+        for (const candidate of [element, nearMiss(element, family.kind === "blocks")]) {
           // The kernel hands compiled code only safe integers (a neighbour of the last term may not be one).
           if (typeof candidate === "number" && !Number.isSafeInteger(candidate)) continue;
           const expected = evaluateEpsil(ce, family.epsil.valid, { ...bind, _x: elementJson(candidate) }) === "True";
@@ -266,7 +270,9 @@ export function bigVerdicts(
       differs("tables", got, () => stringified(bigTable) === stringified(entries));
     }
     const bind = table === undefined ? params : { ...params, _tables: table };
-    const compiledBind = table === undefined ? params : { ...params, _tables: bigTable };
+    // The table the compiled code reads is its own; a table that does not compile (a decline, or no code) is handed over
+    // as the interpreter's entries, as bigints, which the BigInt code takes where it rejects an absent one.
+    const compiledBind = table === undefined ? params : { ...params, _tables: bigTable ?? entries };
     // A fiber a double holds is the double path's to check.
     const total = sequence ? undefined : integerOf(evaluateEpsil(ce, family.epsil.count, bind));
     if (!sequence && (total === undefined || total <= BigInt(Number.MAX_SAFE_INTEGER))) continue;
@@ -289,7 +295,7 @@ export function bigVerdicts(
         differs("rank", got, (g) => (typeof g === "number" ? BigInt(g) : g) === place);
       }
       if (runs.valid !== undefined)
-        for (const candidate of [element, nearMiss(element)]) {
+        for (const candidate of [element, nearMiss(element, family.kind === "blocks")]) {
           const expected = evaluateEpsil(ce, family.epsil.valid, { ...bind, _x: elementJson(candidate) }) === "True";
           differs("valid", attempt("valid", { ...compiledBind, _x: candidate }), (got) => got === expected);
         }
