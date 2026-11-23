@@ -174,8 +174,8 @@ importers:
         version: link:../utils
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/config':
         specifier: workspace:*
         version: link:../config
@@ -199,8 +199,8 @@ importers:
         version: link:../manifest
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/config':
         specifier: workspace:*
         version: link:../config
@@ -221,8 +221,8 @@ importers:
         version: link:../engine
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/combinatorics':
         specifier: workspace:*
         version: link:../symbols/combinatorics/combinatorics
@@ -252,8 +252,8 @@ importers:
         version: link:../engine
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/config':
         specifier: workspace:*
         version: link:../config
@@ -346,8 +346,8 @@ importers:
         version: link:../structures
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/config':
         specifier: workspace:*
         version: link:../config
@@ -382,8 +382,8 @@ importers:
   packages/cli:
     dependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/analytic':
         specifier: workspace:*
         version: link:../symbols/analysis/analytic
@@ -534,8 +534,8 @@ importers:
         version: 0.110.0
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/combinatorics':
         specifier: workspace:*
         version: link:../symbols/combinatorics/combinatorics
@@ -567,8 +567,8 @@ importers:
   packages/engine:
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/config':
         specifier: workspace:*
         version: link:../config
@@ -635,8 +635,8 @@ importers:
         version: 0.16.47
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/manifest':
         specifier: workspace:*
         version: link:../manifest
@@ -699,8 +699,8 @@ importers:
         version: 3.1.0
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/combinatorics':
         specifier: workspace:*
         version: link:../symbols/combinatorics/combinatorics
@@ -748,8 +748,8 @@ importers:
         version: 7.8.5
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/config':
         specifier: workspace:*
         version: link:../config
@@ -779,8 +779,8 @@ importers:
         version: link:../wolfram
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/adeles':
         specifier: workspace:*
         version: link:../symbols/arithmetic/adeles
@@ -928,8 +928,8 @@ importers:
         version: link:../utils
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/adeles':
         specifier: workspace:*
         version: link:../symbols/arithmetic/adeles
@@ -1034,8 +1034,8 @@ importers:
         version: link:../engine
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/config':
         specifier: workspace:*
         version: link:../config
@@ -1065,8 +1065,8 @@ importers:
         version: link:../../../structures
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/config':
         specifier: workspace:*
         version: link:../../../config
@@ -1096,8 +1096,8 @@ importers:
         version: link:../hypercomplex
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/config':
         specifier: workspace:*
         version: link:../../../config
@@ -1127,8 +1127,8 @@ importers:
         version: link:../../../structures
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/config':
         specifier: workspace:*
         version: link:../../../config
@@ -1158,8 +1158,8 @@ importers:
         version: link:../../../structures
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/config':
         specifier: workspace:*
         version: link:../../../config
@@ -1189,8 +1189,8 @@ importers:
         version: link:../../../structures
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/config':
         specifier: workspace:*
         version: link:../../../config
@@ -1220,8 +1220,8 @@ importers:
         version: link:../../../structures
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/config':
         specifier: workspace:*
         version: link:../../../config
@@ -1251,8 +1251,8 @@ importers:
         version: link:../../../structures
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/config':
         specifier: workspace:*
         version: link:../../../config
@@ -1282,8 +1282,8 @@ importers:
         version: link:../../../structures
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/config':
         specifier: workspace:*
         version: link:../../../config
@@ -1313,8 +1313,8 @@ importers:
         version: link:../../../engine
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/config':
         specifier: workspace:*
         version: link:../../../config
@@ -1359,8 +1359,8 @@ importers:
         version: link:../residues
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/config':
         specifier: workspace:*
         version: link:../../../config
@@ -1418,8 +1418,8 @@ importers:
         version: link:../../../structures
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/config':
         specifier: workspace:*
         version: link:../../../config
@@ -1449,8 +1449,8 @@ importers:
         version: link:../../../structures
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/config':
         specifier: workspace:*
         version: link:../../../config
@@ -1489,8 +1489,8 @@ importers:
         version: link:../../../structures
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/config':
         specifier: workspace:*
         version: link:../../../config
@@ -1529,8 +1529,8 @@ importers:
         version: link:../../../structures
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/config':
         specifier: workspace:*
         version: link:../../../config
@@ -1557,8 +1557,8 @@ importers:
         version: link:../../../engine
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/config':
         specifier: workspace:*
         version: link:../../../config
@@ -1579,8 +1579,8 @@ importers:
         version: link:../../../engine
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/combinatorics':
         specifier: workspace:*
         version: link:../combinatorics
@@ -1616,8 +1616,8 @@ importers:
         version: link:../../../manifest
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/config':
         specifier: workspace:*
         version: link:../../../config
@@ -1650,8 +1650,8 @@ importers:
         version: link:../../../structures
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/config':
         specifier: workspace:*
         version: link:../../../config
@@ -1687,8 +1687,8 @@ importers:
         version: link:../../../structures
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/config':
         specifier: workspace:*
         version: link:../../../config
@@ -1847,8 +1847,8 @@ importers:
         version: 0.16.47
     devDependencies:
       '@cortex-js/compute-engine':
-        specifier: ^0.194.3
-        version: 0.194.3
+        specifier: ^0.200.1
+        version: 0.200.1
       '@notatio/config':
         specifier: workspace:*
         version: link:../packages/config
@@ -1898,8 +1898,8 @@ packages:
   '@blazediff/core@1.9.1':
     resolution: {integrity: sha512-ehg3jIkYKulZh+8om/O25vkvSsXXwC+skXmyA87FFx6A/45eqOkZsBltMw/TVteb0mloiGT8oGRTcjRAz66zaA==}
 
-  '@cortex-js/compute-engine@0.194.3':
-    resolution: {integrity: sha512-qwGZA++muJx8RbZym0KXbZWW4pkqI1+rocJJa/Qfju6R9k9eW2cVSFlFTlKLCWz23+UEPol/qVd0/JAuiT76Mg==}
+  '@cortex-js/compute-engine@0.200.1':
+    resolution: {integrity: sha512-Aqax9QZiprtrq1oPd7gMrG2jNgLgtxcw86xIPdIT6L+Z9b71WVeOGjT9qdjUN5E2Hz94bWa6rnrfuyIfvqIjQw==}
     engines: {node: '>=26.13.0', npm: '>=10.5.0'}
     hasBin: true
 
@@ -4116,12 +4116,15 @@ packages:
 
   yuku-ast@0.9.5:
     resolution: {integrity: sha512-Q8qW8WwQnN5Cm0ZZivdRIfv0sRLTjUq0YumXJkw8CYN1aCdICH9rk4C47/4n6kA5EqDtlj+F608twoTSV2MwdQ==}
+    deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
 
   yuku-codegen@0.9.5:
     resolution: {integrity: sha512-zGUVyDpSK4b6c9B0yyxi2P0wujn1XZTbG9dCb7d6gyAoP63EMgyLzUwPUvwxPG5jgYqhlI7w+S3oCyapqGr4PA==}
+    deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
 
   yuku-parser@0.9.5:
     resolution: {integrity: sha512-IBnAdNVMswWbJcM7woPluOudectJzFjJ1N8jVRxP9Uq4CIv5hZdBIcdmtRbFDYF/Ph2j2gVup4YJ4N9mh0jYFA==}
+    deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
 
   zwitch@2.0.4:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
@@ -4155,7 +4158,7 @@ snapshots:
 
   '@blazediff/core@1.9.1': {}
 
-  '@cortex-js/compute-engine@0.194.3':
+  '@cortex-js/compute-engine@0.200.1':
     dependencies:
       '@arnog/colors': 0.7.3
       complex.js: 2.4.3

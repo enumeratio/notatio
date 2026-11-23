@@ -34,7 +34,7 @@
     "@notatio/structures": "workspace:*"
   },
   "devDependencies": {
-    "@cortex-js/compute-engine": "^0.194.3",
+    "@cortex-js/compute-engine": "^0.200.1",
     "@notatio/config": "workspace:*",
     "@notatio/engine": "workspace:*",
     "@notatio/manifest": "workspace:*",
@@ -44,7 +44,7 @@
     "vite-plus": "catalog:"
   },
   "peerDependencies": {
-    "@cortex-js/compute-engine": "^0.194.3"
+    "@cortex-js/compute-engine": "^0.200.1"
   },
   "enumeratio": {
     "layer": "extension",
