@@ -7,6 +7,7 @@ import type { Carrier } from "@notatio/structures";
 export const PARTITIONS_CARRIERS: readonly Carrier[] = [
   {
     name: "CorePartition",
+    readable: true,
     type: "core_partition",
     shape: "list<integer>",
     id: "core_partition",
@@ -22,6 +23,7 @@ export const PARTITIONS_CARRIERS: readonly Carrier[] = [
   },
   {
     name: "MultiplicativePartition",
+    readable: true,
     type: "multiplicative_partition",
     shape: "list<integer>",
     id: "multiplicative_partition",
@@ -37,8 +39,9 @@ export const PARTITIONS_CARRIERS: readonly Carrier[] = [
   },
   {
     name: "TotalPartition",
+    readable: true,
     type: "total_partition",
-    shape: "list<integer>",
+    shape: "integer | list<any>",
     id: "total_partition",
     plural: "TotalPartitions",
   },

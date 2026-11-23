@@ -1,5 +1,5 @@
 import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
-import { widenSignature, wrapOperator } from "@notatio/engine";
+import { widenSignatureKeepingNative, wrapOperator } from "@notatio/engine";
 
 // Graphics as *values*: an `Image` head, and a `Rasterize` that makes one.
 //
@@ -156,6 +156,8 @@ export const GRAPHICS_HEADS: readonly string[] = [
   "Tooltip",
   "PaneSelector",
   "Labeled",
+  // `Graphics(primitives, options)`: primitives in a frame of their own.
+  "Graphics",
   // Graphics primitives: marks a plot draws in its own coordinates (`Epilog -> Point(…)`).
   "Point",
   "Line",
@@ -165,6 +167,29 @@ export const GRAPHICS_HEADS: readonly string[] = [
   "Polygon",
   "Rectangle",
   "Text",
+  // What a `Graphics` reads besides: more primitives, the transforms, and the directives that style them.
+  "AbsoluteDashing",
+  "AbsolutePointSize",
+  "AbsoluteThickness",
+  "Annulus",
+  "Arrowheads",
+  "BSplineCurve",
+  "BezierCurve",
+  "Dashing",
+  "Directive",
+  "EdgeForm",
+  "FaceForm",
+  "GraphicsComplex",
+  "GrayLevel",
+  "Hue",
+  "Opacity",
+  "PointSize",
+  "RGBColor",
+  "Rotate",
+  "Scale",
+  "Style",
+  "Thickness",
+  "Translate",
 ];
 
 export { GRAPHICS_OPTIONS } from "./graphics-options.ts";
@@ -176,7 +201,7 @@ export { GRAPHICS_OPTIONS } from "./graphics-options.ts";
  * mirrors the engine's, so nothing else changes.
  */
 export function declareHistogram(ce: ComputeEngine): void {
-  widenSignature(ce, "Histogram", "(collection<any>, (list<number> | number)?) -> any");
+  widenSignatureKeepingNative(ce, "Histogram", "(collection<any>, (list<number> | number)?) -> any");
   wrapOperator(
     ce,
     ["Histogram", [1]],
@@ -186,7 +211,7 @@ export function declareHistogram(ce: ComputeEngine): void {
 }
 
 /** Graphics heads whose arguments are held as written, not canonicalised: see `declareGraphics`. */
-const HELD_GRAPHICS: ReadonlySet<string> = new Set(["Show", "Variable"]);
+const HELD_GRAPHICS: ReadonlySet<string> = new Set(["Show", "Variable", "Graphics"]);
 
 /**
  * Left undeclared: structures' `Midpoint` of two points reads the type an undeclared `Point`

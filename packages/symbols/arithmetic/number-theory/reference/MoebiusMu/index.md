@@ -9,7 +9,7 @@ signatures:
   - call: MoebiusMu(n)
     description: "The Möbius function: 0 if n has a squared prime factor, else (-1)^(number of prime factors)."
     library: enumeratio-number-theory
-    type: (number | quadratic_integer, any*) -> integer
+    type: ((integer) -> integer) & ((number, any*) -> integer) & ((quadratic_integer, any*) -> integer)
     overrides: compute-engine
 seeAlso:
   - FactorInteger
@@ -56,6 +56,8 @@ bindings:
     template: (ArithmeticFunction.moebius $1)
     arity: 1
     threadArg: 1
+options:
+  - Over
 ---
 
 - $\mu(n)=0$ if $n$ has a squared prime factor; otherwise $\mu(n)=(-1)^{\omega(n)}$ for $\omega(n)$ distinct prime factors.

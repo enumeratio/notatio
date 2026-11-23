@@ -9,7 +9,7 @@ signatures:
   - call: IsSquareFree(f)
     description: for a polynomial $f$, whether it has no repeated irreducible factor.
     library: enumeratio-number-theory
-    type: (expression | number | quadratic_integer, any*) -> boolean
+    type: ((integer) -> boolean) & ((number, any*) -> boolean) & ((quadratic_integer, any*) -> boolean) & ((expression, expression?) -> boolean)
     overrides: compute-engine
   - call: IsSquareFree(f, x)
     description: whether $f$ has no repeated factor as a polynomial in $x$ alone.
@@ -66,6 +66,8 @@ bindings:
     template: "(decide (Squarefree ($1 : ℕ)))"
     arity: 1
     note: Squarefree on the natural numbers, so Squarefree 0 is false and a negative n fails to typecheck.
+options:
+  - Over
 ---
 
 - An integer is squarefree if it is divisible by no perfect square other than 1.

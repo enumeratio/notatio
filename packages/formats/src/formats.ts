@@ -7,6 +7,7 @@ import type { Expression } from "@cortex-js/compute-engine";
 import { compile } from "@cortex-js/compute-engine/compile";
 import { parseEpsil, serializeEpsil } from "@cortex-js/compute-engine/epsil";
 import { MATHJSON_MIME } from "@notatio/boxes/render";
+import { ce0187Decline } from "@notatio/engine";
 import { fromWolfram, toWolfram } from "@notatio/wolfram";
 import { toFullForm } from "./fullform.ts";
 import { toInputForm } from "./inputform.ts";
@@ -19,6 +20,13 @@ import { portableTeX } from "./tex.ts";
 import { type FormatOptions, type ImageValue, registerFileFormat } from "./registry.ts";
 
 const asExpr = (v: unknown): Expression => v as Expression;
+/** `v` for a compile target: an expression with a shape of a wrong compiled answer (`ce0187Decline`) has no source. */
+const asSource = (v: unknown): Expression => {
+  const expr = asExpr(v);
+  const reason = ce0187Decline(expr.json);
+  if (reason !== undefined) throw new Error(`no source: ${reason}`);
+  return expr;
+};
 const asSvg = (v: unknown): string => {
   if (typeof v !== "string") throw new Error("expected an SVG string");
   return v;
@@ -77,7 +85,12 @@ registerFileFormat({
   binary: false,
   // TeXForm is the TeX of TraditionalForm; heads with no traditional notation are unchanged.
   encode: (v) => portableTeX(asExpr(v).toLatex({ traditional: true })),
-  decode: (d, o) => engine(o).parse(text(d)).json,
+  // `Name \\to v` in a head's arguments is its option where the head declares `Name` (`rulesInCalls`).
+  decode: (d, o) => {
+    const json = structuredClone(engine(o).parse(text(d)).json);
+    rulesInCalls(json);
+    return json;
+  },
 });
 
 // Presentation MathML. `opts.display` / `opts.fragment` pass through on the way out.
@@ -171,7 +184,7 @@ registerFileFormat({
   extensions: ["glsl", "frag"],
   binary: false,
   // `fallback: false` makes a decline throw, where the default gives an empty `code`.
-  encode: (v) => compile(asExpr(v), { to: "glsl", fallback: false }).code,
+  encode: (v) => compile(asSource(v), { to: "glsl", fallback: false }).code,
 });
 
 registerFileFormat({
@@ -180,7 +193,7 @@ registerFileFormat({
   mimeTypes: ["text/javascript", "application/javascript"],
   extensions: ["js", "mjs"],
   binary: false,
-  encode: (v) => compile(asExpr(v)).code,
+  encode: (v) => compile(asSource(v)).code,
 });
 
 registerFileFormat({

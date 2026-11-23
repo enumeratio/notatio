@@ -1,0 +1,3 @@
+id	in
+one	FaceForm[Red]
+in-graphics	Graphics[List[FaceForm[Red], EdgeForm[Black], Disk[List[0, 0], 1]]]

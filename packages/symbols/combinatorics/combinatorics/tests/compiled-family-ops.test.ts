@@ -49,9 +49,8 @@ const familyOf = new Map((allFamilies.filter(isEpsilFamily) as EpsilFamily[]).ma
 
 /**
  * Whether the compiled operation can ever run: one that reads the family's `_tables` runs only when the entry compiled
- * the tables too. Compute-engine 0.194.3's compiler declines a list-valued fold, so a family's count can compile (as
- * SemistandardTableaux's does) while its table does not: the kernel then asks the interpreter, and the compiled count
- * is never reached.
+ * the tables too. A count can compile while its table does not (the kernel then asks the interpreter, and the compiled
+ * count is never reached), and a walk that waits for every operation would not stop.
  */
 const reachable = (head: string, key: string): boolean => {
   const definition = (familyOf.get(head)?.epsil as Record<string, unknown> | undefined)?.[key];

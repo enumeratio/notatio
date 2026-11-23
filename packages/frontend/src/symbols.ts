@@ -7,7 +7,7 @@ import {
   paramsOf,
   type PlotChoice,
 } from "./infer-controls.ts";
-import { CHART_HEADS, PLOT_HEADS } from "./plot-lowering.ts";
+import { CHART_HEADS, PLANE_LAYER_HEADS, type PlaneLayer, type PlaneShow, PLOT_HEADS } from "./plot-lowering.ts";
 import { GRAPHICS_3D_HEADS } from "./graphics-3d-lowering.ts";
 import { type MathJsonExpression } from "@cortex-js/compute-engine/epsil";
 import {
@@ -513,6 +513,9 @@ const regionFunction = (value: Json): Record<string, string> => {
   };
 };
 
+/** `AxesLabel -> [x, y]`, or one label for the x axis: read as `FrameLabel` is. */
+const axesLabel = frameLabel;
+
 /** The 2-D vector plots' options: the axis captions, and the gradient their values are drawn from. */
 const VECTOR_OPTIONS = { ...AXES_LABEL_OPTIONS, PlotLabel: "label", ColorFunction: colorFunction };
 
@@ -522,10 +525,13 @@ const VECTOR_OPTIONS = { ...AXES_LABEL_OPTIONS, PlotLabel: "label", ColorFunctio
  */
 const FIELD_OPTIONS = { ...VECTOR_OPTIONS, FrameLabel: frameLabel, RegionFunction: regionFunction };
 
+/** An expression as MathJSON text, heads and all, for a lowering that reads its structure. */
+const mathJson = (node: Json): string => JSON.stringify(plainJson(node as never));
+
 /** A style option's value as written, for the lowering to read (`PlotStyle -> Opacity(0.5, Teal)`). */
 const written =
   (attribute: string) =>
-  (value: Json): Record<string, string> => ({ [attribute]: json(value) });
+  (value: Json): Record<string, string> => ({ [attribute]: mathJson(value) });
 
 /** `RegionPlot`'s options: the field options, and Wolfram's `PlotStyle` and `BoundaryStyle` for the fill and its edge. */
 const REGION_OPTIONS = { ...FIELD_OPTIONS, PlotStyle: written("plot-style"), BoundaryStyle: written("boundary-style") };
@@ -555,8 +561,8 @@ const DENSITY_OPTIONS = {
   ...FIELD_OPTIONS,
   PlotLegends: (value: Json): Record<string, string> => ({ legend: isOff(value) ? "false" : "true" }),
   PlotRange: (value: Json): Record<string, string> => {
-    const parts = tupleOf(value);
-    return parts?.length === 2 ? { zrange: parts.map(clean).join(",") } : {};
+    const ends = rangeEnds(value);
+    return ends ? { zrange: ends.join(",") } : {};
   },
 };
 
@@ -597,14 +603,116 @@ function scalingFunctionsOption(value: Json): Record<string, string> {
  * as `Show` does) and takes these rows' attributes from it, so each option keeps the name its
  * sampling code was written in. They are settings, not tags: the tag is `graphics-box`.
  */
+/** `Axes -> False` takes the axes away, and `Axes -> True` puts them on a head that has none by default. */
+const axesOption = (value: Json): Record<string, string> => {
+  const word = (strOf(value) ?? symOf(value))?.toLowerCase();
+  return word === "true" || word === "false" ? { axes: word } : {};
+};
+
+/** A list or tuple as written, or a brace set's operands in source order. */
+const sequenceOf = (node: Json | undefined): readonly Json[] | undefined =>
+  tupleOf(node) ?? (headOf(node) === "Set" ? opsOf(node) : undefined);
+
+/**
+ * The two ends of a range: `(lo, hi)` as written, or a brace set read as its min and max (a set has
+ * no order). A set that is not two real numbers (`{1, 1}` collapsed, a symbol) gives no ends.
+ */
+function rangeEnds(node: Json | undefined): string[] | undefined {
+  if (headOf(node) !== "Set") {
+    const ends = tupleOf(node);
+    return ends?.length === 2 ? ends.map(clean) : undefined;
+  }
+  const ends = opsOf(node).map(realOf);
+  if (ends.length !== 2 || ends.some((v) => v === undefined)) return undefined;
+  return (ends as number[]).toSorted((a, b) => a - b).map((v) => String(Number(v.toPrecision(12))));
+}
+
+/**
+ * `PlotRange -> (y0, y1)` is the y window; `((x0, x1), (y0, y1))` both, braces reading as brackets.
+ * `All` and `Automatic`, for the whole or for either pair, leave that window to the plot.
+ */
+const plotRange = (value: Json): Record<string, string> => {
+  const parts = sequenceOf(value);
+  if (parts === undefined) return {};
+  const pair = (node: Json | undefined): string | undefined => rangeEnds(node)?.join(",");
+  const both = parts.length === 2 && parts.some((part) => pair(part) !== undefined || symOf(part) !== undefined);
+  const [x, y] = both ? [pair(parts[0]), pair(parts[1])] : [undefined, pair(value)];
+  return { ...(x !== undefined && { "plot-x-range": x }), ...(y !== undefined && { "plot-range": y }) };
+};
+
+/** `AspectRatio -> r`: the plot area's height over its width. `Automatic` is the head's own. */
+const aspectRatio = (value: Json): Record<string, string> => {
+  const text = symOf(value) === undefined ? clean(value) : undefined;
+  return text !== undefined && Number(text) > 0 ? { aspect: text } : {};
+};
+
+/** A list's or a tuple's entries, or undefined for anything else. */
+const entriesOf = (value: Json): readonly Json[] | undefined =>
+  tupleOf(value) ?? (headOf(value) === "List" ? opsOf(value) : undefined);
+
+/**
+ * `GridLines -> True | Automatic` rules both directions at nice positions, and `[xs, ys]` each its
+ * own: a list of positions, `Automatic`, or `None`. `None` or `False` for the whole draws none.
+ */
+const gridLines = (value: Json): Record<string, string> => {
+  const word = symOf(value) ?? strOf(value);
+  if (word === "True" || word === "Automatic" || word === "true") return { grid: "true" };
+  const pair = entriesOf(value);
+  if (pair?.length !== 2) return {};
+  const spec = (node: Json): string => {
+    const positions = entriesOf(node);
+    return positions ? positions.map(clean).join(",") : symOf(node) === "Automatic" ? "auto" : "";
+  };
+  return { "grid-x": spec(pair[0]!), "grid-y": spec(pair[1]!) };
+};
+
+/** `Ticks -> None` leaves the axes without numbers. */
+const ticksOption = (value: Json): Record<string, string> =>
+  symOf(value) === "None" || symOf(value) === "False" ? { ticks: "false" } : {};
+
+/** `AxesOrigin -> (x, y)`: where the axes cross. */
+const axesOrigin = (value: Json): Record<string, string> => {
+  const at = entriesOf(value);
+  return at?.length === 2 ? { "axes-origin": at.map(clean).join(",") } : {};
+};
+
+/** `PlotRangePadding -> None`, or the share of the range left clear around it. */
+const rangePadding = (value: Json): Record<string, string> => {
+  if (symOf(value) === "None") return { "range-padding": "0" };
+  const text = symOf(value) === undefined ? clean(value) : undefined;
+  return text !== undefined && Number(text) >= 0 ? { "range-padding": text } : {};
+};
+
+/** The frame's options every 2-D plot and `Graphics` read alike. */
+const FRAME_OPTIONS = {
+  Axes: axesOption,
+  AxesOrigin: axesOrigin,
+  Frame: "frame",
+  Ticks: ticksOption,
+  PlotLabel: "label",
+  GridLines: gridLines,
+  PlotRange: plotRange,
+  PlotRangePadding: rangePadding,
+  AspectRatio: aspectRatio,
+} satisfies VisualSymbol["options"];
+
+/** A curve plot's `PlotStyle`, as written, for the lowering to read as directives. */
+const CURVE_OPTIONS = { ...FRAME_OPTIONS, PlotStyle: written("plot-style") } satisfies VisualSymbol["options"];
+
 export const PLOT_SETTINGS: readonly VisualSymbol[] = [
+  {
+    // `Graphics(primitives, options)`: the primitives as written, read with their directives by the lowering.
+    head: "Graphics",
+    tag: "graphics-box",
+    attributes: (ops) => ({ ...(ops[0] !== undefined && { primitives: mathJson(ops[0]) }) }),
+    options: { ...FRAME_OPTIONS, AxesLabel: axesLabel, FrameLabel: frameLabel },
+  },
   {
     head: "Plot",
     tag: "graphics-box",
     attributes: (ops) => oneVariable(ops, { value: "value", variable: "var", range: "domain" }),
     options: {
-      PlotLabel: "label",
-      GridLines: "grid",
+      ...CURVE_OPTIONS,
       PlotLegends: "legend",
       // `Filling -> True` / `ColorFunction -> "y"`: genuine Wolfram `Plot` options with
       // no kebab-cased match on the component's own attribute names (`fill`, `color-by`).
@@ -613,21 +721,7 @@ export const PLOT_SETTINGS: readonly VisualSymbol[] = [
       // `PlotPoints -> 240`: Wolfram's name for the initial sample count before adaptive
       // refinement -- the component calls the same thing `samples`.
       PlotPoints: "samples",
-      // `AxesLabel -> ("x", "y")`, or one label for the x axis.
-      AxesLabel: (value) => {
-        const parts = tupleOf(value) ?? [value];
-        const out: Record<string, string> = {};
-        if (parts[0] !== undefined) out["x-label"] = strOf(parts[0]) ?? epsil(parts[0]);
-        if (parts[1] !== undefined) out["y-label"] = strOf(parts[1]) ?? epsil(parts[1]);
-        return out;
-      },
-      // A range is `(a, b)` for y, or `((x0, x1), (y0, y1))`; the component takes the y pair.
-      PlotRange: (value): Record<string, string> => {
-        const parts = tupleOf(value);
-        if (parts === undefined) return {};
-        const y = tupleOf(parts[1]) ?? (parts.length === 2 && tupleOf(parts[0]) === undefined ? parts : undefined);
-        return y === undefined ? {} : { "plot-range": y.map(clean).join(",") };
-      },
+      AxesLabel: axesLabel,
       ScalingFunctions: scalingFunctionsOption,
     },
   },
@@ -638,12 +732,13 @@ export const PLOT_SETTINGS: readonly VisualSymbol[] = [
     tag: "graphics-box",
     fixed: { parametric: "true" },
     attributes: (ops) => oneVariable(ops, { value: "value", variable: "var", range: "domain" }),
-    options: { PlotPoints: "samples" },
+    options: { ...CURVE_OPTIONS, PlotPoints: "samples" },
   },
   {
     head: "PolarPlot",
     tag: "graphics-box",
     attributes: (ops) => oneVariable(ops, { value: "expr", variable: "tvar", range: "trange" }),
+    options: { PlotStyle: written("plot-style") },
   },
   {
     // `ListPolarPlot(points)`: explicit `(theta, r)` pairs, or bare radii spread evenly --
@@ -652,8 +747,8 @@ export const PLOT_SETTINGS: readonly VisualSymbol[] = [
     tag: "graphics-box",
     attributes: dataOnly,
   },
-  chart("ListPlot", "list"),
-  chart("ListLinePlot", "listline"),
+  chart("ListPlot", "list", CURVE_OPTIONS),
+  chart("ListLinePlot", "listline", CURVE_OPTIONS),
   {
     head: "VectorPlot",
     tag: "graphics-box",
@@ -813,6 +908,27 @@ export function plotSettingsOf(expr: Json): Record<string, string> | undefined {
   return head === "Chart" ? chosenType(settings) : settings;
 }
 
+export type { PlaneLayer };
+
+/**
+ * A `Show` of plots and graphics: its layers in order, and the frame's settings its own options give
+ * (they stand over the first layer's, as in Wolfram). Undefined when a layer is not of the plane.
+ */
+export function planeShowOf(expr: Json): PlaneShow | undefined {
+  if (headOf(expr) !== "Show") return undefined;
+  const { ops, options } = optionsOf(expr);
+  const layers: PlaneLayer[] = [];
+  for (const op of ops) {
+    const head = headOf(op);
+    const settings = head !== undefined && PLANE_LAYER_HEADS.includes(head) ? plotSettingsOf(op) : undefined;
+    if (head === undefined || settings === undefined) return undefined;
+    layers.push({ head, settings });
+  }
+  if (layers.length === 0) return undefined;
+  const rules = { options: { ...FRAME_OPTIONS, AxesLabel: axesLabel, FrameLabel: frameLabel } };
+  return { layers, frame: lowerOptions(rules, options).attributes };
+}
+
 /**
  * What a plot element (`<graphics-box value>`) makes of its text: the expression as plain MathJSON
  * and its settings, or undefined when the text does not parse or is no plot head.
@@ -821,7 +937,8 @@ export function plotOfText(text: string): { json: Json; settings: Record<string,
   const { json, errors } = parseExpression(text);
   if (errors.length > 0) return undefined;
   const plain = plainJson(json as never) as Json;
-  const settings = plotSettingsOf(plain);
+  // A `Show` of plots and graphics has no settings of its own: its layers carry theirs (`planeShowOf`).
+  const settings = plotSettingsOf(plain) ?? (planeShowOf(plain) && {});
   return settings && { json: plain, settings };
 }
 
@@ -920,7 +1037,10 @@ export const VISUAL_SYMBOLS: readonly VisualSymbol[] = [
     // The height it will take, so the page lays out before the element is defined.
     attributes: (ops) => ({
       value: epsil(["Show", ...ops] as Json),
-      style: `display:block;min-height:${showHeight(ops)}px`,
+      // A `Show` of plots and graphics is as tall as a plot, which sizes itself.
+      ...(!PLANE_LAYER_HEADS.includes(headOf(ops[0]) ?? "") && {
+        style: `display:block;min-height:${showHeight(ops)}px`,
+      }),
     }),
   },
   // A polytope displays as its faces under a camera, as Wolfram's `Polyhedron` displays as

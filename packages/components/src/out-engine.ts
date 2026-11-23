@@ -4,7 +4,7 @@
 
 import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
 import { type MathJsonExpression, serializeEpsil } from "@cortex-js/compute-engine/epsil";
-import { collectMessages, type Message } from "@notatio/engine";
+import { ce0187Decline, collectMessages, type Message } from "@notatio/engine";
 import { normalizeInputForm, toInputForm } from "@notatio/formats/inputform";
 import { parseExpression } from "@notatio/formats/expression";
 import { boundName, elideResult, latexOf, substitutedForm } from "@notatio/frontend/core";
@@ -146,7 +146,7 @@ export const oneLine = (json: MathJsonExpression): string =>
 // Code forms whose source comes from a compute-engine compilation TARGET (via
 // `target.compileToSource`). The map is `form -> target export name`; held as a
 // value so the classes aren't tree-shaken out of the bundle. JavaScript is a
-// code form too but uses the free `compile().code` path (see #codeSources).
+// code form too, through `javascriptSource`.
 const CODE_TARGETS = {
   glsl: "GLSLTarget",
 } as const;
@@ -163,7 +163,9 @@ export async function codeSources(engine: ComputeEngine, json: unknown): Promise
       new () => { compileToSource(e: unknown): unknown }
     >;
     const expr = engine.box(json as Parameters<typeof engine.box>[0]);
-    for (const [form, targetName] of Object.entries(CODE_TARGETS)) {
+    // A shape of a wrong compiled answer (`ce0187Decline`) has no source in any form.
+    const declined = ce0187Decline(expr.json) !== undefined;
+    for (const [form, targetName] of declined ? [] : Object.entries(CODE_TARGETS)) {
       try {
         const src = new mod[targetName]().compileToSource(expr);
         if (typeof src === "string") out[form as CodeForm] = src;
@@ -172,15 +174,10 @@ export async function codeSources(engine: ComputeEngine, json: unknown): Promise
       }
     }
     // JavaScript uses the free compile() path; its result carries `.code`.
-    try {
-      const compileFn = (mod as unknown as { compile?: (e: unknown, o: unknown) => unknown }).compile;
-      const res = compileFn?.(json, { engine });
-      const code = (res as { code?: unknown } | undefined)?.code;
-      if (typeof code === "string") out.javascript = code;
-    } catch {
-      // not compilable to JavaScript
-    }
-    out.gpushader = (await import("@notatio/frontend/kernel-host")).gpuShader(expr);
+    const host = await import("@notatio/frontend/kernel-host");
+    const javascript = host.javascriptSource(engine, json);
+    if (javascript !== undefined) out.javascript = javascript;
+    out.gpushader = host.gpuShader(expr);
   } catch {
     // compute-engine module unavailable
   }

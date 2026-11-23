@@ -16,9 +16,21 @@
     "glyph": "permutation",
     "columns": ["Descents", "Inversions"],
     "derived": false,
-    "statistics": 354
+    "statistics": 353
   },
-  "AffinePermutations": null,
+  "AffinePermutations": {
+    "expr": "AffinePermutations(4, 2)",
+    "template": "AffinePermutations({size}, 2)",
+    "size": {
+      "name": "n",
+      "min": 1,
+      "max": 6,
+      "start": 4
+    },
+    "columns": [],
+    "derived": true,
+    "statistics": 0
+  },
   "AllOnes": {
     "expr": "Take(AllOnes, 20)",
     "columns": [],
@@ -37,7 +49,7 @@
     "glyph": "permutation",
     "columns": ["Inversions", "CycleCount", "FixedPoints", "Adjacencies"],
     "derived": true,
-    "statistics": 354
+    "statistics": 353
   },
   "AlternatingSignMatrices": {
     "expr": "AlternatingSignMatrices(4)",
@@ -65,7 +77,19 @@
     "derived": true,
     "statistics": 4
   },
-  "AscentSequences": null,
+  "AscentSequences": {
+    "expr": "AscentSequences(4)",
+    "template": "AscentSequences({size})",
+    "size": {
+      "name": "n",
+      "min": 1,
+      "max": 6,
+      "start": 4
+    },
+    "columns": [],
+    "derived": true,
+    "statistics": 0
+  },
   "Associahedron": null,
   "AutomorphicNumbers": {
     "expr": "Take(AutomorphicNumbers, 20)",
@@ -92,7 +116,7 @@
     "glyph": "permutation",
     "columns": ["Descents", "Inversions"],
     "derived": false,
-    "statistics": 354
+    "statistics": 353
   },
   "BellNumbers": {
     "expr": "Take(BellNumbers, 20)",
@@ -191,7 +215,7 @@
     "glyph": "permutation",
     "columns": ["Descents", "Inversions"],
     "derived": false,
-    "statistics": 354
+    "statistics": 353
   },
   "BoundedPartPartitions": null,
   "BoxConfinedPartitions": null,
@@ -265,11 +289,23 @@
     "glyph": "permutation",
     "columns": ["Ascents", "Inversions"],
     "derived": false,
-    "statistics": 354
+    "statistics": 353
   },
   "CollatzTrajectories": null,
   "Collections": null,
-  "ColoredMotzkinPaths": null,
+  "ColoredMotzkinPaths": {
+    "expr": "ColoredMotzkinPaths(4)",
+    "template": "ColoredMotzkinPaths({size})",
+    "size": {
+      "name": "n",
+      "min": 1,
+      "max": 6,
+      "start": 4
+    },
+    "columns": [],
+    "derived": true,
+    "statistics": 0
+  },
   "CompositionsIntoKParts": {
     "expr": "CompositionsIntoKParts(4, 2)",
     "template": "CompositionsIntoKParts({size}, 2)",
@@ -297,10 +333,22 @@
     "glyph": "permutation",
     "columns": ["Descents", "Inversions", "CycleCount", "FixedPoints"],
     "derived": true,
-    "statistics": 354
+    "statistics": 353
   },
   "ContinuedFractions": null,
-  "CorePartitions": null,
+  "CorePartitions": {
+    "expr": "CorePartitions(2, 4)",
+    "template": "CorePartitions(2, {size})",
+    "size": {
+      "name": "n",
+      "min": 1,
+      "max": 6,
+      "start": 4
+    },
+    "columns": [],
+    "derived": true,
+    "statistics": 0
+  },
   "CousinPrimes": {
     "expr": "Take(CousinPrimes, 20)",
     "columns": ["DigitCount", "DigitSum", "DivisorSum"],
@@ -327,10 +375,22 @@
     "glyph": "permutation",
     "columns": ["Descents", "Inversions", "MajorIndex", "Ascents"],
     "derived": true,
-    "statistics": 354
+    "statistics": 353
   },
   "Cyclohedron": null,
-  "DecoratedPermutations": null,
+  "DecoratedPermutations": {
+    "expr": "DecoratedPermutations(4)",
+    "template": "DecoratedPermutations({size})",
+    "size": {
+      "name": "n",
+      "min": 1,
+      "max": 6,
+      "start": 4
+    },
+    "columns": [],
+    "derived": true,
+    "statistics": 0
+  },
   "DeficientNumbers": {
     "expr": "Take(DeficientNumbers, 20)",
     "columns": ["DigitCount", "DigitSum", "DivisorSum"],
@@ -363,9 +423,21 @@
     "glyph": "permutation",
     "columns": ["Descents", "Inversions", "CycleCount", "MajorIndex"],
     "derived": true,
-    "statistics": 354
+    "statistics": 353
   },
-  "Dissections": null,
+  "Dissections": {
+    "expr": "Dissections(4)",
+    "template": "Dissections({size})",
+    "size": {
+      "name": "n",
+      "min": 1,
+      "max": 6,
+      "start": 4
+    },
+    "columns": [],
+    "derived": true,
+    "statistics": 0
+  },
   "DistinctPartitions": {
     "expr": "DistinctPartitions(4)",
     "template": "DistinctPartitions({size})",
@@ -437,7 +509,7 @@
       "max": 6,
       "start": 4
     },
-    "columns": [],
+    "columns": ["FixedPoints"],
     "derived": true,
     "statistics": 1
   },
@@ -453,7 +525,7 @@
     "glyph": "permutation",
     "columns": ["Descents", "Inversions", "CycleCount", "FixedPoints"],
     "derived": true,
-    "statistics": 354
+    "statistics": 353
   },
   "EvilNumbers": {
     "expr": "Take(EvilNumbers, 20)",
@@ -461,7 +533,19 @@
     "derived": false,
     "statistics": 3
   },
-  "FactoradicNumerals": null,
+  "FactoradicNumerals": {
+    "expr": "FactoradicNumerals(4)",
+    "template": "FactoradicNumerals({size})",
+    "size": {
+      "name": "n",
+      "min": 1,
+      "max": 6,
+      "start": 4
+    },
+    "columns": [],
+    "derived": true,
+    "statistics": 0
+  },
   "FactorialNumbers": {
     "expr": "Take(FactorialNumbers, 20)",
     "columns": ["DigitCount", "DigitSum", "DivisorSum"],
@@ -533,7 +617,6 @@
     "derived": false,
     "statistics": 44
   },
-  "FiniteSetElements": null,
   "Finsets": null,
   "FractionalNumbers": null,
   "FubiniNumbers": {
@@ -592,7 +675,7 @@
     "glyph": "permutation",
     "columns": ["Descents", "Inversions"],
     "derived": false,
-    "statistics": 354
+    "statistics": 353
   },
   "GrayCodes": {
     "expr": "GrayCodes(4)",
@@ -638,7 +721,19 @@
     "statistics": 3
   },
   "HyperbinaryRepresentations": null,
-  "Hypernumerary": null,
+  "HyperbinaryWords": {
+    "expr": "HyperbinaryWords(4)",
+    "template": "HyperbinaryWords({size})",
+    "size": {
+      "name": "n",
+      "min": 1,
+      "max": 6,
+      "start": 4
+    },
+    "columns": [],
+    "derived": true,
+    "statistics": 0
+  },
   "IdonealNumbers": {
     "expr": "Take(IdonealNumbers, 20)",
     "columns": ["DigitCount", "DigitSum", "DivisorSum"],
@@ -694,7 +789,7 @@
     "glyph": "permutation",
     "columns": ["Descents", "Inversions", "CycleCount", "FixedPoints"],
     "derived": true,
-    "statistics": 354
+    "statistics": 353
   },
   "JacobsthalNumbers": {
     "expr": "Take(JacobsthalNumbers, 20)",
@@ -727,7 +822,7 @@
     "glyph": "permutation",
     "columns": ["Descents", "Inversions", "FixedPoints", "MajorIndex"],
     "derived": true,
-    "statistics": 354
+    "statistics": 353
   },
   "KDescentPermutations": {
     "expr": "KDescentPermutations(4, 2)",
@@ -741,9 +836,21 @@
     "glyph": "permutation",
     "columns": ["Inversions", "CycleCount", "FixedPoints", "MajorIndex"],
     "derived": true,
-    "statistics": 354
+    "statistics": 353
   },
-  "KDyckPaths": null,
+  "KDyckPaths": {
+    "expr": "KDyckPaths(4, 2)",
+    "template": "KDyckPaths({size}, 2)",
+    "size": {
+      "name": "n",
+      "min": 1,
+      "max": 6,
+      "start": 4
+    },
+    "columns": [],
+    "derived": true,
+    "statistics": 0
+  },
   "KFreeIntegers": {
     "expr": "Take(KFreeIntegers(3), 20)",
     "columns": ["DigitCount", "DigitSum", "DivisorSum"],
@@ -762,7 +869,7 @@
     "glyph": "permutation",
     "columns": ["Descents", "FixedPoints", "MajorIndex", "Ascents"],
     "derived": true,
-    "statistics": 354
+    "statistics": 353
   },
   "KLyndonWords": {
     "expr": "KLyndonWords(4, 2)",
@@ -777,7 +884,19 @@
     "derived": true,
     "statistics": 3
   },
-  "KMotzkinPaths": null,
+  "KMotzkinPaths": {
+    "expr": "KMotzkinPaths(4, 2)",
+    "template": "KMotzkinPaths({size}, 2)",
+    "size": {
+      "name": "n",
+      "min": 1,
+      "max": 6,
+      "start": 4
+    },
+    "columns": [],
+    "derived": true,
+    "statistics": 0
+  },
   "KNecklaces": {
     "expr": "KNecklaces(4, 2)",
     "template": "KNecklaces({size}, 2)",
@@ -990,7 +1109,19 @@
     "statistics": 2
   },
   "MulticomplexNumbers": null,
-  "MultiplicativePartitions": null,
+  "MultiplicativePartitions": {
+    "expr": "MultiplicativePartitions(4)",
+    "template": "MultiplicativePartitions({size})",
+    "size": {
+      "name": "n",
+      "min": 1,
+      "max": 6,
+      "start": 4
+    },
+    "columns": [],
+    "derived": true,
+    "statistics": 0
+  },
   "Multisets": {
     "expr": "Multisets(4, 2)",
     "template": "Multisets({size}, 2)",
@@ -1011,13 +1142,12 @@
     "derived": false,
     "statistics": 3
   },
-  "NaturalNumbers": null,
   "NonCrossingCycleSupportPermutations": {
     "expr": "NonCrossingCycleSupportPermutations(4)",
     "glyph": "permutation",
     "columns": ["CycleCount", "FixedPoints"],
     "derived": false,
-    "statistics": 354
+    "statistics": 353
   },
   "NonCrossingMatchings": {
     "expr": "NonCrossingMatchings(4)",
@@ -1052,7 +1182,7 @@
     "glyph": "permutation",
     "columns": ["CycleCount", "FixedPoints"],
     "derived": false,
-    "statistics": 354
+    "statistics": 353
   },
   "NonCrossingTrees": {
     "expr": "NonCrossingTrees(3)",
@@ -1070,7 +1200,7 @@
       "max": 6,
       "start": 4
     },
-    "columns": ["Ascents", "CriticalLeftToRightMaxima", "Deficiencies", "InitialIncreasingSegmentLength"],
+    "columns": ["Ascents", "CriticalLeftToRightMaxima", "Deficiencies", "FixedPoints"],
     "derived": true,
     "statistics": 17
   },
@@ -1143,7 +1273,19 @@
     "statistics": 3
   },
   "OmegaOrdinals": null,
-  "OrderedFactorizations": null,
+  "OrderedFactorizations": {
+    "expr": "OrderedFactorizations(4)",
+    "template": "OrderedFactorizations({size})",
+    "size": {
+      "name": "n",
+      "min": 1,
+      "max": 6,
+      "start": 4
+    },
+    "columns": [],
+    "derived": true,
+    "statistics": 0
+  },
   "OrderedTrees": {
     "expr": "OrderedTrees(4)",
     "template": "OrderedTrees({size})",
@@ -1260,7 +1402,7 @@
       "start": 4
     },
     "glyph": "set-partition",
-    "columns": [],
+    "columns": ["BlocksWithEvenMinimum", "BlocksWithOddMinimum", "CrossingNumber", "Crossings"],
     "derived": true,
     "statistics": 111
   },
@@ -1303,7 +1445,7 @@
     "glyph": "permutation",
     "columns": ["Descents", "Inversions", "CycleCount", "FixedPoints"],
     "derived": true,
-    "statistics": 354
+    "statistics": 353
   },
   "PermutationsAvoiding132": {
     "expr": "PermutationsAvoiding132(4)",
@@ -1317,7 +1459,7 @@
     "glyph": "permutation",
     "columns": ["Descents", "Inversions", "CycleCount", "FixedPoints"],
     "derived": true,
-    "statistics": 354
+    "statistics": 353
   },
   "PermutationsAvoiding213": {
     "expr": "PermutationsAvoiding213(4)",
@@ -1331,7 +1473,7 @@
     "glyph": "permutation",
     "columns": ["Descents", "Inversions", "CycleCount", "FixedPoints"],
     "derived": true,
-    "statistics": 354
+    "statistics": 353
   },
   "PermutationsAvoiding231": {
     "expr": "PermutationsAvoiding231(4)",
@@ -1345,7 +1487,7 @@
     "glyph": "permutation",
     "columns": ["Descents", "Inversions", "CycleCount", "FixedPoints"],
     "derived": true,
-    "statistics": 354
+    "statistics": 353
   },
   "PermutationsAvoiding312": {
     "expr": "PermutationsAvoiding312(4)",
@@ -1359,7 +1501,7 @@
     "glyph": "permutation",
     "columns": ["Descents", "Inversions", "CycleCount", "FixedPoints"],
     "derived": true,
-    "statistics": 354
+    "statistics": 353
   },
   "PermutationsAvoiding321": {
     "expr": "PermutationsAvoiding321(4)",
@@ -1373,7 +1515,7 @@
     "glyph": "permutation",
     "columns": ["Descents", "Inversions", "CycleCount", "FixedPoints"],
     "derived": true,
-    "statistics": 354
+    "statistics": 353
   },
   "PerniciousNumbers": {
     "expr": "Take(PerniciousNumbers, 20)",
@@ -1530,7 +1672,19 @@
     "statistics": 0
   },
   "PythagoreanTriples": null,
-  "RationalDyckPaths": null,
+  "RationalDyckPaths": {
+    "expr": "RationalDyckPaths(4, 2)",
+    "template": "RationalDyckPaths({size}, 2)",
+    "size": {
+      "name": "a",
+      "min": 1,
+      "max": 6,
+      "start": 4
+    },
+    "columns": [],
+    "derived": true,
+    "statistics": 0
+  },
   "RationalNumbers": null,
   "RecursiveTrees": {
     "expr": "RecursiveTrees(4)",
@@ -1573,7 +1727,19 @@
     "derived": true,
     "statistics": 2
   },
-  "RookPlacements": null,
+  "RookPlacements": {
+    "expr": "RookPlacements(4)",
+    "template": "RookPlacements({size})",
+    "size": {
+      "name": "n",
+      "min": 1,
+      "max": 6,
+      "start": 4
+    },
+    "columns": [],
+    "derived": true,
+    "statistics": 0
+  },
   "RootedForests": {
     "expr": "RootedForests(4)",
     "template": "RootedForests({size})",
@@ -1651,7 +1817,7 @@
     "glyph": "permutation",
     "columns": ["Descents", "Inversions"],
     "derived": false,
-    "statistics": 354
+    "statistics": 353
   },
   "SetCompositions": {
     "expr": "SetCompositions(4)",
@@ -1663,7 +1829,7 @@
       "start": 4
     },
     "glyph": "set-composition",
-    "columns": [],
+    "columns": ["LargestBlock", "LastBlockSize", "SmallestBlock"],
     "derived": true,
     "statistics": 3
   },
@@ -1719,17 +1885,14 @@
     "derived": true,
     "statistics": 38
   },
-  "SignedSetCompositions": null,
-  "SignedSubsets": null,
   "SimplePermutations": {
     "expr": "SimplePermutations(5)",
     "glyph": "permutation",
     "columns": ["Descents", "Inversions"],
     "derived": false,
-    "statistics": 354
+    "statistics": 353
   },
   "Simplex": null,
-  "SingletonSpecies": null,
   "SkewPartitions": {
     "expr": "SkewPartitions(4)",
     "columns": [],
@@ -1759,7 +1922,7 @@
     "glyph": "permutation",
     "columns": ["Descents", "Inversions"],
     "derived": false,
-    "statistics": 354
+    "statistics": 353
   },
   "SophieGermainPrimes": {
     "expr": "Take(SophieGermainPrimes, 20)",
@@ -1892,7 +2055,7 @@
     "glyph": "permutation",
     "columns": ["Descents", "MajorIndex", "Inversions", "CycleCount", "FixedPoints"],
     "derived": false,
-    "statistics": 354
+    "statistics": 353
   },
   "SytHookShape": {
     "expr": "SytHookShape(4)",
@@ -1978,7 +2141,19 @@
     "derived": false,
     "statistics": 3
   },
-  "TotalPartitions": null,
+  "TotalPartitions": {
+    "expr": "TotalPartitions(4)",
+    "template": "TotalPartitions({size})",
+    "size": {
+      "name": "n",
+      "min": 1,
+      "max": 6,
+      "start": 4
+    },
+    "columns": [],
+    "derived": true,
+    "statistics": 0
+  },
   "Tournaments": {
     "expr": "Tournaments(4)",
     "template": "Tournaments({size})",
@@ -2087,7 +2262,7 @@
     "glyph": "permutation",
     "columns": ["Descents", "MajorIndex"],
     "derived": false,
-    "statistics": 354
+    "statistics": 353
   },
   "Weak3Compositions": null,
   "WeakCompositionsIntoKParts": null,

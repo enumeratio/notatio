@@ -16,22 +16,19 @@ signatures:
     library: enumeratio-evaluation
     type: (value) -> tuple
     overrides: compute-engine
+  - call: Shape(value) -> tuple
+    description: Return the shape tuple of an expression.
+    library: enumeratio-combinatorics
+    type: ((plane_partition) -> integer_partition) & ((semistandard_tableau) -> integer_partition) & ((set_partition) -> integer_partition) & ((standard_tableau) -> integer_partition)
+    overrides: enumeratio-evaluation
+    on:
+      - PlanePartition
+      - SemistandardTableau
+      - SetPartition
+      - StandardTableau
 names:
   wolfram: Dimensions
 stub: engine
-catalog:
-  - system: findstat
-    identity: Mp00077
-    url: https://www.findstat.org/Mp00077
-    on: SemistandardTableau
-  - system: findstat
-    identity: Mp00079
-    url: https://www.findstat.org/Mp00079
-    on: SetPartition
-  - system: findstat
-    identity: Mp00083
-    url: https://www.findstat.org/Mp00083
-    on: StandardTableau
 mapOn:
   - PlanePartition
   - SemistandardTableau

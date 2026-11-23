@@ -6,16 +6,26 @@
 // expression it came from (an `InterpretationBox`) and `Producer -> head`, and an environment that
 // can sample asks for the marks (`plotBoxOfSamples`). Sampling stays with that environment.
 
-import { type Box, graphics, graphicsOf, interpretation } from "@notatio/boxes";
+import { type Box, type BoxNode, graphics, graphicsOf, interpretation, optionsOfBox } from "@notatio/boxes";
 import { chartBox, type ChartBoxOptions, isChartKind, isNumber } from "./chart.ts";
 import { autoLevels, type ContourOptions, contourPlotBox, implicitPlotBox, LINE_WIDTH } from "./contour.ts";
 import { type DensityOptions, densityPlotBox } from "./densityplot.ts";
 import { DIAGRAM_HEADS } from "./diagram-lowering.ts";
 import type { FieldPaints } from "./field-shader.ts";
 import { colorMixingOf, colorOf, paintOf } from "./graphics-rules.ts";
-import { type PlotOptions, type PlotPoint, type PlotSeries, plotBox } from "./plot-box.ts";
+import { type GraphicsLook, lookOf } from "./directives.ts";
+import {
+  graphicsMarksBox,
+  type GraphicsOptions,
+  type GridSpec,
+  plotArea,
+  type PlotOptions,
+  type PlotPoint,
+  type PlotSeries,
+  plotBox,
+} from "./plot-box.ts";
 import { categoryColors, plotPalette } from "./plot-color.ts";
-import type { Primitive } from "./primitives.ts";
+import { type Primitive, primitivesOf } from "./primitives.ts";
 import type { PolarPoint } from "./polarplot.ts";
 import {
   BOUNDARY_WIDTH,
@@ -43,6 +53,7 @@ export const FIELD_PLOT_HEADS: readonly string[] = [
 
 /** The heads whose plots and diagrams are `GraphicsBox`es, drawn by `<graphics-box>`. */
 export const PLOT_HEADS: readonly string[] = [
+  "Graphics",
   "Plot",
   "ParametricPlot",
   "PolarPlot",
@@ -86,11 +97,23 @@ const SAMPLED_VALUE = valueOf(
   PLOT_HEADS.filter((head) => !DIAGRAM_HEADS.includes(head) && !FIELD_PLOT_HEADS.includes(head)),
 );
 
-/** Whether `value` is a plot, a chart or a diagram (`Plot(…)`, `BarChart([…])`), which `<graphics-box>` draws as one. */
-export const holdsPlot = (value: string | undefined): boolean => PLOT_VALUE.test(value ?? "");
+/** The heads a `Show` draws together in one plane: the curve plots, and `Graphics`. */
+export const PLANE_LAYER_HEADS: readonly string[] = ["Graphics", "Plot", "ParametricPlot", "ListPlot", "ListLinePlot"];
+// A `Show` is of the plane when its first layer is; its other layers are a figure's (tiles, diagrams).
+const PLANE_SHOW = new RegExp(`^\\s*Show\\s*\\(\\s*(?:${PLANE_LAYER_HEADS.join("|")})\\s*\\(`);
 
-/** Whether `value` is a plot or a chart the build can draw: a diagram, like a `Show`, is drawn live. */
-export const holdsPrerenderedPlot = (value: string | undefined): boolean => SAMPLED_VALUE.test(value ?? "");
+/** Whether `value` is a `Show` of plots and graphics, drawn in one plot frame. */
+export const holdsPlaneShow = (value: string | undefined): boolean => PLANE_SHOW.test(value ?? "");
+
+/** Whether `value` is a plot or a chart the build can draw, a `Show` of plots included: a diagram, or a `Show` of tiles, is drawn live. */
+export const holdsPrerenderedPlot = (value: string | undefined): boolean =>
+  SAMPLED_VALUE.test(value ?? "") || holdsPlaneShow(value);
+
+/**
+ * Whether `value` is a plot, a chart or a diagram (`Plot(…)`, `BarChart([…])`), or a `Show` of plots
+ * and graphics, which `<graphics-box>` draws as one.
+ */
+export const holdsPlot = (value: string | undefined): boolean => PLOT_VALUE.test(value ?? "") || holdsPlaneShow(value);
 
 /** Plot settings, the attributes an expression's options lower to (`plotSettingsOf`). */
 export type PlotSettings = Readonly<Record<string, string>>;
@@ -140,6 +163,150 @@ export function spanOf(text: string | undefined): [number, number] | undefined {
   return Number.isFinite(a) && Number.isFinite(b) ? [a!, b!] : undefined;
 }
 
+/**
+ * `PlotStyle` as looks: a list is one style per curve, in order; anything else (a color, a
+ * `Directive`) is the one style every curve takes. A style that does not read leaves its curve's own.
+ */
+export function plotStylesOf(written: string | undefined): GraphicsLook[] | undefined {
+  const style = jsonOf(written);
+  if (style === undefined) return undefined;
+  const each = Array.isArray(style) && style[0] === "List" ? style.slice(1) : [style];
+  return each.map((entry) => lookOf(entry) ?? {});
+}
+
+/**
+ * The looks of a `Show`'s series, layer by layer: each layer's `PlotStyle` cycled over its own
+ * curves, and a layer with none leaving its curves their own.
+ */
+export function layerStylesOf(
+  layers: readonly { readonly style: string | undefined; readonly count: number }[],
+): GraphicsLook[] {
+  return layers.flatMap(({ style, count }) => {
+    const styles = plotStylesOf(style);
+    return Array.from({ length: count }, (_, k): GraphicsLook => (styles?.length ? styles[k % styles.length]! : {}));
+  });
+}
+
+/** One direction's grid lines as its setting writes them: positions, `auto`, or nothing. */
+const gridSpecOf = (text: string | undefined): GridSpec =>
+  text === "auto" ? "Automatic" : text ? text.split(",").map(Number).filter(Number.isFinite) : null;
+
+/** The grid, the ticks, the axes' crossing and the padding a frame's settings ask for. */
+function chromeOf(
+  settings: PlotSettings,
+): Pick<PlotOptions, "gridLines" | "gridAt" | "ticks" | "axesOrigin" | "padding"> {
+  const listed = settings["grid-x"] !== undefined || settings["grid-y"] !== undefined;
+  const origin = spanOf(settings["axes-origin"]);
+  const padding = Number(settings["range-padding"]);
+  return {
+    gridLines: on(settings["grid"]),
+    ...(listed && { gridAt: [gridSpecOf(settings["grid-x"]), gridSpecOf(settings["grid-y"])] as const }),
+    ...(settings["ticks"] === "false" && { ticks: false }),
+    ...(origin && { axesOrigin: origin }),
+    ...(settings["range-padding"] !== undefined && padding >= 0 && { padding }),
+  };
+}
+
+/** One layer of a `Show` of the plane: its head and the settings it lowers to. */
+export interface PlaneLayer {
+  readonly head: string;
+  readonly settings: Record<string, string>;
+}
+
+/** A `Show` of plots and graphics: its layers in order, and the frame its own options give. */
+export interface PlaneShow {
+  readonly layers: readonly PlaneLayer[];
+  readonly frame: Readonly<Record<string, string>>;
+}
+
+/**
+ * How a `Show` of the plane is drawn, once its plots are sampled (`seriesOf`, by layer): every
+ * series in layer order, each with its layer's `PlotStyle`; the first plot's settings under the
+ * `Show`'s own frame; a `Graphics` before the first plot under the curves, and one after it over
+ * them. A `Show` of `Graphics` alone is one `Graphics` (`graphics`). Undefined when a plot has
+ * no series.
+ */
+export function planeShowPlan(
+  show: PlaneShow,
+  seriesOf: (layer: PlaneLayer, index: number) => readonly PlotSeries[] | undefined,
+):
+  | {
+      readonly settings: PlotSettings;
+      readonly series: PlotSeries[];
+      readonly styles: GraphicsLook[];
+      readonly marks: { readonly prolog: Primitive[]; readonly epilog: Primitive[] };
+    }
+  | { readonly graphics: PlotSettings }
+  | undefined {
+  const series: PlotSeries[] = [];
+  const styled: { style: string | undefined; count: number }[] = [];
+  const marks = { prolog: [] as Primitive[], epilog: [] as Primitive[] };
+  const written: unknown[] = [];
+  let first: PlotSettings | undefined;
+  for (const [index, layer] of show.layers.entries()) {
+    if (layer.head === "Graphics") {
+      const primitives = jsonOf(layer.settings["primitives"]);
+      if (primitives === undefined) continue;
+      written.push(primitives);
+      (first === undefined ? marks.prolog : marks.epilog).push(...primitivesOf(primitives as never));
+      continue;
+    }
+    const sampled = seriesOf(layer, index);
+    if (sampled === undefined) return undefined;
+    first ??= layer.settings;
+    series.push(...sampled);
+    styled.push({ style: layer.settings["plot-style"], count: sampled.length });
+  }
+  if (first === undefined)
+    return {
+      graphics: { ...show.layers[0]?.settings, ...show.frame, primitives: JSON.stringify(["List", ...written]) },
+    };
+  return { settings: { ...first, ...show.frame }, series, styles: layerStylesOf(styled), marks };
+}
+
+/** A `Show` of the plane as a `GraphicsBox`, its plots sampled by `seriesOf`; undefined when one has no series. */
+export function planeShowBox(show: PlaneShow, seriesOf: Parameters<typeof planeShowPlan>[1]): Box | undefined {
+  const plan = planeShowPlan(show, seriesOf);
+  if (plan === undefined) return undefined;
+  if ("graphics" in plan) return graphicsBoxOfSettings(plan.graphics);
+  return plotBoxOfSamples(plan.settings, plan.series, { ...plan.marks, styles: plan.styles });
+}
+
+/** What a `Graphics`' settings say about its frame. */
+export function graphicsOptionsOf(settings: PlotSettings): GraphicsOptions {
+  const [x, y] = [spanOf(settings["plot-x-range"]), spanOf(settings["plot-range"])];
+  const aspect = Number(settings["aspect"]);
+  return {
+    ...(x && y && { plotRange: [x, y] as const }),
+    ...(aspect > 0 && { aspect }),
+    axes: on(settings["axes"]),
+    frame: on(settings["frame"]),
+    ...chromeOf(settings),
+    xLabel: settings["x-label"] || undefined,
+    yLabel: settings["y-label"] || undefined,
+    title: settings["label"] || undefined,
+  };
+}
+
+/**
+ * A `Graphics` as a `GraphicsBox`, or undefined when it has no primitives to read. A `window` is a
+ * zoomed view: the same primitives over that range, in the whole figure's shape.
+ */
+export function graphicsBoxOfSettings(
+  settings: PlotSettings,
+  window?: { readonly x: readonly [number, number]; readonly y?: readonly [number, number] },
+): Box | undefined {
+  const written = jsonOf(settings["primitives"]);
+  if (written === undefined) return undefined;
+  const primitives = primitivesOf(written as never);
+  const options = graphicsOptionsOf(settings);
+  const whole = graphicsMarksBox(primitives, options);
+  if (window?.y === undefined) return whole;
+  const [width, height] = optionsOfBox(whole as BoxNode).ImageSize as [number, number];
+  const { plotW, plotH } = plotArea(width, height, options.title !== undefined);
+  return graphicsMarksBox(primitives, { ...options, plotRange: [window.x, window.y], aspect: plotH / plotW });
+}
+
 /** What a plot's settings say about how to draw it: the chrome, the scales, the colors. */
 export function plotOptionsOf(
   settings: PlotSettings,
@@ -149,14 +316,21 @@ export function plotOptionsOf(
     hover?: number;
     xRange?: readonly [number, number];
     plotRange?: readonly [number, number];
+    /** Each series' look, where the series come from several layers with a `PlotStyle` each. */
+    styles?: readonly GraphicsLook[];
+    /** `PlotRangePadding -> None`, as a terminal draws: the window is the data's own extent. */
+    tight?: boolean;
   } = {},
 ): PlotOptions {
   return {
     axes: settings["axes"] !== "false",
+    frame: on(settings["frame"]),
+    styles: plotStylesOf(settings["plot-style"]),
     xScale: settings["x-scale"],
     yScale: settings["y-scale"],
     plotRange: spanOf(settings["plot-range"]),
-    gridLines: on(settings["grid"]),
+    xRange: spanOf(settings["plot-x-range"]),
+    ...chromeOf(settings),
     fill: on(settings["fill"]),
     legend: on(settings["legend"]),
     xLabel: settings["x-label"] || undefined,

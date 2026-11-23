@@ -122,6 +122,24 @@
     ],
     "reason": "the complex plot cannot lower AiryBiPrime"
   },
+  "AlgebraNorm": {
+    "axis": {
+      "name": "x",
+      "position": 0
+    },
+    "axisDomain": "real",
+    "window": [-10, 10],
+    "body": "AlgebraNorm(x)",
+    "params": "",
+    "views": [
+      {
+        "head": "Plot",
+        "variable": "x",
+        "window": "{x, -10, 10}",
+        "body": "AlgebraNorm(x)"
+      }
+    ]
+  },
   "AlgebraicNumberNorm": {
     "axis": {
       "name": "x",
@@ -358,6 +376,24 @@
         "window": "{x, -4, 4}",
         "body": "Re(BarnesG(x))",
         "note": "real slice"
+      }
+    ]
+  },
+  "BellNumber": {
+    "axis": {
+      "name": "n",
+      "position": 0
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "BellNumber(n)",
+    "params": "",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "{n, -10, 10}",
+        "body": "BellNumber(n)"
       }
     ]
   },
@@ -685,6 +721,24 @@
         "variable": "n",
         "window": "{n, -10, 10}",
         "body": "CarmichaelLambda(n)"
+      }
+    ]
+  },
+  "CatalanNumber": {
+    "axis": {
+      "name": "n",
+      "position": 0
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "CatalanNumber(n)",
+    "params": "",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "{n, -10, 10}",
+        "body": "CatalanNumber(n)"
       }
     ]
   },
@@ -1071,6 +1125,24 @@
       }
     ]
   },
+  "Denominator": {
+    "axis": {
+      "name": "x",
+      "position": 0
+    },
+    "axisDomain": "real",
+    "window": [-10, 10],
+    "body": "Denominator(x)",
+    "params": "",
+    "views": [
+      {
+        "head": "Plot",
+        "variable": "x",
+        "window": "{x, -10, 10}",
+        "body": "Denominator(x)"
+      }
+    ]
+  },
   "Digamma": {
     "axis": {
       "name": "z",
@@ -1276,19 +1348,19 @@
   },
   "DivisorSigma": {
     "axis": {
-      "name": "x",
+      "name": "n",
       "position": 1
     },
-    "axisDomain": "real",
+    "axisDomain": "integer",
     "window": [-10, 10],
-    "body": "DivisorSigma(k, x)",
-    "params": "{{k, 1}, -10, 10, 0.05, Slider}",
+    "body": "DivisorSigma(k, n)",
+    "params": "{{k, 1}, -10, 10, 1, Slider}",
     "views": [
       {
-        "head": "Plot",
-        "variable": "x",
-        "window": "{x, -10, 10}",
-        "body": "DivisorSigma(k, x)"
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "{n, -10, 10}",
+        "body": "DivisorSigma(k, n)"
       }
     ]
   },
@@ -1776,6 +1848,26 @@
         "note": "real slice"
       }
     ]
+  },
+  "Factorial2": {
+    "axis": {
+      "name": "z",
+      "position": 0
+    },
+    "axisDomain": "complex",
+    "window": [-4, 4, -4, 4],
+    "body": "Factorial2(z)",
+    "params": "",
+    "views": [
+      {
+        "head": "Plot",
+        "variable": "x",
+        "window": "{x, -4, 4}",
+        "body": "Re(Factorial2(x))",
+        "note": "real slice"
+      }
+    ],
+    "reason": "the complex plot cannot lower Factorial2"
   },
   "FactorialMoment": {
     "axis": {
@@ -3720,19 +3812,19 @@
   },
   "ModularInverse": {
     "axis": {
-      "name": "x",
+      "name": "n",
       "position": 1
     },
-    "axisDomain": "real",
+    "axisDomain": "integer",
     "window": [-10, 10],
-    "body": "ModularInverse(a, x)",
-    "params": "{{a, 1}, -10, 10, 0.05, Slider}",
+    "body": "ModularInverse(a, n)",
+    "params": "{{a, 1}, -10, 10, 1, Slider}",
     "views": [
       {
-        "head": "Plot",
-        "variable": "x",
-        "window": "{x, -10, 10}",
-        "body": "ModularInverse(a, x)"
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "{n, -10, 10}",
+        "body": "ModularInverse(a, n)"
       }
     ]
   },
@@ -3769,6 +3861,24 @@
         "variable": "x",
         "window": "{x, -10, 10}",
         "body": "ModularLambda(x)"
+      }
+    ]
+  },
+  "MoebiusMu": {
+    "axis": {
+      "name": "n",
+      "position": 0
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "MoebiusMu(n)",
+    "params": "",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "{n, -10, 10}",
+        "body": "MoebiusMu(n)"
       }
     ]
   },
@@ -3962,6 +4072,24 @@
         "variable": "x",
         "window": "{x, -10, 10}",
         "body": "NumberFieldDiscriminant(x)"
+      }
+    ]
+  },
+  "Numerator": {
+    "axis": {
+      "name": "x",
+      "position": 0
+    },
+    "axisDomain": "real",
+    "window": [-10, 10],
+    "body": "Numerator(x)",
+    "params": "",
+    "views": [
+      {
+        "head": "Plot",
+        "variable": "x",
+        "window": "{x, -10, 10}",
+        "body": "Numerator(x)"
       }
     ]
   },
@@ -4237,6 +4365,24 @@
       }
     ]
   },
+  "PrimeNu": {
+    "axis": {
+      "name": "n",
+      "position": 0
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "PrimeNu(n)",
+    "params": "",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "{n, -10, 10}",
+        "body": "PrimeNu(n)"
+      }
+    ]
+  },
   "PrimeNumber": {
     "axis": {
       "name": "n",
@@ -4252,6 +4398,24 @@
         "variable": "n",
         "window": "{n, -10, 10}",
         "body": "PrimeNumber(n)"
+      }
+    ]
+  },
+  "PrimeOmega": {
+    "axis": {
+      "name": "n",
+      "position": 0
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "PrimeOmega(n)",
+    "params": "",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "{n, -10, 10}",
+        "body": "PrimeOmega(n)"
       }
     ]
   },
@@ -5124,6 +5288,24 @@
       }
     ]
   },
+  "Subfactorial": {
+    "axis": {
+      "name": "n",
+      "position": 0
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "Subfactorial(n)",
+    "params": "",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "{n, -10, 10}",
+        "body": "Subfactorial(n)"
+      }
+    ]
+  },
   "Surd": {
     "axis": {
       "name": "x",
@@ -5139,6 +5321,31 @@
         "variable": "x",
         "window": "{x, -10, 10}",
         "body": "Surd(p1, x)"
+      }
+    ]
+  },
+  "Tanh": {
+    "axis": {
+      "name": "z",
+      "position": 0
+    },
+    "axisDomain": "complex",
+    "window": [-4, 4, -4, 4],
+    "body": "Tanh(z)",
+    "params": "",
+    "views": [
+      {
+        "head": "ComplexPlot",
+        "variable": "z",
+        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "body": "Tanh(z)"
+      },
+      {
+        "head": "Plot",
+        "variable": "x",
+        "window": "{x, -4, 4}",
+        "body": "Re(Tanh(x))",
+        "note": "real slice"
       }
     ]
   },

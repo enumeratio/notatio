@@ -16,9 +16,10 @@ import type { Engine } from "@notatio/engine";
 import { symbolInfo } from "@notatio/manifest";
 import { declareMaps as declareMapsGeneric, evaluateDefinition, type Law } from "@notatio/structures";
 import { CARRIERS } from "./carriers.ts";
+import { declareTableRow, type TableRow } from "./carrier-rows.ts";
 import { COMPILED_MAPS } from "./compiled-maps.generated.js";
 import { FLAT } from "./flat.ts";
-import { composedDefinition, compositionSteps, fastDefinition, mapKey } from "./compiled.ts";
+import { composedDefinition, compositionSteps, fastDefinition, fromJs, mapKey, toJs } from "./compiled.ts";
 import type { CombinatorialMap } from "./map-helpers.ts";
 import { MAP_LAWS } from "./maps-laws.generated.ts";
 import { COMPOSITIONS_MAPS } from "../compositions/src/maps.ts";
@@ -64,6 +65,56 @@ export { evaluateDefinition };
 // still carries `laws` inline for a map with no record to hold it (`Permutation`, see
 // `permutations/src/maps.ts`), which this merge leaves alone since `MAP_LAWS` has no entry for it.
 const withLaws = (map: CombinatorialMap): CombinatorialMap => ({ ...map, ...MAP_LAWS[`${map.name}@${map.from}`] });
+
+/**
+ * Heads compute-engine owns whose notion a carrier's map is the same one at another type: the head
+ * takes the carrier as a row of its own and answers as the map does.
+ * `Shape` is the outline as a tuple of lengths in compute-engine, and here the outline as a partition.
+ */
+export const HEAD_ROWS: readonly TableRow[] = [
+  {
+    head: "Shape",
+    carrier: "StandardTableau",
+    via: "CombinatorialMap",
+    name: "TableauShape",
+    returns: "integer_partition",
+  },
+  {
+    head: "Shape",
+    carrier: "SemistandardTableau",
+    via: "CombinatorialMap",
+    name: "SemistandardTableauShape",
+    returns: "integer_partition",
+  },
+  {
+    head: "Shape",
+    carrier: "SetPartition",
+    via: "CombinatorialMap",
+    name: "BlockSizePartition",
+    returns: "integer_partition",
+  },
+  {
+    head: "Transpose",
+    carrier: "StandardTableau",
+    via: "CombinatorialMap",
+    name: "TransposeTableau",
+    returns: "standard_tableau",
+  },
+  {
+    head: "Shape",
+    carrier: "PlanePartition",
+    via: "CombinatorialMap",
+    name: "PlanePartitionShape",
+    returns: "integer_partition",
+  },
+  {
+    head: "Transpose",
+    carrier: "PlanePartition",
+    via: "CombinatorialMap",
+    name: "TransposePlanePartition",
+    returns: "plane_partition",
+  },
+];
 
 export const MAPS: readonly CombinatorialMap[] = [
   ...PERMUTATIONS_MAPS,
@@ -114,8 +165,21 @@ export function declareMaps(
     // Compiled where compute-engine's compiler takes it, memoized; the interpreter otherwise.
     definitionFor: (map) => {
       // A composition runs as one chain where every step has compiled code, else through its steps.
-      if (map.composedOf !== undefined)
-        return composedDefinition({ ce, steps: compositionSteps(maps, map), generated: COMPILED_MAPS[mapKey(map)] });
+      if (map.composedOf !== undefined) {
+        const chain = composedDefinition({
+          ce,
+          steps: compositionSteps(maps, map),
+          generated: COMPILED_MAPS[mapKey(map)],
+        });
+        const { kernel } = map;
+        if (kernel === undefined) return chain;
+        // A kernel answers over the plain contents; declining (undefined) falls to the chain.
+        return (contents) => {
+          const raw = toJs(contents);
+          const answer = raw === undefined ? undefined : kernel(raw as never);
+          return answer === undefined ? chain?.(contents) : fromJs(answer);
+        };
+      }
       if (map.body === undefined) return undefined;
       return fastDefinition({
         ce,
@@ -145,4 +209,5 @@ export function declareMaps(
   });
   // Overloads across the carrier boundary, which need both heads declared: after the maps.
   declareCycleConversions(ce);
+  for (const row of HEAD_ROWS) declareTableRow(ce, row);
 }

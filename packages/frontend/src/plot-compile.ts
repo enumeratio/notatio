@@ -4,8 +4,9 @@
 
 import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
 import { compile } from "@cortex-js/compute-engine/compile";
-import { selfContainedCode } from "@notatio/engine/compiled";
+import { ce0187Decline, runtimeHelpers, selfContainedCode } from "@notatio/engine/compiled";
 import { withGLSL } from "@notatio/analytic/shader";
+import { interpretedSampler, type PlotRuntime, type Scope } from "./plot-sample.ts";
 
 /** What to compile a plot's expression to. */
 export interface PlotCompileSpec {
@@ -34,6 +35,8 @@ export interface CompiledItem {
   readonly label: string;
   /** The compiled source, when the target could compile it. */
   readonly code?: string;
+  /** Why it has no `code`, when its shape computes a wrong compiled answer (`ce0187Decline`): `ce-0187:<defect>: …`. */
+  readonly declined?: string;
   /** Its value, when it has no free names. */
   readonly value?: number;
   /** Its two values, when it's a pair of numbers (a data point). */
@@ -49,6 +52,24 @@ export interface CompiledPlot {
   /** `fields`: the items as one GLSL unit, when every one compiled. */
   readonly unit?: string;
 }
+
+/**
+ * compute-engine's helpers for compiled JavaScript (`_SYS`: integer powers, gamma, …), which come
+ * only with an engine: a compiled function carries them.
+ */
+export function systemHelpersOf(ce: ComputeEngine): unknown {
+  return runtimeHelpers(ce);
+}
+
+/**
+ * The runtime of a host with an engine in process: its compiled-code helpers, `scope` (the analytic
+ * kernels, where the plot calls them), and the engine itself for an item that has no code.
+ */
+export const engineRuntime = (ce: ComputeEngine, scope: Scope = {}): PlotRuntime => ({
+  sys: systemHelpersOf(ce),
+  scope,
+  evaluate: interpretedSampler(ce as never),
+});
 
 const LIST_HEADS = new Set(["List", "Set", "Tuple", "Sequence"]);
 
@@ -95,6 +116,8 @@ function shaderOf(expr: Expression): { body: string; preamble: string } | undefi
  */
 export function toGlslFn(expr: Expression, vx: string, vy: string): string | undefined {
   try {
+    // A shape of a wrong compiled answer (`ce0187Decline`) is drawn by the CPU path too.
+    if (ce0187Decline(expr.json) !== undefined) return undefined;
     const shader = shaderOf(expr);
     if (shader === undefined) return undefined;
     return withGLSL(`${shader.preamble}\nfloat plotFn(float ${vx}, float ${vy}) { ${shader.body} }`);
@@ -126,6 +149,7 @@ export function toGlslFields(
     const fields: string[] = [];
     const signature = [vx, vy, ...params].map((name) => `float ${name}`).join(", ");
     for (const [k, expr] of exprs.entries()) {
+      if (ce0187Decline(expr.json) !== undefined) return undefined;
       const shader = shaderOf(expr);
       if (shader === undefined) return undefined;
       for (const definition of definitionsOf(shader.preamble)) helpers.add(definition);
@@ -145,6 +169,11 @@ function compileItem(e: Expression, spec: PlotCompileSpec, unknowns: readonly st
   if (ops !== undefined && ops.length === 2 && LIST_HEADS.has(e.operator)) {
     const [a, b] = ops.map(numeric);
     if (a !== undefined && b !== undefined) item.point = [a, b];
+  }
+  const declined = ce0187Decline(e.json);
+  if (declined !== undefined) {
+    item.declined = declined;
+    return item;
   }
   if (spec.target === "glsl") {
     const free = unknowns.filter((u) => !u.startsWith("_"));

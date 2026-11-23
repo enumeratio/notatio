@@ -6,6 +6,7 @@
 import type { ComputeEngine, Expression } from "@cortex-js/compute-engine";
 import { compile } from "@cortex-js/compute-engine/compile";
 import { emitComplexGLSL } from "@notatio/ce-patches/glsl-complex";
+import { ce0187Decline, isCompileDecline } from "@notatio/engine/compiled";
 import { portraitShader } from "./complex-plot.ts";
 import { computeShader } from "./gpu-eval.ts";
 import { toGlslFn } from "./plot-compile.ts";
@@ -19,6 +20,8 @@ export function codeForms(ce: ComputeEngine, json: unknown): Partial<Record<Code
   const expr = ce.box(json as never);
   const shader = gpuShader(expr);
   if (shader !== undefined) out.gpushader = shader;
+  // Source that would compute a wrong value is no source (`ce0187Decline`).
+  if (ce0187Decline(expr.json) !== undefined) return out;
   for (const [form, to] of [
     ["glsl", "glsl"],
     ["javascript", "javascript"],
@@ -31,6 +34,23 @@ export function codeForms(ce: ComputeEngine, json: unknown): Partial<Record<Code
     }
   }
   return out;
+}
+
+/**
+ * `json` compiled to JavaScript source, or undefined. A decline is expected here (a list or a held
+ * head like `Factorization` has no source) and stays silent: `fallback: false` keeps compute-engine
+ * from logging each one. Any other failure is still warned about.
+ */
+export function javascriptSource(ce: ComputeEngine, json: unknown): string | undefined {
+  try {
+    const expr = ce.box(json as never);
+    if (ce0187Decline(expr.json) !== undefined) return undefined;
+    const code = (compile(expr, { fallback: false }) as { code?: unknown } | undefined)?.code;
+    return typeof code === "string" ? code : undefined;
+  } catch (error) {
+    if (!isCompileDecline(error)) console.warn("JavaScript code form failed:", error);
+    return undefined;
+  }
 }
 
 /**

@@ -9,7 +9,7 @@ signatures:
   - call: DivisorSigma(k, n)
     description: The sum of the kth powers of the divisors of n.
     library: enumeratio-number-theory
-    type: (number, number, any*) -> number
+    type: ((integer, integer) -> integer) & ((number, number, any*) -> number)
     overrides: compute-engine
 seeAlso:
   - Divisors
@@ -60,6 +60,8 @@ bindings:
     template: (ArithmeticFunction.sigma $1 $2)
     arity: 2
     note: ArithmeticFunction.sigma k n = the sum of the kth powers of the divisors of n, with sigma k 0 = 0; natural k and n only.
+options:
+  - Over
 ---
 
 - $k=0$ gives the divisor count $d(n)$; $k=1$ gives the ordinary sum of divisors.

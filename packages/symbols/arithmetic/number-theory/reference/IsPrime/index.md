@@ -9,12 +9,12 @@ signatures:
   - call: IsPrime(n, Over -> GaussianIntegers)
     description: tests whether $n$ is prime in $\mathbb{Z}[i]$; a complex $n$ is always tested there
     library: enumeratio-number-theory
-    type: (number | quadratic_integer, any*) -> boolean
+    type: ((number) -> boolean) & ((number, any*) -> boolean) & ((quadratic_integer, any*) -> boolean)
     overrides: compute-engine
   - call: IsPrime(n, Over -> QuadraticIntegers(d))
     description: tests whether $n$ is prime in the ring of integers of $\mathbb{Q}(\sqrt d)$, where an irreducible need not be prime
     library: enumeratio-number-theory
-    type: (number | quadratic_integer, any*) -> boolean
+    type: ((number) -> boolean) & ((number, any*) -> boolean) & ((quadratic_integer, any*) -> boolean)
     overrides: compute-engine
 seeAlso:
   - FactorInteger
@@ -64,6 +64,8 @@ bindings:
     template: is_prime($1)
     arity: 1
     threadArgOnly: 1
+options:
+  - Over
 ---
 
 - A prime has no positive divisors other than 1 and itself; 1 itself is not prime.

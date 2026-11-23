@@ -9,12 +9,12 @@ signatures:
   - call: FactorInteger(n, Over -> GaussianIntegers)
     description: 'the factorisation in $\mathbb{Z}[i]$: a unit first when it is not 1, then first-quadrant primes; a complex $n$ is always factored there'
     library: enumeratio-number-theory
-    type: (number | quadratic_integer, any*) -> list
+    type: ((integer) -> list<tuple<integer, integer>>) & ((number, any*) -> list) & ((quadratic_integer, any*) -> list)
     overrides: compute-engine
   - call: FactorInteger(n, Over -> QuadraticIntegers(d))
     description: the prime factorisation of $n$ in the ring of integers of $\mathbb{Q}(\sqrt d)$, where that ring factors uniquely
     library: enumeratio-number-theory
-    type: (number | quadratic_integer, any*) -> list
+    type: ((integer) -> list<tuple<integer, integer>>) & ((number, any*) -> list) & ((quadratic_integer, any*) -> list)
     overrides: compute-engine
 seeAlso:
   - NthPrime
@@ -75,6 +75,8 @@ bindings:
     template: "(let n : ℕ := $1; (Nat.primeFactorsList n).eraseDups.map fun p => [p, (Nat.primeFactorsList n).count p])"
     arity: 1
     note: "Nat.primeFactorsList (ascending, with multiplicity) grouped into [prime, exponent] pairs. Natural n only: Mathlib has no unit factor, so 0 and 1 give [] where ours gives 0^1 and 1^1, and a negative or rational n is a domain error."
+options:
+  - Over
 ---
 
 - For $n=p_1^{k_1}\cdots p_m^{k_m}$, returns the pairs $\{p_1,k_1\},\ldots,\{p_m,k_m\}$ in increasing order of prime.

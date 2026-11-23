@@ -9,7 +9,7 @@ signatures:
   - call: PrimeNu(n)
     description: The number of distinct prime factors of n.
     library: enumeratio-number-theory
-    type: (number | quadratic_integer, any*) -> integer
+    type: ((integer) -> integer) & ((number, any*) -> integer) & ((quadratic_integer, any*) -> integer)
     overrides: compute-engine
 seeAlso:
   - PrimeOmega
@@ -64,6 +64,8 @@ bindings:
     template: (ArithmeticFunction.cardDistinctFactors $1)
     arity: 1
     note: "ArithmeticFunction.cardDistinctFactors, omega(n): distinct prime factors, omega(0) = 0; natural n only."
+options:
+  - Over
 ---
 
 - Counts distinct primes only -- $\nu(2^5)=1$, not 5.

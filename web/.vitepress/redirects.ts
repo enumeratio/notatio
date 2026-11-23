@@ -81,10 +81,33 @@ const retiredStubs: [string, string][] = Object.entries({
   ToCycleNotation: "CycleDecomposition",
   BinaryWeight: "DigitCount",
   SquareRoot: "SquarePartRoot",
+  NaturalNumbers: "NonNegativeIntegers",
 }).map(([old, head]) => [`/reference/symbol/${old}`, `/reference/symbol/${head}`]);
 
 // A code output form that was dropped leads to the output forms.
 const retiredForms: [string, string][] = [["/reference/formats/output/numpy", "/reference/formats/output/"]];
+
+// Stub carriers (and the stub families on them) retired with no meaning stated lead to the reference index.
+const retiredCarriers: [string, string][] = [
+  "FiniteSetElement",
+  "FiniteSetElements",
+  "Hypernumerary",
+  "HypernumeraryWord",
+  "HypernumeraryWords",
+  "SignedSetComposition",
+  "SignedSetCompositions",
+  "SignedSubset",
+  "SignedSubsets",
+  "Singleton",
+  "Singletons",
+  "SingletonSpecies",
+].map((old): [string, string] => [`/reference/symbol/${old}`, "/reference/"]);
+
+// LargestCycleLength was the same statistic as LongestCycleLength (FindStat St000485), and is retired for it.
+const retiredStatistics: [string, string][] = [
+  ["/reference/symbol/LargestCycleLength", "/reference/symbol/LongestCycleLength"],
+  ["/reference/statistic/Permutation/LargestCycleLength", "/reference/statistic/Permutation/LongestCycleLength"],
+];
 
 /**
  * Every redirect, one rule per source. A source ending in `/` answers with and without it: a
@@ -92,7 +115,14 @@ const retiredForms: [string, string][] = [["/reference/formats/output/numpy", "/
  */
 export function redirects(): Redirect[] {
   const rules = new Map<string, string>();
-  for (const [from, to] of [...moved(), ...renamedSymbols, ...retiredStubs, ...retiredForms]) {
+  for (const [from, to] of [
+    ...moved(),
+    ...renamedSymbols,
+    ...retiredStubs,
+    ...retiredForms,
+    ...retiredCarriers,
+    ...retiredStatistics,
+  ]) {
     rules.set(from, to);
     if (from.length > 1 && from.endsWith("/")) rules.set(from.slice(0, -1), to);
   }
