@@ -7,7 +7,8 @@ signatures:
   - call: HermiteH(n, x)
     description: the degree-$n$ Hermite polynomial at $x$, for an integer $n \ge 0$.
     library: "@notatio/analytic"
-    type: (number, number) -> number
+    type: "((degree: integer, complex) -> number) & ((number, number) -> number)"
+    overrides: compute-engine
 bindings:
   - origin: reference
     form: notatio

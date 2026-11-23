@@ -7,7 +7,8 @@ signatures:
   - call: LaguerreL(n, x)
     description: the Laguerre polynomial $L_n(x)$ at $x$, for an integer $n \ge 0$.
     library: "@notatio/analytic"
-    type: (number, number, number?) -> number
+    type: "((degree: integer, complex) -> number) & ((number, number, number?) -> number)"
+    overrides: compute-engine
   - call: LaguerreL(n, a, x)
     description: the generalized Laguerre polynomial $L_n^{(a)}(x)$ at $x$, for an integer $n \ge 0$ and any $a$.
     library: "@notatio/analytic"

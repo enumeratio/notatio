@@ -7,7 +7,8 @@ signatures:
   - call: ChebyshevT(n, x)
     description: the degree-$n$ Chebyshev polynomial of the first kind at $x$, for an integer $n$.
     library: "@notatio/analytic"
-    type: (integer, number) -> number
+    type: "((degree: integer, complex) -> number) & ((integer, number) -> number)"
+    overrides: compute-engine
 primitive: kernel
 bindings:
   - origin: native

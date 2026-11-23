@@ -9,7 +9,7 @@ signatures:
   - call: Permutations(n)
     description: 'The permutations of $\{1, \ldots, n\}$ as one-line words: the collection [[SymmetricGroup]](n).'
     library: enumeratio-combinatorics
-    type: "((S, integer?) -> list<string> where S: string) & ((collection, integer?) -> list<list>) & ((integer<0..>) -> indexed_collection<permutation>)"
+    type: "((S, integer?) -> list<string> where S: string) & ((integer<0..>, integer?) -> list<list<integer>>) & ((collection, integer?) -> list<list>) & ((integer<0..>) -> indexed_collection<permutation>)"
     overrides: compute-engine
 seeAlso:
   - SymmetricGroup
