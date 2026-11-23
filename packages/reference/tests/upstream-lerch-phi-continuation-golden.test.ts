@@ -11,7 +11,8 @@ import { type Cx, applyAllPatches, cx, lerchContinued } from "@notatio/ce-patche
 // packages/ce-patches/tests/lerch-phi-continuation.test.ts.
 //
 // Several rows are marked `declines: true` -- their x = -log(z)·(shifted a) sits where
-// compute-engine's Gamma(s, x) has lost too many digits to trust (Re(x) < 0, |x| > 2.5).
+// compute-engine's Gamma(s, x) has lost too many digits to trust (Re(x) < 0, |x| > 2.5), or, since
+// 0.200, anywhere on the negative real axis, where it stays unevaluated (every real z past 1).
 // mpmath's value is kept on the row for provenance; the assertion is that we decline, not
 // that we match it.
 
@@ -30,7 +31,7 @@ interface Golden {
   s: [number, number];
   a: [number, number];
   mpmath: [number, number];
-  /** Past the Gamma(s, x) decline guard (Re(x) < 0, |x| > 2.5): `mpmath` is kept for
+  /** Past the Gamma(s, x) decline guard (Re(x) < 0, |x| > 2.5, or x real and negative): `mpmath` is kept for
    * provenance, but `lerchContinued` must decline rather than trust that region. */
   declines?: boolean;
 }

@@ -7,13 +7,7 @@ summary: 'The discriminant of the number field $\mathbb{Q}(a)$: of its ring of i
 signatures:
   - call: NumberFieldDiscriminant(a)
     description: "the discriminant of $\\mathcal{O}_K$ for $K = \\mathbb{Q}(a)$; it divides the minimal polynomial's discriminant by the square of $[\\mathcal{O}_K : \\mathbb{Z}[a]]$"
-    library: enumeratio-number-theory
-    type: (number) -> integer
 bindings:
-  - origin: native
-    form: typescript
-    environment: engine
-    source: packages/ce-patches/src/compute-engine/library/algebraic-numbers.ts
   - origin: mapped
     form: wolfram
     template: NumberFieldDiscriminant[$1]
