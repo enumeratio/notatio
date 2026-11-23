@@ -13,19 +13,14 @@ import {
   element,
   type FieldElement,
   gcd,
-  hermite,
   isIntegral,
   isIrreducible,
-  maximalOrder,
   minimalPolynomial,
   multiply,
-  orderDiscriminant,
-  type Order,
   type Poly,
-  realRootCount,
   type Tick,
 } from "../numerics/number-field.ts";
-import { type Complex, orderedRoots, refineRoot } from "../numerics/polynomial-roots.ts";
+import { type Complex, orderedRoots } from "../numerics/polynomial-roots.ts";
 
 type Json = unknown;
 
@@ -458,93 +453,6 @@ function elementOf(j: Json, field: GeneratedField, tick: Tick): FieldElement | u
 
 // --- what the heads answer ------------------------------------------------------------------
 
-const polynomialIn = (coefficients: readonly bigint[], x: Json): Json => [
-  "Add",
-  ...coefficients.flatMap((c, i) =>
-    c === 0n ? [] : [i === 0 ? numberJson(c) : ["Multiply", numberJson(c), i === 1 ? x : ["Power", x, i]]],
-  ),
-];
-
-/** `x`'s minimal polynomial over ℚ, primitive, positive leading coefficient, constant first. */
-const minimalOf = ({ field, x }: Read): bigint[] => minimalPolynomial(field.f, x);
-
-/**
- * The field ℚ(a) of the argument a read: the monic polynomial of y = lead·a (a's minimal
- * polynomial scaled), and whether that is the whole field it was read in. a may generate a proper
- * subfield of it (θ² for θ = ∜2).
- */
-interface Subfield {
-  readonly f: Poly;
-  readonly lead: bigint;
-  readonly whole: boolean;
-}
-
-function subfieldOf(r: Read): Subfield {
-  const m = minimalOf(r);
-  const d = degree(m);
-  const lead = m[d]!;
-  return {
-    f: m.map((c, i) => (i === d ? 1n : c * lead ** BigInt(d - 1 - i))),
-    lead,
-    whole: d === r.field.f.length - 1,
-  };
-}
-
-/**
- * O_K's basis as Wolfram writes it: lower triangular on the powers of g, where the order's
- * coordinates are on those of θ' = v·g; the i-th is led by gⁱ/dᵢ, each lower coefficient in
- * [0, 1/dₖ) by the k-th.
- */
-function triangular(o: Order, v: bigint): bigint[][] {
-  const n = o.rows.length;
-  // On g's powers coordinate i scales by vⁱ; the Hermite form on reversed columns is lower
-  // triangular, each row reduced by the rows of lower degree.
-  const scaled = o.rows.map((r) => r.map((c, i) => c * v ** BigInt(i)));
-  return hermite(
-    scaled.map((r) => r.toReversed()),
-    n,
-  )
-    .map((r) => r.toReversed())
-    .toReversed();
-}
-
-/**
- * A ℤ-basis of the ring of integers of ℚ(a), as expressions on the powers of the generator read:
- * triangular on those when a generates the field it was read in, and on a's own powers when it
- * generates a proper subfield. `undefined` when the ring of integers can't be computed.
- */
-function integralBasis(r: Read, sub: Subfield, tick: Tick): Json[] | undefined {
-  const { field } = r;
-  if (sub.f.length === 2) return [1];
-  const o = maximalOrder(sub.f, tick);
-  if (o === undefined) return undefined;
-  if (sub.whole) {
-    const v = field.generator.den / field.generator.num[1]!;
-    return triangular(o, v).map((row) => expressionOnPowers(field, element(row, o.den)));
-  }
-  // Σ cᵢ·aⁱ in the field read, a's powers by multiplication.
-  const powers: FieldElement[] = [element([1n, ...Array.from({ length: field.f.length - 2 }, () => 0n)])];
-  for (let i = 1; i < sub.f.length - 1; i++) powers.push(multiply(field.f, powers[i - 1]!, r.x));
-  const common = powers.reduce((l, p) => (l * p.den) / gcd(l, p.den), 1n);
-  return triangular(o, sub.lead).map((row) => {
-    const num = powers[0]!.num.map((_, k) =>
-      row.reduce((s, c, i) => s + c * powers[i]!.num[k]! * (common / powers[i]!.den), 0n),
-    );
-    return expressionOnPowers(field, element(num, common * o.den));
-  });
-}
-
-/** Σ (cᵢ/den)·gⁱ for coordinates already on g's powers. */
-function expressionOnPowers(field: GeneratedField, x: FieldElement): Json {
-  const terms = x.num.flatMap((c, i): Json[] => {
-    if (c === 0n) return [];
-    const r = rational(c, x.den);
-    const q = rationalJson(r);
-    return [i === 0 ? q : r.num === 1n && r.den === 1n ? field.power(i) : ["Multiply", q, field.power(i)]];
-  });
-  return terms.length === 0 ? 0 : terms.length === 1 ? terms[0] : ["Add", ...terms];
-}
-
 /** Box an answer. */
 const boxed = (ce: ComputeEngine, j: Json): Expression => ce.box(j as never);
 
@@ -577,136 +485,12 @@ const ofNumber =
     return result === undefined ? decline(ce, name, ops, numericApproximation) : boxed(ce, result);
   };
 
-const fractionJson = (num: bigint, den: bigint): Json => rationalJson(rational(num, den));
-
-/** The `k`-th root of the integer polynomial `a` to `digits` digits, as a number expression. */
-function numericRoot(ce: ComputeEngine, a: readonly bigint[], k: number, digits: number): Expression | undefined {
-  const z = orderedRoots(a)?.[k - 1];
-  const refined = z && refineRoot(a, z, digits);
-  if (refined === undefined) return undefined;
-  const re = { num: refined.re };
-  return z!.im === 0 ? boxed(ce, re) : boxed(ce, ["Complex", re, { num: refined.im }]);
-}
-
 export const algebraicNumbersLibrary: LibraryRecord = {
-  PolynomialRoot: {
-    description:
-      "The k-th root of the polynomial p in the variable x (bound, as in Wolfram's Root[Function[x, p], k]): real roots first in increasing order, then complex roots by increasing real part and then imaginary part (Wolfram's Root).",
-    signature: "(any, any, integer) -> number",
-    operands: () => [{ kind: "held" }, { kind: "clause" }, { kind: "value" }],
-    evaluate: (ops: readonly Expression[], { engine: ce, numericApproximation, precision }: Options) => {
-      const cs = coefficientsOf(ce, ops[0]!.json, ops[1]!.json);
-      const kj = rationalOf(ops[2]!.evaluate().json);
-      const d = (cs?.length ?? 1) - 1;
-      if (cs === undefined || kj === undefined || kj.den !== 1n || kj.num < 1n || kj.num > BigInt(d)) {
-        return decline(ce, "PolynomialRoot", ops, numericApproximation);
-      }
-      const k = Number(kj.num);
-      // Degree 1 and 2 are rationals and radicals; past them the root is its own name, and a number under N.
-      if (d === 1) {
-        const root = boxed(ce, fractionJson(-cs[0]!.num * cs[1]!.den, cs[0]!.den * cs[1]!.num));
-        return numericApproximation ? root.N() : root;
-      }
-      if (d === 2) {
-        // ax² + bx + c: (−b ∓ √(b² − 4ac)) / 2a, the smaller real root (or lower imaginary part) first.
-        const [c, b, a] = cs.map(rationalJson);
-        const disc = ["Subtract", ["Power", b, 2], ["Multiply", 4, a, c]];
-        const aPositive = cs[2]!.num > 0n;
-        const sign = (k === 1) === aPositive ? -1 : 1;
-        const root = boxed(ce, [
-          "Divide",
-          ["Add", ["Negate", b], ["Multiply", sign, ["Sqrt", disc]]],
-          ["Multiply", 2, a],
-        ]).evaluate();
-        return numericApproximation ? root.N() : root;
-      }
-      if (numericApproximation) {
-        const atom = rootAtom(ce, ops[0]!.json, ops[1]!.json, k);
-        const digits = Math.max(precision ?? (typeof ce.precision === "number" ? ce.precision : 15), 15);
-        const n = atom && numericRoot(ce, atom.polynomial, k, digits);
-        if (n !== undefined) return n;
-      }
-      return decline(ce, "PolynomialRoot", ops, numericApproximation);
-    },
-  },
-
-  MinimalPolynomial: {
-    description:
-      "The minimal polynomial of the algebraic number a in x: primitive over ℤ, positive leading coefficient.",
-    signature: "(number, any) -> expression",
-    operands: held(2),
-    evaluate: (ops: readonly Expression[], { engine: ce, numericApproximation }: Options) => {
-      const r = read(ce, ops[0]!, deadlineTick(ce));
-      return r
-        ? boxed(ce, polynomialIn(minimalOf(r), ops[1]!.json))
-        : decline(ce, "MinimalPolynomial", ops, numericApproximation);
-    },
-  },
-
   AlgebraicIntegerQ: {
     description: "Whether a is an algebraic integer: a root of a monic polynomial over ℤ.",
     signature: "(number) -> boolean",
     operands: held(1),
     evaluate: ofNumber("AlgebraicIntegerQ", (r) => (isIntegral(r.field.f, r.x) ? "True" : "False")),
-  },
-
-  AlgebraicNumberNorm: {
-    description:
-      "The norm of a over ℚ in the field ℚ(a): (−1)ᵈ times its minimal polynomial's constant term over its leading one.",
-    signature: "(number) -> number",
-    operands: held(1),
-    evaluate: ofNumber("AlgebraicNumberNorm", (r) => {
-      const m = minimalOf(r);
-      const d = degree(m);
-      return fractionJson(d % 2 === 0 ? m[0]! : -m[0]!, m[d]!);
-    }),
-  },
-
-  AlgebraicNumberTrace: {
-    description:
-      "The trace of a over ℚ in the field ℚ(a): minus its minimal polynomial's second coefficient over its leading one.",
-    signature: "(number) -> number",
-    operands: held(1),
-    evaluate: ofNumber("AlgebraicNumberTrace", (r) => {
-      const m = minimalOf(r);
-      const d = degree(m);
-      return fractionJson(-m[d - 1]!, m[d]!);
-    }),
-  },
-
-  NumberFieldDiscriminant: {
-    description: "The discriminant of the field ℚ(a): of its ring of integers.",
-    signature: "(number) -> integer",
-    operands: held(1),
-    evaluate: ofNumber("NumberFieldDiscriminant", (r, tick) => {
-      const sub = subfieldOf(r);
-      if (sub.f.length === 2) return 1;
-      const o = maximalOrder(sub.f, tick);
-      return o && numberJson(orderDiscriminant(o));
-    }),
-  },
-
-  NumberFieldIntegralBasis: {
-    description:
-      "A ℤ-basis of the ring of integers of ℚ(a), written on the powers of the generator read (the radical or root a is written in), as Wolfram writes it.",
-    signature: "(number) -> list",
-    operands: held(1),
-    evaluate: ofNumber("NumberFieldIntegralBasis", (r, tick) => {
-      const basis = integralBasis(r, subfieldOf(r), tick);
-      return basis && ["List", ...basis];
-    }),
-  },
-
-  NumberFieldSignature: {
-    description: "The signature (r₁, r₂) of ℚ(a): its real embeddings and its pairs of complex ones.",
-    signature: "(number) -> list<integer>",
-    operands: held(1),
-    evaluate: ofNumber("NumberFieldSignature", (r) => {
-      const { f } = subfieldOf(r);
-      const n = f.length - 1;
-      const r1 = n === 1 ? 1 : realRootCount(f);
-      return ["List", r1, (n - r1) / 2];
-    }),
   },
 };
 

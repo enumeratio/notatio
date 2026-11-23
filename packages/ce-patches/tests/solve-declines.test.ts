@@ -73,9 +73,12 @@ test("a principal square root and an absolute value are never negative", () => {
   expect(box(["Solve", equal(["Abs", "x"], -1), "x"]).evaluate().json).toEqual(["List"]);
 });
 
-test("sin x == 2 and e^x == -1 have complex solutions, so they decline", () => {
+test("sin x == 2 has complex solutions, so it declines; e^x == -1 answers with its whole family (0.200)", () => {
   declines(equal(["Sin", "x"], 2), "x");
-  declines(equal(power("ExponentialE", "x"), -1), "x");
+  const family = JSON.stringify(box(["Solve", equal(power("ExponentialE", "x"), -1), "x"]).evaluate().json);
+  // x = iπ + 2πi·n for an arbitrary integer n, not the empty list 0.194 gave.
+  expect(family).toContain("ArbitraryInteger");
+  expect(family).toContain("Pi");
 });
 
 test("solvable equations and systems are untouched", () => {

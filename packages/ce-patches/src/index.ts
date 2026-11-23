@@ -1,10 +1,7 @@
 import type { ComputeEngine } from "@cortex-js/compute-engine";
 import { applyPatch, applyPatches, symbols as symbolsOf } from "./patch.ts";
-import { integratePolynomialPowers } from "./patches/integrate-polynomial-powers.ts";
 import { seriesHypergeometricAtZeroPatch } from "./patches/series-hypergeometric-at-zero.ts";
 import { iteratorUpperBound } from "./patches/iterator-upper-bound.ts";
-import { steppedIterator } from "./patches/stepped-iterator.ts";
-import { replaceAllCompoundPatternsPatch } from "./patches/replace-all-compound-patterns.ts";
 import { agmComplex } from "./patches/agm-complex.ts";
 import { shapeOfUnknownElements } from "./patches/shape-of-unknown-elements.ts";
 import { matrixRankCompiles } from "./patches/matrix-rank-compiles.ts";
@@ -100,10 +97,7 @@ export { barnesGBig, barnesGBall, pi as barnesGPi } from "./compute-engine/numer
 export { logGamma, logGammaReal, logGammaBig } from "./compute-engine/numerics/log-gamma.ts";
 export { solveDeclines, evaluateSolveDeclines } from "./patches/solve-declines.ts";
 export { solveDomains, evaluateSolveDomains } from "./patches/solve-domains.ts";
-export { integratePolynomialPowers, integrateExpandsPolynomials } from "./patches/integrate-polynomial-powers.ts";
 export { iteratorUpperBound } from "./patches/iterator-upper-bound.ts";
-export { steppedIterator } from "./patches/stepped-iterator.ts";
-export { replaceAllCompoundPatternsPatch } from "./patches/replace-all-compound-patterns.ts";
 export { shapeOfUnknownElements, evaluateShapeOfUnknownElements } from "./patches/shape-of-unknown-elements.ts";
 export { dictionaryOf, entriesOf } from "./compute-engine/library/core.ts";
 export { matrixRankCompiles, compileMatrixRank, matrixRank } from "./patches/matrix-rank-compiles.ts";
@@ -240,11 +234,8 @@ export function applyNativeHeadPatches(ce: ComputeEngine): void {
     solveDeclines,
     solveDomains,
     iteratorUpperBound,
-    steppedIterator,
-    replaceAllCompoundPatternsPatch,
     shapeOfUnknownElements,
     matrixRankCompiles,
-    integratePolynomialPowers,
     seriesHypergeometricAtZeroPatch,
   ])
     applyPatch(ce, patch);

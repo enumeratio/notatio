@@ -12,7 +12,6 @@ import {
   toInputForm,
   wrapOperator,
 } from "@notatio/engine";
-import { applyPatch, replaceAllCompoundPatternsPatch } from "@notatio/ce-patches";
 
 // The Wolfram-frontier expression/pattern/string heads: ToString, MapThread, MatchQ,
 // MapIndexed, StringLength, FreeQ, StringTake, Replace, Through, ToCharacterCode,
@@ -185,10 +184,6 @@ export function declareExpressionOps(ce: Engine): void {
     () => () => undefined,
     1,
   );
-
-  // ReplaceAll(expr, rules) with a compound left side replaces any matching part, top-down:
-  // a ce-patches patch (compute-engine's own replaces a symbol or the whole expression).
-  applyPatch(ce, replaceAllCompoundPatternsPatch);
 
   // Same(a, b, ...) compares the operands' values, as SameQ does: compute-engine's own compares
   // them as written, so `Reverse({1, 2}) === {2, 1}` is False.

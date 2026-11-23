@@ -49,7 +49,7 @@ describe("LERCH PHI CONTINUATION", () => {
     return cx((numRe * z2re + numIm * z2im) / denom, (numIm * z2re - numRe * z2im) / denom);
   }
 
-  for (const z of [cx(2.5, 0), cx(1.8, 1.2), cx(1.5, -1)] as const) {
+  for (const z of [cx(1.8, 1.2), cx(1.5, -1)] as const) {
     test(`s=1 closed form matches the general continuation at z=${z.re}+${z.im}i`, () => {
       const closed = phiS1A2Closed(z);
       const continued = lerchContinued(z, cx(1, 0), cx(2, 0), upperGamma);
@@ -59,17 +59,22 @@ describe("LERCH PHI CONTINUATION", () => {
     });
   }
 
-  // Branch cut: on the cut (real z > 1) mpmath and Wolfram take the side approached from
-  // below (z − i0); approaching from above must NOT match, only from below does.
-  test("branch cut: on the cut matches the side approached from below", () => {
-    const onCut = lerchContinued(cx(3, 0), cx(2, 0), cx(2, 0), upperGamma)!;
+  // Branch cut: mpmath and Wolfram take the side approached from below (z − i0) on the cut (real z > 1);
+  // approaching from above must NOT match, only from below does.
+  test("branch cut: the side approached from below is mpmath's, the one from above is not", () => {
     const fromBelow = lerchContinued(cx(3, -1e-8), cx(2, 0), cx(2, 0), upperGamma)!;
     const fromAbove = lerchContinued(cx(3, 1e-8), cx(2, 0), cx(2, 0), upperGamma)!;
-    expect(Math.hypot(onCut.re - fromBelow.re, onCut.im - fromBelow.im)).toBeLessThan(1e-6);
-    expect(Math.hypot(onCut.re - fromAbove.re, onCut.im - fromAbove.im)).toBeGreaterThan(1e-3);
+    expect(Math.hypot(fromAbove.re - fromBelow.re, fromAbove.im - fromBelow.im)).toBeGreaterThan(1e-3);
     // mpmath.lerchphi(3, 2, 2) below the cut: -0.0755355085... - 0.3834880328...i
-    expect(onCut.re).toBeCloseTo(-0.07553550852076683, 8);
-    expect(onCut.im).toBeCloseTo(-0.3834880328025781, 8);
+    expect(fromBelow.re).toBeCloseTo(-0.07553550852076683, 8);
+    expect(fromBelow.im).toBeCloseTo(-0.3834880328025781, 8);
+  });
+
+  // compute-engine's Gamma(s, x) at a negative real x stays unevaluated since 0.200 (0.194 gave Γ(1, -2.5) = e^2.5),
+  // so a real z past 1, which puts x on the negative real axis, declines.
+  test("declines on the cut itself, where Gamma(s, x) has x on the negative real axis", () => {
+    expect(lerchContinued(cx(2.5, 0), cx(1, 0), cx(2, 0), upperGamma)).toBeUndefined();
+    expect(lerchContinued(cx(3, 0), cx(2, 0), cx(2, 0), upperGamma)).toBeUndefined();
   });
 
   // Where the terms cancel far below double precision (Φ(10,10,10) ≈ 4e−11 built from terms

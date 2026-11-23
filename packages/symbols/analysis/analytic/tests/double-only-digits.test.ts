@@ -46,10 +46,12 @@ test("a real operand stays bignum-backed past a double", () => {
   expect(isMachine(n(["FallingFactorial", 2.5, 1.5], 30))).toBe(false);
 });
 
-// compute-engine's AiryBiPrime answers a double whose shortest print is 14 digits. A short print
-// is no sign of an exact value: the double is what a double-only kernel hands back.
-test("a double that prints in fewer than 15 digits still declines past a double's digits", () => {
-  expect(n(["AiryBiPrime", 0.7], 30).operator).toBe("AiryBiPrime");
+// compute-engine's AiryBiPrime answered a double whose shortest print is 14 digits (0.65440591917214), which is no
+// sign of an exact value, so our guard declined it past a double's digits. It now computes the digits itself, and
+// they are mpmath's (airybi(0.7, derivative=1) at 60 digits: 0.654405919172140030285395005954974...).
+test("AiryBiPrime past a double's digits is compute-engine's, and right", () => {
+  const answer = n(["AiryBiPrime", 0.7], 30).json as { num: string };
+  expect(answer.num.startsWith("0.65440591917214003028539500595")).toBe(true);
 });
 
 test("an exact answer that prints short still answers", () => {
