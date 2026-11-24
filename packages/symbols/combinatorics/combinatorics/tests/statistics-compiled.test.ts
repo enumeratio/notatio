@@ -47,19 +47,11 @@ const AREAS = [
   { name: "cartan", compiled: CARTAN_COMPILED },
 ] as const;
 
-/**
- * The areas whose statistics compute-engine 0.194.3's compiler declines in full, so the build leaves them interpreted:
- * their subject is a list of lists (set-partitions, tableaux, graphs, posets: "the input X of type list<list<…>>",
- * a tuple with a nested part) or a tuple with a string part (cartan: "tuple<string, integer>"). The bump from the
- * 0.189 lowering lost them; each moves out of this set, and into the compiled ones, when compute-engine compiles its subject.
- */
-const DECLINED_BY_COMPILER = new Set(["set-partitions", "tableaux", "graphs", "posets", "cartan"]);
-
+// Every area compiles some of its statistics. compute-engine 0.200.1 takes a list of lists as an input (set-partitions,
+// tableaux, graphs, posets) and a tuple with a string part (cartan), which 0.194 declined in full.
 for (const area of AREAS) {
-  test(`${area.name}: the build ${DECLINED_BY_COMPILER.has(area.name) ? "left every definition interpreted (the compiler declines its subject)" : "compiled definitions"}`, () => {
-    const compiled = Object.keys(area.compiled).length;
-    if (DECLINED_BY_COMPILER.has(area.name)) expect(compiled).toBe(0);
-    else expect(compiled).toBeGreaterThan(0);
+  test(`${area.name}: the build compiled definitions`, () => {
+    expect(Object.keys(area.compiled).length).toBeGreaterThan(0);
   });
 }
 
@@ -488,10 +480,9 @@ for (const definition of compiledDefinitions) {
 }
 
 // The spectrum heads (the distinct eigenvalue count and the top multiplicity of the Laplacian and of the distance
-// Laplacian) work modulo primes in their compiled code, so they answer past 2^53 in a moment. Compute-engine 0.194.3's
-// compiler declines their graph input (a tuple with a list of pairs), so they run interpreted, which takes tens of
-// seconds each, even on 4 vertices: the small answers run under DEEP_TESTS (or at once when the graphs compile), and
-// the large ones only when they compile.
+// Laplacian) work modulo primes in their compiled code, so they answer past 2^53 in a moment. Interpreted they take
+// tens of seconds each, even on 4 vertices: the answers run when the heads compile (compute-engine 0.200.1 takes their
+// graph input, a tuple with a list of pairs, but declines the matrix they build), or under DEEP_TESTS.
 const SPECTRUM_HEADS = [
   "DistinctLaplacianEigenvalueCount",
   "MaximumLaplacianEigenvalueMultiplicity",
@@ -519,9 +510,9 @@ const pathGraph = (n: number) =>
     pairsOf(n).filter(([u, v]) => v === u! + 1),
   );
 
-test("the spectrum heads are compiled exactly when the graph statistics are", () => {
-  // The four heads on LabeledGraph are interpreted while the compiler declines the graphs area (`DECLINED_BY_COMPILER`).
-  expect(spectrumCompiled).toBe(!DECLINED_BY_COMPILER.has("graphs"));
+test("the spectrum heads are interpreted: the compiler declines the matrix they build", () => {
+  // compute-engine 0.200.1: "a list of lists of run-time length" (the Laplacian is built in the program).
+  expect(spectrumCompiled).toBe(false);
 });
 
 test.runIf(DEEP || spectrumCompiled)("the spectrum heads answer the complete graph and the path on 4 vertices", () => {
