@@ -14,26 +14,6 @@ test("Refine decides a membership claim from its assumptions", () => {
   expect(run(["Refine", ["Element", "z", "RealNumbers"], positive])).toEqual(["Element", "z", "RealNumbers"]);
 });
 
-test("Refine reads a known sign as real, where a quotient of positive reals is typed number", () => {
-  // Compute-engine 0.194.2 types 1/(x Gamma(x + 2)) as number under x > 0, so the membership alone stays open.
-  const positive = ["And", ["Greater", "x", 0], ["Greater", "p", 0]];
-  const quotient = [
-    "Divide",
-    ["Add", ["Multiply", 2, "x"], ["Power", "x", "p"]],
-    ["Multiply", "x", ["Gamma", ["Add", "x", 2]]],
-  ];
-  expect(run(["Refine", ["Element", quotient, "RealNumbers"], positive])).toBe("True");
-  // A sign settles reals only: it says nothing of integers, and 1/(x - 5) has none under x > 0.
-  const integers = run(["Refine", ["Element", quotient, "Integers"], positive]);
-  expect(Array.isArray(integers) && integers[0]).toBe("Element");
-  const unsigned = run([
-    "Refine",
-    ["Element", ["Divide", 1, ["Subtract", "x", 5]], "RealNumbers"],
-    ["Greater", "x", 0],
-  ]);
-  expect(Array.isArray(unsigned) && unsigned[0]).toBe("Element");
-});
-
 test("Refine leaves a membership claim the assumptions don't settle", () => {
   // y is free (possibly complex), x is not known an integer, x - 5 may be negative.
   const stays = (claim: unknown, cond: unknown) => {

@@ -53,11 +53,6 @@ function evaluateInScope(body: Expression): Expression {
     : result;
 }
 
-/** The signs only a real number has. Compute-engine 0.194.2 types a quotient of positive reals (`1/(x Gamma(x + 2))`
- * under `x > 0`) as `number`, not `real`, so `Element(…, RealNumbers)` is left undecided where its sign is still known. */
-const REAL_SIGNS: ReadonlySet<string> = new Set(["positive", "negative", "zero", "non-negative", "non-positive"]);
-const hasRealSign = (value: Expression): boolean => REAL_SIGNS.has(value.sgn ?? "");
-
 function declareAssuming(ce: ComputeEngine): void {
   ce.declare("Assuming", {
     signature: "(expression, expression) -> expression",
@@ -84,9 +79,7 @@ function declareRefine(ce: ComputeEngine): void {
         const refined = expr.simplify();
         if (refined.operator !== "Element") return refined;
         const decided = refined.evaluate();
-        if (decided.json === "True") return decided;
-        const [value, set] = operandsOf(refined);
-        return set?.json === "RealNumbers" && value !== undefined && hasRealSign(value) ? ce.True : refined;
+        return decided.json === "True" ? decided : refined;
       });
     },
   });
