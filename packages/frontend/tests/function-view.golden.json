@@ -708,19 +708,19 @@
   },
   "CatalanNumber": {
     "axis": {
-      "name": "n",
+      "name": "x",
       "position": 0
     },
-    "axisDomain": "integer",
+    "axisDomain": "real",
     "window": [-10, 10],
-    "body": "CatalanNumber(n)",
+    "body": "CatalanNumber(x)",
     "params": "",
     "views": [
       {
-        "head": "DiscretePlot",
-        "variable": "n",
-        "window": "{n, -10, 10}",
-        "body": "CatalanNumber(n)"
+        "head": "Plot",
+        "variable": "x",
+        "window": "{x, -10, 10}",
+        "body": "CatalanNumber(x)"
       }
     ]
   },
@@ -768,39 +768,43 @@
   },
   "ChebyshevT": {
     "axis": {
-      "name": "x",
+      "name": "z",
       "position": 1
     },
-    "axisDomain": "real",
-    "window": [-10, 10],
-    "body": "ChebyshevT(n, x)",
-    "params": "{{n, 1}, -10, 10, 1, Slider}",
+    "axisDomain": "complex",
+    "window": [-4, 4, -4, 4],
+    "body": "ChebyshevT(degree, z)",
+    "params": "{{degree, 1}, -10, 10, 1, Slider}",
     "views": [
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
-        "body": "ChebyshevT(n, x)"
+        "window": "{x, -4, 4}",
+        "body": "Re(ChebyshevT(degree, x))",
+        "note": "real slice"
       }
-    ]
+    ],
+    "reason": "the complex plot cannot lower ChebyshevT"
   },
   "ChebyshevU": {
     "axis": {
-      "name": "x",
+      "name": "z",
       "position": 1
     },
-    "axisDomain": "real",
-    "window": [-10, 10],
-    "body": "ChebyshevU(n, x)",
-    "params": "{{n, 1}, -10, 10, 1, Slider}",
+    "axisDomain": "complex",
+    "window": [-4, 4, -4, 4],
+    "body": "ChebyshevU(degree, z)",
+    "params": "{{degree, 1}, -10, 10, 1, Slider}",
     "views": [
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
-        "body": "ChebyshevU(n, x)"
+        "window": "{x, -4, 4}",
+        "body": "Re(ChebyshevU(degree, x))",
+        "note": "real slice"
       }
-    ]
+    ],
+    "reason": "the complex plot cannot lower ChebyshevU"
   },
   "Choose": {
     "axis": {
@@ -1330,19 +1334,19 @@
   },
   "DivisorSigma": {
     "axis": {
-      "name": "n",
+      "name": "x",
       "position": 1
     },
-    "axisDomain": "integer",
+    "axisDomain": "real",
     "window": [-10, 10],
-    "body": "DivisorSigma(k, n)",
-    "params": "{{k, 1}, -10, 10, 1, Slider}",
+    "body": "DivisorSigma(k, x)",
+    "params": "{{k, 1}, -10, 10, 0.05, Slider}",
     "views": [
       {
-        "head": "DiscretePlot",
-        "variable": "n",
-        "window": "{n, -10, 10}",
-        "body": "DivisorSigma(k, n)"
+        "head": "Plot",
+        "variable": "x",
+        "window": "{x, -10, 10}",
+        "body": "DivisorSigma(k, x)"
       }
     ]
   },
@@ -4328,6 +4332,24 @@
         "window": "{x, -4, 4}",
         "body": "Re(Power(p1, x))",
         "note": "real slice"
+      }
+    ]
+  },
+  "PowerMod": {
+    "axis": {
+      "name": "x",
+      "position": 2
+    },
+    "axisDomain": "real",
+    "window": [-10, 10],
+    "body": "PowerMod(a, b, x)",
+    "params": "{{a, 1}, -10, 10, 0.05, Slider}; {{b, 1}, -10, 10, 0.05, Slider}",
+    "views": [
+      {
+        "head": "Plot",
+        "variable": "x",
+        "window": "{x, -10, 10}",
+        "body": "PowerMod(a, b, x)"
       }
     ]
   },
