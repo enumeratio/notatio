@@ -587,7 +587,7 @@ compile-lattice-paths	WeaklyAboveDyckPathCount@DyckPath	54691ed4a3905fb1fe288c83
 compile-lattice-paths	WeaklyAboveLatticePathCount@DyckPath	c749f538f4d3c1c951d16712	e08780b6b35f266a180454bf	agrees	1.92
 compile-lattice-paths	WeaklyBelowDyckPathCount@DyckPath	f44e6647dae0e9c68e00a2c1	dd2981ff03b04baa11d2f0b9	agrees	1.4
 compile-maps	AlternatingComplement@binary_word	7b60f72ba611df668efd8843	aba2d967a86b25e80fe5ca6e	agrees	0.28
-compile-maps	BinaryTree@ordered_tree (flat)	0172fee699e1bde4e7d8ff91	a5fca2fa6e7fa9169a871958	agrees	0.25
+compile-maps	BinaryTree@ordered_tree (flat)	0172fee699e1bde4e7d8ff91	a5fca2fa6e7fa9169a871958	agrees	0.26
 compile-maps	BinaryTreeParentArray@permutation	af262035d807cb2faba64416	f52840dd8541b006a37cddbb	agrees	1.29
 compile-maps	BinaryWord@dyck_path	f2ebb254a03b44e2dbbac6e5	ff3c1c0ecea2ad03eda362cc	agrees	0.01
 compile-maps	BinaryWord@finset	3131503025995fcd9c5ad08f	b5a84adac2ef9f8a094402cd	agrees	0.14
@@ -607,13 +607,13 @@ compile-maps	CyclicShift@binary_word	c45d5095e5838f6902a8267c	437c80a4bfcecb8627
 compile-maps	CyclicShift@composition	ca98482c9bc3ab19490eae32	d816a3df96deb643e68f10b3	agrees	0.08
 compile-maps	CyclicShift@parking_function	27e69323492d7453d7189dea	ebc5748291d67b9ff203647f	agrees	0.08
 compile-maps	CyclicShift@permutation	81f62984ae1a639f9322eace	96ac5dc878ef4eaa34a6b280	agrees	0.29
-compile-maps	DeBruijnMorselt@ordered_tree (composition)	a09b1e1702f6fb2765a4b584	309ce8160937f7c63024efff	agrees	0.31
+compile-maps	DeBruijnMorselt@ordered_tree (composition)	a09b1e1702f6fb2765a4b584	309ce8160937f7c63024efff	agrees	0.33
 compile-maps	DemazureProductWithInverse@signed_permutation	4a4b8708e0a772db33ce2122	5efd316e63746a26b711d075	agrees	9.75
 compile-maps	DescentBottomWord@permutation	62128c4952dd552dfa6e8436	561d3b6a955a67f9c62f9b5a	agrees	0.39
 compile-maps	DescentSet@permutation	1d7535e918c63c8c372db820	41434260a785d296322c3d09	agrees	0.03
 compile-maps	DescentTopWord@permutation	fb0ddb06796f1982908a1fe6	39022d91c92d13a264c85e11	agrees	0.36
 compile-maps	DescentWord@permutation	68ec223017069cd80450d711	a4ee65125ce95cb996ea1926	agrees	0.4
-compile-maps	DyckPath@ordered_tree (flat)	95e56f63bf0acf7cd42a0d76	86108f1eb150e6465b2626fb	agrees	0.27
+compile-maps	DyckPath@ordered_tree (flat)	95e56f63bf0acf7cd42a0d76	86108f1eb150e6465b2626fb	agrees	0.24
 compile-maps	Finset@binary_word	a598be8854370053276eed16	373e8bdc7c591cecb7e043a9	agrees	0.02
 compile-maps	FlagNegativesToNegatives@signed_permutation	4fe4275ecc5657d562714121	3681e1590c4c06e9182bfbe2	agrees	0.69
 compile-maps	FlagZerosToZeros@binary_word	1703bc75545ec9cbc21e453c	6947b17ad14df008285ec8e1	agrees	0.21
@@ -638,10 +638,10 @@ compile-maps	LehmerCodeToMajorCode@permutation	c654e76a913d21b892910398	613e6e3a
 compile-maps	LongCycleConjugation@permutation	75b60ea39784ef266e1f0d0d	9d6fa2d093bc5a70b6cd2098	agrees	0.37
 compile-maps	MajorCodeToLehmerCode@permutation	657fa821b346c033ae6c8dd2	e9a9f41f6ae09ec91aa1f685	agrees	4.82
 compile-maps	Mirror@binary_tree (flat)	6af0935e4de3e498a3d63afe	572d5391245429265e50aa24	agrees	0.15
-compile-maps	Mirror@ordered_tree (flat)	40d233b7f88ba0ed01215e72	8c529c24a47b394d1c05e784	agrees	0.41
+compile-maps	Mirror@ordered_tree (flat)	40d233b7f88ba0ed01215e72	8c529c24a47b394d1c05e784	agrees	0.48
 compile-maps	NegateSigns@signed_permutation	11253849e15867994b773fbc	3bbbc03757fcf52172af2ebc	agrees	0.09
 compile-maps	OddPartsWord@integer_partition	1615b6b303ba94e3ff0f92dd	71a3f96802cbccab6c410a37	agrees	0.16
-compile-maps	OrderedTree@binary_tree (flat)	87cb1215b1115f25647faf62	1ab0d326e8b8b447a40a21b3	agrees	0.16
+compile-maps	OrderedTree@binary_tree (flat)	87cb1215b1115f25647faf62	1ab0d326e8b8b447a40a21b3	agrees	0.17
 compile-maps	ParkingFunction@permutation	c391e638851d9bcccffe7e2e	ed88d1e6a5fcf03babb1c480	agrees	0.02
 compile-maps	ParkingFunctionComposition@parking_function	38b9d6e289b6992fd3b2b890	14521132240d7e98b14093ba	agrees	0.01
 compile-maps	PeakSet@permutation	1d7535e918c63c8c372db820	41434260a785d296322c3d09	agrees	0.02
@@ -658,12 +658,12 @@ compile-maps	Reverse@permutation	dd02e4880672656324d720ae	70d472e32d31ac63038fcc
 compile-maps	Reverse@signed_permutation	4dc63ef149a128a493e1b4c2	fff81383beff1b7d32af10c1	agrees	0.09
 compile-maps	ReverseComplement@dyck_path	a6465a8aab88f56385a55772	5d420bd7e508c18abffe4baf	agrees	0.23
 compile-maps	ReverseComplement@permutation (composition)	73cec4e3ec8d502bbae43ee0	3a9e9905b128822ad25a9b96	agrees	0.54
-compile-maps	RightBranchBinaryTree@ordered_tree (flat)	641d65ff1051ee57803948ae	a0eebffd2c6b4e8183bb0798	agrees	0.18
-compile-maps	RightBranchOrderedTree@binary_tree (flat)	9b4fc4c04717da2948df36aa	f2fd1bb2b225dd4a6450b1d9	agrees	0.14
+compile-maps	RightBranchBinaryTree@ordered_tree (flat)	641d65ff1051ee57803948ae	a0eebffd2c6b4e8183bb0798	agrees	0.21
+compile-maps	RightBranchOrderedTree@binary_tree (flat)	9b4fc4c04717da2948df36aa	f2fd1bb2b225dd4a6450b1d9	agrees	0.16
 compile-maps	RightRotation@binary_tree (flat)	54aa71b7349f59e0feaf4120	de50f0a8a67b85bfdb9210ee	agrees	0.03
 compile-maps	Ringel@dyck_path	8911d32a8734d5106014842a	242a7f3fddca5c1dcfc4df2b	agrees	15.54
 compile-maps	RiseComposition@dyck_path	88df4d7128c2a43c5c395273	1a4caa3a714f411ea9552bcc	agrees	1.13
-compile-maps	Rotation@ordered_tree (flat)	f72027b33a7fa6c48f5463b3	838331c3beaf6ea693727f39	disagrees	0.01
+compile-maps	Rotation@ordered_tree (flat)	00d521088b3de4df2e06b889	cb5be564e62433344352e010	agrees	0.21
 compile-maps	Rowmotion@binary_word	47f258c27c640eb251a5a8e4	697d47a3d5fb67014456e177	agrees	1.55
 compile-maps	RskShape@permutation	0e6ddb8859b8bffd0a081b05	e6ad0e30dff148c9d3ef00f3	agrees	17.83
 compile-maps	SemistandardTableauShape@semistandard_tableau	61c8c92ba5a9551d3a68a14c	581a41dc93c3b8b13f14a172	agrees	0.14
@@ -1230,20 +1230,20 @@ compile-tableaux	StandardTableauCount@SkewPartition	d6c553167894b90bc279120d	800
 compile-tableaux	StandardizedMajorIndex@SemistandardTableau	3aa0738809cea8c571f74a09	d14c3b8f754f4d804a2afbce	agrees	0
 compile-tableaux	TwoByTwoSquareCount@SkewPartition	68cea99605d762fcfb3c7f9e	6aa9a8dfbeddf4563277e137	agrees	0
 compile-tableaux	WeightedSize@StandardTableau	e27514062b3b02cdf0e6bf44	72efff6c6eb41251a5d38054	agrees	0.19
-compile-trees	BinaryNodes@BinaryTree (flat)	7ce610bbb37b9ff1777abcc1	42007008dfa1c7a87ac1cf89	agrees	0.2
-compile-trees	BoundaryLength@OrderedTree (flat)	c928b5a64065c7c8c453edb9	a2a89787eece2b9ba9c75e8d	agrees	0.17
-compile-trees	BoundaryLengthBeyondTrunk@OrderedTree (flat)	c0f2b665966e5c2578909e81	24694273082dbaefb73aa9c2	agrees	0.28
-compile-trees	Height@BinaryTree (flat)	638453e7dabb18d019d3a62c	e717575a60dd94a64ab7fdc6	agrees	0.25
-compile-trees	Height@OrderedTree (flat)	72dcb98f1bac7781f1e71eeb	c0de4cb0683b42d8f979d5f5	agrees	0.25
-compile-trees	Leaves@BinaryTree (flat)	126c722f7daf700baf42bfc0	8ad3452a6ce185d372e47671	agrees	0.41
-compile-trees	Leaves@OrderedTree (flat)	915501430216fbfc4eb5ebe6	d99deb01d111a5927f153545	agrees	0.18
-compile-trees	LongestPathVertexCount@OrderedTree (flat)	03d4cbd03b22e02a2b482bdc	cd49d98fd152a381b34fa536	agrees	0.17
-compile-trees	NonRootInternalNodes@OrderedTree (flat)	5f8f1ee6641daf61f819d90a	df5c83c360f977000d9f356c	agrees	0.31
+compile-trees	BinaryNodes@BinaryTree (flat)	7ce610bbb37b9ff1777abcc1	42007008dfa1c7a87ac1cf89	agrees	0.14
+compile-trees	BoundaryLength@OrderedTree (flat)	c928b5a64065c7c8c453edb9	a2a89787eece2b9ba9c75e8d	agrees	0.18
+compile-trees	BoundaryLengthBeyondTrunk@OrderedTree (flat)	c0f2b665966e5c2578909e81	24694273082dbaefb73aa9c2	agrees	0.32
+compile-trees	Height@BinaryTree (flat)	638453e7dabb18d019d3a62c	e717575a60dd94a64ab7fdc6	agrees	0.23
+compile-trees	Height@OrderedTree (flat)	72dcb98f1bac7781f1e71eeb	c0de4cb0683b42d8f979d5f5	agrees	0.23
+compile-trees	Leaves@BinaryTree (flat)	126c722f7daf700baf42bfc0	8ad3452a6ce185d372e47671	agrees	0.21
+compile-trees	Leaves@OrderedTree (flat)	915501430216fbfc4eb5ebe6	d99deb01d111a5927f153545	agrees	0.12
+compile-trees	LongestPathVertexCount@OrderedTree (flat)	03d4cbd03b22e02a2b482bdc	cd49d98fd152a381b34fa536	agrees	0.18
+compile-trees	NonRootInternalNodes@OrderedTree (flat)	5f8f1ee6641daf61f819d90a	df5c83c360f977000d9f356c	agrees	0.18
 compile-trees	PathLength@OrderedTree (flat)	5cf385528a0d52de975d9ab9	6311d365e524840c5a59a60e	agrees	0.51
-compile-trees	ProtectionNumber@OrderedTree (flat)	9d8df1f314adb1bcebbf1619	9494b0b09373e3075ebc81f4	agrees	0.19
-compile-trees	RightChildCount@BinaryTree (flat)	3bf6c91e88f0a8fd3ad05bcf	25afd684b1b1b766d9e1f88b	agrees	0.18
-compile-trees	TrunkLength@OrderedTree (flat)	e0269ceb3651bb2bfc5c8eef	a56b94cbe7a1806f39986051	agrees	0.09
-compile-trees	UnaryNodes@BinaryTree (flat)	f0a38494bec94aeda1fc94b5	47977a8e717389d720ac98be	agrees	0.26
+compile-trees	ProtectionNumber@OrderedTree (flat)	9d8df1f314adb1bcebbf1619	9494b0b09373e3075ebc81f4	agrees	0.2
+compile-trees	RightChildCount@BinaryTree (flat)	3bf6c91e88f0a8fd3ad05bcf	25afd684b1b1b766d9e1f88b	agrees	0.15
+compile-trees	TrunkLength@OrderedTree (flat)	e0269ceb3651bb2bfc5c8eef	a56b94cbe7a1806f39986051	agrees	0.06
+compile-trees	UnaryNodes@BinaryTree (flat)	f0a38494bec94aeda1fc94b5	47977a8e717389d720ac98be	agrees	0.19
 compile-words	Ascents@BinaryWord	6bee5efa18410e9e1d7baaaa	e462a3204890d257f7f8ff49	agrees	0.12
 compile-words	Balance@BinaryWord	eb640fefdeadc1e45bc06845	2fd24651130f5d84f3cbd94f	agrees	1.28
 compile-words	BalancedPrefixCount@BinaryWord	319dd9175908c002fd817c55	9ca8cb60e7f93f67a9afdb30	agrees	0.11
