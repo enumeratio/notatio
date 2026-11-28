@@ -1,42 +1,42 @@
-id	in	out
-lucasl-0	enumeratio_lucas(0)	2
-lucasl-1	enumeratio_lucas(1)	1
-lucasl-5	enumeratio_lucas(5)	11
-lucasl-10	enumeratio_lucas(10)	123
-series-lucasl-1-over-2-x-x-0-5		
-exact-at-any-size	enumeratio_lucas(100)	792070839848372253127
-an-odd-negative-index-flips-the-sign-l-11-l-11	enumeratio_lucas(-11)	-199
-a-real-index-uses-l-nu-varphi-nu-cos-pi-nu	enumeratio_lucas(2.3333333333333335)	(1/2*sqrt(5) + 1/2)^2.333333333333334 + cos(2.333333333333334*pi)/(1/2*sqrt(5) + 1/2)^2.333333333333334
-the-two-argument-lucas-polynomial-l-7-x-from-l-n		
-the-lucas-polynomial-at-x-1-is-the-lucas-number		
-special-value-of-the-lucas-polynomial-l-1-0-0		
-special-value-of-the-lucas-polynomial-l-0-0-2		
-l-2-x-x-2-2-threads-element-wise-over-a-matrix		
-threads-element-wise-over-a-list-as-wolfram-s	[enumeratio_lucas(1), enumeratio_lucas(2), enumeratio_lucas(3), enumeratio_lucas(4)]	[1, 3, 4, 7]
-n-lucasl-11-over-3-50	enumeratio_n(enumeratio_lucas((11/3)), 50)	5.92396265296196
-n-lucasl-1-plus-1-over-2-times-i	enumeratio_n(enumeratio_lucas((1 + (1/2)*I)))	0.0653384254708234 + 0.755094920107234*I
-lucasl-1-neg-x-eq-neg-lucasl-1-x		
-lucasl-2-neg-x-eq-lucasl-2-x		
-lucasl-list-1-2-3-4-5	[enumeratio_lucas(1), enumeratio_lucas(2), enumeratio_lucas(3), enumeratio_lucas(4), enumeratio_lucas(5)]	[1, 3, 4, 7, 11]
-generatingfunction-lucasl-n-n-x		
-lucasl-1-conjugate-z-eq-conjugate-lucasl-1-z		
-fullsimplify-matrixfunction-function-lucasl-2-1		
-consecutive-ratios-l-n-1-l-n-converge-to-the	(enumeratio_lucas(15) / enumeratio_lucas(14))	1364/843
-nestwhile-function-1-plus-1-1-function-lucasl-1		
-l-n-2-5f-n-2-4-1-n-here-at-n-10-see-fibonacci	(((enumeratio_lucas(10))^2) - (5 * ((enumeratio_fibonacci(10))^2)))	4
-l-n-f-n-1-f-n-1-here-at-n-6	enumeratio_equal(enumeratio_lucas(6), (enumeratio_fibonacci(5) + enumeratio_fibonacci(7)))	True
-conversely-f-n-frac-l-n-1-l-n-1-5	enumeratio_equal(enumeratio_fibonacci(6), ((enumeratio_lucas(5) + enumeratio_lucas(7)) / 5))	True
-a-cassini-style-identity-l-n-1-l-n-1-l-n-2-5-1-n	((enumeratio_lucas(4) * enumeratio_lucas(6)) - ((enumeratio_lucas(5))^2))	5
-negative-indices-are-supported-via-l-n-1-n-l-n	enumeratio_lucas(-1)	-1
-lucasl-2	enumeratio_lucas(2)	3
-lucasl-3	enumeratio_lucas(3)	4
-lucasl-4	enumeratio_lucas(4)	7
-lucasl-6	enumeratio_lucas(6)	18
-lucasl-7	enumeratio_lucas(7)	29
-lucasl-8	enumeratio_lucas(8)	47
-lucasl-9	enumeratio_lucas(9)	76
-sum-1-over-lucasl-k-times-1-over-lucasl-k-plus-2	enumeratio_summation(lambda _k: ((1 / enumeratio_lucas(_k)) * (1 / enumeratio_lucas((_k + 2))) * ((-1)^_k)), 1, 2)	-17/84
-neg-lucasl-1-times-lucasl-3-plus-lucasl-2-pow-2	((-(enumeratio_lucas(1) * enumeratio_lucas(3))) + ((enumeratio_lucas(2))^2))	5
-sum-1-over-lucasl-k-times-1-over-lucasl-k-plus-3	enumeratio_summation(lambda _k: ((1 / enumeratio_lucas(_k)) * (1 / enumeratio_lucas((_k + 2))) * ((-1)^_k)), 1, 3)	-52/231
-n-neg-lucasl-neg-1-over-2-times-lucasl-3-over-2	enumeratio_n(((-(enumeratio_lucas((-1/2)) * enumeratio_lucas((3/2)))) + ((enumeratio_lucas((1/2)))^2)))	0.000000000000000
-l-30-already-tops-1-8-million-growing-at-the	enumeratio_lucas(30)	1860498
+id	in	out	verdict
+lucasl-0	lucas_number2(0, 1, -1)	2	
+lucasl-1	lucas_number2(1, 1, -1)	1	
+lucasl-5	lucas_number2(5, 1, -1)	11	
+lucasl-10	lucas_number2(10, 1, -1)	123	
+series-lucasl-1-over-2-x-x-0-5			
+exact-at-any-size	lucas_number2(100, 1, -1)	792070839848372253127	
+an-odd-negative-index-flips-the-sign-l-11-l-11	lucas_number2(-11, 1, -1)	-199	
+a-real-index-uses-l-nu-varphi-nu-cos-pi-nu	lucas_number2(2.3333333333333335, 1, -1)	TypeError: Attempt to coerce non-integral RealNumber to Integer	error
+the-two-argument-lucas-polynomial-l-7-x-from-l-n			
+the-lucas-polynomial-at-x-1-is-the-lucas-number			
+special-value-of-the-lucas-polynomial-l-1-0-0			
+special-value-of-the-lucas-polynomial-l-0-0-2			
+l-2-x-x-2-2-threads-element-wise-over-a-matrix			
+threads-element-wise-over-a-list-as-wolfram-s	[lucas_number2(1, 1, -1), lucas_number2(2, 1, -1), lucas_number2(3, 1, -1), lucas_number2(4, 1, -1)]	[1, 3, 4, 7]	
+n-lucasl-11-over-3-50	enumeratio_n(lucas_number2((11/3), 1, -1), 50)	TypeError: no conversion of this rational to integer	error
+n-lucasl-1-plus-1-over-2-times-i	enumeratio_n(lucas_number2((1 + (1/2)*I), 1, -1))	TypeError: Unable to coerce 1/2*I + 1 to an integer	error
+lucasl-1-neg-x-eq-neg-lucasl-1-x			
+lucasl-2-neg-x-eq-lucasl-2-x			
+lucasl-list-1-2-3-4-5	[lucas_number2(1, 1, -1), lucas_number2(2, 1, -1), lucas_number2(3, 1, -1), lucas_number2(4, 1, -1), lucas_number2(5, 1, -1)]	[1, 3, 4, 7, 11]	
+generatingfunction-lucasl-n-n-x			
+lucasl-1-conjugate-z-eq-conjugate-lucasl-1-z			
+fullsimplify-matrixfunction-function-lucasl-2-1			
+consecutive-ratios-l-n-1-l-n-converge-to-the	(lucas_number2(15, 1, -1) / lucas_number2(14, 1, -1))	1364/843	
+nestwhile-function-1-plus-1-1-function-lucasl-1			
+l-n-2-5f-n-2-4-1-n-here-at-n-10-see-fibonacci	(((lucas_number2(10, 1, -1))^2) - (5 * ((fibonacci(10))^2)))	4	
+l-n-f-n-1-f-n-1-here-at-n-6	enumeratio_equal(lucas_number2(6, 1, -1), (fibonacci(5) + fibonacci(7)))	True	
+conversely-f-n-frac-l-n-1-l-n-1-5	enumeratio_equal(fibonacci(6), ((lucas_number2(5, 1, -1) + lucas_number2(7, 1, -1)) / 5))	True	
+a-cassini-style-identity-l-n-1-l-n-1-l-n-2-5-1-n	((lucas_number2(4, 1, -1) * lucas_number2(6, 1, -1)) - ((lucas_number2(5, 1, -1))^2))	5	
+negative-indices-are-supported-via-l-n-1-n-l-n	lucas_number2(-1, 1, -1)	-1	
+lucasl-2	lucas_number2(2, 1, -1)	3	
+lucasl-3	lucas_number2(3, 1, -1)	4	
+lucasl-4	lucas_number2(4, 1, -1)	7	
+lucasl-6	lucas_number2(6, 1, -1)	18	
+lucasl-7	lucas_number2(7, 1, -1)	29	
+lucasl-8	lucas_number2(8, 1, -1)	47	
+lucasl-9	lucas_number2(9, 1, -1)	76	
+sum-1-over-lucasl-k-times-1-over-lucasl-k-plus-2	enumeratio_summation(lambda _k: ((1 / lucas_number2(_k, 1, -1)) * (1 / lucas_number2((_k + 2), 1, -1)) * ((-1)^_k)), 1, 2)	-17/84	
+neg-lucasl-1-times-lucasl-3-plus-lucasl-2-pow-2	((-(lucas_number2(1, 1, -1) * lucas_number2(3, 1, -1))) + ((lucas_number2(2, 1, -1))^2))	5	
+sum-1-over-lucasl-k-times-1-over-lucasl-k-plus-3	enumeratio_summation(lambda _k: ((1 / lucas_number2(_k, 1, -1)) * (1 / lucas_number2((_k + 2), 1, -1)) * ((-1)^_k)), 1, 3)	-52/231	
+n-neg-lucasl-neg-1-over-2-times-lucasl-3-over-2	enumeratio_n(((-(lucas_number2((-1/2), 1, -1) * lucas_number2((3/2), 1, -1))) + ((lucas_number2((1/2), 1, -1))^2)))	TypeError: no conversion of this rational to integer	error
+l-30-already-tops-1-8-million-growing-at-the	lucas_number2(30, 1, -1)	1860498	

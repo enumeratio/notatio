@@ -43,7 +43,7 @@ bindings:
       on: 2026-10-15
   - origin: mapped
     form: sage
-    template: enumeratio_subfactorial($1)
+    template: subfactorial($1)
     arity: 1
     threadArgOnly: 1
     checked:

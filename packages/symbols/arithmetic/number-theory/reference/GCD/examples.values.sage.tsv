@@ -43,7 +43,7 @@ gcd-6-21	enumeratio_gcd(6, 21)	3
 gcd-6-3-mod-3-eq-0	enumeratio_equal(enumeratio_mod(enumeratio_gcd(6, 3), 3), 0)	True	
 commutative-gcd-a-b-gcd-b-a	enumeratio_equal(enumeratio_gcd(12, 18), enumeratio_gcd(18, 12))	True	
 gcd-a-b-cdot-lcm-a-b-ab-see-lcm	enumeratio_equal((enumeratio_gcd(12, 18) * enumeratio_lcm(12, 18)), (12 * 18))	True	
-gcd-f-m-f-n-f-gcd-m-n-here-f-6-8-see-fibonacci	enumeratio_gcd(enumeratio_fibonacci(12), enumeratio_fibonacci(18))	8	
+gcd-f-m-f-n-f-gcd-m-n-here-f-6-8-see-fibonacci	enumeratio_gcd(fibonacci(12), fibonacci(18))	8	
 gcd-7-11-29	gcd([7, 11, 29])	1	
 gcd-5-6-eq-1	enumeratio_equal(enumeratio_gcd(5, 6), 1)	True	
 a-single-argument-is-returned-unchanged	gcd([4])	4	

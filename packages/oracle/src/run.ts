@@ -979,38 +979,6 @@ def enumeratio_product(f, a, b):
     except (TypeError, ValueError, RuntimeError, NotImplementedError):
         return prod([f(Integer(i)) for i in range(a, b + 1)], Integer(1))
 
-# The continuations of the integer sequences to real and complex arguments, as the head's records state them (gamma and
-# cos(pi x) forms); an integer argument is Sage's own function.
-def _enumeratio_is_integral(x):
-    return x in ZZ
-
-def enumeratio_fibonacci(x):
-    if _enumeratio_is_integral(x):
-        return fibonacci(x)
-    phi = (1 + sqrt(SR(5))) / 2
-    return (phi ** x - cos(pi * x) * phi ** (-x)) / sqrt(SR(5))
-
-def enumeratio_lucas(x):
-    if _enumeratio_is_integral(x):
-        return lucas_number2(x, 1, -1)
-    phi = (1 + sqrt(SR(5))) / 2
-    return phi ** x + cos(pi * x) * phi ** (-x)
-
-def enumeratio_catalan(x):
-    if _enumeratio_is_integral(x):
-        return catalan_number(x)
-    return gamma(2 * x + 1) / (gamma(x + 1) * gamma(x + 2))
-
-def enumeratio_subfactorial(x):
-    if _enumeratio_is_integral(x):
-        return subfactorial(x)
-    return gamma(x + 1, -1) / e
-
-def enumeratio_double_factorial(x):
-    if _enumeratio_is_integral(x):
-        return Integer(x).multifactorial(2)
-    return 2 ** (x / 2 + (1 - cos(pi * x)) / 4) * pi ** ((cos(pi * x) - 1) / 4) * gamma(x / 2 + 1)
-
 # The smallest prime above x, whatever x is: above floor(x) (Sage's next_prime takes an integer).
 def enumeratio_next_prime(x):
     return next_prime(floor(x))

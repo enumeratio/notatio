@@ -45,7 +45,7 @@ bindings:
       on: 2026-10-15
   - origin: mapped
     form: sage
-    template: enumeratio_double_factorial($1)
+    template: Integer($1).multifactorial(2)
     arity: 1
     threadArgOnly: 1
     checked:

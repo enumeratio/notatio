@@ -184,29 +184,9 @@ test.skipIf(!hasSage)(
 );
 
 test.skipIf(!hasSage)(
-  "integer-only functions are given the continuations the records state, and a sum over integer bounds is formed term by term",
+  "integer-only functions are given the spellings Sage has for a rational, symbolic or Gaussian argument, and a sum over integer bounds is formed term by term",
   async () => {
-    const [
-      fib,
-      lucas,
-      catalan,
-      subfactorial,
-      double,
-      next,
-      valuation,
-      root,
-      none,
-      sigma,
-      cf,
-      period,
-      bernoulli,
-      symbolic,
-    ] = await runIn("sage", [
-      "N(enumeratio_fibonacci(1.5))",
-      "N(enumeratio_lucas(11/3), 30)",
-      "enumeratio_catalan(5/2)",
-      "N(enumeratio_subfactorial(4.5))",
-      "N(enumeratio_double_factorial(2.5))",
+    const [next, valuation, root, none, sigma, cf, period, bernoulli, symbolic] = await runIn("sage", [
       "enumeratio_next_prime(7/2)",
       "enumeratio_valuation(8*I, 1 + I)",
       "enumeratio_power_mod(4, 1/2, 7)",
@@ -217,11 +197,6 @@ test.skipIf(!hasSage)(
       "enumeratio_summation(lambda _k: bernoulli(_k), 0, 4)",
       'enumeratio_summation(lambda _k: _k * SR.var("x"), 1, 3)',
     ]);
-    expect(fib).toMatchObject({ value: expect.stringMatching(/^0\.92044206525992/) });
-    expect(lucas).toMatchObject({ value: expect.stringMatching(/^5\.923962/) });
-    expect(catalan).toMatchObject({ value: expect.stringMatching(/^3\.10427927/) });
-    expect(subfactorial).toMatchObject({ value: expect.stringMatching(/^\(19\.2558318407425/) });
-    expect(double).toMatchObject({ value: expect.stringMatching(/^2\.4070694561160/) });
     expect(next).toMatchObject({ value: "5" });
     expect(valuation).toMatchObject({ value: "6" });
     expect(root).toMatchObject({ value: "2" });

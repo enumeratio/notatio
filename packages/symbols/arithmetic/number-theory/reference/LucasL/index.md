@@ -45,7 +45,7 @@ bindings:
     threadArg: 1
   - origin: mapped
     form: sage
-    template: enumeratio_lucas($1)
+    template: lucas_number2($1, 1, -1)
     arity: 1
     threadArg: 1
   - origin: mapped
