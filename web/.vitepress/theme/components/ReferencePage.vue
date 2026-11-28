@@ -1054,6 +1054,8 @@ const testCount = computed(() => (entry.value?.examples ?? []).filter((ex) => ex
   font-size: 0.85rem;
 }
 .ref-impl-source {
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--vp-c-text-2);
   font-size: 0.8rem;
 }
