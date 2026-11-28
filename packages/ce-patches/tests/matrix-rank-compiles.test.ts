@@ -9,8 +9,8 @@ applyPatch(ce, matrixRankCompiles);
 const rows = (m: readonly (readonly unknown[])[]): unknown => ["List", ...m.map((r) => ["List", ...r])];
 const frac = (n: number, d: number): unknown => ["Rational", n, d];
 
-/** Compile `MatrixRank` of a literal matrix, and of the same matrix passed in as a variable. Since
- *  compute-engine 0.194.0 the compiler declines it, so `run` is the interpreter's (a fallback result). */
+/** Compile `MatrixRank` of a literal matrix (a rational one the compiler declines, so `run` is the interpreter's, a
+ *  fallback result), and of the same matrix passed in as a variable (integers compile by elimination). */
 const compiled = (m: unknown): unknown => {
   const result = compile(ce.box(["MatrixRank", m] as never)) as { run: () => unknown };
   return result.run();
@@ -177,11 +177,13 @@ test("exact rank where a float elimination loses it", () => {
   for (const n of [8, 12]) expect(evaluated(hilbert(n))).toBe(n);
   expect(numeric(hilbert(8))).toBe(8);
   expect(compiled(hilbert(8))).toBe(8);
-  // The same matrix scaled to integers reaches compiled code as a variable, eliminated exactly.
+  // The same matrix scaled to integers reaches compiled code as a variable; its entries pass 2^26, where the
+  // doubles of the compiled elimination would stop being exact, so the compiled code throws (a decline) rather
+  // than answer.
   const scale = 5354228880; // the least common multiple of 1..23
-  expect(
+  expect(() =>
     compiledVariable(Array.from({ length: 12 }, (_, i) => Array.from({ length: 12 }, (_, j) => scale / (i + j + 1)))),
-  ).toBe(12);
+  ).toThrow(RangeError);
   // Integers past a double's digits: 2^60 + 1 against 2^60 differ in the last place only.
   const big = 2n ** 60n;
   const columns = [

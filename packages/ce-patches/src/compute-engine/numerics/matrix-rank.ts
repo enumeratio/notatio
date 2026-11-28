@@ -1,6 +1,5 @@
-// The rank of a matrix of JavaScript values. The compiled code of `MatrixRank` inlines this function's
-// text (`MATRIX_RANK_SOURCE`), so it names nothing outside itself (only globals), and the lowering and
-// the kernel cannot differ.
+// The rank of a matrix of JavaScript values: the evaluator's kernel for `MatrixRank`. The compiled lowering
+// (compilation/matrix-rank.ts) runs the same elimination for a matrix of integers.
 //
 // Integers (numbers or bigints) are eliminated exactly, fraction-free (Bareiss: every entry stays an
 // integer, each division by the previous pivot being exact), so a matrix of integers or of scaled
@@ -55,6 +54,3 @@ export function matrixRank(m: readonly unknown[]): number {
   }
   return rank;
 }
-
-/** The function as source text: a function expression that needs nothing but globals. */
-export const MATRIX_RANK_SOURCE = `(${matrixRank.toString()})`;
