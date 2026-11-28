@@ -14,7 +14,7 @@ row-sums-give-the-bell-numbers	enumeratio_equal(enumeratio_summation(lambda _k: 
 two-blocks-s-n-2-2-n-1-1	enumeratio_equal(stirling_number2(10, 2), (((2)^9) - 1))	True	
 s-n-n-1-binom-n-2-one-block-is-a-pair	enumeratio_equal(stirling_number2(6, 5), enumeratio_binomial(6, 2))	True	
 explicit-formula-s-n-k-frac-1-k-sum-j-1-k-j	enumeratio_equal(stirling_number2(6, 3), (enumeratio_summation(lambda _j: (((-1)^(3 - _j)) * enumeratio_binomial(3, _j) * ((_j)^6)), 0, 3) / enumeratio_factorial(3)))	True	
-orthogonality-with-stirlings1-sum-k-s-n-k-s-k-m	enumeratio_summation(lambda _k: (stirling_number1(4, _k) * stirling_number2(_k, 2)), 0, 4)	TypeError: unable to convert k to an integer	error
+orthogonality-with-stirlings1-sum-k-s-n-k-s-k-m	enumeratio_summation(lambda _k: (stirling_number1(4, _k) * stirling_number2(_k, 2)), 0, 4)	36	disagree
 n-stirling-120-10	enumeratio_n(stirling_number2(120, 10))	2.75564293332646e113	
 stirling-10-4	stirling_number2(10, 4)	34105	
 stirling-1-0	stirling_number2(1, 0)	0	

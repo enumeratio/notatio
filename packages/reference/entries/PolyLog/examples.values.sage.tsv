@@ -107,7 +107,7 @@ polylog-0-5	polylog(0, 5)	polylog(0, 5)
 n-polylog-1-1-over-3-50	enumeratio_n(polylog(1, (1/3)), 50)	0.405465108108164	
 polylog-2-list-list-1-over-2-0-list-0-1-over-2	[[polylog(2, (1/2)), polylog(2, 0)], [polylog(2, 0), polylog(2, (1/2))]]	[[1/12*pi^2 - 1/2*log(2)^2, 0], [0, 1/12*pi^2 - 1/2*log(2)^2]]	
 polylog-1-0	polylog(1, 0)	0	
-d-polylog-n-z-z	diff(polylog(SR.var("n"), SR.var("z")), SR.var("z"))	-1/(z - 1)	
+d-polylog-n-z-z	diff(polylog(SR.var("n"), SR.var("z")), SR.var("z"))	-1/(z - 1)	inconclusive
 matrixfunction-function-polylog-2-1-1-list-list			
 fullsimplify-series-polylog-n-x-x-x0-2	enumeratio_series(polylog(SR.var("n"), SR.var("x")), SR.var("x"), SR.var("x0"), 2)	(polylog(n, x0)) + (-1/(x0 - 1))*(x - x0) + (1/2/(x0 - 1)^2)*(x - x0)^2 + Order((x - x0)^3)	inconclusive
 li-1-2-1-zeta-1-2-a-non-integer-order-from	polylog(0.5, 1)	NaN + NaN*I	inconclusive
@@ -119,7 +119,7 @@ li-1-z-ln-1-z-symbolically	polylog(1, SR.var("z"))	-log(-z + 1)
 li-1-z-z-1-z-2-negative-orders-are-rational	polylog(-1, SR.var("z"))	polylog(-1, z)	
 li-2-1-2-pi-2-12-ln-2-2-2	enumeratio_equal((polylog(2, 0.5) + (0.5 * ((log(2))^2))), (((pi)^2) / 12))	True	
 li-s-1-zeta-s-for-symbolic-s	polylog(SR.var("s"), 1)	zeta(s)	
-frac-d-dx-li-n-x-li-n-1-x-x-today-the-derivative	diff(polylog(SR.var("n"), SR.var("x")), SR.var("x"))	-1/(x - 1)	
+frac-d-dx-li-n-x-li-n-1-x-x-today-the-derivative	diff(polylog(SR.var("n"), SR.var("x")), SR.var("x"))	-1/(x - 1)	inconclusive
 polylog-3-exponentiale-pow-1-over-3-times-i	polylog(3, ((e)^((0 + (1/3)*I) * pi)))	polylog(3, 1/2*I*sqrt(3) + 1/2)	
 polylog-3-exponentiale-pow-neg-1-over-3-times-i	polylog(3, ((e)^((0 + (-1/3)*I) * pi)))	polylog(3, -1/2*I*sqrt(3) + 1/2)	
 polylog-3-exponentiale-pow-2-over-3-times-i	polylog(3, ((e)^((0 + (2/3)*I) * pi)))	polylog(3, 1/2*I*sqrt(3) - 1/2)	

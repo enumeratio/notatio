@@ -15,4 +15,4 @@ even-double-factorials-2n-2-n-n	enumeratio_equal(enumeratio_double_factorial(10)
 odd-double-factorials-2n-1-frac-2n-2-n-n	enumeratio_equal(enumeratio_double_factorial(9), (enumeratio_factorial(10) / (((2)^5) * enumeratio_factorial(5))))	True	
 negative-even-arguments-hit-a-pole-in-the	enumeratio_double_factorial(-2)	ValueError: multifactorial undefined	error
 15-2-027-025-already-past-two-million-despite	enumeratio_double_factorial(15)	2027025	
-factorial2-of-negative-infinity-is-indeterminate	enumeratio_double_factorial(-oo)	TypeError: unable to coerce <class 'sage.rings.infinity.MinusInfinity'> to an integer	error
+factorial2-of-negative-infinity-is-indeterminate	enumeratio_double_factorial(-oo)	RuntimeError: cos_eval(): cos(infinity) encountered	error

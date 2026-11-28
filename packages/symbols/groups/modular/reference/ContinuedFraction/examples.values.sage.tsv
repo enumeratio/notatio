@@ -7,7 +7,7 @@ the-first-20-terms-of-a-quadratic-irrational
 a-quadratic-irrational-s-exact-expansion-is	list(continued_fraction(sqrt(13)))	ValueError: the length is infinite!	error
 sqrt-2-is-1-overline-2	list(continued_fraction(sqrt(2)))	ValueError: the length is infinite!	error
 a-periodic-tail-with-a-zero-partial-denominator	enumeratio_continued_fraction_value([6, [1, 1, -1, 1, -1]])	ValueError: power::eval(): division by zero	error
-a-period-that-never-converges-stays-unevaluated	enumeratio_continued_fraction_value([6, [1, -1]])		
+a-period-that-never-converges-stays-unevaluated	enumeratio_continued_fraction_value([6, [1, -1]])	ValueError: power::eval(): division by zero	error
 a-negative-period-takes-the-attracting-root	enumeratio_continued_fraction_value([1, [-3]])		
 e-s-pattern-1-2k-1			
 any-constant-compute-engine-can-evaluate			

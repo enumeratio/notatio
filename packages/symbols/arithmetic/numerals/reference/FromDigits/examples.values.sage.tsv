@@ -6,7 +6,7 @@ crt-reconstruction
 fromdigits-list-1-4-25-41-mixedradixnumerals			
 the-digits-can-be-given-as-a-string-0-9-then-a-z	enumeratio_from_digits("1923")	1923	
 a-digit-string-in-a-given-base	enumeratio_from_digits("1011011", 2)	91	
-roman-numerals-with-the-base-roman	enumeratio_from_digits("XVII", "Roman")	TypeError: unsupported operand type(s) for ** or pow(): 'str' and 'int'	error
+roman-numerals-with-the-base-roman	enumeratio_from_digits("XVII", "Roman")	TypeError: an integer is required	error
 a-mixed-radix-spelled-mixedradix-1d-4h-25m-41s			
 the-inverse-of-integerdigits-137-mixedradix-3-12			
 digits-past-9-are-plain-integers-1-cdot-16-15	enumeratio_from_digits([1, 15], 16)	31	
@@ -34,6 +34,6 @@ an-empty-digit-list-is-left-unevaluated-rather	enumeratio_from_digits([])	0	inco
 two-adjacent-ones-is-not-a-numeral-so-it-denotes			
 ostrowski-declines-a-string-past-its-ceiling			
 non-coprime-residues-an-inconsistent-string			
-a-malformed-roman-numeral-declines	enumeratio_from_digits("IIII", "Roman")	TypeError: unsupported operand type(s) for ** or pow(): 'str' and 'int'	error
+a-malformed-roman-numeral-declines	enumeratio_from_digits("IIII", "Roman")	TypeError: an integer is required	error
 map-fromdigits-list-7-8-9-a-b-c-d			
 digits-the-base-carry-into-higher-place-values-7	enumeratio_from_digits([7, 11, 0, 0, 0, 122])	810122	

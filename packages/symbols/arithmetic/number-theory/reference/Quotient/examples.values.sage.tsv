@@ -33,7 +33,7 @@ quotient-by-a-real-prime-s-associate-by-the-unit	enumeratio_quotient((3 + 4*I), 
 quotient-by-a-real-composite-5-squared	enumeratio_quotient((3 + 4*I), 25)	0	
 a-negative-associate-as-the-divisor	enumeratio_quotient((6 + 8*I), (-2 + -3*I))	-3	
 dividing-a-large-norm-gaussian-by-a-real-prime	enumeratio_quotient((123 + 456*I), 19)	24*I + 6	
-dividing-by-zero-is-undefined	enumeratio_quotient((3 + 4*I), 0)	ZeroDivisionError: rational division by zero	error
+dividing-by-zero-is-undefined	enumeratio_quotient((3 + 4*I), 0)	ZeroDivisionError: number field element division by zero	error
 dividing-zero-by-zero-is-undefined	enumeratio_quotient(0, 0)	ZeroDivisionError: rational division by zero	error
 m-n-quotient-m-n-mod-m-n-see-mod	((5 * enumeratio_quotient(17, 5)) + enumeratio_mod(17, 5))	17	
 2-5-2-5i-rounds-to-even-in-each-part	enumeratio_quotient((5 + 5*I), 2)	2*I + 2	

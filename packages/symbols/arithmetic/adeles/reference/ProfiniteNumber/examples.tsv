@@ -4,8 +4,8 @@ profinitenumber-3-12-times-profinitenumber-5-8			[Multiply, [ProfiniteNumber, 3,
 equal-cosets-need-not-share-a-modulus			[Equal, [ProfiniteNumber, 6, 20], [ProfiniteNumber, 6, 40]]	True	equal cosets need not share a modulus										
 numerator-profinitenumber-2-over-3-5			[Numerator, [ProfiniteNumber, [Rational, 2, 3], 5]]	[ProfiniteNumber, 2, 15]											
 denominator-profinitenumber-2-over-3-5			[Denominator, [ProfiniteNumber, [Rational, 2, 3], 5]]	3											
-projecting-to-q-2			[AdicNumeral, 2, [ProfiniteNumber, 100, 24]]	[AdicNumeral, 2, 4, 3]	projecting to $\mathbb{Q}_2$					shape	The same 2-adic, 4 mod 2^3; Sage prints it as 2^2 + O(2^3), where ours is an AdicNumeral.				
-projecting-to-q-3			[AdicNumeral, 3, [ProfiniteNumber, 100, 24]]	[AdicNumeral, 3, 1, 1]	projecting to $\mathbb{Q}_3$					shape	The same 3-adic, 1 mod 3; Sage prints it as 1 + O(3), where ours is an AdicNumeral.				
+projecting-to-q-2			[AdicNumeral, 2, [ProfiniteNumber, 100, 24]]	[AdicNumeral, 2, 4, 3]	projecting to $\mathbb{Q}_2$										
+projecting-to-q-3			[AdicNumeral, 3, [ProfiniteNumber, 100, 24]]	[AdicNumeral, 3, 1, 1]	projecting to $\mathbb{Q}_3$										
 profinitenumber-26-20-normalises-to-6-20			[ProfiniteNumber, 26, 20]	[ProfiniteNumber, 6, 20]											
 a-negative-value-normalises-into-the-coset			[ProfiniteNumber, -1, 12]	[ProfiniteNumber, 11, 12]											
 a-negative-modulus-normalises-to-positive			[ProfiniteNumber, 5, -12]	[ProfiniteNumber, 5, 12]											

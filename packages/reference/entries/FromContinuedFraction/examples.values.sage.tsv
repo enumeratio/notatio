@@ -5,4 +5,4 @@ periodic-tail	enumeratio_continued_fraction_value([1, [1]])	(sqrt(5) + 3)/(sqrt(
 a-one-term-list-is-an-integer	enumeratio_continued_fraction_value([5])	5	
 terms-after-the-first-may-follow-a-negative-a0	enumeratio_continued_fraction_value([-3, 2, 5])	-28/11	
 it-inverts-continuedfraction	enumeratio_continued_fraction_value(list(continued_fraction((47/17))))	47/17	
-the-empty-list-stays-unevaluated	enumeratio_continued_fraction_value([])	ValueError: continued fraction can not represent infinity	error
+the-empty-list-stays-unevaluated	enumeratio_continued_fraction_value([])	IndexError: list index out of range	error
