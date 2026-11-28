@@ -37,7 +37,7 @@ bindings:
     note: SymPy's divisor_sigma takes (n, k), the reverse of our (k, n).
   - origin: mapped
     form: sage
-    template: sigma($2, $1)
+    template: enumeratio_sigma($2, $1)
     arity: 2
     threadArgOnly:
       - 2

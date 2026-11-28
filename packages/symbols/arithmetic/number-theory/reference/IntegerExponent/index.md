@@ -35,7 +35,7 @@ bindings:
       on: 2026-10-16
   - origin: mapped
     form: sage
-    template: Integer($1).valuation($2)
+    template: enumeratio_valuation($1, $2)
     arity: 2
     threadArgOnly:
       - 1

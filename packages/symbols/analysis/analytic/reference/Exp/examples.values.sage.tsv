@@ -3,7 +3,7 @@ exp-0	exp(0)	1
 stays-the-exact-constant-rather-than	exp(1)	e	
 compute-engine-represents-exp-x-as-e-x-once-the	exp(SR.var("x"))	e^x	
 a-machine-precision-argument-evaluates	exp(3.4)	29.9641000473970	
-series-exponentiale-pow-x-x-0-10	SR(((e)^SR.var("x"))).series(SR.var("x") == 0, 10 + 1)	1 + 1*x + 1/2*x^2 + 1/6*x^3 + 1/24*x^4 + 1/120*x^5 + 1/720*x^6 + 1/5040*x^7 + 1/40320*x^8 + 1/362880*x^9 + 1/3628800*x^10 + Order(x^11)	
+series-exponentiale-pow-x-x-0-10	enumeratio_series(((e)^SR.var("x")), SR.var("x"), 0, 10)	1 + 1*x + 1/2*x^2 + 1/6*x^3 + 1/24*x^4 + 1/120*x^5 + 1/720*x^6 + 1/5040*x^7 + 1/40320*x^8 + 1/362880*x^9 + 1/3628800*x^10 + Order(x^11)	
 broadcasts-element-wise-giving-begin-pmatrix-1-e	[[exp(0), exp(1)], [exp(1), exp(0)]]	[[1, e], [e, 1]]	
 arbitrary-precision-via-n	enumeratio_n(exp((8/5)))	4.95303242439511	
 evaluates-at-a-complex-argument	exp((2.5 + 1*I))	6.58222957819277 + 10.2512151905294*I	
@@ -22,7 +22,7 @@ uncertainty-propagation-e-2-pm-0-01-approx-7-389
 around-0-still-fires-the-e-base-power-rule			
 its-own-derivative	diff(exp(SR.var("x")), SR.var("x"))	e^x	
 its-own-antiderivative	integrate(exp(SR.var("x")), SR.var("x"))	e^x	
-taylor-series-about-0	SR(exp(SR.var("x"))).series(SR.var("x") == 0, 4 + 1)	1 + 1*x + 1/2*x^2 + 1/6*x^3 + 1/24*x^4 + Order(x^5)	
+taylor-series-about-0	enumeratio_series(exp(SR.var("x")), SR.var("x"), 0, 4)	1 + 1*x + 1/2*x^2 + 1/6*x^3 + 1/24*x^4 + Order(x^5)	
 n-decimalizes-a-combined-product	enumeratio_n((exp(1) * exp(2)))	20.0855369231877	
 agrees-numerically-at-a-complex-point	enumeratio_n((exp((RealField(200)("1.3") + RealField(200)("0.7")*I)) * exp((RealField(200)("-0.4") + RealField(200)("2.1")*I))))	-2.31749300051021 + 0.823937896324175*I	
 to-50-significant-digits-every-one-correctly	enumeratio_n(exp(1), 50)	2.71828182845905	

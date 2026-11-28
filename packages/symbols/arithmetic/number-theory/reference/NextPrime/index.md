@@ -46,7 +46,7 @@ bindings:
     note: nextprime(n, i) is the i-th prime above n; i must be positive, where ours takes a negative step to the primes below.
   - origin: mapped
     form: sage
-    template: next_prime($1)
+    template: enumeratio_next_prime($1)
     arity: 1
     threadArgOnly: 1
     checked:

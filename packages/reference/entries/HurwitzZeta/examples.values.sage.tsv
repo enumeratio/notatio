@@ -173,7 +173,7 @@ n-hurwitzzeta-neg-0p5-plus-i-1-plus-i	enumeratio_n(hurwitz_zeta((-0.5 + 1*I), (1
 n-hurwitzzeta-neg-0p5-plus-i-2-plus-neg-0p5	enumeratio_n(hurwitz_zeta((-0.5 + 1*I), (2 + -0.5*I)))	-0.746153397257610 + 0.249257816033080*I	
 n-hurwitzzeta-neg-0p5-plus-i-neg-0p5	enumeratio_n(hurwitz_zeta((-0.5 + 1*I), -0.5))	-10.3541255703876 + 12.6883763809253*I	
 n-hurwitzzeta-neg-0p5-plus-i-neg-1p5	enumeratio_n(hurwitz_zeta((-0.5 + 1*I), -1.5))	0.825049555351030 + 38.7318693646864*I	
-normal-series-hurwitzzeta-2-x-x-positiveinfinity	(SR(hurwitz_zeta(2, SR.var("x"))).series(SR.var("x") == oo, 6 + 1)).truncate()	None	inconclusive
+normal-series-hurwitzzeta-2-x-x-positiveinfinity	(enumeratio_series(hurwitz_zeta(2, SR.var("x")), SR.var("x"), oo, 6)).truncate()	None	inconclusive
 n-hurwitzzeta-neg-2-neg-1-over-2-1-digit	enumeratio_n(hurwitz_zeta(-2, (-1/2)), 1)	0.200000000000000	
 n-hurwitzzeta-neg-27-2-over-5-1-digit	enumeratio_n(hurwitz_zeta(-27, (2/5)), 1)	-800000.000000000	
 n-hurwitzzeta-3-neg-2p5	enumeratio_n(hurwitz_zeta(3, -2.5))	0.0541020258208637	
@@ -199,7 +199,7 @@ hurwitzzeta-neg-1-list-list-1-over-2-1-list-1-1	[[hurwitz_zeta(-1, (1/2)), hurwi
 functionexpand-hurwitzzeta-neg-2-a			
 functionexpand-hurwitzzeta-0-a			
 fullsimplify-matrixfunction-function-hurwitzzeta			
-series-hurwitzzeta-s-a-a-0-3	SR(hurwitz_zeta(SR.var("s"), SR.var("a"))).series(SR.var("a") == 0, 3 + 1)	NoConvergence: zeta: too much cancellation	error
+series-hurwitzzeta-s-a-a-0-3	enumeratio_series(hurwitz_zeta(SR.var("s"), SR.var("a")), SR.var("a"), 0, 3)	NoConvergence: zeta: too much cancellation	error
 certified-digits-zeta-1-2-1-3	enumeratio_n(hurwitz_zeta((1/2), (1/3)), 40)	-0.118083327934222	
 zeta-0-a-frac-12-a-exact-and-symbolic-in-a	hurwitz_zeta(0, SR.var("a"))	-a + 1/2	
 zeta-1-a-b-2-a-2-frac-1-12-6a-2-6a-1	hurwitz_zeta(-1, SR.var("a"))	-1/2*a^2 + 1/2*a - 1/12	

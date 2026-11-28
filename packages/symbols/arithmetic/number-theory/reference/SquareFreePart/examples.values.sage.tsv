@@ -8,6 +8,6 @@ listable-over-a-list	[abs(8).squarefree_part(), abs(9).squarefree_part(), abs(10
 large-integers-10	abs(enumeratio_factorial(10)).squarefree_part()	7	
 the-square-free-part-of-1000	abs(1000).squarefree_part()	10	
 n-is-s-squared-times-q	enumeratio_equal(360, (((isqrt(abs(360)//abs(360).squarefree_part()))^2) * abs(360).squarefree_part()))	True	
-the-part-is-always-square-free	is_squarefree(abs(360).squarefree_part())	True	
+the-part-is-always-square-free	enumeratio_is_squarefree(abs(360).squarefree_part())	True	
 the-part-of-a-perfect-square-is-1	abs(144).squarefree_part()	1	
 zero-stays-unevaluated	abs(0).squarefree_part()	0	inconclusive

@@ -24,7 +24,7 @@ bindings:
       on: 2026-09-28
   - origin: mapped
     form: sage
-    template: enumeratio_graph(graphs.PathGraph($1))
+    template: enumeratio_path_graph($1)
     arity: 1
     checked:
       version: "10.9"

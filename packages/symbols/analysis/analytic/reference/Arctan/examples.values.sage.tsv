@@ -3,7 +3,7 @@ arctan-0	arctan(0)	0
 arctan-1	arctan(1)	1/4*pi	
 arctan-sqrt-3	arctan(sqrt(3))	1/3*pi	
 a-machine-precision-argument-evaluates	arctan(0.5)	0.463647609000806	
-series-arctan-x-x-positiveinfinity-5	SR(arctan(SR.var("x"))).series(SR.var("x") == oo, 5 + 1)	None	inconclusive
+series-arctan-x-x-positiveinfinity-5	enumeratio_series(arctan(SR.var("x")), SR.var("x"), oo, 5)	1/2*pi - 1/x + 1/3/x^3 - 1/5/x^5	
 the-imaginary-unit-is-a-logarithmic-singularity	arctan(sqrt(-1))	ValueError: atan_eval(): logarithmic pole	error
 arbitrary-precision-via-n	enumeratio_n(arctan((1/2)))	0.463647609000806	
 evaluates-at-a-complex-argument	arctan((2.5 + 1*I))	1.23342585568312 + 0.123674060459027*I	
@@ -19,7 +19,7 @@ interval-arithmetic-arctan-1-3-frac-pi-4-arctan
 oddness-pulls-the-sign-out-of-a-symbolic	arctan((-SR.var("x")))	arctan(-x)	
 derivative-frac-1-1-x-2	diff(arctan(SR.var("x")), SR.var("x"))	1/(x^2 + 1)	
 antiderivative	integrate(arctan(SR.var("x")), SR.var("x"))	x*arctan(x) - 1/2*log(x^2 + 1)	
-gregory-s-series-about-0	SR(arctan(SR.var("x"))).series(SR.var("x") == 0, 7 + 1)	1*x + (-1/3)*x^3 + 1/5*x^5 + (-1/7)*x^7 + Order(x^8)	
+gregory-s-series-about-0	enumeratio_series(arctan(SR.var("x")), SR.var("x"), 0, 7)	1*x + (-1/3)*x^3 + 1/5*x^5 + (-1/7)*x^7 + Order(x^8)	
 the-limit-at-infty			
 to-30-significant-digits-every-one-correctly	enumeratio_n(arctan((1/2)), 30)	0.463647609000806	
 n-arctan-1-over-2-50	enumeratio_n(arctan((1/2)), 50)	0.463647609000806	

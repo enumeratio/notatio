@@ -12,7 +12,7 @@ functionexpand-qpochhammer-a-2-1
 qpochhammer-1-over-2-plus-1-over-2-times-i-1	enumeratio_q_pochhammer(((1/2) + (1/2)*I), ((1/2) + (-1/2)*I), 10)	-25488603/268435456*I + 95264271/268435456	
 matrixfunction-function-qpochhammer-3-1-5-1-list			
 functionexpand-qpochhammer-2-q-5			
-normal-series-qpochhammer-n-q-x-q-0-3	(SR(enumeratio_q_pochhammer(SR.var("n"), SR.var("q"), SR.var("x"))).series(SR.var("q") == 0, 3 + 1)).truncate()	ValueError: x must be an integer	error
+normal-series-qpochhammer-n-q-x-q-0-3	(enumeratio_series(enumeratio_q_pochhammer(SR.var("n"), SR.var("q"), SR.var("x")), SR.var("q"), 0, 3)).truncate()	ValueError: x must be an integer	error
 the-empty-product	enumeratio_q_pochhammer(SR.var("a"), SR.var("q"), 0)	1	
 qpochhammer-0-0-0	enumeratio_q_pochhammer(0, 0, 0)	1	
 qpochhammer-0-0-1	enumeratio_q_pochhammer(0, 0, 1)	1	

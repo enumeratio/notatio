@@ -953,6 +953,134 @@ def _enumeratio_mod(a, b):
 def enumeratio_mod(a, b):
     return enumeratio_broadcast(_enumeratio_mod, a, b)
 
+# Sage has no floor on ZZ[I] or its fraction field. Quotient of Gaussian integers is the exact quotient rounded to the
+# nearest Gaussian integer in each part, ties to even (as Mod's), and floor(a / b) for anything else.
+def enumeratio_quotient(a, b):
+    a, b = enumeratio_gi(a), enumeratio_gi(b)
+    if _enumeratio_is_gi(a) or _enumeratio_is_gi(b):
+        G = GaussianIntegers()
+        z = G(a) / G(b)
+        return G([_enumeratio_round_half_even(z.real()), _enumeratio_round_half_even(z.imag())])
+    return floor(a / b)
+
+# A sum or product over integer bounds, as the symbolic sum of f at a symbol where Sage can form it, and else term by
+# term (bernoulli(k) raises for a symbol k, an integer one included). An empty range is the identity, as ours.
+def enumeratio_summation(f, a, b):
+    k = SR.var("_enumeratio_k")
+    try:
+        return sum(f(k), k, a, b)
+    except (TypeError, ValueError, RuntimeError, NotImplementedError):
+        return sum([f(Integer(i)) for i in range(a, b + 1)], Integer(0))
+
+def enumeratio_product(f, a, b):
+    k = SR.var("_enumeratio_k")
+    try:
+        return product(f(k), k, a, b)
+    except (TypeError, ValueError, RuntimeError, NotImplementedError):
+        return prod([f(Integer(i)) for i in range(a, b + 1)], Integer(1))
+
+# The smallest prime above x, whatever x is: above floor(x) (Sage's next_prime takes an integer).
+def enumeratio_next_prime(x):
+    return next_prime(floor(x))
+
+# The valuation of an integer at a prime or integer; over the Gaussian integers where either is one.
+def enumeratio_valuation(a, p):
+    a, p = enumeratio_gi(a), enumeratio_gi(p)
+    if _enumeratio_is_gi(a) or _enumeratio_is_gi(p):
+        G = GaussianIntegers()
+        return G(a).valuation(G(p))
+    return Integer(a).valuation(p)
+
+# The value of a continued fraction [a0; a1, ...]: the nested fraction, where the terms are symbols too; a last entry
+# that is a list is the repeating period, and the value is the fixed point of the period's Moebius map (the root of its
+# quadratic that the partial convergents approach).
+def enumeratio_continued_fraction_value(terms):
+    if isinstance(terms[-1], list):
+        head, period = terms[:-1], terms[-1]
+        y = SR.var("_enumeratio_y")
+        tail = y
+        for a in reversed(period):
+            tail = a + 1 / tail
+        roots = solve(y == tail, y)
+        # The attracting fixed point: where iterating the period's map from 1 settles.
+        approach = RealField(200)(1)
+        for _ in range(400):
+            approach = RealField(200)(tail.subs({y: approach}))
+        value = min((r.rhs() for r in roots), key=lambda r: abs(N(r, 200) - approach))
+        for a in reversed(head):
+            value = a + 1 / value
+        return value.simplify_full()
+    value = terms[-1]
+    for a in reversed(terms[:-1]):
+        value = a + 1 / value
+    return value
+
+# sigma(n, k) sums d^k over the divisors d of n; for a negative k Sage's sigma raises, and the sum is sigma(n, -k) / n^-k.
+def enumeratio_sigma(n, k):
+    if k in ZZ:
+        return sigma(n, -k) / n ** (-k) if k < 0 else sigma(n, k)
+    # Sage's sigma takes an integer order: at any other (a rational, a symbol) it is the sum over the divisors.
+    return sum([SR(d) ** k for d in divisors(n)])
+
+# Mean, Median and Total of a matrix (a list of equal-length lists) are taken down the columns, at any depth, as ours is.
+def _enumeratio_columns(f, x):
+    if isinstance(x, list) and x and all(isinstance(row, list) for row in x):
+        if any(len(row) != len(x[0]) for row in x):
+            raise ValueError("rows of different lengths")
+        return [_enumeratio_columns(f, [row[i] for row in x]) for i in range(len(x[0]))]
+    return f(x)
+
+def enumeratio_mean(x):
+    return _enumeratio_columns(mean, x)
+
+def enumeratio_median(x):
+    return _enumeratio_columns(median, x)
+
+def enumeratio_total(x):
+    return _enumeratio_columns(sum, x)
+
+# is_squarefree takes a number or a polynomial, not a symbolic expression: one is read as a polynomial over QQ in its
+# variables.
+def enumeratio_is_squarefree(x):
+    try:
+        return is_squarefree(x)
+    except (TypeError, AttributeError, NotImplementedError):
+        return SR(x).polynomial(QQ).is_squarefree()
+
+# FromDigits(digits, base): a string is read in the base (0-9, then a-z), and a pair (digits, e) is the RealDigits form,
+# the digits 0.d1 d2 ... times base^e.
+def enumeratio_from_digits(digits, base=10):
+    if isinstance(digits, str):
+        return Integer(digits, base)
+    if len(digits) == 2 and isinstance(digits[0], list):
+        digits, e = digits
+        return sum(d * base ** k for k, d in enumerate(reversed(digits))) * Integer(base) ** (e - len(digits))
+    return sum(d * base ** k for k, d in enumerate(reversed(digits)))
+
+# A path over the listed vertices, or over 1..n.
+def enumeratio_path_graph(n):
+    if isinstance(n, list):
+        return Graph([n, list(zip(n, n[1:]))], format="vertices_and_edges")
+    return enumeratio_graph(graphs.PathGraph(n))
+
+# ChineseRemainder of residue classes: the class modulo the lcm, where the system is solvable (CRT raises where not).
+def enumeratio_crt(a, b):
+    m, n = a.modulus(), b.modulus()
+    return Mod(CRT(a.lift(), b.lift(), m, n), lcm(m, n))
+
+# IntegerPart truncates toward 0, each part of a complex number on its own: floor of a non-negative part, ceil of a negative.
+def _enumeratio_truncate(t):
+    return floor(t) if t >= 0 else ceil(t)
+
+def enumeratio_integer_part(x):
+    try:
+        z = CC(x)
+    except (TypeError, ValueError):
+        z = None
+    if z is not None and z.imag() != 0:
+        return _enumeratio_truncate(SR(x).real_part()) + I * _enumeratio_truncate(SR(x).imag_part())
+    return _enumeratio_truncate(x)
+
 def _enumeratio_gcd(a, b):
     return _enumeratio_associate(gcd(enumeratio_gi(a), enumeratio_gi(b)))
 
@@ -1024,6 +1152,12 @@ def enumeratio_inverse_mod(a, m):
 # a^e mod m by squaring, over ZZ[I] where Sage has no power_mod: a negative exponent inverts first.
 # Wolfram's residue is in the sign of m (as \`%\` is), so an exponent of 0 gives 1 mod m.
 def _enumeratio_power_mod(a, e, m):
+    # A rational exponent s/r is the least root of x^r = a^s (the roots of enumeratio_power_mod_list), none when there is none.
+    if isinstance(e, Rational) and e.denominator() != 1:
+        roots = enumeratio_power_mod_list(a, e, m)
+        if not roots:
+            raise ValueError("no root of x^%s = %s^%s mod %s" % (e.denominator(), a, e.numerator(), m))
+        return roots[0]
     a, m = enumeratio_gi(a), enumeratio_gi(m)
     if not (_enumeratio_is_gi(a) or _enumeratio_is_gi(m)):
         return power_mod(a, e, m) % m
@@ -1233,10 +1367,13 @@ def enumeratio_antiderivative_agree(a, b, variables):
     except (TypeError, ValueError, AttributeError):
         return None
 
-# The terms of expr in t = x - x0, as {power: coefficient}, or None when it is no sum of powers of t.
+def _enumeratio_at_infinity(x0):
+    return bool(x0 == oo) or bool(x0 == -oo)
+
+# The terms of expr in t = x - x0 (t = 1/x at infinity), as {power: coefficient}, or None when it is no sum of powers of t.
 def _enumeratio_series_terms(expr, x, x0, t):
     try:
-        e = SR(expr).subs({x: x0 + t}).expand()
+        e = SR(expr).subs({x: 1 / t if _enumeratio_at_infinity(x0) else x0 + t}).expand()
         return {QQ(p): c for c, p in e.coefficients(t, sparse=True)}
     except (TypeError, ValueError, AttributeError, ArithmeticError):
         return None
@@ -1261,10 +1398,12 @@ def _enumeratio_series_sound(f, polynomial, x, x0, cut):
     bits = max(300, int(40 * cut) + 200)
     C = ComplexField(bits)
     checked = []
-    for h in (QQ(1) / 2 ** 40, -QQ(1) / 2 ** 40):
+    # At infinity h = 1/x, on the side of the sign of infinity.
+    steps = (QQ(1) / 2 ** 40 if x0 == oo else -QQ(1) / 2 ** 40,) if _enumeratio_at_infinity(x0) else (QQ(1) / 2 ** 40, -QQ(1) / 2 ** 40)
+    for h in steps:
         at = {s: extras[i % 4] for i, s in enumerate(names)}
         try:
-            point = SR(x0).subs(at) + h
+            point = 1 / h if _enumeratio_at_infinity(x0) else SR(x0).subs(at) + h
             gap = abs(C(N(SR(f).subs(at).subs({x: point}), prec=bits)) - C(N(SR(polynomial).subs(at).subs({x: point}), prec=bits)))
             size = 1 + abs(C(N(SR(polynomial).subs(at).subs({x: point}), prec=bits)))
         except (ArithmeticError, ValueError, TypeError):
@@ -1274,19 +1413,58 @@ def _enumeratio_series_sound(f, polynomial, x, x0, cut):
         checked.append(gap <= 2 ** 10 * size * RealField(bits)(abs(h)) ** RealField(bits)(cut))
     return all(checked) if checked else None
 
+# Series(f, x, x0, n): the terms through (x - x0)^n, and Sage's O-term one past. Sage's \`series\` has no expansion at
+# infinity (the point is not a number to it): there f(1/t) is expanded at t = 0 and mapped back, and where Ginac cannot
+# (a derivative at the pole of 1/t), Maxima's \`taylor\` answers for x > 0 (x0 = +oo) or x < 0 (x0 = -oo), which it asks
+# to be assumed. A finite point Ginac cannot expand (a Laurent term in a log, a branch point) goes to \`taylor\` the same
+# way. Where neither can, Sage's own error is the row's answer.
+def enumeratio_series(f, x, x0, n):
+    f, x0 = SR(f), SR(x0)
+    n = int(n)
+    first = None
+    for attempt in range(2):
+        try:
+            if attempt == 0 and x0 in (oo, -oo):
+                t = SR.var("_enumeratio_t")
+                return f.subs({x: 1 / t}).series(t == 0, n + 1).subs({t: 1 / x})
+            if attempt == 0:
+                return f.series(x == x0, n + 1)
+            if x0 not in (oo, -oo) and x0.is_infinity():
+                break
+            facts = [x > 0] if x0 == oo else [x < 0] if x0 == -oo else []
+            for fact in facts:
+                assume(fact)
+            try:
+                expansion = f.taylor(x, x0, n)
+            finally:
+                for fact in facts:
+                    forget(fact)
+            # Maxima answers a function it cannot expand with an expression that is no sum of powers (a rational
+            # function of m, an unexpanded derivative); only a polynomial in t, through t^n, stands for a series.
+            terms = _enumeratio_series_terms(expansion, x, x0, SR.var("_enumeratio_t"))
+            if terms is None or any(SR(c).has(SR.var("_enumeratio_t")) or p > n for p, c in terms.items()):
+                raise ValueError("taylor: no expansion in powers of the distance from the point")
+            return expansion
+        except (ValueError, RuntimeError, NotImplementedError, TypeError, ArithmeticError) as exc:
+            first = first or exc
+    raise first
+
 # Whether Sage's series of f and our polynomial, whose own O-term claims ours_order (None when it has none), agree in
 # every power below the least of Sage's own O-term and ours: what both claim. True when they do, False when a
 # coefficient differs, None when the expansions aren't comparable or nothing was compared. Both must be sums of
 # integer powers, and Sage's polynomial must stand for f (_enumeratio_series_sound). Sage's series is two-sided.
 def enumeratio_series_agree(f, ours, x, x0, cap, ours_order):
     x0 = SR(x0)
-    if x0.is_infinity():
+    if x0.is_infinity() and not _enumeratio_at_infinity(x0):
         return None
     # Where Sage cannot expand at all, its own error is the row's answer.
-    series = SR(f).series(x == x0, cap)
+    series = enumeratio_series(f, x, x0, cap - 1)
     try:
         t = SR.var("_enumeratio_t")
+        # At infinity the expansion carries no O-term; it claims the terms before the order asked for.
         claimed = _enumeratio_series_order(series, x, x0, t)
+        if claimed is None and (_enumeratio_at_infinity(x0) or "Order(" not in str(series)):
+            claimed = QQ(cap)
         if claimed is None:
             return None
         cut = claimed if ours_order is None else min(claimed, QQ(ours_order))
@@ -1560,6 +1738,23 @@ def enumeratio_profinite_decomposition(rows, d):
     a_text = row([row([_enumeratio_bare_num(A[i, j]) for j in range(n)]) for i in range(n)])
     return row([b_text, a_text])
 
+# A graph as the comparer reads ours (structural.ts reduceGraph): ["Graph", the vertices in order, the sorted edge keys],
+# a key being the two endpoints as JSON, sorted and joined by "-" (undirected) or "a->b" (directed); parallel edges are
+# one key. The tree is written as compact JSON, as ours is.
+# Tuple labels (the vertices of a line graph are its edges) are numbered from 1 in the order Sage
+# sorts them, as enumeratio_graph does.
+def _enumeratio_graph_json(G):
+    import json
+    if any(isinstance(v, tuple) for v in G.vertices(sort=False)):
+        G = enumeratio_graph(G)
+    vertices = list(G.vertices(sort=False))
+    key = lambda v: json.dumps(int(v) if isinstance(v, (int, Integer)) else str(v))
+    vertices = sorted(vertices, key=lambda v: (0, int(v)) if isinstance(v, (int, Integer)) else (1, key(v)))
+    keys = set()
+    for a, b in ((e[0], e[1]) for e in G.edges(labels=False, sort=False)):
+        keys.add(key(a) + "->" + key(b) if G.is_directed() else "-".join(sorted([key(a), key(b)])))
+    return json.dumps(["Graph", [int(v) if isinstance(v, (int, Integer)) else str(v) for v in vertices], sorted(keys)], separators=(",", ":"))
+
 def enumeratio_value(x):
     import json
     if _enumeratio_is_adeles_object(x):
@@ -1567,6 +1762,9 @@ def enumeratio_value(x):
         if hasattr(x, "modulus") and not hasattr(x, "finite_part") and not hasattr(x, "has_exact_finite_part") and x.modulus() == 0:
             return str(QQ(x.value()))
         return json.dumps(_enumeratio_adeles_json(x))
+    from sage.graphs.generic_graph import GenericGraph
+    if isinstance(x, GenericGraph):
+        return _enumeratio_graph_json(x)
     if isinstance(x, list) and x and all(_enumeratio_is_element(e) for e in x):
         return "combinations:" + json.dumps([_enumeratio_terms(e) for e in x])
     if _enumeratio_is_element(x):

@@ -4,18 +4,18 @@ powermod-3-50-11	enumeratio_power_mod(3, 50, 11)	1
 powermod-3-2-7	enumeratio_power_mod(3, 2, 7)	2	
 a-negative-exponent-gives-the-modular-inverse	enumeratio_power_mod(2, -1, 7)	4	
 3-1-equiv-5-and-5-2-25-equiv-4	enumeratio_power_mod(3, -2, 7)	4	
-a-square-root-of-3-equiv-1-pmod-2	enumeratio_power_mod(3, (1/2), 2)	TypeError: no conversion of this rational to integer	error
+a-square-root-of-3-equiv-1-pmod-2	enumeratio_power_mod(3, (1/2), 2)	1	
 threads-over-a-list-of-bases	enumeratio_power_mod([2, 3, 4], 2, 5)	[4, 4, 1]	
 exponent-0-evaluates-even-at-a-negative-modulus	enumeratio_power_mod(-2, 0, -14)	-13	
-a-rational-exponent-is-a-modular-root-the-least	enumeratio_power_mod(4, (1/2), 7)	TypeError: no conversion of this rational to integer	error
+a-rational-exponent-is-a-modular-root-the-least	enumeratio_power_mod(4, (1/2), 7)	2	
 threads-over-lists-the-period-is-the-order-of-2	enumeratio_power_mod(2, [10, 11, 12, 13, 14], 5)	[4, 3, 1, 2, 4]	
 a-301-digit-base	enumeratio_power_mod((((10)^300) + 1), 7, 5)	1	
-a-square-root-of-3-modulo-the-prime-10-30-57	enumeratio_power_mod(3, (1/2), (((10)^30) + 57))	TypeError: no conversion of this rational to integer	error
+a-square-root-of-3-modulo-the-prime-10-30-57	enumeratio_power_mod(3, (1/2), (((10)^30) + 57))	492767688934650018614948489645	
 a-rational-base-2-cdot-3-1-2-cdot-5-equiv-3-pmod	enumeratio_power_mod((2/3), 1, 7)	3	
 gaussian-integers-2-i-2-3-4i-equiv-i-pmod-3	enumeratio_power_mod((2 + 1*I), 2, 3)	I	
 a-gaussian-modulus-and-an-exponent-of-10-30	enumeratio_power_mod((1 + 2*I), ((10)^30), (7 + 2*I))	2*I + 1	
 11-7i-is-a-unit-mod-7-4i-so-it-has-negative	enumeratio_power_mod((11 + -7*I), -4, (7 + 4*I))	-I - 2	
-a-square-root-of-3-mod-2-is-1-trivially	enumeratio_power_mod(3, (1/2), 2)	TypeError: no conversion of this rational to integer	error
+a-square-root-of-3-mod-2-is-1-trivially	enumeratio_power_mod(3, (1/2), 2)	1	
 exponent-0-base-minus-4-modulus-minus-2	enumeratio_power_mod(-4, 0, -2)	-1	
 exponent-0-base-5-modulus-minus-7	enumeratio_power_mod(5, 0, -7)	-6	
 exponent-0-with-a-positive-modulus	enumeratio_power_mod(2, 0, 14)	1	
@@ -42,7 +42,7 @@ base-a-real-prime-s-associate-by-the-unit-i	enumeratio_power_mod((0 + 7*I), 3, (
 modulus-a-real-composite-5-squared	enumeratio_power_mod((1 + 1*I), 4, 25)	21	
 a-negative-unit-exponent-is-its-own-inverse	enumeratio_power_mod((0 + 1*I), -1, 7)	-I	
 modulus-a-negative-associate	enumeratio_power_mod((2 + 1*I), 5, (-2 + -3*I))	-I - 1	
-sum-powermod-a-2-7-a-nothing-7	sum(enumeratio_power_mod(SR.var("a"), 2, 7), SR.var("a"), 1, 7)	TypeError: unsupported operand parent(s) for %: 'Symbolic Ring' and 'Symbolic Ring'	error
+sum-powermod-a-2-7-a-nothing-7	enumeratio_summation(lambda _a: enumeratio_power_mod(_a, 2, 7), 1, 7)	14	
 findinstance-powermod-a-b-17-eq-1-0-lt-a-lt-17-0			
 one-step-of-rsa-style-modular-exponentiation-7	enumeratio_power_mod(7, 13, 33)	13	
 341-11-cdot-31-passes-fermat-s-test-to-base-2	enumeratio_power_mod(2, 340, 341)	1	
@@ -59,7 +59,7 @@ powermod-list-5-neg-5-2-3	enumeratio_power_mod([5, -5], 2, 3)	[1, 1]
 powermod-list-5-neg-5-2-neg-3	enumeratio_power_mod([5, -5], 2, -3)	[-2, -2]	disagree
 no-inverse-exists-when-gcd-a-m-neq-1-here-gcd-2	enumeratio_power_mod(2, -1, 4)	ZeroDivisionError: inverse of Mod(2, 4) does not exist	error
 a-nonzero-exponent-at-the-same-negative-modulus	enumeratio_power_mod(-2, 3, -14)	-8	inconclusive
-2-is-not-a-square-mod-5-so-there-is-no-root	enumeratio_power_mod(2, (1/2), 5)	TypeError: no conversion of this rational to integer	error
+2-is-not-a-square-mod-5-so-there-is-no-root	enumeratio_power_mod(2, (1/2), 5)	ValueError: no root of x^2 = 2^1 mod 5	error
 a-positive-exponent-at-a-negative-modulus-1-2	enumeratio_power_mod(1, 2, -2)	-1	inconclusive
 a-positive-exponent-at-a-negative-modulus-3-2-7	enumeratio_power_mod(3, 2, -7)	-5	inconclusive
 a-positive-exponent-at-a-negative-modulus-341	enumeratio_power_mod(-1, 340, -2)	-1	inconclusive

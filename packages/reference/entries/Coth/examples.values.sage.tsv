@@ -1,6 +1,6 @@
 id	in	out
-series-coth-x-x-0-10	SR(coth(SR.var("x"))).series(SR.var("x") == 0, 10 + 1)	1*x^(-1) + 1/3*x + (-1/45)*x^3 + 2/945*x^5 + (-1/4725)*x^7 + 2/93555*x^9 + Order(x^11)
-series-coth-x-x-2i-times-pi-3	SR(coth(SR.var("x"))).series(SR.var("x") == ((0 + 2*I) * pi), 3 + 1)	1*(-2*I*pi + x)^(-1) + 1/3*(-2*I*pi + x) + (-1/45)*(-2*I*pi + x)^3 + Order((-2*I*pi + x)^4)
+series-coth-x-x-0-10	enumeratio_series(coth(SR.var("x")), SR.var("x"), 0, 10)	1*x^(-1) + 1/3*x + (-1/45)*x^3 + 2/945*x^5 + (-1/4725)*x^7 + 2/93555*x^9 + Order(x^11)
+series-coth-x-x-2i-times-pi-3	enumeratio_series(coth(SR.var("x")), SR.var("x"), ((0 + 2*I) * pi), 3)	1*(-2*I*pi + x)^(-1) + 1/3*(-2*I*pi + x) + (-1/45)*(-2*I*pi + x)^3 + Order((-2*I*pi + x)^4)
 n-coth-6-over-5-50	enumeratio_n(coth((6/5)), 50)	1.19953754419235
 coth-list-list-1-over-3-times-i-times-pi-neg-1	[[coth(((0 + (1/3)*I) * pi)), coth(((0 + (-1/3)*I) * pi))], [coth(0), coth(((0 + (-1/6)*I) * pi))]]	[[-1/3*I*sqrt(3), 1/3*I*sqrt(3)], [Infinity, I*sqrt(3)]]
 coth-positiveinfinity	coth(oo)	1

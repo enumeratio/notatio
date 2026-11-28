@@ -28,7 +28,7 @@ bindings:
     arity: 1
   - origin: mapped
     form: sage
-    template: mean($1)
+    template: enumeratio_mean($1)
     arity: 1
     checked:
       version: "10.9"

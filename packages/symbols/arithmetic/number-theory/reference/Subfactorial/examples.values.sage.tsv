@@ -4,8 +4,8 @@ a-single-object-can-t-be-deranged	subfactorial(1)	0
 subfactorial-4	subfactorial(4)	9	
 subfactorial-5	subfactorial(5)	44	
 subfactorial-20	subfactorial(20)	895014631192902121	
-fullsimplify-normal-series-subfactorial-x-x-0-2	(SR(subfactorial(SR.var("x"))).series(SR.var("x") == 0, 2 + 1)).truncate()	TypeError: unable to convert x to an integer	error
-fullsimplify-normal-series-subfactorial-x-x	(SR(subfactorial(SR.var("x"))).series(SR.var("x") == oo, 2 + 1)).truncate()	None	inconclusive
+fullsimplify-normal-series-subfactorial-x-x-0-2	(enumeratio_series(subfactorial(SR.var("x")), SR.var("x"), 0, 2)).truncate()	TypeError: unable to convert x to an integer	error
+fullsimplify-normal-series-subfactorial-x-x	(enumeratio_series(subfactorial(SR.var("x")), SR.var("x"), oo, 2)).truncate()	None	inconclusive
 threads-element-wise-over-a-list-as-wolfram-s	[subfactorial(1), subfactorial(2), subfactorial(3), subfactorial(4)]	[0, 1, 2, 9]	
 exact-for-large-n	subfactorial(48)	4566824330931624695767452273778667071025042534230906772538913	
 real-arguments-evaluate-as-frac-gamma-n-1-1-e	subfactorial(4.5)	TypeError: Attempt to coerce non-integral RealNumber to Integer	error
@@ -14,8 +14,8 @@ threads-over-a-matrix-element-wise	[[subfactorial(2), subfactorial(0)], [subfact
 subfactorial-list-5-10-20	[subfactorial(5), subfactorial(10), subfactorial(20)]	[44, 1334961, 895014631192902121]	
 matrixfunction-function-subfactorial-1-1-list			
 n-subfactorial-1-over-3-50	enumeratio_n(subfactorial((1/3)), 50)	TypeError: no conversion of this rational to integer	error
-fullsimplify-normal-series-subfactorial-x-x-2	(SR(subfactorial(SR.var("x"))).series(SR.var("x") == oo, 1 + 1)).truncate()	None	inconclusive
-fullsimplify-normal-series-subfactorial-x-x-x0-2	(SR(subfactorial(SR.var("x"))).series(SR.var("x") == SR.var("x0"), 2 + 1)).truncate()	TypeError: unable to convert x to an integer	error
+fullsimplify-normal-series-subfactorial-x-x-2	(enumeratio_series(subfactorial(SR.var("x")), SR.var("x"), oo, 1)).truncate()	None	inconclusive
+fullsimplify-normal-series-subfactorial-x-x-x0-2	(enumeratio_series(subfactorial(SR.var("x")), SR.var("x"), SR.var("x0"), 2)).truncate()	TypeError: unable to convert x to an integer	error
 the-hat-check-problem-the-number-of-ways-6	subfactorial(6)	265	
 recurrence-d-n-n-d-n-1-1-n	enumeratio_equal(subfactorial(4), ((4 * subfactorial(3)) + ((-1)^4)))	True	
 d-n-is-frac-n-e-rounded-to-the-nearest-integer	enumeratio_equal(subfactorial(10), round((enumeratio_factorial(10) / e)))	True	

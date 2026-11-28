@@ -1,3 +1,3 @@
 id	section	role	expr	expected	caption	sage.kind	sage.note
 a-5-vertex-path			[VertexDegree, [PathGraph, 5]]	[List, 1, 2, 2, 2, 1]	A 5-vertex path — the ends have degree 1		
-a-path-along-named-vertices			[PathGraph, [List, a, b, c]]	[Graph, [List, a, b, c], [List, [UndirectedEdge, a, b], [UndirectedEdge, b, c]]]	A path along named vertices	domain	Sage raises TypeError: unsupported operand type(s) for -: 'list' and 'int'; ours answers [Graph,[List,a,b,c],[List,[UndirectedEdge,a,b],[UndirectedE….
+a-path-along-named-vertices			[PathGraph, [List, a, b, c]]	[Graph, [List, a, b, c], [List, [UndirectedEdge, a, b], [UndirectedEdge, b, c]]]	A path along named vertices	shape	Sage builds the path over the symbols a, b, c, but a graph over free symbols goes through the symbolic comparison, which does not read graphs, so the row is inconclusive.

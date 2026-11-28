@@ -940,9 +940,14 @@ test("BigO emits to Wolfram with the exponent outside O, and the center in it", 
 
 // Sage takes its sums, integrals, series, graphs and statistics through its own calls, with the variables symbols.
 test("Sage: sums and integrals over symbols, a series with its Order term, graphs, and named statistics", () => {
+  // Over integer bounds the index is a Python name, so a summand Sage checks as it builds it (bernoulli(k)) can be formed
+  // one term at a time; any other bounds keep it a symbol.
   expect(emit(["Sum", ["Power", "k", 2], ["Limits", "k", 1, 10]], "sage")).toMatchObject({
-    source: 'sum(((SR.var("k"))^2), SR.var("k"), 1, 10)',
-    freeSymbols: ["k"],
+    source: "enumeratio_summation(lambda _k: ((_k)^2), 1, 10)",
+  });
+  expect(emit(["Sum", ["Power", "k", 2], ["Limits", "k", 1, "n"]], "sage")).toMatchObject({
+    source: 'sum(((SR.var("k"))^2), SR.var("k"), 1, SR.var("n"))',
+    freeSymbols: ["k", "n"],
   });
   // The first limit is the outermost integral.
   expect(
@@ -951,7 +956,7 @@ test("Sage: sums and integrals over symbols, a series with its Order term, graph
     source: 'integrate(integrate((SR.var("x") * SR.var("y")), SR.var("y"), 0, 2), SR.var("x"), 0, 1)',
   });
   expect(emit(["Series", ["Sin", "x"], "x", 0, 5], "sage")).toMatchObject({
-    source: 'SR(sin(SR.var("x"))).series(SR.var("x") == 0, 5 + 1)',
+    source: 'enumeratio_series(sin(SR.var("x")), SR.var("x"), 0, 5)',
   });
   expect(emit(["Graph", ["List", 1, 2, 3], ["List", ["DirectedEdge", 1, 2]]], "sage")).toEqual({
     ok: true,
