@@ -115,6 +115,23 @@ test.skipIf(!hasSage)(
 );
 
 test.skipIf(!hasSage)(
+  "a graph prints as the sorted vertices and edge keys ours reduces to, a line graph's edge labels numbered",
+  async () => {
+    const [cycle, directed, line, pair] = await runIn("sage", [
+      "enumeratio_graph(graphs.CycleGraph(3))",
+      'DiGraph([[1, 2, 3], [(1, 2), (3, 2)]], format="vertices_and_edges")',
+      "enumeratio_graph(graphs.StarGraph(2)).line_graph()",
+      "[enumeratio_graph(graphs.CycleGraph(3)), enumeratio_graph(graphs.CompleteGraph(2))]",
+    ]);
+    expect(cycle).toMatchObject({ value: '["Graph",[1,2,3],["1-2","1-3","2-3"]]' });
+    expect(directed).toMatchObject({ value: '["Graph",[1,2,3],["1->2","3->2"]]' });
+    expect(line).toMatchObject({ value: '["Graph",[1,2],["1-2"]]' });
+    expect(pair).toMatchObject({ value: '[["Graph",[1,2,3],["1-2","1-3","2-3"]], ["Graph",[1,2],["1-2"]]]' });
+  },
+  120_000,
+);
+
+test.skipIf(!hasSage)(
   "a series at infinity is expanded in 1/x, and a point Ginac cannot expand goes to Maxima's taylor",
   async () => {
     const [polynomial, arctan, log, agrees, wrong, none] = await runIn("sage", [

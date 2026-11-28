@@ -1604,6 +1604,23 @@ def enumeratio_profinite_decomposition(rows, d):
     a_text = row([row([_enumeratio_bare_num(A[i, j]) for j in range(n)]) for i in range(n)])
     return row([b_text, a_text])
 
+# A graph as the comparer reads ours (structural.ts reduceGraph): ["Graph", the vertices in order, the sorted edge keys],
+# a key being the two endpoints as JSON, sorted and joined by "-" (undirected) or "a->b" (directed); parallel edges are
+# one key. The tree is written as compact JSON, as ours is.
+# Labels that are not whole numbers (the vertices of a line graph are its edges) are numbered from 1 in the order Sage
+# sorts them, as enumeratio_graph does.
+def _enumeratio_graph_json(G):
+    import json
+    if not all(isinstance(v, (int, Integer)) for v in G.vertices(sort=False)):
+        G = enumeratio_graph(G)
+    vertices = list(G.vertices(sort=False))
+    key = lambda v: json.dumps(int(v) if isinstance(v, (int, Integer)) else str(v))
+    vertices = sorted(vertices, key=lambda v: (0, int(v)) if isinstance(v, (int, Integer)) else (1, key(v)))
+    keys = set()
+    for a, b in ((e[0], e[1]) for e in G.edges(labels=False, sort=False)):
+        keys.add(key(a) + "->" + key(b) if G.is_directed() else "-".join(sorted([key(a), key(b)])))
+    return json.dumps(["Graph", [int(v) if isinstance(v, (int, Integer)) else str(v) for v in vertices], sorted(keys)], separators=(",", ":"))
+
 def enumeratio_value(x):
     import json
     if _enumeratio_is_adeles_object(x):
@@ -1611,6 +1628,9 @@ def enumeratio_value(x):
         if hasattr(x, "modulus") and not hasattr(x, "finite_part") and not hasattr(x, "has_exact_finite_part") and x.modulus() == 0:
             return str(QQ(x.value()))
         return json.dumps(_enumeratio_adeles_json(x))
+    from sage.graphs.generic_graph import GenericGraph
+    if isinstance(x, GenericGraph):
+        return _enumeratio_graph_json(x)
     if isinstance(x, list) and x and all(_enumeratio_is_element(e) for e in x):
         return "combinations:" + json.dumps([_enumeratio_terms(e) for e in x])
     if _enumeratio_is_element(x):

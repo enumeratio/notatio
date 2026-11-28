@@ -107,6 +107,9 @@ export const show = (expr: MathJSON, residueClasses = false): string => {
   ) {
     return `ResidueClass(${show(expr[1] as MathJSON, true)}, ${show(expr[2] as MathJSON, true)})`;
   }
+  // A graph prints as its canonical tree (the sorted vertices and edge keys, `reduceGraph`), which is what a Python-family
+  // value printer writes for one too (Sage's `_enumeratio_graph_json`).
+  if (Array.isArray(expr) && expr[0] === "Graph" && expr.length >= 3) return JSON.stringify(reduce(expr, leaf));
   // A list prints as the systems print one, element by element.
   if (Array.isArray(expr) && expr[0] === "List")
     return `[${expr
