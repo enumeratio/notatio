@@ -11,7 +11,7 @@ real-list-list-1-u-list-v-neg-i	[[real_part(1), real_part(SR.var("u"))], [real_p
 real-0	real_part(0)	0	
 real-positiveinfinity	real_part(oo)	+Infinity	
 real-positiveinfinity-times-i	real_part((oo * (0 + 1*I)))	0	inconclusive
-real-complexinfinity	real_part(unsigned_infinity)	RuntimeError: indeterminate expression: real part of unsigned_infinity.	error
+real-complexinfinity	real_part(unsigned_infinity)	RuntimeError: indeterminate expression: real part of unsigned_infinity.	
 piecewiseexpand-re-imaginaryunit-times-x-neg-2			
 simplify-re-x-x-gt-0			
 a-gaussian-integer-is-a-complex-number	real_part(((2 + 1*I) * (1 + 3*I)))	-1	

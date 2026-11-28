@@ -2,7 +2,7 @@ id	in	out	verdict
 psi-1-zeta-2-pi-2-6	enumeratio_equal(psi(1, 1), zeta(2))	True	
 psi-1-2-zeta-3-apery-s-constant-doubled-and	enumeratio_equal(psi(2, 1), (-2 * zeta(3)))	True	
 an-inexact-argument-evaluates-to-a-decimal-psi-1	psi(1, 0.5)	psi(1, 0.500000000000000)	
-a-pole-of-gamma-still-a-pole-after	psi(1, 0)	ValueError: psi2_eval(): pole	error
+a-pole-of-gamma-still-a-pole-after	psi(1, 0)	ValueError: psi2_eval(): pole	
 one-argument-is-the-digamma-psi-5-h-4-gamma-frac			
 psi-3-5-pi-4-15-22369-3456	psi(3, 5)	1/15*pi^4 - 22369/3456	
 numerically	enumeratio_n(psi(3, 5))	0.0214278281927551	
