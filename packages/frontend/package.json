@@ -53,7 +53,7 @@
     "d3-scale-chromatic": "catalog:"
   },
   "devDependencies": {
-    "@cortex-js/compute-engine": "^0.200.1",
+    "@cortex-js/compute-engine": "^0.204.3",
     "@notatio/combinatorics": "workspace:*",
     "@notatio/config": "workspace:*",
     "@notatio/entry": "workspace:*",
@@ -67,7 +67,7 @@
     "vite-plus": "catalog:"
   },
   "peerDependencies": {
-    "@cortex-js/compute-engine": "^0.200.1"
+    "@cortex-js/compute-engine": "^0.204.3"
   },
   "enumeratio": {
     "layer": "presentation",
