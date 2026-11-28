@@ -24,4 +24,6 @@ signatures:
     description: Mapped through to oscar for the oracle; not yet written up here.
     library: enumeratio-groupalgebra
     type: (expression<CyclicGroup> | expression<DihedralGroup> | expression<GroupDirectProduct>) -> integer
+attributes:
+  - HoldAll
 ---

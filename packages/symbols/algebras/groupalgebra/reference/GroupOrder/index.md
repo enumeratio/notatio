@@ -26,6 +26,8 @@ bindings:
     form: sage
     template: enumeratio_order($1)
     arity: 1
+attributes:
+  - HoldAll
 ---
 
 - For a `PermutationGroup`, the order comes from a breadth-first closure over its generators, not a stored table

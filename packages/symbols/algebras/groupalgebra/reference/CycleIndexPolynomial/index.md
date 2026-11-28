@@ -29,6 +29,8 @@ bindings:
     template: enumeratio_cycle_index($1, $2)
     arity: 2
     note: Sage's `cycle_index()` is in its power-sum basis, one `p_i` per i-cycle, renamed to the variable list here. Its group is on the points up to its degree, ours on the points it moves, so a variable list shorter than the degree is no answer there.
+attributes:
+  - HoldAll
 ---
 
 - The groups act as Wolfram's do: [[CyclicGroup]] and [[DihedralGroup]] on the $n$ vertices of an $n$-gon (rotations, and with the reflections), [[SymmetricGroup]] and [[AlternatingGroup]] on $n$ points, a [[PermutationGroup]] on the points it moves. $D_1$ swaps two points and $D_2$ is the Klein four-group on four points

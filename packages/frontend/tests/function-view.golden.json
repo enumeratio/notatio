@@ -1480,20 +1480,20 @@
     },
     "axisDomain": "complex",
     "window": [-4, 4, -4, 4],
-    "body": "EllipticF(p1, z)",
-    "params": "{{p1, 1}, -10, 10, 0.05, Slider}",
+    "body": "EllipticF(phi, z)",
+    "params": "{{phi, 1}, -10, 10, 0.05, Slider}",
     "views": [
       {
         "head": "ComplexPlot",
         "variable": "z",
         "window": "(z, -4 - 4*I, 4 + 4*I)",
-        "body": "EllipticF(p1, z)"
+        "body": "EllipticF(phi, z)"
       },
       {
         "head": "Plot",
         "variable": "x",
         "window": "(x, -4, 4)",
-        "body": "Re(EllipticF(p1, x))",
+        "body": "Re(EllipticF(phi, x))",
         "note": "real slice"
       }
     ]
@@ -2427,20 +2427,20 @@
     },
     "axisDomain": "complex",
     "window": [-4, 4, -4, 4],
-    "body": "Hypergeometric1F1(p1, p2, z)",
-    "params": "{{p1, 1}, -10, 10, 0.05, Slider}; {{p2, 1}, -10, 10, 0.05, Slider}",
+    "body": "Hypergeometric1F1(a, b, z)",
+    "params": "{{a, 1}, -10, 10, 0.05, Slider}; {{b, 1}, -10, 10, 0.05, Slider}",
     "views": [
       {
         "head": "ComplexPlot",
         "variable": "z",
         "window": "(z, -4 - 4*I, 4 + 4*I)",
-        "body": "Hypergeometric1F1(p1, p2, z)"
+        "body": "Hypergeometric1F1(a, b, z)"
       },
       {
         "head": "Plot",
         "variable": "x",
         "window": "(x, -4, 4)",
-        "body": "Re(Hypergeometric1F1(p1, p2, x))",
+        "body": "Re(Hypergeometric1F1(a, b, x))",
         "note": "real slice"
       }
     ]
@@ -2470,14 +2470,14 @@
     },
     "axisDomain": "complex",
     "window": [-4, 4, -4, 4],
-    "body": "Hypergeometric2F1(p1, p2, p3, z)",
-    "params": "{{p1, 1}, -10, 10, 0.05, Slider}; {{p2, 1}, -10, 10, 0.05, Slider}; {{p3, 1}, -10, 10, 0.05, Slider}",
+    "body": "Hypergeometric2F1(a, b, c, z)",
+    "params": "{{a, 1}, -10, 10, 0.05, Slider}; {{b, 1}, -10, 10, 0.05, Slider}; {{c, 1}, -10, 10, 0.05, Slider}",
     "views": [
       {
         "head": "Plot",
         "variable": "x",
         "window": "(x, -4, 4)",
-        "body": "Re(Hypergeometric2F1(p1, p2, p3, x))",
+        "body": "Re(Hypergeometric2F1(a, b, c, x))",
         "note": "real slice"
       }
     ],
@@ -4244,20 +4244,20 @@
     },
     "axisDomain": "complex",
     "window": [-4, 4, -4, 4],
-    "body": "Pochhammer(a, z)",
-    "params": "{{a, 1}, -10, 10, 0.05, Slider}",
+    "body": "Pochhammer(x, z)",
+    "params": "{{x, 1}, -10, 10, 0.05, Slider}",
     "views": [
       {
         "head": "ComplexPlot",
         "variable": "z",
         "window": "(z, -4 - 4*I, 4 + 4*I)",
-        "body": "Pochhammer(a, z)"
+        "body": "Pochhammer(x, z)"
       },
       {
         "head": "Plot",
         "variable": "x",
         "window": "(x, -4, 4)",
-        "body": "Re(Pochhammer(a, x))",
+        "body": "Re(Pochhammer(x, x))",
         "note": "real slice"
       }
     ]

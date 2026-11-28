@@ -28,6 +28,8 @@ bindings:
     form: sage
     template: enumeratio_group_elements($1, $2)
     arity: 2
+attributes:
+  - HoldAll
 ---
 
 - A `PermutationGroup`'s or `AlternatingGroup`'s elements print as [[Cycles]], not as [[GroupBasis]] labels — its elements are permutations, not abstract group-algebra basis vectors
