@@ -249,6 +249,9 @@ jobs:
       # Every example through a bare and a declared engine: the exact list of heads we override.
       - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm --filter @notatio/reference exec vp test run tests/provenance.test.ts
+      # Every example, with the rows the standard run leaves to the deep run (`INTERPRETED_ROWS`) under their own cap.
+      - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm --filter @notatio/reference exec vp test run tests/entries.test.ts
       # Every declaration order of the packages that extend one head (BL-13).
       - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm --filter @notatio/census exec vp test run tests/declaration-order.test.ts

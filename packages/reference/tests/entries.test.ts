@@ -147,6 +147,21 @@ const isAborted = (value: unknown): boolean => value === "Aborted";
 
 const id = (entryName: string, exampleId: string): string => `${entryName}/${exampleId}`;
 
+const deep = process.env.DEEP_TESTS === "1";
+
+/**
+ * Rows whose answer is right and slow, keyed `Head/id`, with what makes the collection interpreted at this
+ * pin: the compiler's decline, its census bucket and the compute-engine issue. The standard run skips them;
+ * `DEEP_TESTS=1` runs them under `DEEP_ROW_MS`. A row leaves the list when its collection compiles.
+ */
+const INTERPRETED_ROWS: Readonly<Record<string, string>> = {
+  "SmirnovWordCount/the-partition-3-3-3-3-3-3-3-2":
+    "the head always answers interpreted (#1423), because its intermediate sums pass the doubles; 8 to 10 s on 0.204.3, and no smaller partition passes them in the time of a standard row",
+  "AlternatingSignMatrices/every-element-of-alternatingsignmatrices-4":
+    "its `tables` declines (`Join of other than lists`; census bucket `N Join of a non-list`, one family operation; no compute-engine issue yet), so each of the 42 elements is interpreted, 10 s on 0.204.3",
+};
+const DEEP_ROW_MS = 120_000;
+
 // `CASE_ORDER_SEED=<n>` runs the cases in a seeded random order. No case's answer may depend
 // on which ran before it on the same worker, so every seed must pass the same tests.
 const seed = process.env.CASE_ORDER_SEED;
@@ -181,7 +196,9 @@ async function runGroup(group: ReturnType<typeof named>, setup: string): Promise
       .filter((example) => example.role !== "triage")
       .map((example) => ({ id: id(entry.name, example.id), input: example.expr })),
   );
-  const cases = seed === undefined ? inOrder : shuffled(inOrder, Number(seed));
+  const interpreted = inOrder.filter((c) => INTERPRETED_ROWS[c.id] !== undefined);
+  const ordinary = inOrder.filter((c) => INTERPRETED_ROWS[c.id] === undefined);
+  const cases = seed === undefined ? ordinary : shuffled(ordinary, Number(seed));
   const options = {
     setup,
     timeMs: TIME_MS,
@@ -204,11 +221,20 @@ async function runGroup(group: ReturnType<typeof named>, setup: string): Promise
     return result?.outcome === "Evaluated" && isAborted(result.value) && !expectedAborted.get(c.id);
   });
   for (const retried of await runCases(starved, { ...options, concurrency: 1 })) resultById.set(retried.id, retried);
+  // An interpreted row runs in the deep run only, alone, under its own cap.
+  if (deep && interpreted.length > 0)
+    for (const result of await runCases(interpreted, { ...options, timeMs: DEEP_ROW_MS, concurrency: 1 }))
+      resultById.set(result.id, result);
 
   for (const entry of group) {
     for (const example of entry.examples) {
       if (example.role === "triage") {
         test.skip(`${entry.name} example/${example.id} (triage: ${example.triage ?? "unbucketed"})`, () => {});
+        continue;
+      }
+      const why = INTERPRETED_ROWS[id(entry.name, example.id)];
+      if (why !== undefined && !deep) {
+        test.skip(`${entry.name} example/${example.id} (interpreted: ${why})`, () => {});
         continue;
       }
       const aspirational = example.role === "aspirational";
