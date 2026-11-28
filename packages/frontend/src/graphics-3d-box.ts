@@ -401,6 +401,24 @@ export function barChart3dBox(matrix: Grid, o: BarOptions = {}): Box {
   });
 }
 
+/**
+ * Primitives a `Graphics3D` places, in the frame of `range` (a cube, so the three axes share a
+ * scale). `notes` say what the expression held that is not drawn. Nothing to draw is an empty frame.
+ */
+export function graphics3dMarksBox(
+  items: readonly Box[],
+  range: readonly [Range, Range, Range] | undefined,
+  o: Graphics3dOptions = {},
+  notes: readonly string[] = [],
+): Box {
+  const description = "3-D graphics";
+  const defaults = { azimuth: 30, elevation: 25 };
+  const said: Record<string, OptionValue> = notes.length > 0 ? { Notes: [...notes] } : {};
+  if (items.length === 0 || range === undefined)
+    return graphics3d([], { ...chrome(o, EMPTY_RANGE, "Fit", defaults, description), Axes: false, ...said });
+  return graphics3d([...items], { ...chrome(o, range, "Fit", defaults, description), ...said });
+}
+
 // ── Curves ───────────────────────────────────────────────────────────────────────────────
 
 /** A curve in space's options. */

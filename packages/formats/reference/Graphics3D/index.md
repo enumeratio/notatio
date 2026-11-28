@@ -1,12 +1,15 @@
 ---
 name: Graphics3D
 domain: Graphics
-signature: Graphics3D(primitives..., options...)
-summary: Wolfram's own Graphics3D, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+signature: Graphics3D(primitives, options)
+summary: "Wolfram's Graphics3D, held inert: primitives drawn in space, each styled by the directives before it."
 names:
   wolframIdentity: true
+attributes:
+  - HoldAll
 options:
   - Axes
+  - Boxed
   - Clock
   - Closed
   - ColorFunction
@@ -15,19 +18,33 @@ options:
   - ScalingFunctions
   - Torus
 signatures:
-  - call: Graphics3D(primitives..., options...)
-    description: Wolfram's own Graphics3D, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+  - call: Graphics3D(primitives, options)
+    description: "Wolfram's Graphics3D, held inert: primitives drawn in space, each styled by the directives before it."
     library: enumeratio-formats
     type: (any*) -> any
 seeAlso:
+  - Graphics
+  - Cuboid
   - Line
   - Plot3D
 ---
 
-`Graphics3D(Line(KnotCurve(TorusKnot(2, 3))), Closed -> True)` draws a curve in space: the nearer strand
-passes in front of the farther, and color runs along the parameter (`ColorFunction -> "Viridis"`
-changes the gradient). `Torus -> (2, 1)` draws the tube the curve lies on, faintly behind it, and
-`Clock -> True` sends a marker along the curve with the page's clock.
+The primitives are `Point`, `Line`, `Arrow`, `Polygon`, `Triangle`, `Text`, and the solids `Cuboid`,
+`Parallelepiped`, `Tetrahedron`, `Hexahedron`, `Prism` and `Pyramid`, alone or in a list. A directive
+(`Red`, `Opacity(0.6)`, `Thick`, `PointSize(0.03)`, `EdgeForm(…)`, `FaceForm(…)`) holds for the
+primitives after it in its list. `Translate`, `Rotate` (an angle and an axis), `Scale` and
+`GeometricTransformation` (a matrix) move what they hold, and `GraphicsComplex(points, primitives)`
+names its points by number. The figure is drawn at true scale, in a cube that holds it; `Boxed -> False`
+leaves the frame out. A face is shaded by how it faces a fixed light.
 
-Only a `Line` of points is drawn so far. `Azimuth`, `Elevation` and `Zoom` are ours, where Wolfram has
-`ViewPoint`; `Closed` is ours too, as a knot is a loop and Wolfram repeats the first point.
+`Sphere`, `Cylinder`, `Cone` and `Tube` are not drawn yet, and the figure says so.
+
+A lone `Line` whose points are an expression is a curve the page evaluates:
+`Graphics3D(Line(KnotCurve(TorusKnot(2, 3))), Closed -> True)`. The nearer strand passes in front of
+the farther, and color runs along the parameter (`ColorFunction -> "Viridis"` changes the gradient).
+`Torus -> (2, 1)` draws the tube the curve lies on, faintly behind it, and `Clock -> True` sends a
+marker along the curve with the page's clock.
+
+`Azimuth`, `Elevation` and `Zoom` are ours, where Wolfram has `ViewPoint`; `Closed` is ours too, as a
+knot is a loop and Wolfram repeats the first point. Wolfram draws no axes around a `Graphics3D`
+unless asked; ours labels the box's ranges, and `Axes -> False` leaves them out with the box.

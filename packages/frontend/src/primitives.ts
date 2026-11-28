@@ -70,6 +70,9 @@ const numOf = (node: unknown): number | undefined => {
   }
 };
 
+/** `numOf` for the readers of other primitives (`Graphics3D`'s): a held number as written. */
+export const heldNumber = numOf;
+
 const strOf = (node: unknown): string | undefined => {
   if (typeof node === "string" && node.length >= 2 && node.startsWith("'") && node.endsWith("'")) {
     return node.slice(1, -1);

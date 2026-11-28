@@ -1,0 +1,2 @@
+id	section	role	expr	expected	caption
+one	Basic		[Prism, [List, [List, 0, 0, 0], [List, 1, 0, 0], [List, 0, 1, 0], [List, 0, 0, 1], [List, 1, 0, 1], [List, 0, 1, 1]]]	[Prism, [List, [List, 0, 0, 0], [List, 1, 0, 0], [List, 0, 1, 0], [List, 0, 0, 1], [List, 1, 0, 1], [List, 0, 1, 1]]]	A prism by its two triangles

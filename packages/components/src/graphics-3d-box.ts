@@ -10,6 +10,7 @@ import {
   Orbit,
   ORBIT_HINT,
   pageClock,
+  primitivesBoxOfSettings,
   graphics3dHome,
   graphics3dOptionsOf,
   graphics3dSvg,
@@ -180,7 +181,7 @@ export class Graphics3DBoxElement extends LitElement {
       case "BarChart3D":
         return barBoxOfSettings(figure.settings);
       case "Graphics3D":
-        return this.#evaluateCurve(figure.settings, generation);
+        return primitivesBoxOfSettings(figure.settings) ?? this.#evaluateCurve(figure.settings, generation);
       default:
         return this.#sample(figure.settings, generation);
     }

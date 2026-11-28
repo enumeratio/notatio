@@ -1083,11 +1083,14 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
     head: "Graphics3D",
     tag: "graphics-3d-box",
     attributes: (ops): Record<string, string> => {
-      const line = headOf(ops[0]) === "Line" ? opsOf(ops[0])[0] : undefined;
-      return line === undefined ? {} : { value: epsil(line) };
+      // A lone `Line(points)` is a curve whose points the page evaluates; anything else is read as written.
+      const line = headOf(ops[0]) === "Line" && opsOf(ops[0]).length === 1 ? opsOf(ops[0])[0] : undefined;
+      if (line !== undefined) return { value: epsil(line) };
+      return ops[0] === undefined ? {} : { primitives: mathJson(ops[0]) };
     },
     options: {
       ...GRAPHICS_3D_OPTIONS,
+      Boxed: (value: Json): Record<string, string> => (isOff(value) ? { boxed: "false" } : {}),
       // `Torus -> (2, 1)`: the tube the curve lies on, faintly behind it.
       Torus: (value: Json): Record<string, string> => {
         const parts = tupleOf(value);
