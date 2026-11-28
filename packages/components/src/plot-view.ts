@@ -21,6 +21,7 @@ import {
   FIELD_PLOT_HEADS,
   fieldAxes,
   fieldBoxOfData,
+  LIST_VECTOR_HEADS,
   fieldBoxOfGrids,
   type FieldPaints,
   fieldPaintsOf,
@@ -57,6 +58,7 @@ import {
   samplePolar,
   samplePolarIn,
   spanOf,
+  vectorBoxOfData,
   vectorOptionsOf,
   vectorPlotBox,
   wheelZooms,
@@ -222,6 +224,7 @@ export class PlotView {
       if (show !== undefined) await this.#layers(show, generation);
       else if (settings["parts"] !== undefined) await this.#complexParts(settings, generation);
       else if (typeof head === "string" && POLAR.has(head)) await this.#polarize(head, settings, generation);
+      else if (typeof head === "string" && LIST_VECTOR_HEADS.includes(head)) this.#listed(vectorBoxOfData(settings));
       else if (typeof head === "string" && FIELD.has(head)) await this.#vectorize(settings, generation);
       else if (typeof head === "string" && FIELD_PLOT_HEADS.includes(head))
         await this.#rasterize(head, settings, generation);
@@ -608,6 +611,17 @@ export class PlotView {
     const { x, y, options } = vectorOptionsOf(settings);
     this.#box = vectorPlotBox(field, x[0], x[1], y[0], y[1], options) as BoxNode;
     this.#polar = undefined;
+    this.#field = true;
+    this.#draw();
+  }
+
+  /** A field plot of data, lowered whole: nothing is sampled, and there is no curve to zoom or read out. */
+  #listed(box: unknown): void {
+    this.#unzoomable();
+    this.#series = [];
+    this.#polar = undefined;
+    this.#frame = undefined;
+    this.#box = box as BoxNode;
     this.#field = true;
     this.#draw();
   }

@@ -963,6 +963,20 @@ export const PLOT_SETTINGS: readonly VisualSymbol[] = [
     attributes: (ops) => vectorField(ops),
     options: VECTOR_OPTIONS,
   },
+  {
+    // `ListVectorPlot(data)`: vectors at points, or a grid of vectors; the field between them is drawn as `VectorPlot`'s.
+    head: "ListVectorPlot",
+    tag: "graphics-box",
+    attributes: dataOnly,
+    options: VECTOR_OPTIONS,
+  },
+  {
+    head: "ListStreamPlot",
+    tag: "graphics-box",
+    fixed: { type: "stream" },
+    attributes: dataOnly,
+    options: VECTOR_OPTIONS,
+  },
   ...["ContourPlot", "DensityPlot", "RegionPlot"].map((head): VisualSymbol => ({
     head,
     tag: "graphics-box",

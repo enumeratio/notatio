@@ -37,7 +37,7 @@ import {
   regionPaints,
   regionPlotBox,
 } from "./regionplot.ts";
-import type { VectorPlotOptions } from "./vectorplot.ts";
+import { fieldOfData, vectorPlotBox, type VectorPlotOptions } from "./vectorplot.ts";
 
 /**
  * The heads of the field plots: a grid of values drawn as lines (`ContourPlot`), cells
@@ -66,6 +66,8 @@ export const PLOT_HEADS: readonly string[] = [
   "ListLinePlot",
   "VectorPlot",
   "StreamPlot",
+  "ListVectorPlot",
+  "ListStreamPlot",
   ...FIELD_PLOT_HEADS,
   ...DIAGRAM_HEADS,
 ];
@@ -437,6 +439,25 @@ export function vectorOptionsOf(settings: PlotSettings): {
       reverse: on(settings["reverse"]),
     },
   };
+}
+
+/** The heads that draw a vector field from data, lowered whole. */
+export const LIST_VECTOR_HEADS: readonly string[] = ["ListVectorPlot", "ListStreamPlot"];
+
+/**
+ * A `ListVectorPlot` or `ListStreamPlot` as its box: the field its data gives, over the rectangle
+ * the data spans, drawn as `VectorPlot` and `StreamPlot` draw. Data that is neither vectors at
+ * points nor a grid of vectors draws an empty frame and says so.
+ */
+export function vectorBoxOfData(settings: PlotSettings): Box {
+  const { options } = vectorOptionsOf(settings);
+  const data = fieldOfData(jsonOf(settings["data"]));
+  if (data === undefined)
+    return graphics([], {
+      ViewKind: "fixed",
+      Notes: ["The data is neither vectors at points nor a grid of vectors, so nothing is drawn."],
+    });
+  return vectorPlotBox(data.field, data.x[0], data.x[1], data.y[0], data.y[1], options);
 }
 
 const isPair = (e: unknown): boolean => Array.isArray(e) && e.length === 2 && e.every(isNumber);

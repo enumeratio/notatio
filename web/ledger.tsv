@@ -5774,3 +5774,5 @@ symbol	/reference/symbol/AbsArgPlot
 symbol	/reference/symbol/ComplexContourPlot
 symbol	/reference/symbol/ReImPlot
 explore	/explore/plots/
+symbol	/reference/symbol/ListStreamPlot
+symbol	/reference/symbol/ListVectorPlot
