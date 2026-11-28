@@ -81,9 +81,18 @@ test("curve labels are drawn, each once, by name", () => {
 
 test("a callout points at its curve's sample nearest the x it names", () => {
   const called = [line((x) => x + 1, { callout: { text: "here", at: 1.5 } })];
-  const [entry] = optionsOfBox(plotBox(called, {}) as never).Callouts as [string, string, number, number][];
+  const [entry] = optionsOfBox(plotBox(called, {}) as never).Callouts as [string, string, number, number, number][];
   expect(entry![0]).toBe("here");
   expect(entry![2]).toBeCloseTo(1.5);
   expect(entry![3]).toBeCloseTo(2.5);
   expect(JSON.stringify(drawPlot(plotBox(called, {}) as never).list)).toContain('"text":"here"');
+});
+
+test("a callout with no x stands where its curve is farthest from the others, its label on the far side", () => {
+  // The curves cross at x = 1; the called one is below after it, so its room is at the right end, downward.
+  const crossing = [line((x) => 2 - x, { callout: { text: "falls" } }), line((x) => x)];
+  const [entry] = optionsOfBox(plotBox(crossing, {}) as never).Callouts as [string, string, number, number, number][];
+  expect(Math.abs(entry![2] - 1)).toBeGreaterThan(0.3);
+  const above = entry![2] < 1;
+  expect(entry![4]).toBe(above ? 1 : -1);
 });

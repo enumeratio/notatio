@@ -401,6 +401,10 @@ function bandBetween(a: readonly PlotPoint[], b: readonly PlotPoint[]): [number,
 
 /** Where along the window's x a callout points when it names no x. */
 const CALLOUT_AT = 0.62;
+/** Room past which a callout gains nothing from more: a share of the window's height. */
+const CALLOUT_ROOM = 0.35;
+/** How much a callout gives up in room to stand nearer `CALLOUT_AT`, per share of the window's width. */
+const CALLOUT_PULL = 0.1;
 /** A callout's leader: how far its label stands from the point, in px. */
 const CALLOUT_REACH = 16;
 
@@ -707,18 +711,45 @@ export function plotBox(input: readonly PlotPoint[] | readonly PlotSeries[], opt
     });
     if (ends.length > 0) options["PlotLabels"] = ends;
   }
-  // A callout points at its curve's sample nearest the x it names, or nearest `CALLOUT_AT` of the window.
+  // A callout points at its curve's sample nearest the x it names. With none named, at the sample
+  // with the most room: the farthest from every other curve, and near `CALLOUT_AT` of the window
+  // among equals. Its label goes to the side away from the nearest other curve.
+  const heightAt = (k: number, x: number): number | undefined => {
+    for (const seg of drawn[k] ?? [])
+      for (let i = 1; i < seg.length; i++) {
+        const [p, q] = [seg[i - 1]!, seg[i]!];
+        if (p.x <= x && x <= q.x) return q.x === p.x ? p.y : p.y + ((q.y - p.y) * (x - p.x)) / (q.x - p.x);
+      }
+    return undefined;
+  };
   const callouts = series.flatMap((s, k) => {
     if (!s.callout) return [];
-    const near = s.callout.at ?? X.inv(txmin + (txmax - txmin) * CALLOUT_AT);
     const inView = (s.style === "points" ? s.points.filter(visible) : (drawn[k] ?? []).flat()).filter(
       (p) => X.fwd(p.x) >= txmin && X.fwd(p.x) <= txmax && Y.fwd(p.y) >= tymin && Y.fwd(p.y) <= tymax,
     );
+    // The nearest other curve at `p`, as a signed share of the window's height: positive is above.
+    const nearestOther = (p: PlotPoint): number => {
+      let nearest = Number.POSITIVE_INFINITY;
+      series.forEach((_, j) => {
+        const y = j === k ? undefined : heightAt(j, p.x);
+        const gap = y === undefined ? Number.NaN : (Y.fwd(y) - Y.fwd(p.y)) / (span || 1);
+        if (Number.isFinite(gap) && Math.abs(gap) < Math.abs(nearest)) nearest = gap;
+      });
+      return nearest;
+    };
+    const preferred = X.inv(txmin + (txmax - txmin) * CALLOUT_AT);
+    const off = (p: PlotPoint, x: number): number => Math.abs(X.fwd(p.x) - X.fwd(x)) / (txmax - txmin || 1);
+    const named = s.callout.at;
+    const score = (p: PlotPoint): number =>
+      named !== undefined
+        ? -off(p, named)
+        : Math.min(Math.abs(nearestOther(p)), CALLOUT_ROOM) - CALLOUT_PULL * off(p, preferred);
     const hit = inView.reduce<PlotPoint | undefined>(
-      (best, p) => (best === undefined || Math.abs(p.x - near) < Math.abs(best.x - near) ? p : best),
+      (best, p) => (best === undefined || score(p) > score(best) ? p : best),
       undefined,
     );
-    return hit ? [[s.callout.text, seriesColors[k]!, hit.x, hit.y] as OptionValue] : [];
+    if (!hit) return [];
+    return [[s.callout.text, seriesColors[k]!, hit.x, hit.y, nearestOther(hit) > 0 ? -1 : 1] as OptionValue];
   });
   if (callouts.length > 0) options["Callouts"] = callouts;
   const [extraW, extraH] = outsideOf(options);
@@ -1169,11 +1200,13 @@ export function drawPlot(box: BoxNode, hover?: number): PlotDrawing {
           : [W - mR - 60, mT + 6];
     legend.forEach(([name, color], k) => entry(x0, y0 + LEGEND_ROW * k, name, color));
   }
-  // `Callout`: a label off its point, toward the half of the plot with more room, and a thin leader.
-  const called = Array.isArray(o.Callouts) ? (o.Callouts as [string, string, number, number][]) : [];
-  for (const [name, color, x, y] of called) {
+  // `Callout`: a label off its point, on the side its box names, and a thin leader.
+  const called = Array.isArray(o.Callouts) ? (o.Callouts as [string, string, number, number, number?][]) : [];
+  for (const [name, color, x, y, side = 1] of called) {
     const [cx, cy] = [sx(x), sy(y)];
-    const up = cy - mT > CALLOUT_REACH + 10;
+    // The side the box names, unless the label would leave the plot area there.
+    const [roomUp, roomDown] = [cy - mT > CALLOUT_REACH + 10, H - mB - cy > CALLOUT_REACH + 10];
+    const up = side > 0 ? roomUp || !roomDown : !roomDown && roomUp;
     const left = cx + CALLOUT_REACH + nameWidth(name) > W - mR;
     const [lx, ly] = [cx + (left ? -CALLOUT_REACH : CALLOUT_REACH), cy + (up ? -CALLOUT_REACH : CALLOUT_REACH)];
     stripe(cx, cy, lx, ly, solid(color, 0.75));
