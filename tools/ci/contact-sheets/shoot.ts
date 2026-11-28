@@ -13,7 +13,7 @@ import { createServer, type Server } from "node:http";
 import { createRequire } from "node:module";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
-import { changedHeads, describeSelection, headPath } from "./changed-heads.ts";
+import { changedExampleIds, changedHeads, describeSelection, examplesToShoot, headPath } from "./changed-heads.ts";
 import { CONDITIONS, sheetPages, type Cell, type SheetRow } from "./sheet.ts";
 
 /** The part of Playwright this script uses; the package lives under web/, so it is loaded from there. */
@@ -53,7 +53,7 @@ const LAUNCH = {
   args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
 };
 
-/** Examples shot per head; the rest are named in the summary. */
+/** Examples shot per head: every one the PR adds or changes, then the rest in page order up to this many. */
 const MAX_EXAMPLES = 30;
 /** Time one action may take, in milliseconds. */
 const ACTION_TIMEOUT = 20_000;
@@ -123,6 +123,7 @@ async function shootCondition(
   browser: Browser,
   url: string,
   setup: (typeof SETUPS)[number],
+  changed: ReadonlySet<string>,
 ): Promise<{ status: number; ids: string[]; cells: Map<string, Cell>; skipped: number }> {
   const context = await browser.newContext({
     viewport: { width: setup.width, height: 900 },
@@ -139,11 +140,22 @@ async function shootCondition(
     await page.waitForTimeout(1000);
     const examples = page.locator(".ref-example");
     const count = await examples.count();
+    const all: string[] = [];
+    for (let i = 0; i < count; i++)
+      all.push(
+        (
+          (await examples
+            .nth(i)
+            .getAttribute("id")
+            .catch(() => null)) ?? `example-${i + 1}`
+        ).replace(/^example\//, ""),
+      );
+    const chosen = examplesToShoot(all, changed, MAX_EXAMPLES);
     const ids: string[] = [];
     const cells = new Map<string, Cell>();
-    for (let i = 0; i < Math.min(count, MAX_EXAMPLES); i++) {
+    for (const i of chosen) {
       const example = examples.nth(i);
-      const id = ((await example.getAttribute("id").catch(() => null)) ?? `example-${i + 1}`).replace(/^example\//, "");
+      const id = all[i]!;
       ids.push(id);
       try {
         await example.scrollIntoViewIfNeeded();
@@ -152,7 +164,7 @@ async function shootCondition(
         cells.set(id, { error: reason(error) });
       }
     }
-    return { status, ids, cells, skipped: Math.max(0, count - MAX_EXAMPLES) };
+    return { status, ids, cells, skipped: count - chosen.length };
   } finally {
     await context.close().catch(() => undefined);
   }
@@ -175,10 +187,10 @@ async function main(): Promise<void> {
   let browser: Browser | undefined;
   try {
     if (!values.base) throw new Error("no base commit given (--base or PR_BASE)");
-    const changed = execFileSync("git", ["diff", "--name-only", values.base, "HEAD"], { encoding: "utf8" })
+    const changedPaths = execFileSync("git", ["diff", "--name-only", values.base, "HEAD"], { encoding: "utf8" })
       .split("\n")
       .filter(Boolean);
-    const selection = changedHeads(changed);
+    const selection = changedHeads(changedPaths);
     lines.push(describeSelection(selection), "");
     if (selection.heads.length === 0) return;
     if (!existsSync(join(values.dist, "index.html"))) throw new Error(`no built site in ${values.dist}`);
@@ -193,7 +205,14 @@ async function main(): Promise<void> {
     for (const head of selection.heads) {
       try {
         const results: Awaited<ReturnType<typeof shootCondition>>[] = [];
-        for (const setup of SETUPS) results.push(await shootCondition(browser, served.origin + headPath(head), setup));
+        const records = changedPaths.filter((path) => path.endsWith(`/${head}/examples.tsv`));
+        const changed = changedExampleIds(
+          records.length === 0
+            ? ""
+            : execFileSync("git", ["diff", "-U0", values.base, "HEAD", "--", ...records], { encoding: "utf8" }),
+        );
+        for (const setup of SETUPS)
+          results.push(await shootCondition(browser, served.origin + headPath(head), setup, changed));
         const [light] = results;
         if (light.status >= 400 || light.status === 0) {
           skipped.push(`${head}: no built page (status ${light.status}); the head may be new, removed or hidden`);
@@ -204,7 +223,7 @@ async function main(): Promise<void> {
           continue;
         }
         if (light.skipped > 0)
-          skipped.push(`${head}: ${light.skipped} examples beyond the first ${MAX_EXAMPLES} left out`);
+          skipped.push(`${head}: ${light.skipped} unchanged examples left out (every changed one is shot)`);
         const rows: SheetRow[] = light.ids.map((id) => ({
           label: id,
           cells: results.map((result): Cell => result.cells.get(id) ?? { error: `no example ${id} in this condition` }),
