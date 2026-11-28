@@ -2,7 +2,7 @@
 // a sphere are unit and outward, and a patch with no value leaves a hole and nothing else.
 
 import { expect, test } from "vite-plus/test";
-import { eulerCharacteristic, meshOfGrid, type Vertex3, type PointGrid } from "../src/mesh.ts";
+import { boundaryLoops, eulerCharacteristic, meshOfGrid, type PointGrid, type Vertex3 } from "../src/mesh.ts";
 
 const TAU = 2 * Math.PI;
 const span = (lo: number, hi: number, n: number): number[] =>
@@ -76,12 +76,12 @@ test("a patch with no value is a hole: its faces go, every other face stays", ()
   expect(mesh.normals.every((n) => n.every(Number.isFinite))).toBe(true);
 });
 
-test("a quad with two corners at one point is a triangle, and one with no area is dropped", () => {
+test("a pole row makes triangles, and a quad with no area is dropped", () => {
   const mesh = meshOfGrid([
     [
       [0, 0, 0],
       [0, 0, 0],
-      [1, 0, 0],
+      [0, 0, 0],
     ],
     [
       [0, 1, 0],
@@ -89,7 +89,7 @@ test("a quad with two corners at one point is a triangle, and one with no area i
       [2, 2, 0],
     ],
   ]);
-  expect(mesh.faces.map((f) => f.length)).toEqual([3, 4]);
+  expect(mesh.faces.map((f) => f.length)).toEqual([3]);
   const line = meshOfGrid([
     [
       [0, 0, 0],
@@ -103,11 +103,76 @@ test("a quad with two corners at one point is a triangle, and one with no area i
   expect(line.faces).toEqual([]);
 });
 
-test("a Möbius strip's seam welds with its width reversed: a strip with one boundary, characteristic 0", () => {
-  const strip = gridOf(span(0, TAU, 24), span(-0.5, 0.5, 7), (u, w) => [
+const mobius = (nu = 24, nv = 7): PointGrid =>
+  gridOf(span(0, TAU, nu), span(-0.5, 0.5, nv), (u, w) => [
     (1 + w * Math.cos(u / 2)) * Math.cos(u),
     (1 + w * Math.cos(u / 2)) * Math.sin(u),
     w * Math.sin(u / 2),
   ]);
-  expect(eulerCharacteristic(meshOfGrid(strip, { wrapU: true }))).toBe(0);
+
+/** The figure-eight Klein bottle: its `u` seam closes reversed in `v`, its `v` seam as it is. */
+const klein = (n = 24): PointGrid =>
+  gridOf(span(0, TAU, n), span(0, TAU, n), (u, v) => {
+    const r = 2 + Math.cos(u / 2) * Math.sin(v) - Math.sin(u / 2) * Math.sin(2 * v);
+    return [r * Math.cos(u), r * Math.sin(u), Math.sin(u / 2) * Math.sin(v) + Math.cos(u / 2) * Math.sin(2 * v)];
+  });
+
+test("a reversed seam keeps a vertex on each side, each with its own side's unit normal", () => {
+  const mesh = meshOfGrid(mobius(), { wrapU: true });
+  // Nothing is welded across the half twist: every node is a vertex.
+  expect(mesh.vertices.length).toBe(24 * 7);
+  expect(mesh.sewn.length).toBe(7);
+  for (const n of mesh.normals) expect(Math.hypot(...n)).toBeCloseTo(1, 9);
+  for (const [a, b] of mesh.sewn) {
+    // Same point, opposite sides: the normals are opposite, not averaged to nothing.
+    expect(
+      Math.hypot(...(mesh.vertices[a]!.map((c, k) => c - mesh.vertices[b]![k]!) as unknown as Vertex3)),
+    ).toBeLessThan(1e-9);
+    const [p, q] = [mesh.normals[a]!, mesh.normals[b]!];
+    expect(p[0] * q[0] + p[1] * q[1] + p[2] * q[2]).toBeLessThan(-0.9);
+  }
+});
+
+test("a Möbius strip has characteristic 0 and one boundary loop, a cylinder two", () => {
+  const strip = meshOfGrid(mobius(), { wrapU: true });
+  expect(eulerCharacteristic(strip)).toBe(0);
+  expect(boundaryLoops(strip)).toBe(1);
+  const cylinder = meshOfGrid(
+    gridOf(span(0, TAU, 24), span(-0.5, 0.5, 7), (u, w) => [Math.cos(u), Math.sin(u), w]),
+    { wrapU: true },
+  );
+  expect(eulerCharacteristic(cylinder)).toBe(0);
+  expect(boundaryLoops(cylinder)).toBe(2);
+});
+
+test("the figure-eight Klein bottle has characteristic 0 and no boundary", () => {
+  const bottle = meshOfGrid(klein(), { wrapU: true, wrapV: true });
+  expect(eulerCharacteristic(bottle)).toBe(0);
+  expect(boundaryLoops(bottle)).toBe(0);
+  expect(boundaryLoops(meshOfGrid(torus(), { wrapU: true, wrapV: true }))).toBe(0);
+});
+
+test("only seams and poles weld: a crossing that lands on grid nodes keeps its vertices", () => {
+  // A figure-eight curve swept along z: its crossing at u = π is node 12 of 25, on the point where the seam closes.
+  const eight = meshOfGrid(
+    gridOf(span(0, TAU, 25), span(0, 1, 5), (u, z) => [Math.sin(u), Math.sin(u) * Math.cos(u), z]),
+    { wrapU: true },
+  );
+  // Welded across the seam, 24 columns of 5; the crossing node is not welded to them.
+  expect(eight.vertices.length).toBe(24 * 5);
+  const crossing = eight.vertices.filter((p) => Math.hypot(p[0], p[1]) < 1e-9);
+  // The seam column and the crossing column are both at the origin: two vertices per row.
+  expect(crossing.length).toBe(2 * 5);
+});
+
+test("a seam off by half the tolerance welds, whichever hash bucket its points fall in", () => {
+  for (const shift of [0, 0.013, 0.37, 0.5, 1.1, 2.9, 7.3]) {
+    const grid = torus(12).map((row) => row.map((p): Vertex3 => [p[0] + shift, p[1] - shift, p[2] + shift / 3]));
+    const diagonal = Math.hypot(6 + 1, 6 + 1, 2);
+    const off = 0.5 * 1e-7 * diagonal;
+    const nudged = grid.map((row) => row.map((p, i): Vertex3 => (i === row.length - 1 ? [p[0] + off, p[1], p[2]] : p)));
+    const mesh = meshOfGrid(nudged, { wrapU: true, wrapV: true });
+    expect(eulerCharacteristic(mesh), `shift ${shift}`).toBe(0);
+    expect(mesh.vertices.length).toBe(11 * 11);
+  }
 });

@@ -35,6 +35,12 @@ export interface Mesh {
   readonly cells: readonly number[];
   /** The vertex of grid node `j * nu + i`, `-1` where it has none (a hole, or a vertex no face uses). */
   readonly index: Int32Array;
+  /**
+   * Pairs of vertices at one point that are not welded: a seam that closes with its orientation reversed
+   * (a Möbius strip, a Klein bottle) keeps a vertex on each side, each with its own side's normal. The
+   * topology counts them as one (`eulerCharacteristic`, `boundaryLoops`).
+   */
+  readonly sewn: readonly (readonly [number, number])[];
   readonly nu: number;
   readonly nv: number;
 }
@@ -96,6 +102,7 @@ export function meshOfGrid(grid: PointGrid, options: MeshBuildOptions = {}): Mes
     faces: [],
     cells: [],
     index: new Int32Array(nu * nv).fill(-1),
+    sewn: [],
     nu,
     nv,
   };
@@ -113,42 +120,44 @@ export function meshOfGrid(grid: PointGrid, options: MeshBuildOptions = {}): Mes
         }
   const diagonal = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
   if (!(diagonal > 0)) return empty;
-  const cell = (options.tolerance ?? WELD_TOLERANCE) * diagonal;
+  const tolerance = (options.tolerance ?? WELD_TOLERANCE) * diagonal;
+  const position = (n: number): Vertex3 => at(n % nu, Math.floor(n / nu));
 
-  // Weld: each edge's nodes are hashed by position (an edge with a seam partner is hashed with it).
+  // Weld only what a seam or a pole says: the first and last column against each other (`wrapU`), the first
+  // and last row (`wrapV`), and the nodes along one edge that are all one point (a pole). Two interior
+  // nodes that coincide are a self-intersection, not a seam, and stay two vertices.
   const welds = roots(nu * nv);
-  const rowLo = Array.from({ length: nu }, (_, i) => node(i, 0));
-  const rowHi = Array.from({ length: nu }, (_, i) => node(i, nv - 1));
-  const colLo = Array.from({ length: nv }, (_, j) => node(0, j));
-  const colHi = Array.from({ length: nv }, (_, j) => node(nu - 1, j));
-  const groups: number[][] = [
-    ...(options.wrapV === true ? [[...rowLo, ...rowHi]] : [rowLo, rowHi]),
-    ...(options.wrapU === true ? [[...colLo, ...colHi]] : [colLo, colHi]),
-  ];
-  for (const group of groups) {
-    const seen = new Map<string, number[]>();
-    const key = (q: readonly number[]): string => q.map((c) => Math.round(c / cell) + 0).join(",");
-    for (const n of group) {
-      const p = at(n % nu, Math.floor(n / nu));
-      if (!finite(p)) continue;
-      const q = p.map((c) => Math.round(c / cell));
-      // A point within a tolerance of another can sit in the next cell over: look at all 27.
-      for (let dx = -1; dx <= 1; dx++)
-        for (let dy = -1; dy <= 1; dy++)
-          for (let dz = -1; dz <= 1; dz++)
-            for (const m of seen.get(key([q[0]! + dx, q[1]! + dy, q[2]! + dz])) ?? []) {
-              const other = at(m % nu, Math.floor(m / nu));
-              if (length(sub(p, other)) <= cell) welds.union(n, m);
-            }
-      const own = key(q);
-      seen.set(own, [...(seen.get(own) ?? []), n]);
-    }
+  const near = (a: number, b: number): boolean => length(sub(position(a), position(b))) <= tolerance;
+  const column = (i: number): number[] => Array.from({ length: nv }, (_, j) => node(i, j));
+  const row = (j: number): number[] => Array.from({ length: nu }, (_, i) => node(i, j));
+  const sewn: [number, number][] = [];
+  /** Two edges of the grid as one seam: welded node by node when they coincide in order; when they coincide
+   * in reverse (a half twist) the strip closes on itself with its orientation flipped, so the nodes keep
+   * a vertex each, each with its own side's normal, and the pairs are recorded in `sewn`. */
+  const seam = (first: readonly number[], last: readonly number[]): void => {
+    const pairs = (other: readonly number[]): [number, number][] =>
+      first.flatMap((n, k): [number, number][] =>
+        finite(position(n)) && finite(position(other[k]!)) ? [[n, other[k]!]] : [],
+      );
+    const agrees = (other: readonly number[]): boolean =>
+      first.every((n, k) => finite(position(n)) === finite(position(other[k]!))) &&
+      pairs(other).length > 0 &&
+      pairs(other).every(([a, b]) => near(a, b));
+    if (agrees(last)) for (const [a, b] of pairs(last)) welds.union(a, b);
+    else if (agrees(last.toReversed())) sewn.push(...pairs(last.toReversed()));
+  };
+  if (options.wrapU === true) seam(column(0), column(nu - 1));
+  if (options.wrapV === true) seam(row(0), row(nv - 1));
+  // An edge whose nodes are all one point is a pole: one vertex.
+  for (const edge of [row(0), row(nv - 1), column(0), column(nu - 1)]) {
+    const points = edge.filter((n) => finite(position(n)));
+    if (points.length > 1 && points.every((n) => near(n, points[0]!)))
+      for (const n of points) welds.union(n, points[0]!);
   }
 
   // Faces over the welded vertices, then the vertices those faces use.
   const rawFaces: number[][] = [];
   const cells: number[] = [];
-  const position = (n: number): Vertex3 => at(n % nu, Math.floor(n / nu));
   for (let j = 0; j < nv - 1; j++)
     for (let i = 0; i < nu - 1; i++) {
       const corners = [node(i, j), node(i + 1, j), node(i + 1, j + 1), node(i, j + 1)];
@@ -188,16 +197,16 @@ export function meshOfGrid(grid: PointGrid, options: MeshBuildOptions = {}): Mes
   // Normals: the cross product of the partials at a node, by central differences on the grid (one-sided
   // at an unwelded edge, stepping across a seam that is welded to itself); where that is no direction
   // (a pole) or the nodes of one vertex disagree, the area-weighted mean of the faces at the vertex.
-  const sewn = (a: number, b: number): boolean => welds.find(a) === welds.find(b);
+  const welded = (a: number, b: number): boolean => welds.find(a) === welds.find(b);
   const step = (i: number, j: number, di: number, dj: number): number[] => {
     // The node `(i, j)` moved by one step along an axis, through the seam when the grid is welded across it.
     let [a, b] = [i + di, j + dj];
     if (a < 0 || a >= nu) {
-      if (options.wrapU !== true || !sewn(node(0, j), node(nu - 1, j))) return [];
+      if (options.wrapU !== true || !welded(node(0, j), node(nu - 1, j))) return [];
       a = a < 0 ? nu - 2 : 1;
     }
     if (b < 0 || b >= nv) {
-      if (options.wrapV !== true || !sewn(node(i, 0), node(i, nv - 1))) return [];
+      if (options.wrapV !== true || !welded(node(i, 0), node(i, nv - 1))) return [];
       b = b < 0 ? nv - 2 : 1;
     }
     return finite(at(a, b)) ? [node(a, b)] : [];
@@ -238,19 +247,54 @@ export function meshOfGrid(grid: PointGrid, options: MeshBuildOptions = {}): Mes
     return first !== undefined && found.every((c) => dot(c, first) > 0.9) ? first : unit(faceNormals[v]!);
   });
 
-  return { vertices, normals, faces, cells, index, nu, nv };
+  const sewnVertices = sewn
+    .map(([a, b]): [number, number] => [index[a]!, index[b]!])
+    .filter(([a, b]) => a >= 0 && b >= 0 && a !== b);
+  return { vertices, normals, faces, cells, index, sewn: sewnVertices, nu, nv };
+}
+
+/** The vertices of `mesh` as classes: one class per vertex, and the two sides of a reversed seam as one. */
+function classesOf(mesh: Pick<Mesh, "vertices" | "sewn">): number[] {
+  const parent = mesh.vertices.map((_, k) => k);
+  const find = (a: number): number => (parent[a] === a ? a : (parent[a] = find(parent[a]!)));
+  for (const [a, b] of mesh.sewn ?? []) parent[find(a)] = find(b);
+  return parent.map((_, k) => find(k));
+}
+
+/** The edges of `mesh` by their two vertex classes, each with how many faces use it. */
+function edgesOf(mesh: Pick<Mesh, "vertices" | "faces" | "sewn">): Map<string, number> {
+  const cls = classesOf(mesh);
+  const edges = new Map<string, number>();
+  for (const face of mesh.faces)
+    face.forEach((a, k) => {
+      const [p, q] = [cls[a]!, cls[face[(k + 1) % face.length]!]!];
+      const key = p < q ? `${p},${q}` : `${q},${p}`;
+      edges.set(key, (edges.get(key) ?? 0) + 1);
+    });
+  return edges;
 }
 
 /**
- * The Euler characteristic of a mesh, `V - E + F`: 2 for a closed sphere, 0 for a torus. A test's
- * check that a seam is welded, so there is no crack to count.
+ * The Euler characteristic of a mesh, `V - E + F`: 2 for a closed sphere, 0 for a torus, a Möbius strip or
+ * a Klein bottle, with the two sides of a reversed seam counted as one. A test's check that a seam is
+ * sewn, so there is no crack to count.
  */
-export function eulerCharacteristic(mesh: Pick<Mesh, "vertices" | "faces">): number {
-  const edges = new Set<string>();
-  for (const face of mesh.faces)
-    face.forEach((a, k) => {
-      const b = face[(k + 1) % face.length]!;
-      edges.add(a < b ? `${a},${b}` : `${b},${a}`);
-    });
-  return mesh.vertices.length - edges.size + mesh.faces.length;
+export function eulerCharacteristic(mesh: Pick<Mesh, "vertices" | "faces"> & Partial<Pick<Mesh, "sewn">>): number {
+  const full = { sewn: [], ...mesh };
+  const used = new Set(classesOf(full).filter((_, k) => mesh.faces.some((f) => f.includes(k))));
+  return used.size - edgesOf(full).size + mesh.faces.length;
+}
+
+/** The boundary of a mesh as closed loops: the edges one face uses, joined where they share a vertex. */
+export function boundaryLoops(mesh: Pick<Mesh, "vertices" | "faces"> & Partial<Pick<Mesh, "sewn">>): number {
+  const edges = [...edgesOf({ sewn: [], ...mesh })]
+    .filter(([, uses]) => uses === 1)
+    .map(([key]) => key.split(",").map(Number));
+  const parent = new Map<number, number>();
+  const find = (a: number): number => {
+    if (!parent.has(a)) parent.set(a, a);
+    return parent.get(a) === a ? a : (parent.set(a, find(parent.get(a)!)), parent.get(a)!);
+  };
+  for (const [a, b] of edges) parent.set(find(a!), find(b!));
+  return new Set([...parent.keys()].map(find)).size;
 }

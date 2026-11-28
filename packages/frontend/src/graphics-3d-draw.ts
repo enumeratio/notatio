@@ -328,18 +328,22 @@ function lines(
 }
 
 /**
- * A mesh line on a surface, one segment at a time: each sorts among the faces on its own depth, nudged
- * toward the viewer by `DepthBias` (about a cell), so a line is not covered by the face it lies on
- * and a line behind the surface is still covered by the faces in front.
+ * How far a mesh line is nudged toward the viewer when it sorts among the faces, in the unit cube's depth.
+ * A segment is sorted on its own mean depth, a face on its four corners', and the two differ by up to a
+ * cell: at the default 32 samples a cell is 1/32 of the box, so a line on the front of a sphere falls
+ * behind its own face without the nudge and is covered. The sheet behind a torus's near one is further
+ * than this, so the nudge does not bring its lines through. One value for every head and row.
  */
+export const MESH_DEPTH_BIAS = 0.02;
+
+/** A mesh line on a surface, one segment at a time: each sorts among the faces on its own depth, nudged by `MESH_DEPTH_BIAS`. */
 function meshSegments(o: Options, pts: readonly Projected[], out: Drawable[]): void {
-  const bias = typeof o.DepthBias === "number" ? o.DepthBias : 0;
   const width = typeof o.Thickness === "number" ? o.Thickness : 0.7;
   const opacity = typeof o.Opacity === "number" ? ` stroke-opacity="${n2(o.Opacity)}"` : "";
   for (let k = 0; k + 1 < pts.length; k++) {
     const [a, b] = [pts[k]!, pts[k + 1]!];
     out.push({
-      depth: (a[2] + b[2]) / 2 + bias,
+      depth: (a[2] + b[2]) / 2 + MESH_DEPTH_BIAS,
       svg: `<path d="M${a[0].toFixed(2)} ${a[1].toFixed(2)}L${b[0].toFixed(2)} ${b[1].toFixed(2)}" stroke="${FG}" stroke-width="${n2(width)}"${opacity} stroke-linecap="round" fill="none"/>`,
     });
   }

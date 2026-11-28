@@ -162,13 +162,12 @@ export function parametricSurfaceBox(grids: SurfaceGrids, o: SurfaceOptions = {}
   const colors: OptionValue[] = [...vertexColors];
   const lines: Box[] = [];
   const setting = o.mesh ?? "Automatic";
-  const bias = 0.75 / Math.max(nu, nv);
   const addLine = (positions: readonly (readonly [Vertex3, Vertex3 | undefined, number] | undefined)[]): void => {
     // A run of consecutive nodes with a value is one line; a node without one ends it.
     let run: number[] = [];
     const flush = (): void => {
       if (run.length >= 2)
-        lines.push(tag(line3d({ Indices: run, Thickness: 0.7, Opacity: 0.6, Role: "Mesh", DepthBias: bias }), "Mesh"));
+        lines.push(tag(line3d({ Indices: run, Thickness: 0.7, Opacity: 0.6, Role: "Mesh" }), "Mesh"));
       run = [];
     };
     for (const entry of positions) {

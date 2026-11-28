@@ -103,6 +103,14 @@ test("BoxRatios is true scale by default, so a sphere's sides are equal, and a t
   expect(ratios(`${SPHERE.slice(0, -1)}, BoxRatios -> (1, 1, 3))`)).toEqual([1, 1, 3]);
 });
 
+test("Gpu -> n alone is the grid side, as PlotPoints -> n alone is; with both PlotPoints is the grid", () => {
+  const base = SPHERE.replace(", PlotPoints -> (17, 24))", ")");
+  const withOption = (option: string): string => JSON.stringify(boxOf(`${base.slice(0, -1)}, ${option})`));
+  expect(withOption("Gpu -> 20")).toBe(withOption("PlotPoints -> 20"));
+  expect(withOption("Gpu -> 30, PlotPoints -> 10")).toBe(withOption("PlotPoints -> 10"));
+  expect(withOption("Gpu -> 20")).not.toBe(withOption("PlotPoints -> 10"));
+});
+
 test("a surface with a hole draws a hole: the faces around a non-finite node go and nothing else", () => {
   // The square root has no real value for t < 0: the left half of the sheet is a hole.
   const whole = complexOf(boxOf("ParametricPlot3D((u, v, 0), (u, 0, 1), (v, 0, 1), PlotPoints -> 11)"));
@@ -150,7 +158,7 @@ const sameBox = (a: string, b: string): void => {
 test("RevolutionPlot3D is its parametric form over a turn", () => {
   sameBox(
     "RevolutionPlot3D(Sin(t), (t, 0, Pi))",
-    "ParametricPlot3D((t*Cos(θ), t*Sin(θ), Sin(t)), (t, 0, Pi), (θ, 0, 2*Pi))",
+    "ParametricPlot3D((t*Cos(a), t*Sin(a), Sin(t)), (t, 0, Pi), (a, 0, 2*Pi))",
   );
   // The pair form, and a third argument for the angle's range.
   sameBox(

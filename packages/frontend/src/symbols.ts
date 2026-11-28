@@ -1106,21 +1106,18 @@ const plotPoints3Option = (value: Json): Record<string, string> => {
 };
 
 /**
- * A parametric surface's `ColorFunction`: a gradient (`"Magma"`) colors by height; the name of one of the head's
- * arguments (`"x"`, `"z"`, a parameter's own name, `"r"`) colors by that argument, scaled to 0..1, and a pair
- * of both says which gradient. Epsil has no function literal, so the arguments are named, not computed.
+ * A parametric surface's `ColorFunction`, one string as `Plot`'s is: a gradient name (`"Magma"`) colors the
+ * height, scaled to 0..1; the name of one of the head's arguments (`"x"`, `"z"`, a parameter's own name,
+ * `"r"`) colors by that argument, scaled to 0..1, on the default gradient. A function of the arguments
+ * is not read yet: `parseExpression` refuses a `Function` outside a statement (`STATEMENT_HEADS`).
  */
 const surfaceColorFunction = (value: Json): Record<string, string> => {
-  const parts = tupleOf(value) ?? (headOf(value) === "List" ? opsOf(value) : [value]);
-  const out: Record<string, string> = {};
-  for (const part of parts) {
-    const gradient = gradientName(part);
-    const name = strOf(part) ?? symOf(part);
-    if (gradient !== undefined) out["gradient"] = gradient;
-    else if (name !== undefined) out["color-by"] = name;
-    else return unread("ColorFunction", value, "read are a gradient name and the name of an argument");
-  }
-  return out;
+  const gradient = gradientName(value);
+  if (gradient !== undefined) return { gradient };
+  const name = strOf(value) ?? symOf(value);
+  return name !== undefined
+    ? { "color-by": name }
+    : unread("ColorFunction", value, "read are a gradient name and the name of one of the head's arguments");
 };
 
 /** What a parametric surface or curve reads as options. */

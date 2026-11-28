@@ -6,7 +6,6 @@ d-xz-orbital	SphericalPlot3D[Abs[Times[Times[Sin[t], Cos[t]], Cos[p]]], List[t, 
 d-x2-y2-orbital	SphericalPlot3D[Abs[Times[Power[Sin[t], 2], Cos[Times[2, p]]]], List[t, 0, Pi], List[p, 0, Times[2, Pi]]]
 dumbbell	SphericalPlot3D[Plus[Power[Cos[t], 2], 0.2], List[t, 0, Pi], List[p, 0, Times[2, Pi]]]
 hemisphere	SphericalPlot3D[1, List[t, 0, Divide[Pi, 2]], List[p, 0, Times[2, Pi]]]
-color-by-radius	SphericalPlot3D[Plus[1, Divide[Times[Sin[Times[4, t]], Sin[Times[3, p]]], 6]], List[t, 0, Pi], List[p, 0, Times[2, Pi]], Rule[ColorFunction, List["Viridis", "r"]]]
 plot-style	SphericalPlot3D[Abs[Subtract[Times[3, Power[Cos[t], 2]], 1]], List[t, 0, Pi], List[p, 0, Times[2, Pi]], Rule[PlotStyle, Purple]]
 mesh-count	SphericalPlot3D[1, List[t, 0, Pi], List[p, 0, Times[2, Pi]], Rule[Mesh, 8]]
 mesh-none	SphericalPlot3D[Plus[1, Divide[Times[Sin[Times[4, t]], Sin[Times[3, p]]], 6]], List[t, 0, Pi], List[p, 0, Times[2, Pi]], Rule[Mesh, enumeratio`None]]
@@ -14,3 +13,5 @@ box-ratios	SphericalPlot3D[1, List[t, 0, Pi], List[p, 0, Times[2, Pi]], Rule[Box
 plot-points	SphericalPlot3D[1, List[t, 0, Pi], List[p, 0, Times[2, Pi]], Rule[PlotPoints, List[10, 20]]]
 title-without-axes	SphericalPlot3D[1, List[t, 0, Pi], List[p, 0, Times[2, Pi]], Rule[PlotLabel, "sphere"], Rule[Axes, False]]
 gpu	SphericalPlot3D[1, List[t, 0, Pi], List[p, 0, Times[2, Pi]], Rule[Gpu, True]]
+color-gradient	SphericalPlot3D[Plus[1, Divide[Times[Sin[Times[4, t]], Sin[Times[3, p]]], 6]], List[t, 0, Pi], List[p, 0, Times[2, Pi]], Rule[ColorFunction, "Viridis"]]
+color-by-argument	SphericalPlot3D[Plus[1, Divide[Times[Sin[Times[4, t]], Sin[Times[3, p]]], 6]], List[t, 0, Pi], List[p, 0, Times[2, Pi]], Rule[ColorFunction, "r"]]
