@@ -767,6 +767,82 @@ const rangePadding = (value: Json): Record<string, string> => {
   return text !== undefined && Number(text) >= 0 ? { "range-padding": text } : {};
 };
 
+/** One curve's fill target as setting text: `axis`, `bottom`, `top`, a height, `#k` for curve `k`, or `none`. */
+const fillTarget = (node: Json): string | undefined => {
+  const word = symOf(node);
+  if (word === "True") return "true";
+  if (word === "Axis") return "axis";
+  if (word === "Bottom") return "bottom";
+  if (word === "Top") return "top";
+  if (word === "None" || word === "False") return "none";
+  const other = entriesOf(node);
+  if (other?.length === 1) {
+    const k = realOf(other[0]);
+    return k !== undefined && Number.isInteger(k) && k >= 1 ? `#${k}` : undefined;
+  }
+  const height = other === undefined ? realOf(node) : undefined;
+  return height === undefined ? undefined : numeral(height);
+};
+
+/**
+ * `Filling -> Axis | Bottom | Top | v`: every curve filled to the zero axis, the window's edge or
+ * the height `v`. `Filling -> [1 -> Axis, 2 -> [3]]` fills curve by curve, `[k]` naming the curve
+ * to fill to. A form that does not read is said, not drawn as another.
+ */
+const filling = (value: Json): Record<string, string> => {
+  const rules = headOf(value) === "Rule" ? [value] : entriesOf(value)?.filter((e) => headOf(e) === "Rule");
+  if (rules === undefined || rules.length === 0 || rules.length !== (entriesOf(value)?.length ?? 1)) {
+    const all = fillTarget(value);
+    if (all === undefined) return unread("Filling", value, "not Axis, Bottom, Top, a height or rules by curve");
+    return all === "none" ? {} : { fill: all };
+  }
+  const parts: string[] = [];
+  for (const rule of rules) {
+    const [key, to] = opsOf(rule);
+    const k = realOf(key);
+    const target = to === undefined ? undefined : fillTarget(to);
+    if (k === undefined || !Number.isInteger(k) || k < 1 || target === undefined)
+      return unread("Filling", value, "a rule is curve -> Axis, Bottom, Top, a height or [curve]");
+    if (target !== "none") parts.push(`${k}:${target === "true" ? "axis" : target}`);
+  }
+  return parts.length > 0 ? { fill: parts.join(",") } : {};
+};
+
+/** The texts a legend or the curves' labels are given: strings as they are, anything else as written. */
+const labelTexts = (list: readonly Json[]): string => JSON.stringify(list.map((e) => strOf(e) ?? epsil(e)));
+
+/** Where `Placed(…, at)` puts a legend: a side outside the plot, or a point of it in scaled coordinates. */
+const placement = (at: Json | undefined): string | undefined => {
+  const side = at === undefined ? undefined : symOf(at);
+  if (side === "Right" || side === "After") return "right";
+  if (side === "Below" || side === "Bottom") return "below";
+  const point = at === undefined ? undefined : entriesOf(at)?.map(realOf);
+  return point?.length === 2 && point.every((v) => v !== undefined && v >= 0 && v <= 1) ? point.join(",") : undefined;
+};
+
+/**
+ * A curve plot's `PlotLegends` (`attribute` `legend`) or `PlotLabels` (`plot-labels`): `True`,
+ * `Automatic` and `"Expressions"` name each curve by its expression, a list gives the names, and
+ * `Placed(names, at)` puts a legend at a side or a scaled point.
+ */
+const curveNames =
+  (option: "PlotLegends" | "PlotLabels", attribute: "legend" | "plot-labels") =>
+  (value: Json): Record<string, string> => {
+    const placed = headOf(value) === "Placed";
+    const [inner, at] = placed ? opsOf(value) : [value];
+    const where = placed ? placement(at) : undefined;
+    if (placed && (where === undefined || attribute !== "legend"))
+      return unread(option, value, "a placement is Right, Below or a scaled point (x, y), on PlotLegends");
+    const word = inner === undefined ? undefined : (symOf(inner) ?? strOf(inner));
+    const names = inner === undefined || word !== undefined ? undefined : entriesOf(inner);
+    const placedAt = where === undefined ? {} : { [`${attribute}-at`]: where };
+    if (word === "None" || word === "False" || word?.toLowerCase() === "false") return { [attribute]: "false" };
+    if (word === "True" || word === "Automatic" || word === "Expressions") return { [attribute]: "true", ...placedAt };
+    if (names === undefined)
+      return unread(option, value, 'not True, Automatic, "Expressions", None or a list of names');
+    return { [attribute]: "true", [`${attribute}-names`]: labelTexts(names), ...placedAt };
+  };
+
 /** The frame's options every 2-D plot and `Graphics` read alike. */
 const FRAME_OPTIONS = {
   Axes: axesOption,
@@ -783,11 +859,19 @@ const FRAME_OPTIONS = {
 /** A curve plot's `PlotStyle`, as written, for the lowering to read as directives. */
 const CURVE_OPTIONS = { ...FRAME_OPTIONS, PlotStyle: written("plot-style") } satisfies VisualSymbol["options"];
 
+/** What the curve heads that fill and name their curves read besides: `Filling` in full, a legend and labels. */
+const NAMED_CURVE_OPTIONS = {
+  Filling: filling,
+  FillingStyle: written("filling-style"),
+  PlotLegends: curveNames("PlotLegends", "legend"),
+  PlotLabels: curveNames("PlotLabels", "plot-labels"),
+} satisfies VisualSymbol["options"];
+
 /** What a plot of a list reads besides the curve options: its captions, its fill to the axis and its scales. */
 const LIST_OPTIONS = {
   ...CURVE_OPTIONS,
   AxesLabel: axesLabel,
-  Filling: "fill",
+  ...NAMED_CURVE_OPTIONS,
   ScalingFunctions: scalingFunctionsOption,
 } satisfies VisualSymbol["options"];
 
@@ -805,10 +889,9 @@ export const PLOT_SETTINGS: readonly VisualSymbol[] = [
     attributes: (ops) => oneVariable(ops, { value: "value", variable: "var", range: "domain" }),
     options: {
       ...CURVE_OPTIONS,
-      PlotLegends: "legend",
-      // `Filling -> True` / `ColorFunction -> "y"`: genuine Wolfram `Plot` options with
-      // no kebab-cased match on the component's own attribute names (`fill`, `color-by`).
-      Filling: "fill",
+      ...NAMED_CURVE_OPTIONS,
+      // `ColorFunction -> "y"`: a genuine Wolfram `Plot` option with no kebab-cased match on the
+      // component's own attribute name (`color-by`).
       ColorFunction: plotColorFunction,
       // `PlotPoints -> 240`: Wolfram's name for the initial sample count before adaptive
       // refinement -- the component calls the same thing `samples`.

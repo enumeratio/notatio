@@ -35,3 +35,22 @@ export const DIRECTIVE_NAMES: readonly string[] = [
   "Medium",
   "Large",
 ];
+
+/**
+ * The words a plot's options are set to and the wrappers they take: where a fill or a legend goes
+ * (`Filling -> Bottom`, `Placed(names, Below)`), and `Callout` around a curve. Wolfram's own in an
+ * argument position, as the directive names are.
+ */
+export const PLOT_WORDS: readonly string[] = [
+  "Axis",
+  "Top",
+  "Bottom",
+  "Left",
+  "Right",
+  "Above",
+  "Below",
+  "Before",
+  "After",
+  "Placed",
+  "Callout",
+];

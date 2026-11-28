@@ -8,3 +8,4 @@ pairs-grid	ListLinePlot[List[List[0, 0], List[1, 1], List[2, 0], List[3, 2], Lis
 pairs-style	ListLinePlot[List[List[0, 0], List[1, 1], List[2, 0], List[3, 2], List[4, 0]], Rule[PlotStyle, Red]]
 pairs-filled	ListLinePlot[List[List[1, 1], List[2, 1], List[3, 2], List[4, 3], List[5, 5], List[6, 8]], Rule[Filling, True]]
 pairs-axes-label	ListLinePlot[List[List[1, 1], List[2, 1], List[3, 2], List[4, 3], List[5, 5], List[6, 8]], Rule[AxesLabel, List["n", "F(n)"]]]
+lists-band	ListLinePlot[List[List[1, 3, 2, 5], List[2, 4, 4, 6]], Rule[Filling, List[Rule[1, List[2]]]], Rule[PlotLegends, List["low", "high"]]]

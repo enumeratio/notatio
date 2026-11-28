@@ -6,6 +6,7 @@ import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
 import { canCompile, GLSLTarget, JavaScriptTarget } from "@cortex-js/compute-engine/compile";
 import { ce0187Decline, selfContainedCode } from "@notatio/engine/compiled";
 import { withGLSL } from "@notatio/analytic/shader";
+import { strOf } from "./mathjson.ts";
 import { interpretedSampler, type PlotRuntime, type Scope } from "./plot-sample.ts";
 
 /** What to compile a plot's expression to. */
@@ -41,6 +42,8 @@ export interface CompiledItem {
   readonly value?: number;
   /** Its two values, when it's a pair of numbers (a data point). */
   readonly point?: readonly [number, number];
+  /** `Callout(f, label)`'s label, and the x it points at when `Callout(f, label, x)` gives one. */
+  readonly callout?: { readonly text: string; readonly at?: number };
 }
 
 export interface CompiledPlot {
@@ -156,6 +159,14 @@ export function toGlslFields(
 }
 
 function compileItem(e: Expression, spec: PlotCompileSpec, unknowns: readonly string[]): CompiledItem {
+  // `Callout(f, label)` is the curve `f`; the label rides on the item.
+  const called = e.operator === "Callout" ? opsOf(e) : undefined;
+  if (called !== undefined && called.length >= 2) {
+    const [body, label, at] = called;
+    const text = strOf(label!.json) ?? label!.toString();
+    const x = at === undefined ? undefined : numeric(at);
+    return { ...compileItem(body!, spec, unknowns), callout: { text, ...(x !== undefined && { at: x }) } };
+  }
   const item: { -readonly [K in keyof CompiledItem]: CompiledItem[K] } = { json: e.json, label: e.toString() };
   const value = numeric(e);
   if (value !== undefined) item.value = value;

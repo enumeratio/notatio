@@ -5,7 +5,7 @@
 // dependency, so it ports cleanly into a compute-engine LanguageTarget later.
 
 import { isSystemName } from "./system-names.ts";
-import { DIRECTIVE_NAMES } from "./directive-names.ts";
+import { DIRECTIVE_NAMES, PLOT_WORDS } from "./directive-names.ts";
 import { ATTRIBUTE_NAMES, FORM_NAMES, OPTION_NAMES } from "./vocabulary.ts";
 import { WOLFRAM_NAMES } from "./wolfram-names-data.ts";
 
@@ -87,6 +87,7 @@ const VOCABULARY: ReadonlySet<string> = new Set([
   ...OPTION_NAMES,
   ...FORM_NAMES,
   ...DIRECTIVE_NAMES,
+  ...PLOT_WORDS,
 ]);
 
 /** The infinities' own spellings, which `fromWolfram` reads back (`DirectedInfinity[1]`). */
