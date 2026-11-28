@@ -5785,3 +5785,7 @@ symbol	/reference/symbol/Prism
 symbol	/reference/symbol/Pyramid
 symbol	/reference/symbol/Specularity
 symbol	/reference/symbol/Tetrahedron
+symbol	/reference/symbol/ListPointPlot3D
+symbol	/reference/symbol/ParametricPlot3D
+symbol	/reference/symbol/RevolutionPlot3D
+symbol	/reference/symbol/SphericalPlot3D
