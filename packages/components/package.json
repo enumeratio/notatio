@@ -62,7 +62,9 @@
     "extends": [],
     "reads": [
       "@sources",
-      "../../web/.vitepress/theme/components/ReferencePage.vue"
+      "../../web/.vitepress/theme/components/ReferencePage.vue",
+      "../../web/.vitepress/theme/components/ExampleAlternatives.vue",
+      "../../web/.vitepress/theme/components/AboutPanel.vue"
     ]
   },
   "generated": [

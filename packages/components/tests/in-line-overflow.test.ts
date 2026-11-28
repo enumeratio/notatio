@@ -34,3 +34,20 @@ test("the reference page's prerendered In and Out share a column that can shrink
   expect(cell).toContain("overflow-x: auto");
   expect(cell).toContain("min-width: 0");
 });
+
+test("an example's row of other systems wraps instead of widening the page (BL-658)", () => {
+  expect(rule(read("../src/styles.ts"), ".notatio-aside")).toContain("min-width: 0");
+  const tabs = rule(read("../../../web/.vitepress/theme/components/ExampleAlternatives.vue"), ".alt-tabs");
+  expect(tabs).toContain("flex-wrap: wrap");
+  expect(tabs).toContain("min-width: 0");
+  const css = read("../src/styles.ts");
+  expect(rule(css, ".notatio-row > notatio-out")).toContain("min-width: 0");
+  expect(rule(css, "notatio-out .notatio-line > .notatio-render")).toContain("min-width: 0");
+  expect(rule(read("../../../web/.vitepress/theme/components/AboutPanel.vue"), ".about")).toContain("overflow-x: auto");
+  // A long implementation source (a path or a call) breaks anywhere rather than widen the page.
+  expect(rule(read("../../../web/.vitepress/theme/components/ReferencePage.vue"), ".ref-impl-source")).toContain(
+    "overflow-wrap: anywhere",
+  );
+  // Only a typeset value scrolls; a drawing keeps its overflow for its controls.
+  expect(rule(css, "notatio-out .notatio-line > .notatio-render:has(> form-box)")).toContain("overflow-x: auto");
+});

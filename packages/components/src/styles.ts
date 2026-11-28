@@ -13,6 +13,11 @@ notatio-in, notatio-out, notatio-cell { display: block; }
    never the page: the box may shrink below its content and clips with a scrollbar. */
 notatio-in { min-width: 0; max-width: 100%; }
 notatio-in .notatio-static { display: block; min-width: 0; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+/* An Out row shrinks with its cell, and a typeset value too wide for it scrolls in its own box rather than
+   widening the page at phone width (a long interval or digit string; BL-658). */
+.notatio-row > notatio-out { min-width: 0; max-width: 100%; }
+notatio-out .notatio-line > .notatio-render { min-width: 0; max-width: 100%; }
+notatio-out .notatio-line > .notatio-render:has(> form-box) { overflow-x: auto; overflow-y: hidden; }
 notatio-out[inline] { display: inline; }
 notatio-out[display] {
   display: block;
@@ -203,7 +208,7 @@ notatio-cell[pending] .notatio-row:last-of-type notatio-out .notatio-render { op
 /* slot="aside" children (badges, alternatives), relocated here in light DOM;
    hidden while the cell is dirty, since they describe the original value. Wraps,
    so a panel like ExampleAlternatives' can drop to a full-width row below. */
-.notatio-aside { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.notatio-aside { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-width: 0; max-width: 100%; }
 .notatio-aside[hidden] { display: none; }
 /* The editor takes what the label and reset leave, never more. */
 .notatio-row > .notatio-render { flex: 1 1 auto; min-width: 0; }

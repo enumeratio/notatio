@@ -96,10 +96,13 @@ const shown = computed(() => (active.value === undefined ? undefined : props.alt
 .alt {
   display: contents;
 }
+/* The names wrap to a second line on a narrow screen rather than widening the page. */
 .alt-tabs {
   display: flex;
-  gap: 0.7rem;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.7rem;
   margin-left: auto;
+  min-width: 0;
 }
 /* The other systems' answers: quiet names in a row, underlined when open. */
 .alt-tab {
