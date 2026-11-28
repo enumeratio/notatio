@@ -10,16 +10,13 @@ import { evaluateTable } from "../scripts/compile-maps.ts";
 import { FLAT } from "../src/flat.ts";
 import {
   BINARY_TREE_FLAT,
-  binaryNodesFlat,
   heightFlat,
   leavesFlat,
   leftRotationFlat,
   mirrorFlat,
   parentArrayOf,
-  rightChildCountFlat,
   rightRotationFlat,
   treeOfParentArray,
-  unaryNodesFlat,
 } from "../trees/src/flat.ts";
 import { BinaryTreeParentArray } from "./readings/kernels/collections-kernels-extra.ts";
 
@@ -74,30 +71,18 @@ test("carriers with a flat reading are found by type id", () => {
   expect(FLAT["binary_tree"]).toBe(BINARY_TREE_FLAT);
 });
 
-// The flat bodies, compiled, against independent readings of the nested trees: every tree of up to 7
-// nodes. (The build holds them to the interpreter's own definitions on its samples.)
+// The flat map bodies, compiled, against independent readings of the nested trees: every tree of up to 7
+// nodes. (The statistics' flat forms are held in trees/tests/flat-statistics.test.ts.)
 const ce = bareEngine();
 const swap = (t: BinTree): BinTree => (t === 0 ? 0 : [swap(t[1]), swap(t[0])]);
 // FindStat's Mp00009 and Mp00019: with no child to pull up, the children swap.
 const leftRotation = (t: BinTree): BinTree => (t === 0 ? 0 : t[1] === 0 ? [0, t[0]] : [[t[0], t[1][0]], t[1][1]]);
 const rightRotation = (t: BinTree): BinTree => (t === 0 ? 0 : t[0] === 0 ? [t[1], 0] : [t[0][0], [t[0][1], t[1]]]);
-const nodes = (t: BinTree): BinTree[] => (t === 0 ? [] : [t, ...nodes(t[0]), ...nodes(t[1])]);
-const height = (t: BinTree): number => (t === 0 ? 0 : 1 + Math.max(height(t[0]), height(t[1])));
-const childCount = (t: BinTree): number => (t === 0 ? 0 : (t[0] === 0 ? 0 : 1) + (t[1] === 0 ? 0 : 1));
-const countNodes = (t: BinTree, test: (node: Exclude<BinTree, 0>) => boolean): number =>
-  nodes(t).filter((node) => test(node as Exclude<BinTree, 0>)).length;
 
 const MAPS_FLAT: [string, unknown, (t: BinTree) => BinTree][] = [
   ["Mirror", mirrorFlat, swap],
   ["LeftRotation", leftRotationFlat, leftRotation],
   ["RightRotation", rightRotationFlat, rightRotation],
-];
-const STATISTICS_FLAT: [string, unknown, (t: BinTree) => number][] = [
-  ["Height", heightFlat, height],
-  ["Leaves", leavesFlat, (t) => countNodes(t, (n) => childCount(n) === 0)],
-  ["UnaryNodes", unaryNodesFlat, (t) => countNodes(t, (n) => childCount(n) === 1)],
-  ["BinaryNodes", binaryNodesFlat, (t) => countNodes(t, (n) => childCount(n) === 2)],
-  ["RightChildCount", rightChildCountFlat, (t) => countNodes(t, (n) => n[1] !== 0)],
 ];
 const allTrees = (max: number): BinTree[] =>
   Array.from({ length: max + 1 }, (_, n) =>
@@ -109,13 +94,6 @@ for (const [name, body, reading] of MAPS_FLAT)
     const run = compileTyped(ce, body as never, { _raw: "list<integer>" })!;
     for (const tree of allTrees(7))
       expect(treeOfParentArray(run.run({ _raw: parentArrayOf(tree) })), JSON.stringify(tree)).toEqual(reading(tree));
-  });
-
-for (const [name, body, reading] of STATISTICS_FLAT)
-  test(`${name}: the compiled flat expression gives the nested tree's answer`, () => {
-    const run = compileTyped(ce, body as never, { _x: "list<integer>" })!;
-    for (const tree of allTrees(7))
-      expect(run.run({ _x: parentArrayOf(tree) }), JSON.stringify(tree)).toBe(reading(tree));
   });
 
 // The quadratic passes on a long path (about 1 ms at 100 nodes, 50 ms at 2000 on the build box): the standard
