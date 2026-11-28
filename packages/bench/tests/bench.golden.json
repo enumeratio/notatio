@@ -2018,7 +2018,7 @@
           },
           "sage": {
             "sources": [
-              "[enumeratio_mod(fibonacci(99551), 1000000007), enumeratio_mod(fibonacci(99355), 1000000007), enumeratio_mod(fibonacci(99996), 1000000007), enumeratio_mod(fibonacci(99903), 1000000007), enumeratio_mod(fibonacci(99693), 1000000007), enumeratio_mod(fibonacci(99241), 1000000007), enumeratio_mod(fibonacci(99206), 1000000007), enumeratio_mod(fibonacci(99929), 1000000007)]"
+              "[enumeratio_mod(enumeratio_fibonacci(99551), 1000000007), enumeratio_mod(enumeratio_fibonacci(99355), 1000000007), enumeratio_mod(enumeratio_fibonacci(99996), 1000000007), enumeratio_mod(enumeratio_fibonacci(99903), 1000000007), enumeratio_mod(enumeratio_fibonacci(99693), 1000000007), enumeratio_mod(enumeratio_fibonacci(99241), 1000000007), enumeratio_mod(enumeratio_fibonacci(99206), 1000000007), enumeratio_mod(enumeratio_fibonacci(99929), 1000000007)]"
             ]
           },
           "oscar": {
@@ -2083,7 +2083,7 @@
           },
           "sage": {
             "sources": [
-              "[enumeratio_mod(fibonacci(999551), 1000000007), enumeratio_mod(fibonacci(999355), 1000000007), enumeratio_mod(fibonacci(999996), 1000000007), enumeratio_mod(fibonacci(999903), 1000000007)]"
+              "[enumeratio_mod(enumeratio_fibonacci(999551), 1000000007), enumeratio_mod(enumeratio_fibonacci(999355), 1000000007), enumeratio_mod(enumeratio_fibonacci(999996), 1000000007), enumeratio_mod(enumeratio_fibonacci(999903), 1000000007)]"
             ]
           },
           "oscar": {
@@ -2136,7 +2136,7 @@
           },
           "sage": {
             "sources": [
-              "[enumeratio_mod(fibonacci(9999551), 1000000007), enumeratio_mod(fibonacci(9999355), 1000000007)]"
+              "[enumeratio_mod(enumeratio_fibonacci(9999551), 1000000007), enumeratio_mod(enumeratio_fibonacci(9999355), 1000000007)]"
             ]
           },
           "oscar": {
@@ -2203,7 +2203,7 @@
           },
           "sage": {
             "sources": [
-              "[enumeratio_mod(lucas_number2(99551, 1, -1), 1000000007), enumeratio_mod(lucas_number2(99355, 1, -1), 1000000007), enumeratio_mod(lucas_number2(99996, 1, -1), 1000000007), enumeratio_mod(lucas_number2(99903, 1, -1), 1000000007), enumeratio_mod(lucas_number2(99693, 1, -1), 1000000007), enumeratio_mod(lucas_number2(99241, 1, -1), 1000000007), enumeratio_mod(lucas_number2(99206, 1, -1), 1000000007), enumeratio_mod(lucas_number2(99929, 1, -1), 1000000007)]"
+              "[enumeratio_mod(enumeratio_lucas(99551), 1000000007), enumeratio_mod(enumeratio_lucas(99355), 1000000007), enumeratio_mod(enumeratio_lucas(99996), 1000000007), enumeratio_mod(enumeratio_lucas(99903), 1000000007), enumeratio_mod(enumeratio_lucas(99693), 1000000007), enumeratio_mod(enumeratio_lucas(99241), 1000000007), enumeratio_mod(enumeratio_lucas(99206), 1000000007), enumeratio_mod(enumeratio_lucas(99929), 1000000007)]"
             ]
           },
           "oscar": {
@@ -2267,7 +2267,7 @@
           },
           "sage": {
             "sources": [
-              "[enumeratio_mod(catalan_number(99551), 1000000007), enumeratio_mod(catalan_number(99355), 1000000007), enumeratio_mod(catalan_number(99996), 1000000007), enumeratio_mod(catalan_number(99903), 1000000007)]"
+              "[enumeratio_mod(enumeratio_catalan(99551), 1000000007), enumeratio_mod(enumeratio_catalan(99355), 1000000007), enumeratio_mod(enumeratio_catalan(99996), 1000000007), enumeratio_mod(enumeratio_catalan(99903), 1000000007)]"
             ]
           },
           "oscar": {
