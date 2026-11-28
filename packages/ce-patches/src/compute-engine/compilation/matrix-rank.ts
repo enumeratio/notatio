@@ -8,7 +8,7 @@ import { local } from "../../support/box.ts";
 // Integers only: an operand not typed `list<list<integer>>` (a rational, a float, a symbol) is left to the
 // evaluator, which answers exactly for the first two and with a tolerance for floats. The elimination runs in
 // doubles, exact while every entry and every product of two entries stays below 2^53, so the program stops when an
-// entry passes `MAX_ENTRY`: a loop over more than 2^32 iterations, which the compiled code refuses with a
+// entry (one of the input, or one the elimination writes) passes `MAX_ENTRY`: a loop over more than 2^32 iterations, which the compiled code refuses with a
 // RangeError. A caller reads a throw as a decline (a compiled statistic falls back to the interpreter); no wrong
 // rank is answered.
 
@@ -37,6 +37,7 @@ export function compileMatrixRank(args: readonly Expression[]): Expression | und
     "_a",
     ["ReplaceAt", "_a", slot(i, j), value],
   ];
+  const at1 = (t: unknown): unknown => ["At", "_a", t];
   const top = ["Add", "_k", 1];
   const program = [
     "Block",
@@ -54,6 +55,8 @@ export function compileMatrixRank(args: readonly Expression[]): Expression | und
     local("_k", 0),
     local("_p", 1),
     local("_o", 0),
+    // The input counts too: two entries of 10^9 multiply past 2^53 before any entry the elimination writes is read.
+    up("_t", 1, ["Multiply", "_r", "_c"], ["Assign", "_o", ["Max", "_o", ["Abs", at1("_t")]]]),
     up("_j", 1, "_c", [
       "Block",
       local("_q", 0),

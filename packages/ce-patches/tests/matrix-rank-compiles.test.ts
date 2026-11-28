@@ -199,6 +199,114 @@ test("exact rank where a float elimination loses it", () => {
   ).toBe(1);
 });
 
+// Each case runs the compiled elimination on a variable and the interpreter on the same literal matrix: the two
+// agree, or the compiled code stops with a RangeError (a decline) where an entry passes 2^26.
+const interpreted = (values: readonly (readonly number[])[]): unknown => evaluated(rows(values));
+
+const AGREEING: [string, number[][], number][] = [
+  [
+    "rank deficient, entries in the thousands",
+    [
+      [1234, 2345, 3456],
+      [2468, 4690, 6912],
+      [5678, 6789, 7890],
+    ],
+    2,
+  ],
+  [
+    "wide, rank two",
+    [
+      [1, 2, 3, 4],
+      [2, 4, 6, 9],
+    ],
+    2,
+  ],
+  [
+    "tall, rank two",
+    [
+      [1, 2],
+      [2, 4],
+      [3, 7],
+      [4, 8],
+    ],
+    2,
+  ],
+  [
+    "wide, rank one",
+    [
+      [1, 2, 3, 4],
+      [2, 4, 6, 8],
+    ],
+    1,
+  ],
+  [
+    "tall, rank one",
+    [
+      [1, 2],
+      [2, 4],
+      [3, 6],
+    ],
+    1,
+  ],
+  [
+    "the zero matrix",
+    [
+      [0, 0, 0],
+      [0, 0, 0],
+      [0, 0, 0],
+    ],
+    0,
+  ],
+  ["the zero matrix, wide", [[0, 0, 0, 0]], 0],
+  ["one by one, nonzero", [[7]], 1],
+  ["one by one, zero", [[0]], 0],
+  [
+    "a zero pivot that needs a row swap",
+    [
+      [0, 0, 1],
+      [0, 2, 3],
+      [4, 5, 6],
+    ],
+    3,
+  ],
+  [
+    "a zero first column and a swap further down",
+    [
+      [0, 1],
+      [0, 0],
+      [2, 3],
+    ],
+    2,
+  ],
+];
+
+for (const [name, values, rank] of AGREEING)
+  test(`${name}: compiled and interpreted both give ${rank}`, () => {
+    expect(compiledVariable(values)).toBe(rank);
+    expect(interpreted(values)).toBe(rank);
+  });
+
+test("an elimination that crosses 2^26 stops the compiled code, and the interpreter's rank is right", () => {
+  // Every entry is below 2^26 (67108864), but the second elimination step writes about 1.1e15.
+  const m = [
+    [33554431, 1, 0],
+    [1, 33554431, 1],
+    [0, 1, 33554431],
+  ];
+  expect(() => compiledVariable(m)).toThrow(RangeError);
+  expect(interpreted(m)).toBe(3);
+});
+
+test("an input entry past 2^26 stops the compiled code, where a product would round to a wrong rank", () => {
+  // The determinant is -1, so the rank is 2; the product 1000000001 * 999999999 is not a double.
+  const m = [
+    [1000000001, 1000000000],
+    [1000000000, 999999999],
+  ];
+  expect(() => compiledVariable(m)).toThrow(RangeError);
+  expect(interpreted(m)).toBe(2);
+});
+
 test("a float operand takes the tolerance path: noise below it is no rank", () => {
   expect(
     matrixRank([
