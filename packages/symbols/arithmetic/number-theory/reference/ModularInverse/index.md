@@ -9,7 +9,7 @@ signatures:
   - call: ModularInverse(z, m)
     description: over the Gaussian integers
     library: enumeratio-number-theory
-    type: ((integer, integer) -> integer) & ((number, number) -> number)
+    type: "((a: integer, modulus: integer) -> integer) & ((number, number) -> number)"
     overrides: compute-engine
 seeAlso:
   - PowerMod

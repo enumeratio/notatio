@@ -9,7 +9,7 @@ signatures:
   - call: All(xs, predicate, level)
     description: the elements at exactly `level` tested instead of the top-level ones.
     library: enumeratio-combinatorics
-    type: "(collection<T>, predicate: ((T) any -> boolean)?) -> boolean where T"
+    type: "(xs: collection<T>, predicate: ((T) any -> boolean)?) -> boolean where T"
     overrides: compute-engine
 seeAlso:
   - Any

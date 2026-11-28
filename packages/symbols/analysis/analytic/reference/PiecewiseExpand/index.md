@@ -7,7 +7,8 @@ signatures:
   - call: PiecewiseExpand(expr)
     description: rewrite using whatever is already assumed (e.g. inside an enclosing [[Assuming]]).
     library: "@notatio/analytic"
-    type: (expression, expression?) -> expression
+    type: ((expression, expression?) -> expression) & ((value) -> value)
+    overrides: compute-engine
   - call: PiecewiseExpand(expr, assumptions)
     description: assume $assumptions$ (scoped, as in [[Assuming]]) for the rewrite, then forget it.
     library: "@notatio/analytic"

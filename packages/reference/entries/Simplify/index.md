@@ -7,7 +7,7 @@ signatures:
   - call: Simplify(expr, options?)
     description: Runs compute-engine's own simplifier and then folds an expression in `GoldenRatio` and rationals that is rational to it ($1 + 1/\varphi - \varphi = 0$).
     library: enumeratio-analytic
-    type: (any, any?) -> expression
+    type: "(any, assumptions: any?) -> expression"
     overrides: compute-engine
   - call: Simplify(expr, options?)
     description: After the passes above, folds the `IntegerMod` classes among a sum's or product's operands into one class in their common ring.

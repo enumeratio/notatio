@@ -9,7 +9,7 @@ signatures:
   - call: Hypergeometric2F1(complex | infinity, complex | infinity, complex | infinity, complex | infinity) -> number
     description: Gauss hypergeometric function ₂F₁(a, b; c; z).
     library: enumeratio-analytic
-    type: (complex | infinity, complex | infinity, complex | infinity, complex | infinity) -> number
+    type: "(a: complex | infinity, b: complex | infinity, c: complex | infinity, z: complex | infinity) -> number"
     overrides: compute-engine
 references:
   - system: wikipedia
