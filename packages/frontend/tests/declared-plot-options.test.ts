@@ -42,6 +42,18 @@ const BESIDE: Readonly<Record<string, string>> = { FillingStyle: "Filling -> Axi
 
 const LIST_OPTIONS = { ...FRAME, ...NAMED, ScalingFunctions: '"Log"' };
 
+/** What the three parametric surface heads read: the grid (`Gpu -> n` is a denser one), the lines, the color and the box. */
+const SURFACE = {
+  Axes: "False",
+  BoxRatios: "(1, 1, 3)",
+  ColorFunction: '"Magma"',
+  Gpu: "20",
+  Mesh: "None",
+  PlotLabel: '"title"',
+  PlotPoints: "(5, 6)",
+  PlotStyle: "Red",
+};
+
 const PROBES: Readonly<Record<string, Probe>> = {
   Plot: {
     call: "Plot([Sin(x) + 2, Cos(x) + 2], (x, 0, 3))",
@@ -83,6 +95,18 @@ const PROBES: Readonly<Record<string, Probe>> = {
     options: { PlotLabel: '"title"', PlotStyle: "Red" },
   },
   Chart: { call: "Chart([1, 3, 2])", options: { ColorFunction: '"Magma"' } },
+  ParametricPlot3D: { call: "ParametricPlot3D((Cos(u), Sin(u), v), (u, 0, 1), (v, 0, 1))", options: SURFACE },
+  RevolutionPlot3D: { call: "RevolutionPlot3D(t^2, (t, 0, 1))", options: SURFACE },
+  SphericalPlot3D: { call: "SphericalPlot3D(1, (t, 0, Pi), (p, 0, 2*Pi))", options: SURFACE },
+  ListPointPlot3D: {
+    call: "ListPointPlot3D([[1, 1, 1], [2, 2, 2], [3, 1, 2]])",
+    options: {
+      Axes: "False",
+      ColorFunction: '"Magma"',
+      PlotLabel: '"title"',
+      ScalingFunctions: '"Log"',
+    },
+  },
 };
 
 const entries = readEntries(new URL("../../formats/reference", import.meta.url));

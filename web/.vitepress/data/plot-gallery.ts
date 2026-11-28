@@ -36,7 +36,20 @@ export const FAMILIES = [
     title: "Vector fields",
     heads: ["VectorPlot", "StreamPlot", "ListVectorPlot", "ListStreamPlot"],
   },
-  { id: "surfaces", title: "Surfaces", heads: ["Plot3D", "ListPlot3D", "BarChart3D", "Graphics3D"] },
+  {
+    id: "surfaces",
+    title: "Surfaces",
+    heads: [
+      "Plot3D",
+      "ParametricPlot3D",
+      "RevolutionPlot3D",
+      "SphericalPlot3D",
+      "ListPlot3D",
+      "ListPointPlot3D",
+      "BarChart3D",
+      "Graphics3D",
+    ],
+  },
   { id: "complex", title: "Complex", heads: ["ComplexPlot", "ComplexPlot3D"] },
   {
     id: "charts",

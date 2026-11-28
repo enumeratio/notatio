@@ -68,7 +68,7 @@ const scaleNames = (o: Graphics3dOptions): OptionValue => [
 ];
 
 /** The options every figure in space carries; `defaults` are the view its kind starts at. */
-function chrome(
+export function chrome(
   o: Graphics3dOptions,
   range: readonly [Range, Range, Range],
   framing: "Fixed" | "Fit",
@@ -96,7 +96,7 @@ const EMPTY_RANGE: readonly [Range, Range, Range] = [
 ];
 
 /** A figure with nothing to draw: an empty frame, with no axes around nothing. */
-const emptyBox = (
+export const emptyBox = (
   o: Graphics3dOptions,
   framing: "Fixed" | "Fit",
   defaults: { azimuth: number; elevation: number },

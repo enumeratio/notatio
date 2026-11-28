@@ -1,0 +1,195 @@
+// The parametric heads through the one surface plan (`surfacePlanOf`): a surface is one complex with its
+// vertex normals and colors, a role-tagged polygon for the surface and a line per mesh line; the two
+// heads that rewrite onto it draw what the direct parametric form draws; and the routes agree: the Node
+// lowering (`boxOfExample`), the page's way (code compiled by an engine, sampled by `loadCompiled`) and the
+// build's (the same through a kernel's `compile`, which is `compilePlot`).
+
+import { optionsOfBox } from "@notatio/boxes";
+import { parseExpression } from "@notatio/formats/expression";
+import { expect, test } from "vite-plus/test";
+import { declaredEngine } from "../../reference/scripts/engines.ts";
+import { boxOfExample, shapeOf } from "../scripts/example-boxes.ts";
+import { graphics3dSvg } from "../src/graphics-3d-draw.ts";
+import { plainJson } from "../src/graphics-rules.ts";
+import { compilePlot, engineRuntime } from "../src/plot-compile.ts";
+import { CURVE_SPEC, loadCompiled, surfacePlanOf } from "../src/plot-sample.ts";
+import { graphics3dSettingsOf } from "../src/symbols.ts";
+import { eulerCharacteristic } from "../src/mesh.ts";
+
+const ce = declaredEngine();
+
+const boxOf = (text: string) => {
+  const { json, errors } = parseExpression(text, { ce });
+  expect(errors).toEqual([]);
+  return boxOfExample(ce, json as never);
+};
+
+/** The complex of a figure's single `GraphicsComplex3DBox`: coordinates, primitives, options. */
+const complexOf = (box: unknown) => {
+  const drawing = (box as { [k: number]: unknown })[1] as unknown[];
+  const complex = drawing[0] as [string, number[][], unknown[], Record<string, unknown>];
+  expect(complex[0]).toBe("GraphicsComplex3DBox");
+  return { coordinates: complex[1], primitives: complex[2], options: complex[3] };
+};
+
+/** The surface polygon's options: the first primitive, a `TagBox` of role `Surface` around a `Polygon3DBox`. */
+const surfaceOf = (primitives: unknown[]): { Indices: number[][]; FaceColors: string[] } => {
+  const tagged = primitives[0] as ["TagBox", unknown, string];
+  expect(tagged[0]).toBe("TagBox");
+  expect(tagged[2]).toBe("Surface");
+  return optionsOfBox(tagged[1] as never) as never;
+};
+
+const SPHERE =
+  "ParametricPlot3D((Sin(t)*Cos(p), Sin(t)*Sin(p), Cos(t)), (t, 0, Pi), (p, 0, 2*Pi), PlotPoints -> (17, 24))";
+const TORUS = "ParametricPlot3D(((2 + Cos(v))*Cos(u), (2 + Cos(v))*Sin(u), Sin(v)), (u, 0, 2*Pi), (v, 0, 2*Pi))";
+
+test("a surface is a complex with vertex normals and colors, one surface polygon and its mesh lines", () => {
+  const box = boxOf(SPHERE);
+  const shape = shapeOf(box, { head: "", marks: {}, roles: {} });
+  expect(shape.head).toBe("Graphics3DBox");
+  // Mesh -> Automatic is 15 lines each way.
+  expect(shape.marks).toEqual({ Polygon3DBox: 1, Line3DBox: 30 });
+  expect(shape.roles).toEqual({ Surface: 1, Mesh: 30 });
+  const { coordinates, options } = complexOf(box);
+  expect((options["VertexNormals"] as unknown[]).length).toBe(coordinates.length);
+  expect((options["VertexColors"] as unknown[]).length).toBe(coordinates.length);
+});
+
+test("the welded sphere has Euler characteristic 2 and the torus 0 as the plan draws them", () => {
+  for (const [text, chi] of [
+    [SPHERE, 2],
+    [TORUS, 0],
+  ] as const) {
+    const { coordinates, primitives } = complexOf(boxOf(text));
+    const { Indices: faces } = surfaceOf(primitives);
+    // Mesh-line vertices come after the mesh's: the mesh's are those a face names.
+    const vertices = Math.max(...faces.flat()) + 1;
+    expect(vertices).toBeLessThanOrEqual(coordinates.length);
+    expect(eulerCharacteristic({ vertices: new Array(vertices).fill([0, 0, 0]), faces })).toBe(chi);
+  }
+});
+
+test("the sphere's normals, as the box holds them, are unit and point outward", () => {
+  const { coordinates, options } = complexOf(boxOf(SPHERE));
+  const normals = options["VertexNormals"] as number[][];
+  coordinates.forEach((p, k) => {
+    const n = normals[k]!;
+    expect(Math.hypot(n[0]!, n[1]!, n[2]!)).toBeCloseTo(1, 9);
+    expect((n[0]! * p[0]! + n[1]! * p[1]! + n[2]! * p[2]!) / Math.hypot(p[0]!, p[1]!, p[2]!)).toBeGreaterThan(0.99);
+  });
+});
+
+test("Mesh -> None draws no lines, a count draws that many each way, All every grid line", () => {
+  const lines = (mesh: string): number => {
+    const shape = shapeOf(boxOf(`${SPHERE.slice(0, -1)}, Mesh -> ${mesh})`), { head: "", marks: {}, roles: {} });
+    return shape.marks!["Line3DBox"] ?? 0;
+  };
+  expect(lines("None")).toBe(0);
+  expect(lines("4")).toBe(8);
+  expect(lines("All")).toBe(17 + 24);
+});
+
+test("BoxRatios is true scale by default, so a sphere's sides are equal, and a triple is read", () => {
+  const ratios = (text: string): number[] => {
+    const drawing = (boxOf(text) as unknown as unknown[])[2] as Record<string, unknown>;
+    return drawing["BoxRatios"] as number[];
+  };
+  const [a, b, c] = ratios(SPHERE);
+  // The sphere's own extent, to what the grid reaches of it.
+  expect(a).toBeCloseTo(2, 1);
+  expect(b).toBeCloseTo(2, 1);
+  expect(c).toBeCloseTo(2, 1);
+  expect(ratios(`${SPHERE.slice(0, -1)}, BoxRatios -> (1, 1, 3))`)).toEqual([1, 1, 3]);
+});
+
+test("a surface with a hole draws a hole: the faces around a non-finite node go and nothing else", () => {
+  // The square root has no real value for t < 0: the left half of the sheet is a hole.
+  const whole = complexOf(boxOf("ParametricPlot3D((u, v, 0), (u, 0, 1), (v, 0, 1), PlotPoints -> 11)"));
+  const half = complexOf(boxOf("ParametricPlot3D((u, v, Sqrt(u - 0.5)), (u, 0, 1), (v, 0, 1), PlotPoints -> 11)"));
+  const count = (c: ReturnType<typeof complexOf>): number => surfaceOf(c.primitives).Indices.length;
+  expect(count(whole)).toBe(100);
+  expect(count(half)).toBe(50);
+});
+
+test("a space curve is one line", () => {
+  const shape = shapeOf(boxOf("ParametricPlot3D((Cos(t), Sin(t), t/4), (t, 0, 6*Pi))"), {
+    head: "",
+    marks: {},
+    roles: {},
+  });
+  expect(shape.marks).toEqual({ Line3DBox: 1 });
+});
+
+test("ColorFunction names a gradient or an argument; PlotStyle colors every face", () => {
+  const faceColors = (text: string): string[] => {
+    return surfaceOf(complexOf(boxOf(text)).primitives).FaceColors;
+  };
+  const plain = faceColors(SPHERE);
+  expect(new Set(plain).size).toBeGreaterThan(5);
+  expect(faceColors(`${SPHERE.slice(0, -1)}, ColorFunction -> "Magma")`)).not.toEqual(plain);
+  expect(faceColors(`${SPHERE.slice(0, -1)}, ColorFunction -> "p")`)).not.toEqual(plain);
+  expect(new Set(faceColors(`${SPHERE.slice(0, -1)}, PlotStyle -> Red)`)).size).toBe(1);
+});
+
+test("the painter draws the surface, its mesh lines under their role, and the box's ratios", () => {
+  const svg = graphics3dSvg(boxOf(SPHERE));
+  expect(svg).toContain("<polygon");
+  expect(svg).toContain("<path");
+  // A sphere is as wide as it is tall at its own view: the painter drew a true-scale cube.
+  expect(graphics3dSvg(boxOf(`${SPHERE.slice(0, -1)}, BoxRatios -> (1, 1, 3))`))).not.toEqual(svg);
+});
+
+// ── the rewrites and the routes ────────────────────────────────────────────────────────────
+
+/** Two calls lower to the same box. */
+const sameBox = (a: string, b: string): void => {
+  expect(JSON.stringify(boxOf(a))).toBe(JSON.stringify(boxOf(b)));
+};
+
+test("RevolutionPlot3D is its parametric form over a turn", () => {
+  sameBox(
+    "RevolutionPlot3D(Sin(t), (t, 0, Pi))",
+    "ParametricPlot3D((t*Cos(θ), t*Sin(θ), Sin(t)), (t, 0, Pi), (θ, 0, 2*Pi))",
+  );
+  // The pair form, and a third argument for the angle's range.
+  sameBox(
+    "RevolutionPlot3D((1 + t^2, t), (t, 0, 1), (a, 0, Pi))",
+    "ParametricPlot3D(((1 + t^2)*Cos(a), (1 + t^2)*Sin(a), t), (t, 0, 1), (a, 0, Pi))",
+  );
+});
+
+test("SphericalPlot3D is its parametric form, and without ranges the whole sphere", () => {
+  sameBox(
+    "SphericalPlot3D(1 + Cos(t)/4, (t, 0, Pi), (p, 0, 2*Pi))",
+    "ParametricPlot3D((1 + Cos(t)/4)*(Sin(t)*Cos(p), Sin(t)*Sin(p), Cos(t)), (t, 0, Pi), (p, 0, 2*Pi))".replace(
+      "(1 + Cos(t)/4)*(Sin(t)*Cos(p), Sin(t)*Sin(p), Cos(t))",
+      "((1 + Cos(t)/4)*Sin(t)*Cos(p), (1 + Cos(t)/4)*Sin(t)*Sin(p), (1 + Cos(t)/4)*Cos(t))",
+    ),
+  );
+  sameBox("SphericalPlot3D(1, t, p)", "SphericalPlot3D(1, (t, 0, Pi), (p, 0, 2*Pi))");
+});
+
+test("the Node lowering, the page's code and the build's kernel compile draw the same surface", () => {
+  const text = "ParametricPlot3D((Cos(u)*Cos(v), Sin(u)*Cos(v), Sin(v)), (u, 0, 2*Pi), (v, -1, 1), PlotPoints -> 9)";
+  const { json } = parseExpression(text, { ce });
+  const settings = graphics3dSettingsOf(plainJson(json as never) as never)!;
+  const plan = surfacePlanOf("ParametricPlot3D", settings);
+  // The page: each source compiled by the engine in its own scope, then sampled.
+  const page = plan.draw(
+    plan.sources.map((source) =>
+      loadCompiled(compilePlot(ce, parseExpression(source, { ce }).json, CURVE_SPEC), engineRuntime(ce)),
+    ),
+  );
+  // The build: a kernel's `compile` is `compilePlot` over the parsed source, handed to `loadCompiled` with the kernel's engine.
+  const build = plan.draw(
+    plan.sources.map((source) => {
+      const compiled = compilePlot(ce, parseExpression(source, { ce }).json, CURVE_SPEC);
+      return loadCompiled(JSON.parse(JSON.stringify(compiled)), engineRuntime(ce, {}));
+    }),
+  );
+  expect("box" in page && "box" in build).toBe(true);
+  const node = boxOf(text);
+  expect(JSON.stringify((page as { box: unknown }).box)).toBe(JSON.stringify(node));
+  expect(JSON.stringify((build as { box: unknown }).box)).toBe(JSON.stringify(node));
+});

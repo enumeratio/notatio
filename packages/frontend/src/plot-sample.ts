@@ -20,7 +20,13 @@ import {
   polarSampleCount,
   spanOf,
 } from "./plot-lowering.ts";
+import { curveBox } from "./graphics-3d-box.ts";
+import { colorOf } from "./graphics-rules.ts";
+import { graphics3dOptionsOf, gridAxis } from "./graphics-3d-lowering.ts";
+import type { Vertex3 } from "./mesh.ts";
+import { meshSettingOf, parametricSurfaceBox, type SurfaceGrids, type SurfaceOptions } from "./parametric-surface.ts";
 import { type PolarPoint, samplePolar } from "./polarplot.ts";
+import { sampleSpaceCurve } from "./space-curve.ts";
 import { type PlotWindow, plotSeriesIn } from "./plot.ts";
 import type { Primitive } from "./primitives.ts";
 
@@ -316,4 +322,188 @@ export function lonePlotOf(head: string, settings: Record<string, string>): Plan
   if (!PLANE_LAYER_HEADS.includes(head)) return undefined;
   const layer: PlaneLayer = { head, settings };
   return { layers: [layer], frame: {} };
+}
+
+// ── Surfaces and curves in space ─────────────────────────────────────────────────────────
+
+/** Samples along each parameter of a surface, and along a space curve, when `PlotPoints` gives none. */
+export const SURFACE_POINTS = 32;
+export const SPACE_CURVE_POINTS = 120;
+
+/** Most samples along a parameter on the CPU, and with `Gpu -> n`. */
+const SURFACE_POINTS_MAX = 120;
+const SURFACE_POINTS_GPU_MAX = 400;
+
+/** The domain of a parameter that names none. */
+const PARAMETER_DOMAIN: readonly [number, number] = [-3, 3];
+
+/** The components a surface was sampled as on the GPU, to hand `SurfacePlan.draw`. */
+export interface SampledSurface {
+  readonly us: readonly number[];
+  readonly vs: readonly number[];
+  /** x, y and z, each `grid[j][i]` at the `i`-th of `us` and the `j`-th of `vs`. */
+  readonly grids: readonly (readonly (readonly number[])[])[];
+}
+
+/** How a surface or curve is looked at: the wildcards' values, and components a host sampled itself. */
+export interface SurfaceView {
+  readonly bindings?: Readonly<Record<string, unknown>>;
+  /** The three components over `us` by `vs`, from the GPU, in place of the CPU's samples. */
+  readonly sampled?: SampledSurface;
+}
+
+/** What drawing a surface came to: its box, or why it has none. */
+export type SurfaceDrawn =
+  | { readonly box: Box }
+  | { readonly unbound: string[] }
+  | { readonly failed: string }
+  | { readonly empty: string };
+
+/** A surface or space curve, read once: what to compile, and how to draw it from the compiled code. */
+export interface SurfacePlan {
+  readonly head: string;
+  /** The components as Epsil, to compile with `CURVE_SPEC`: one source, three items. */
+  readonly sources: readonly string[];
+  /** A curve (one parameter) or a surface (two). */
+  readonly curve: boolean;
+  /** `Gpu -> n`: the grid side the components are evaluated at on the GPU, when asked. */
+  readonly gpu: number | undefined;
+  /** The grid's samples along `u` and `v`. */
+  readonly points: readonly [number, number];
+  /** The parameters' domains. */
+  readonly domains: readonly [readonly [number, number], readonly [number, number]];
+  /** The parameters' names: the ones the settings name, else the free symbols of the compiled components. */
+  variables(loaded: LoadedPlot): readonly [string, string];
+  /**
+   * The `box` from `loaded`, one per source in order. `unbound` names symbols with no value, `failed`
+   * an item no host way could sample, `empty` a figure with no real value anywhere.
+   */
+  draw(loaded: readonly LoadedPlot[], view?: SurfaceView): SurfaceDrawn;
+}
+
+const flag = (v: string | undefined): boolean => v !== undefined && v !== "" && v !== "false";
+
+function jsonOf(text: string | undefined): unknown {
+  try {
+    return text === undefined ? undefined : JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+/** `n` or `nu,nv` as grid sides, each clamped to `[3, max]`; `fallback` for a side that names none. */
+function sidesOf(text: string | undefined, fallback: number, max: number): [number, number] {
+  const [a, b] = (text ?? "").split(",").map((s) => Number(s.trim()));
+  const side = (n: number | undefined): number =>
+    n !== undefined && Number.isFinite(n) && n >= 3 ? Math.min(max, Math.round(n)) : Math.min(max, fallback);
+  return [side(a), side(b ?? a)];
+}
+
+/**
+ * The index of the argument `ColorFunction` names in `(x, y, z, u, v, r)`: `x`, `y`, `z`, the
+ * parameters by their own names (or `u`, `v`), and `r` where the head has a radius.
+ */
+function colorArgumentOf(
+  name: string | undefined,
+  [u, v]: readonly [string, string],
+  radial: boolean,
+): number | undefined {
+  if (name === undefined) return undefined;
+  const at = ["x", "y", "z"].indexOf(name);
+  if (at >= 0) return at;
+  if (name === u || name === "u") return 3;
+  if (name === v || name === "v") return 4;
+  return name === "r" && radial ? 5 : undefined;
+}
+
+/**
+ * The plan for `ParametricPlot3D`, `RevolutionPlot3D` or `SphericalPlot3D` from its settings (the
+ * heads that rewrite onto a parametric form give `value` as the three components already). Two
+ * parameters are a surface, on a `PlotPoints` grid through the mesh builder; one is a space curve,
+ * sampled by bisection on bend.
+ */
+export function surfacePlanOf(head: string, settings: Readonly<Record<string, string>>): SurfacePlan {
+  const curve = settings["vvar"] === undefined && settings["v-domain"] === undefined;
+  const gpuRaw = settings["gpu"];
+  const gpu = !curve && flag(gpuRaw) ? Math.max(3, Math.min(SURFACE_POINTS_GPU_MAX, Number(gpuRaw) || 120)) : undefined;
+  const [pu, pv] = curve
+    ? ([
+        Math.max(2, Math.min(SURFACE_POINTS_GPU_MAX, Number(settings["plot-points"]) || SPACE_CURVE_POINTS)),
+        0,
+      ] as const)
+    : sidesOf(
+        settings["plot-points"],
+        gpu ?? SURFACE_POINTS,
+        gpu !== undefined ? SURFACE_POINTS_GPU_MAX : SURFACE_POINTS_MAX,
+      );
+  const uDomain = spanOf(settings["u-domain"]) ?? PARAMETER_DOMAIN;
+  const vDomain = spanOf(settings["v-domain"]) ?? PARAMETER_DOMAIN;
+  const radius = head === "RevolutionPlot3D" ? "xy" : head === "SphericalPlot3D" ? "xyz" : undefined;
+  const style = settings["plot-style"] === undefined ? undefined : colorOf(jsonOf(settings["plot-style"]) as never);
+  const ratios = (settings["box-ratios"] ?? "").split(",").map((s) => Number(s.trim()));
+  const view3 = graphics3dOptionsOf(settings);
+  const variables = (loaded: LoadedPlot): readonly [string, string] => {
+    const free = loaded.plot.unknowns.filter((u) => !u.startsWith("_"));
+    const u = settings["uvar"] || free[0] || "u";
+    return [u, settings["vvar"] || free.find((n) => n !== u) || "v"];
+  };
+  return {
+    head,
+    sources: [settings["value"] ?? ""],
+    curve,
+    gpu,
+    points: [pu, pv],
+    domains: [uDomain, vDomain],
+    variables,
+    draw(loaded, view = {}) {
+      const main = loaded[0];
+      if (main === undefined || main.plot.items.length !== 3) return { empty: "not three components" };
+      const [u, v] = variables(main);
+      const scope = main.scope();
+      Object.assign(scope, view.bindings);
+      const known = (n: string): boolean => n === u || (!curve && n === v) || n in scope;
+      const unbound = main.plot.unknowns.filter((n) => !n.startsWith("_") && !known(n));
+      if (unbound.length > 0) return { unbound };
+      if (main.failed !== undefined) return { failed: main.failed };
+      const colorBy = colorArgumentOf(settings["color-by"], [u, v], radius !== undefined);
+      const empty = { empty: `no real value of ${settings["value"]} on the plotted domain` };
+      if (curve) {
+        const at = (t: number): Vertex3 => {
+          scope[u] = t;
+          return [main.samplers[0]!(scope), main.samplers[1]!(scope), main.samplers[2]!(scope)];
+        };
+        const points = sampleSpaceCurve(at, uDomain[0], uDomain[1], { points: pu }).filter((p) =>
+          p.every(Number.isFinite),
+        );
+        return points.length < 2 ? empty : { box: curveBox(points, view3) };
+      }
+      const sampled = view.sampled;
+      const us = sampled?.us ?? gridAxis(uDomain[0], uDomain[1], pu);
+      const vs = sampled?.vs ?? gridAxis(vDomain[0], vDomain[1], pv);
+      const grids =
+        sampled?.grids ??
+        main.samplers.map((sampler) =>
+          vs.map((vj) =>
+            us.map((ui) => {
+              scope[u] = ui;
+              scope[v] = vj;
+              return sampler(scope);
+            }),
+          ),
+        );
+      if (!grids.some((g) => g.some((row) => row.some(Number.isFinite)))) return empty;
+      const surfaceOptions: SurfaceOptions = {
+        ...view3,
+        mesh: meshSettingOf(settings["mesh"]),
+        ...(ratios.length === 3 && ratios.every((n) => Number.isFinite(n) && n > 0)
+          ? { boxRatios: ratios as unknown as [number, number, number] }
+          : {}),
+        ...(style !== undefined && { color: style }),
+        ...(colorBy !== undefined && { colorArgument: colorBy }),
+        ...(radius !== undefined && { radius }),
+      };
+      const surface: SurfaceGrids = { us, vs, x: grids[0]!, y: grids[1]!, z: grids[2]! };
+      return { box: parametricSurfaceBox(surface, surfaceOptions) };
+    },
+  };
 }

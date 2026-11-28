@@ -60,6 +60,8 @@ describe("the gallery's data", () => {
     expect(familyOf("ContourPlot")).toBe("fields");
     expect(familyOf("StreamPlot")).toBe("vector-fields");
     expect(familyOf("Plot3D")).toBe("surfaces");
+    for (const head of ["ParametricPlot3D", "RevolutionPlot3D", "SphericalPlot3D", "ListPointPlot3D"])
+      expect(familyOf(head)).toBe("surfaces");
     expect(familyOf("ComplexPlot")).toBe("complex");
     expect(familyOf("PieChart")).toBe("charts");
     expect(familyOf("Graphics")).toBe("graphics");

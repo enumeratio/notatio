@@ -80,6 +80,10 @@ interface Entry {
 function collect(box: Box, vertices: readonly Triple[] | undefined, out: Entry[]): void {
   if (!isNode(box)) return;
   switch (box[0]) {
+    case "TagBox":
+      // A tag names a role (`Surface`, `Mesh`); the drawer draws what it wraps.
+      collect(box[1] as Box, vertices, out);
+      return;
     case "GraphicsComplex3DBox":
       for (const item of box[2]) collect(item, triples(box[1]), out);
       return;
@@ -99,6 +103,9 @@ type Projected = readonly [number, number, number];
 
 /** The frame a figure is projected in. */
 type Cam = (x: number, y: number, z: number) => Projected;
+
+/** The fixed camera's floor scale over its height scale (`S / L`): what a height is multiplied by to be drawn true. */
+const HEIGHT_TO_FLOOR = 181 / 95;
 
 /** A constant scale, the way a surface is framed: the unit cube sits in the middle of the frame. */
 function fixedCamera(W: number, H: number, azimuth: number, elevation: number, zoom: number): Cam {
@@ -293,6 +300,10 @@ function lines(
     known !== undefined && numbers(o.Indices) ? numbers(o.Indices)!.map((i) => known[i]) : triples(o.Points).map(at);
   const pts = projected.filter((p): p is Projected => p !== undefined);
   if (pts.length < 2) return;
+  if (o.Role === "Mesh") {
+    meshSegments(o, pts, out);
+    return;
+  }
   const colors = strings(o.VertexColors);
   const stroke = typeof o.Thickness === "number" ? o.Thickness : 2.4;
   const path = (ps: readonly Projected[]): string =>
@@ -313,6 +324,24 @@ function lines(
       svg += `<path d="${path(inner)}" stroke="${CASING}" stroke-width="${(stroke * 3).toFixed(2)}" stroke-linecap="butt" stroke-linejoin="round" fill="none"/>`;
     svg += `<path d="${path(arc)}" stroke="${color(colors[i])}" stroke-width="${stroke.toFixed(2)}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
     out.push({ depth: mean(arc.map((p) => p[2])), svg });
+  }
+}
+
+/**
+ * A mesh line on a surface, one segment at a time: each sorts among the faces on its own depth, nudged
+ * toward the viewer by `DepthBias` (about a cell), so a line is not covered by the face it lies on
+ * and a line behind the surface is still covered by the faces in front.
+ */
+function meshSegments(o: Options, pts: readonly Projected[], out: Drawable[]): void {
+  const bias = typeof o.DepthBias === "number" ? o.DepthBias : 0;
+  const width = typeof o.Thickness === "number" ? o.Thickness : 0.7;
+  const opacity = typeof o.Opacity === "number" ? ` stroke-opacity="${n2(o.Opacity)}"` : "";
+  for (let k = 0; k + 1 < pts.length; k++) {
+    const [a, b] = [pts[k]!, pts[k + 1]!];
+    out.push({
+      depth: (a[2] + b[2]) / 2 + bias,
+      svg: `<path d="M${a[0].toFixed(2)} ${a[1].toFixed(2)}L${b[0].toFixed(2)} ${b[1].toFixed(2)}" stroke="${FG}" stroke-width="${n2(width)}"${opacity} stroke-linecap="round" fill="none"/>`,
+    });
   }
 }
 
@@ -397,7 +426,17 @@ export function graphics3dSvg(box: Box, view: Graphics3dView = {}): string {
   }) as unknown as readonly [readonly [number, number], readonly [number, number], readonly [number, number]];
   const names = strings(o.ScalingFunctions);
   const axis = [0, 1, 2].map((k) => unitAxis(names[k], range[k]!));
-  const cam = (o.Framing === "Fit" ? fitCamera : fixedCamera)(W, H, azimuth, elevation, zoom);
+  const framed = (o.Framing === "Fit" ? fitCamera : fixedCamera)(W, H, azimuth, elevation, zoom);
+  // `BoxRatios` are the sides of the box: each axis shrinks about the middle to its share of the longest
+  // side, and the height undoes the camera's own flattening of it, so the ratios are true scale.
+  const ratios = numbers(o.BoxRatios);
+  const widest = ratios?.length === 3 ? Math.max(...ratios, 1e-12) : 1;
+  const side = (k: number): number => (ratios?.length === 3 ? ratios[k]! / widest : 1);
+  const cam: Cam =
+    ratios?.length === 3 && o.Framing !== "Fit"
+      ? (x, y, z) =>
+          framed(0.5 + (x - 0.5) * side(0), 0.5 + (y - 0.5) * side(1), 0.5 + (z - 0.5) * side(2) * HEIGHT_TO_FLOOR)
+      : framed;
   const at = (p: Triple): Projected | undefined => {
     const [x, y, z] = [axis[0]!(p[0]), axis[1]!(p[1]), axis[2]!(p[2])];
     return Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z) ? cam(x, y, z) : undefined;

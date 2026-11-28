@@ -540,11 +540,11 @@ test("a curve's settings: its points' expression, the torus, closing and the clo
 
 const lowered = (src: string) => makeBoxes(plainJson(parseExpression(src).json as never) as never, PLOT_NOTATION);
 
-test("ListPlot3D and BarChart3D hold their data and lower whole", () => {
+test("ListPlot3D, ListPointPlot3D and BarChart3D hold their data and lower whole", () => {
   const mesh3 = lowered("ListPlot3D([[1, 2], [3, 4]])");
   expect(isGraphics3dBox(mesh3)).toBe(true);
   expect(count(graphics3dSvg(mesh3, { elevation: 25 }), "polygon")).toBe(1 + 1);
-  const points = lowered('ListPlot3D([[0, 0, 0], [1, 1, 1]], Type -> "points")');
+  const points = lowered("ListPointPlot3D([[0, 0, 0], [1, 1, 1]])");
   expect(count(graphics3dSvg(points), "circle")).toBe(2);
   const barBox = lowered("BarChart3D([3, 1, 4])");
   expect(isGraphics3dBox(barBox)).toBe(true);

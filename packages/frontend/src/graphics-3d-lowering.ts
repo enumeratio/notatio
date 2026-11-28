@@ -18,7 +18,19 @@ import {
 } from "./graphics-3d-box.ts";
 
 /** The heads whose figures are `Graphics3DBox`es, drawn by `<graphics-3d-box>`. */
-export const GRAPHICS_3D_HEADS: readonly string[] = ["Plot3D", "ListPlot3D", "BarChart3D", "Graphics3D"];
+export const GRAPHICS_3D_HEADS: readonly string[] = [
+  "Plot3D",
+  "ParametricPlot3D",
+  "RevolutionPlot3D",
+  "SphericalPlot3D",
+  "ListPlot3D",
+  "ListPointPlot3D",
+  "BarChart3D",
+  "Graphics3D",
+];
+
+/** The heads that draw a parametric surface or a space curve: each is a rewrite onto the one surface plan (`surfacePlanOf`). */
+export const PARAMETRIC_3D_HEADS: readonly string[] = ["ParametricPlot3D", "RevolutionPlot3D", "SphericalPlot3D"];
 
 const spellings = (heads: readonly string[]): string =>
   heads.flatMap((h) => [h, h.charAt(0).toLowerCase() + h.slice(1)]).join("|");
@@ -172,24 +184,27 @@ export function graphics3dOptionsOf(settings: Graphics3dSettings): Graphics3dOpt
 /** The length of a point's row: `[x, y, z]`. */
 const TRIPLE = 3;
 
-/** `ListPlot3D`: a height grid (or scattered triples, binned onto one) as a mesh, or `Type -> "points"` as a scatter. */
+/** `ListPointPlot3D`: triples as a scatter of points. */
+export function pointBoxOfSettings(settings: Graphics3dSettings): Box | undefined {
+  const points = triplesOf(jsonOf(settings["data"]));
+  const size = number(settings["size"]);
+  const cue = number(settings["depth-cue"]);
+  return points
+    ? scatterBox(points, {
+        ...graphics3dOptionsOf(settings),
+        zRange: pairOf(settings["z-range"] ?? settings["zrange"]),
+        size: size !== undefined && size > 0 ? size : undefined,
+        depthCue: cue !== undefined && cue >= 0 ? cue : undefined,
+      })
+    : undefined;
+}
+
+/** `ListPlot3D`: a height grid (or scattered triples, binned onto one) as a mesh. */
 export function listBoxOfSettings(settings: Graphics3dSettings): Box | undefined {
   const parsed = jsonOf(settings["data"]);
   const points = triplesOf(parsed);
   const view = graphics3dOptionsOf(settings);
   const zRange = pairOf(settings["z-range"] ?? settings["zrange"]);
-  if (settings["type"] === "points")
-    return points
-      ? scatterBox(points, {
-          ...view,
-          zRange,
-          size: number(settings["size"]) && Number(settings["size"]) > 0 ? Number(settings["size"]) : undefined,
-          depthCue:
-            number(settings["depth-cue"]) !== undefined && Number(settings["depth-cue"]) >= 0
-              ? Number(settings["depth-cue"])
-              : undefined,
-        })
-      : undefined;
   const size = Math.max(2, Math.min(120, number(settings["n"]) ?? 12));
   // Rows of three numbers are triples, except a 3 x 3 array, which is a small grid of heights: any
   // other count of triples would otherwise read as a tall grid with three columns.
