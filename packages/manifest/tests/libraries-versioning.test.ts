@@ -169,7 +169,7 @@ test("a definition whose old examples now fail is a break, and needs a major ver
   // Quad as 4x rather than Twice of Twice: a new pin, every old example met, a patch.
   const same = await checkVersion(await packed("1.0.1", { Quad: ["Function", ["Multiply", 4, "x"], "x"] }), previous);
   expect([same.level, same.says]).toEqual(["patch", true]);
-});
+}, 30_000); // five packs and three example runs in compute-engine, cold: seconds on a loaded runner
 
 test("packing refuses a pin its library doesn't have", async () => {
   // Twice rewritten, and Quad left pinning the old one.

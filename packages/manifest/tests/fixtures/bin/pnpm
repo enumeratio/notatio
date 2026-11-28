@@ -1,0 +1,22 @@
+#!/usr/bin/env node
+// Stands in for `pnpm --filter <name> run build` on a test workspace (tools/ci/dist-cache.ts runs
+// builds that way): runs that package's build script. Starting real pnpm costs seconds on a busy runner.
+import { execSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const [flag, name, run, script] = process.argv.slice(2);
+if (flag !== "--filter" || run !== "run" || script !== "build") {
+  console.error(`fake pnpm: unsupported ${process.argv.slice(2).join(" ")}`);
+  process.exit(1);
+}
+for (const entry of readdirSync("packages")) {
+  const dir = join("packages", entry);
+  const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+  if (pkg.name === name) {
+    execSync(pkg.scripts.build, { cwd: dir, stdio: "inherit" });
+    process.exit(0);
+  }
+}
+console.error(`fake pnpm: no package ${name}`);
+process.exit(1);

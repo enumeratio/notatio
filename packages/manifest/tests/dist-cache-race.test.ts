@@ -6,9 +6,13 @@ import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { root } from "../../../tools/ci/workspace.ts";
 import { cached } from "../scripts/stamp.ts";
+
+// The build runs `pnpm --filter <name> run build`; a stand-in keeps real pnpm (seconds to start) out of the test.
+const FAKE_BIN = fileURLToPath(new URL("./fixtures/bin", import.meta.url));
 
 let dir: string;
 let store: string;
@@ -24,7 +28,7 @@ const build = (): string =>
   execFileSync("node", ["tools/ci/dist-cache.ts", "build", "slow"], {
     cwd: dir,
     encoding: "utf8",
-    env: { ...process.env, DIST_CACHE_DIR: store },
+    env: { ...process.env, PATH: `${FAKE_BIN}:${process.env.PATH}`, DIST_CACHE_DIR: store },
   });
 
 beforeAll(() => {
@@ -32,7 +36,7 @@ beforeAll(() => {
   store = join(dir, "store");
   cpSync(join(root, "tools/ci"), join(dir, "tools/ci"), { recursive: true });
   put("pnpm-workspace.yaml", "packages:\n  - packages/*\n");
-  put("package.json", '{"name":"root"}\n');
+  put("package.json", '{"name":"root","type":"module"}\n');
   put("pnpm-lock.yaml", "lockfileVersion: 9\n");
   put("packages/slow/package.json", JSON.stringify({ name: "@notatio/slow", scripts: { build: "node build.js" } }));
   put("packages/slow/.gitignore", "dist\n");
@@ -63,7 +67,7 @@ test("dist-cache stores nothing when an input changes during the build, then cac
   expect(tars()).toHaveLength(1);
   expect(readFileSync(join(dir, "packages/slow/dist/out.txt"), "utf8")).toBe("after\n");
   expect(build()).toContain("hit");
-});
+}, 30_000); // three dist-cache processes, each running node builds: seconds to start on a loaded runner
 
 test("a generation step records no stamp when its inputs change while it runs", async () => {
   const step = join(tmpdir(), `stamp-race-${process.pid}`);
@@ -85,4 +89,4 @@ test("a generation step records no stamp when its inputs change while it runs", 
   } finally {
     rmSync(step, { recursive: true, force: true });
   }
-});
+}, 30_000); // hashes and rewrites files; timed out with its sibling on a loaded runner
