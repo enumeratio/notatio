@@ -20,7 +20,7 @@ import { heldNumber as numOf } from "./primitives.ts";
 export type Primitive3 = (
   | { kind: "point"; points: Triple[] }
   | { kind: "line"; points: Triple[] }
-  | { kind: "polygon"; points: Triple[] }
+  | { kind: "polygon"; points: Triple[]; /** An arrowhead: drawn in its line's color, flat. */ ink?: true }
   | { kind: "text"; text: string; at: Triple }
 ) & { look?: GraphicsLook };
 
@@ -162,8 +162,13 @@ function arrowOf(points: readonly Triple[], look: GraphicsLook): Primitive3[] {
   ];
   return [
     { kind: "line", points: [...points.slice(0, -1), base], ...styled },
-    ...ring.map((corner, k): Primitive3 => ({ kind: "polygon", points: [corner, ring[(k + 1) % 4]!, tip], ...styled })),
-    { kind: "polygon", points: ring, ...styled },
+    ...ring.map((corner, k): Primitive3 => ({
+      kind: "polygon",
+      points: [corner, ring[(k + 1) % 4]!, tip],
+      ink: true,
+      ...styled,
+    })),
+    { kind: "polygon", points: ring, ink: true, ...styled },
   ];
 }
 
@@ -314,7 +319,7 @@ export function primitives3dOf(node: Json, look: GraphicsLook = {}, coordinates?
 /** Where the light comes from, as a unit vector: over the viewer's left shoulder at the default view. */
 const LIGHT: Triple = unit([0.35, -0.55, 0.76])!;
 /** A face turned from the light keeps this share of its color; one facing it keeps all. */
-const SHADE_FLOOR = 0.58;
+const SHADE_FLOOR = 0.4;
 
 /** `base` darkened by how far the face of `points` is turned from the light; either side of a face is lit alike. */
 function shaded(base: string, points: readonly Triple[]): string {
@@ -346,6 +351,9 @@ function boxOf(p: Primitive3, faceColor: string): Box {
     });
   if (p.kind === "text")
     return inset(p.text, { Center: [...p.at], Size: look.fontSize ?? FONT_SIZE, Anchor: "Center" });
+  // An arrowhead is its line's color, as the shaft is.
+  if (p.ink)
+    return polygon3d({ Points: p.points.map((q) => [...q]), FaceForm: look.color ?? "currentColor", EdgeOpacity: 0 });
   const face = look.face === undefined ? look : look.face;
   const edge = look.edge;
   const points: OptionValue = p.points.map((q) => [...q]);
