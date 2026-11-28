@@ -15,6 +15,7 @@ import type { FieldPaints } from "./field-shader.ts";
 import { colorMixingOf, colorOf, paintOf } from "./graphics-rules.ts";
 import { type GraphicsLook, lookOf } from "./directives.ts";
 import {
+  type FillTarget,
   graphicsMarksBox,
   type GraphicsOptions,
   type GridSpec,
@@ -330,6 +331,53 @@ function aspectOf(settings: PlotSettings): Pick<PlotOptions, "aspect"> {
   return settings["parametric"] === "true" ? { aspect: "equal" } : {};
 }
 
+/** One fill target from its setting text (`axis`, `bottom`, `top`, a height, `#k`). */
+function fillTargetOf(text: string): FillTarget | undefined {
+  if (text === "true" || text === "axis" || text === "") return "axis";
+  if (text === "bottom" || text === "top") return text;
+  if (text.startsWith("#")) return { curve: Number(text.slice(1)) - 1 };
+  const height = Number(text);
+  return Number.isFinite(height) ? height : undefined;
+}
+
+/** `Filling` and `FillingStyle` as the plot box reads them: one target for every curve, or one per curve. */
+function curveFillOf(settings: PlotSettings): Pick<PlotOptions, "fill" | "fillStyle"> {
+  const text = settings["fill"];
+  if (text === undefined || text === "false") return {};
+  const style = plotStylesOf(settings["filling-style"])?.[0];
+  const styled = style && Object.keys(style).length > 0 ? { fillStyle: style } : {};
+  if (!text.includes(":")) return { fill: fillTargetOf(text) ?? false, ...styled };
+  const byCurve: (FillTarget | undefined)[] = [];
+  for (const part of text.split(",")) {
+    const [k, target] = part.split(":");
+    byCurve[Number(k) - 1] = fillTargetOf(target ?? "");
+  }
+  return { fill: byCurve, ...styled };
+}
+
+/** A list of names from its setting text. */
+function namesListOf(text: string | undefined): string[] | undefined {
+  const list = jsonOf(text);
+  return Array.isArray(list) ? list.map(String) : undefined;
+}
+
+/** `PlotLegends` and `PlotLabels` as the plot box reads them. */
+function namesOf(
+  settings: PlotSettings,
+): Pick<PlotOptions, "legend" | "legendNames" | "legendAt" | "curveLabels" | "curveLabelNames"> {
+  const at = settings["legend-at"];
+  const point = spanOf(at);
+  const legendNames = namesListOf(settings["legend-names"]);
+  const curveLabelNames = namesListOf(settings["plot-labels-names"]);
+  return {
+    legend: on(settings["legend"]),
+    ...(legendNames && { legendNames }),
+    ...(at === "right" || at === "below" ? { legendAt: at } : point ? { legendAt: point } : {}),
+    ...(on(settings["plot-labels"]) && { curveLabels: true }),
+    ...(curveLabelNames && { curveLabelNames }),
+  };
+}
+
 /** What a plot's settings say about how to draw it: the chrome, the scales, the colors. */
 export function plotOptionsOf(
   settings: PlotSettings,
@@ -355,8 +403,8 @@ export function plotOptionsOf(
     xRange: spanOf(settings["plot-x-range"]),
     ...chromeOf(settings),
     ...aspectOf(settings),
-    fill: on(settings["fill"]),
-    legend: on(settings["legend"]),
+    ...curveFillOf(settings),
+    ...namesOf(settings),
     xLabel: settings["x-label"] || undefined,
     yLabel: settings["y-label"] || undefined,
     title: settings["label"] || undefined,

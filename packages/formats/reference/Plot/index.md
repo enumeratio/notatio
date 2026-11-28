@@ -13,9 +13,11 @@ options:
   - ColorFunction
   - Epilog
   - Filling
+  - FillingStyle
   - Frame
   - GridLines
   - PlotLabel
+  - PlotLabels
   - PlotLegends
   - PlotPoints
   - PlotRange

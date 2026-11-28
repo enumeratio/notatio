@@ -12,9 +12,12 @@ options:
   - AxesOrigin
   - Epilog
   - Filling
+  - FillingStyle
   - Frame
   - GridLines
   - PlotLabel
+  - PlotLabels
+  - PlotLegends
   - PlotRange
   - PlotRangePadding
   - PlotStyle

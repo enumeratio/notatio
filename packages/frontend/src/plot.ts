@@ -152,6 +152,7 @@ export function adaptiveParam(
 export interface SeriesItem {
   readonly label: string;
   readonly point?: readonly [number, number];
+  readonly callout?: PlotSeries["callout"];
 }
 
 export interface SeriesOptions {
@@ -208,6 +209,8 @@ export function plotSeries(
       points: useAdaptive ? adaptiveSample(en, lo, hi, { init: count }) : ts.map((t) => ({ x: t, y: en(t) })),
       style,
       label: items.length > 1 ? item.label : undefined,
+      name: item.label,
+      ...(item.callout && { callout: item.callout }),
     };
   });
 }
@@ -349,7 +352,13 @@ export function plotSeriesIn(
             const x = a + ((b - a) * i) / (count - 1);
             return { x, y: en(x) };
           });
-    return { points: sampled, style, label: items.length > 1 ? item.label : undefined };
+    return {
+      points: sampled,
+      style,
+      label: items.length > 1 ? item.label : undefined,
+      name: item.label,
+      ...(item.callout && { callout: item.callout }),
+    };
   });
 }
 

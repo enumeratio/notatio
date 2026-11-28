@@ -35,16 +35,20 @@ const FRAME = {
   Ticks: "None",
 };
 
-const LIST_OPTIONS = { ...FRAME, Filling: "True", ScalingFunctions: '"Log"' };
+const NAMED = { Filling: "Top", FillingStyle: "Red", PlotLabels: '["a", "b"]', PlotLegends: '["a", "b"]' };
+
+/** An option that only shows beside another: what both calls of its probe are given. */
+const BESIDE: Readonly<Record<string, string>> = { FillingStyle: "Filling -> Axis" };
+
+const LIST_OPTIONS = { ...FRAME, ...NAMED, ScalingFunctions: '"Log"' };
 
 const PROBES: Readonly<Record<string, Probe>> = {
   Plot: {
     call: "Plot([Sin(x) + 2, Cos(x) + 2], (x, 0, 3))",
     options: {
       ...FRAME,
+      ...NAMED,
       ColorFunction: '"Magma"',
-      Filling: "True",
-      PlotLegends: "True",
       PlotPoints: "10",
       ScalingFunctions: '"Log"',
     },
@@ -104,8 +108,9 @@ test.each(
     Object.entries(probe.options).map(([o, v]) => [head, o, v, probe.call] as const),
   ),
 )("%s: %s changes the box or is reported", (head, option, value, call) => {
-  const without = lowered(call);
-  const set = lowered(callWith(call, option, value));
+  const base = BESIDE[option] === undefined ? call : `${call.slice(0, -1)}, ${BESIDE[option]})`;
+  const without = lowered(base);
+  const set = lowered(callWith(base, option, value));
   const reported = set.issues.some((issue) => issue.startsWith(`${option} ->`));
   expect(reported || set.box !== without.box, `${head}: ${option} -> ${value} does nothing`).toBe(true);
 });
