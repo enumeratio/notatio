@@ -10,7 +10,7 @@ array-nthprime-100-mod-10
 n-100-times-last-foldlist-multiply-1-1-plus-neg			
 ismersenneprimeexponent-nthprime-4			
 isprime-neg-1-plus-2-pow-nthprime-4	is_prime((-1 + ((2)^nth_prime(4))))	True	
-1-over-product-neg-nthprime-n-pow-neg-s-plus-1-n	(1 / product(((-((nth_prime(SR.var("n")))^(-SR.var("s")))) + 1), SR.var("n"), 1, 6))	ValueError: cannot convert n to int	error
+1-over-product-neg-nthprime-n-pow-neg-s-plus-1-n	(1 / enumeratio_product(lambda _n: ((-((nth_prime(_n))^(-SR.var("s")))) + 1), 1, 6))	ValueError: cannot convert n to int	error
 primepi-and-nthprime-are-inverses-pi-p-n-n	enumeratio_equal(prime_pi(nth_prime(100)), 100)	True	
 primepi-nthprime-100	prime_pi(nth_prime(100))	100	
 nthprime-1-plus-primepi-30	nth_prime((1 + prime_pi(30)))	31	

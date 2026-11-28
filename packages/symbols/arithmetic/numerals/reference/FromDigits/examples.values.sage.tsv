@@ -1,17 +1,17 @@
 id	in	out	verdict
-fromdigits-list-5-1-2-8	sum(d * 10^k for k, d in enumerate(reversed([5, 1, 2, 8])))	5128	
-fromdigits-list-1-0-1-1-0-1-1-2	sum(d * (2)^k for k, d in enumerate(reversed([1, 0, 1, 1, 0, 1, 1])))	91	
+fromdigits-list-5-1-2-8	enumeratio_from_digits([5, 1, 2, 8])	5128	
+fromdigits-list-1-0-1-1-0-1-1-2	enumeratio_from_digits([1, 0, 1, 1, 0, 1, 1], 2)	91	
 1d-2h-3m-4s-back-to-seconds			
 crt-reconstruction			
 fromdigits-list-1-4-25-41-mixedradixnumerals			
 the-digits-can-be-given-as-a-string-0-9-then-a-z	enumeratio_from_digits("1923")	1923	
 a-digit-string-in-a-given-base	enumeratio_from_digits("1011011", 2)	91	
-roman-numerals-with-the-base-roman	sum(d * ("Roman")^k for k, d in enumerate(reversed("XVII")))	TypeError: unsupported operand type(s) for ** or pow(): 'str' and 'int'	error
+roman-numerals-with-the-base-roman	enumeratio_from_digits("XVII", "Roman")	TypeError: unsupported operand type(s) for ** or pow(): 'str' and 'int'	error
 a-mixed-radix-spelled-mixedradix-1d-4h-25m-41s			
 the-inverse-of-integerdigits-137-mixedradix-3-12			
-digits-past-9-are-plain-integers-1-cdot-16-15	sum(d * (16)^k for k, d in enumerate(reversed([1, 15])))	31	
-a-symbolic-base-gives-the-polynomial-x-2-2x-3	sum(d * (SR.var("x"))^k for k, d in enumerate(reversed([1, 2, 3])))	x^2 + 2*x + 3	
-a-negative-base-1-cdot-4-1-cdot-2-0-2	sum(d * (-2)^k for k, d in enumerate(reversed([1, 1, 0])))	2	
+digits-past-9-are-plain-integers-1-cdot-16-15	enumeratio_from_digits([1, 15], 16)	31	
+a-symbolic-base-gives-the-polynomial-x-2-2x-3	enumeratio_from_digits([1, 2, 3], SR.var("x"))	x^2 + 2*x + 3	
+a-negative-base-1-cdot-4-1-cdot-2-0-2	enumeratio_from_digits([1, 1, 0], -2)	2	
 a-digits-exponent-pair-the-shape-realdigits	enumeratio_from_digits([[1, 4, 1, 5], 1])	283/200	
 ordinary-base-2-as-a-system-value			
 zeckendorf-100-89-8-3-back-through-fromdigits			
@@ -20,20 +20,20 @@ balanced-ternary-1-1-1-back-to-5
 combinatorial-base-3-3-2-1-back-to-3			
 ostrowski-golden-digits-back-to-12			
 bijective-base-26-the-empty-numeral-is-zero			
-the-horner-reduction-in-base-5	sum(d * (5)^k for k, d in enumerate(reversed([1, 2, 3])))	38	
-a-negative-base-minus-3-1-0-1	sum(d * (-3)^k for k, d in enumerate(reversed([1, 0, 1])))	10	
-a-negative-base-minus-4-3-2-1	sum(d * (-4)^k for k, d in enumerate(reversed([3, 2, 1])))	41	
+the-horner-reduction-in-base-5	enumeratio_from_digits([1, 2, 3], 5)	38	
+a-negative-base-minus-3-1-0-1	enumeratio_from_digits([1, 0, 1], -3)	10	
+a-negative-base-minus-4-3-2-1	enumeratio_from_digits([3, 2, 1], -4)	41	
 a-digits-exponent-pair-exponent-3-is-an-exact	enumeratio_from_digits([[1, 2, 3], 3])	123	
 a-digits-exponent-pair-exponent-5-is-12-300	enumeratio_from_digits([[1, 2, 3], 5])	12300	
 fromdigits-list-3-2-5-mixedradixnumerals-list-3			
 a-lehmer-code-back-to-its-rank			
-fromdigits-inverts-integerdigits	enumeratio_equal(sum(d * 10^k for k, d in enumerate(reversed((Integer(abs(58127)).digits(10) or [0])[::-1]))), 58127)	True	
-the-round-trip-holds-in-any-base	sum(d * (2)^k for k, d in enumerate(reversed((Integer(abs(58127)).digits(2) or [0])[::-1])))	58127	
+fromdigits-inverts-integerdigits	enumeratio_equal(enumeratio_from_digits((Integer(abs(58127)).digits(10) or [0])[::-1]), 58127)	True	
+the-round-trip-holds-in-any-base	enumeratio_from_digits((Integer(abs(58127)).digits(2) or [0])[::-1], 2)	58127	
 fromdigits-list-1-3-22-14-mixedradixnumerals			
-an-empty-digit-list-is-left-unevaluated-rather	sum(d * 10^k for k, d in enumerate(reversed([])))	0	inconclusive
+an-empty-digit-list-is-left-unevaluated-rather	enumeratio_from_digits([])	0	inconclusive
 two-adjacent-ones-is-not-a-numeral-so-it-denotes			
 ostrowski-declines-a-string-past-its-ceiling			
 non-coprime-residues-an-inconsistent-string			
-a-malformed-roman-numeral-declines	sum(d * ("Roman")^k for k, d in enumerate(reversed("IIII")))	TypeError: unsupported operand type(s) for ** or pow(): 'str' and 'int'	error
+a-malformed-roman-numeral-declines	enumeratio_from_digits("IIII", "Roman")	TypeError: unsupported operand type(s) for ** or pow(): 'str' and 'int'	error
 map-fromdigits-list-7-8-9-a-b-c-d			
-digits-the-base-carry-into-higher-place-values-7	sum(d * 10^k for k, d in enumerate(reversed([7, 11, 0, 0, 0, 122])))	810122	
+digits-the-base-carry-into-higher-place-values-7	enumeratio_from_digits([7, 11, 0, 0, 0, 122])	810122	

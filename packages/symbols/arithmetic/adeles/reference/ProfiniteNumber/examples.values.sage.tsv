@@ -18,8 +18,8 @@ numerator-of-an-unreduced-rational	((3/3)).numerator()	1	disagree
 denominator-of-a-negative-unreduced-rational	((-3/3)).denominator()	1	disagree
 crt-glued-from-its-2-adic-and-3-adic-images			
 a-rational-value-and-a-rational-modulus	(Qhat((1/2), (97/5)) + Qhat((1/3), 10))		
-lenstra-s-profinite-fibonacci-numbers	fibonacci(Qhat(3, 10))	TypeError: unable to coerce <class 'adeles.profinite_number.ProfiniteNumbers_with_category.element_class'> to a	error
-lenstra-s-profinite-lucas-numbers	lucas_number2(Qhat(3, 10), 1, -1)	TypeError: unable to coerce <class 'adeles.profinite_number.ProfiniteNumbers_with_category.element_class'> to a	error
+lenstra-s-profinite-fibonacci-numbers	enumeratio_fibonacci(Qhat(3, 10))	TypeError: unable to coerce <class 'adeles.profinite_number.ProfiniteNumbers_with_category.element_class'> to a	error
+lenstra-s-profinite-lucas-numbers	enumeratio_lucas(Qhat(3, 10))	TypeError: unable to coerce <class 'adeles.profinite_number.ProfiniteNumbers_with_category.element_class'> to a	error
 gluing-projections-back-by-crt-is-the-identity	Qhat([enumeratio_adic_numeral(2, Qhat(100, 24)), enumeratio_adic_numeral(3, Qhat(100, 24))])	4 mod 24	
 golden-add-2-4-3-mod-37-6	(-2 + Qhat((4/3), (37/6)))	11/2 mod 37/6	
 golden-add-11-mod-18-2-mod-35	(Qhat(11, 18) + Qhat(2, 35))	0 mod 1	
@@ -47,7 +47,7 @@ golden-denominator-187-4-mod-47	(Qhat((187/4), 47)).denominator()	4
 golden-denominator-4-3	((-4/3)).denominator()	3	
 5-doesn-t-divide-the-modulus-so-nothing-is-known	enumeratio_adic_numeral(5, Qhat(100, 24))	O(5^0)	disagree
 dividing-by-a-profinite-number-stays-unevaluated	(1 / Qhat(5, 12))	ValueError: division by profinite number with non-zero modulus	error
-a-non-integer-numerator-refuses-fibonacci	fibonacci(Qhat((1/2), 3))	TypeError: unable to coerce <class 'adeles.profinite_number.ProfiniteNumbers_with_category.element_class'> to a	error
+a-non-integer-numerator-refuses-fibonacci	enumeratio_fibonacci(Qhat((1/2), 3))	TypeError: unable to coerce <class 'adeles.profinite_number.ProfiniteNumbers_with_category.element_class'> to a	error
 numerator-of-a-plain-rational-is-untouched	((3/4)).numerator()		
 denominator-of-a-plain-rational-is-untouched	((3/4)).denominator()		
 only-profinitenumber-gets-numerator-not-adele	(Adeles(QQ)(5)).numerator()	AttributeError: 'Adeles_with_category.element_class' object has no attribute 'numerator'	error

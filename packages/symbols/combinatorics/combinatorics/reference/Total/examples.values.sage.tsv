@@ -1,4 +1,4 @@
 id	in	out
-total-of-a-list	sum([1, 2, 3])	6
+total-of-a-list	enumeratio_total([1, 2, 3])	6
 total-of-a-matrix-is-columnwise	enumeratio_total([[1, 2], [3, 4]])	[4, 6]
-total-of-symbols	sum([SR.var("a"), SR.var("b"), SR.var("c")])	a + b + c
+total-of-symbols	enumeratio_total([SR.var("a"), SR.var("b"), SR.var("c")])	a + b + c

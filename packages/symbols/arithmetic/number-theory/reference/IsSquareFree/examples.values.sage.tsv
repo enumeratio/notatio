@@ -1,32 +1,32 @@
 id	in	out	verdict
-issquarefree-10	is_squarefree(10)	True	
-issquarefree-4	is_squarefree(4)	False	
-issquarefree-12	is_squarefree(12)	False	
-every-prime-is-squarefree	is_squarefree(17)	True	
-issquarefree-20	is_squarefree(20)	False	
-issquarefree-of-zero	is_squarefree(0)	False	
+issquarefree-10	enumeratio_is_squarefree(10)	True	
+issquarefree-4	enumeratio_is_squarefree(4)	False	
+issquarefree-12	enumeratio_is_squarefree(12)	False	
+every-prime-is-squarefree	enumeratio_is_squarefree(17)	True	
+issquarefree-20	enumeratio_is_squarefree(20)	False	
+issquarefree-of-zero	enumeratio_is_squarefree(0)	False	
 isprimepower-neg-13-and-issquarefree-17			
-threads-element-wise-over-a-list	[is_squarefree(10), is_squarefree(4), is_squarefree(12)]	[True, False, False]	
-gaussian-integers-3-2i-is-a-gaussian-prime	is_squarefree((3 + 2*I))	True	
+threads-element-wise-over-a-list	[enumeratio_is_squarefree(10), enumeratio_is_squarefree(4), enumeratio_is_squarefree(12)]	[True, False, False]	
+gaussian-integers-3-2i-is-a-gaussian-prime	enumeratio_is_squarefree((3 + 2*I))	True	
 gaussianintegers-true-2-i-1-i-2			
-rationals-numerator-and-denominator-are-both	is_squarefree((2/3))	False	disagree
+rationals-numerator-and-denominator-are-both	enumeratio_is_squarefree((2/3))	False	disagree
 polynomials-x-2-6x-6-has-no-repeated-factor	enumeratio_is_squarefree((((SR.var("x"))^2) + (6 * SR.var("x")) + 6))	True	
 multivariate-x-3-x-2y-x-2-x-y-a-repeated-factor	enumeratio_is_squarefree((((SR.var("x"))^3) - (((SR.var("x"))^2) * SR.var("y"))))	False	
 squarefree-as-a-polynomial-in-x-alone-y-is-just			
 but-not-in-y-alone-y-appears-squared			
-a-non-squarefree-rational	is_squarefree((4/3))	False	
+a-non-squarefree-rational	enumeratio_is_squarefree((4/3))	False	
 x-1-2-has-a-repeated-root	enumeratio_is_squarefree((((SR.var("x"))^2) + (-2 * SR.var("x")) + 1))	False	
 x-3-y-3-has-no-repeated-factor	enumeratio_is_squarefree((((SR.var("x"))^3) - ((SR.var("y"))^3)))	True	
-issquarefree-3-plus-10-pow-70	is_squarefree((3 + ((10)^70)))	True	
-issquarefree-2	is_squarefree(2)	True	
+issquarefree-3-plus-10-pow-70	enumeratio_is_squarefree((3 + ((10)^70)))	True	
+issquarefree-2	enumeratio_is_squarefree(2)	True	
 issquarefree-x-pow-2-minus-3	enumeratio_is_squarefree((((SR.var("x"))^2) + -3))	True	
 n-1-over-100-000-times-length-filter-range-1-100			
 issquarefree-q	enumeratio_is_squarefree(SR.var("q"))	True	
 n-is-squarefree-exactly-when-mu-n-neq-0-see			
-issquarefree-210	is_squarefree(210)	True	
-issquarefree-14	is_squarefree(14)	True	
+issquarefree-210	enumeratio_is_squarefree(210)	True	
+issquarefree-14	enumeratio_is_squarefree(14)	True	
 isprimepower-17-issquarefree-17			
 issquarefree-x-pow-2-minus-2x-plus-1-x			
 simplify-issquarefree-a-pow-2-a-in-integers			
 issquarefree-expand-x-plus-1-pow-3-times-x-plus	enumeratio_is_squarefree(SR(((((SR.var("x") + 1))^3) * (((SR.var("x") + 2))^2) * (((SR.var("x") + 3))^2))).expand())	False	
-1-is-vacuously-squarefree-it-has-no-repeated	is_squarefree(1)	True	
+1-is-vacuously-squarefree-it-has-no-repeated	enumeratio_is_squarefree(1)	True	

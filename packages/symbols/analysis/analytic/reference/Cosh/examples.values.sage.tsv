@@ -3,7 +3,7 @@ n-cosh-0	enumeratio_n(cosh(0))	1.00000000000000
 n-cosh-1	enumeratio_n(cosh(1))	1.54308063481524
 cosh-0	cosh(0)	1
 a-float-argument-evaluates-directly-no-n-needed	cosh(1.2)	1.81065556732437
-series-cosh-x-x-0-10	SR(cosh(SR.var("x"))).series(SR.var("x") == 0, 10 + 1)	1 + 1/2*x^2 + 1/24*x^4 + 1/720*x^6 + 1/40320*x^8 + 1/3628800*x^10 + Order(x^11)
+series-cosh-x-x-0-10	enumeratio_series(cosh(SR.var("x")), SR.var("x"), 0, 10)	1 + 1/2*x^2 + 1/24*x^4 + 1/720*x^6 + 1/40320*x^8 + 1/3628800*x^10 + Order(x^11)
 arbitrary-precision-via-n	enumeratio_n(cosh((6/5)))	1.81065556732437
 evaluates-at-a-complex-argument	cosh((2.5 + 1*I))	3.31329014611322 + 5.09107152294970*I
 cosh-i-pi-cos-pi-1	cosh((I * pi))	-1

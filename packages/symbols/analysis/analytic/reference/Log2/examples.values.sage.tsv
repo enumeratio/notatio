@@ -4,7 +4,7 @@ log2-1	log(1, 2)	0
 log2-1-024	log(1024, 2)	10
 log2-2-pow-10	log(((2)^10), 2)	10
 a-machine-precision-argument-evaluates	log(1.4142, 2)	0.499986164421874
-series-log-x-plus-1-2-x-0-5	SR(log((SR.var("x") + 1), 2)).series(SR.var("x") == 0, 5 + 1)	(1/log(2))*x + (-1/2/log(2))*x^2 + (1/3/log(2))*x^3 + (-1/4/log(2))*x^4 + (1/5/log(2))*x^5 + Order(x^6)
+series-log-x-plus-1-2-x-0-5	enumeratio_series(log((SR.var("x") + 1), 2), SR.var("x"), 0, 5)	(1/log(2))*x + (-1/2/log(2))*x^2 + (1/3/log(2))*x^3 + (-1/4/log(2))*x^4 + (1/5/log(2))*x^5 + Order(x^6)
 an-exact-negative-power-of-2-folds-too-log-2	log((1/8), 2)	-3
 a-symbolic-argument-becomes-the-two-argument-log	log(SR.var("x"), 2)	log(x)/log(2)
 an-integer-power-is-pulled-out-2-log-2-3	log(9, 2)	2*log(3)/log(2)

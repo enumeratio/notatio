@@ -1,22 +1,22 @@
 id	in	out	verdict
-mean-list-1-2-3-4	mean([1, 2, 3, 4])	5/2	
-mean-list-2-4-4-4-5-5-7-9	mean([2, 4, 4, 4, 5, 5, 7, 9])	5	
-mean-list-1p21-3p4-2p15-4-1p55	mean([1.21, 3.4, 2.15, 4, 1.55])	2.46200000000000	
+mean-list-1-2-3-4	enumeratio_mean([1, 2, 3, 4])	5/2	
+mean-list-2-4-4-4-5-5-7-9	enumeratio_mean([2, 4, 4, 4, 5, 5, 7, 9])	5	
+mean-list-1p21-3p4-2p15-4-1p55	enumeratio_mean([1.21, 3.4, 2.15, 4, 1.55])	2.46200000000000	
 given-a-matrix-mean-is-column-wise	enumeratio_mean([[1, 10], [2, 20], [3, 30]])	[2, 20]	
-exact-rationals-give-an-exact-mean	mean([(1/2), (1/3), (1/6)])	1/3	
-symbolic-data-gives-an-exact-symbolic-mean-frac	mean([SR.var("a"), SR.var("b"), SR.var("c"), SR.var("d")])	1/4*a + 1/4*b + 1/4*c + 1/4*d	
-exact-constants-give-an-exact-mean-frac-2-e-pi-3	mean([pi, e, 2])	1/3*pi + 1/3*e + 2/3	
+exact-rationals-give-an-exact-mean	enumeratio_mean([(1/2), (1/3), (1/6)])	1/3	
+symbolic-data-gives-an-exact-symbolic-mean-frac	enumeratio_mean([SR.var("a"), SR.var("b"), SR.var("c"), SR.var("d")])	1/4*a + 1/4*b + 1/4*c + 1/4*d	
+exact-constants-give-an-exact-mean-frac-2-e-pi-3	enumeratio_mean([pi, e, 2])	1/3*pi + 1/3*e + 2/3	
 of-a-matrix-of-symbols-the-exact-mean-of-each	enumeratio_mean([[SR.var("a"), SR.var("u")], [SR.var("b"), SR.var("v")], [SR.var("c"), SR.var("w")]])	[1/3*a + 1/3*b + 1/3*c, 1/3*u + 1/3*v + 1/3*w]	
 the-mean-of-a-lazy-range-exactly			
-mean-n-list-1-2-3-4-30	mean(enumeratio_n([1, 2, 3, 4], 30))	2.50000000000000	
-n-mean-ts	enumeratio_n(mean(SR.var("ts")))	TypeError: 'sage.symbolic.expression.Expression' object is not iterable	error
+mean-n-list-1-2-3-4-30	enumeratio_mean(enumeratio_n([1, 2, 3, 4], 30))	2.50000000000000	
+n-mean-ts	enumeratio_n(enumeratio_mean(SR.var("ts")))	TypeError: 'sage.symbolic.expression.Expression' object is not iterable	error
 mean-binomialdistribution-n-p			
 mean-probabilitydistribution-sqrt-2-times-1-over			
-mean-is-total-divided-by-count-mean-c-frac-sum-c	enumeratio_equal(mean([1, 2, 3, 4]), ((1 + 2 + 3 + 4) / enumeratio_length([1, 2, 3, 4])))	True	
-n-mean-list-1-2-3-4-4-3-1-1	enumeratio_n(mean([1, 2, 3, 4, 4, 3, 1, 1]))	2.37500000000000	
-mean-ln-list-a-b-c-d	mean([log(SR.var("a")), log(SR.var("b")), log(SR.var("c")), log(SR.var("d"))])	1/4*log(a) + 1/4*log(b) + 1/4*log(c) + 1/4*log(d)	
-mean-neg-mean-list-a-b-c-plus-list-a-b-c-pow-n	mean(((enumeratio_broadcast(lambda _a0, _a1: (_a0 + _a1), (-mean([SR.var("a"), SR.var("b"), SR.var("c")])), [SR.var("a"), SR.var("b"), SR.var("c")]))^SR.var("n")))	TypeError: unsupported operand type(s) for ** or pow(): 'list' and 'sage.symbolic.expression.Expression'	error
+mean-is-total-divided-by-count-mean-c-frac-sum-c	enumeratio_equal(enumeratio_mean([1, 2, 3, 4]), ((1 + 2 + 3 + 4) / enumeratio_length([1, 2, 3, 4])))	True	
+n-mean-list-1-2-3-4-4-3-1-1	enumeratio_n(enumeratio_mean([1, 2, 3, 4, 4, 3, 1, 1]))	2.37500000000000	
+mean-ln-list-a-b-c-d	enumeratio_mean([log(SR.var("a")), log(SR.var("b")), log(SR.var("c")), log(SR.var("d"))])	1/4*log(a) + 1/4*log(b) + 1/4*log(c) + 1/4*log(d)	
+mean-neg-mean-list-a-b-c-plus-list-a-b-c-pow-n	enumeratio_mean(((enumeratio_broadcast(lambda _a0, _a1: (_a0 + _a1), (-enumeratio_mean([SR.var("a"), SR.var("b"), SR.var("c")])), [SR.var("a"), SR.var("b"), SR.var("c")]))^SR.var("n")))	TypeError: unsupported operand type(s) for ** or pow(): 'list' and 'sage.symbolic.expression.Expression'	error
 mean-range-1-10			
-a-single-outlier-drags-the-mean-far-from-the	mean([-100, 1, 1, 1, 1, 20])	-38/3	
-the-mean-of-no-data-is-nan	mean([])	NaN	
-n-mean-list-neg-100-1-1-1-1-20	enumeratio_n(mean([-100, 1, 1, 1, 1, 20]))	-12.6666666666667	
+a-single-outlier-drags-the-mean-far-from-the	enumeratio_mean([-100, 1, 1, 1, 1, 20])	-38/3	
+the-mean-of-no-data-is-nan	enumeratio_mean([])	NaN	
+n-mean-list-neg-100-1-1-1-1-20	enumeratio_n(enumeratio_mean([-100, 1, 1, 1, 1, 20]))	-12.6666666666667	
