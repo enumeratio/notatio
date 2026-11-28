@@ -5776,3 +5776,12 @@ symbol	/reference/symbol/ReImPlot
 explore	/explore/plots/
 symbol	/reference/symbol/ListStreamPlot
 symbol	/reference/symbol/ListVectorPlot
+symbol	/reference/symbol/Cuboid
+symbol	/reference/symbol/GeometricTransformation
+symbol	/reference/symbol/Glow
+symbol	/reference/symbol/Hexahedron
+symbol	/reference/symbol/Parallelepiped
+symbol	/reference/symbol/Prism
+symbol	/reference/symbol/Pyramid
+symbol	/reference/symbol/Specularity
+symbol	/reference/symbol/Tetrahedron
