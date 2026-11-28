@@ -151,3 +151,18 @@ test("the painter draws the box: a polygon per face, and the text", () => {
   expect(svg.match(/<polygon/g)?.length).toBeGreaterThanOrEqual(6);
   expect(svg).toContain("corner");
 });
+
+test("what is not drawn is said under the figure, which keeps its size", () => {
+  const plain = graphics3dPrimitivesBox(["Cuboid"]);
+  const noted = graphics3dPrimitivesBox(["List", ["Sphere"], ["Cuboid"]]);
+  const [w, h] = optionsOfBox(plain as never).ImageSize as number[];
+  const [nw, nh] = optionsOfBox(noted as never).ImageSize as number[];
+  expect(nw).toBe(w);
+  expect(nh).toBeGreaterThan(h!);
+  const svg = graphics3dSvg(noted as never);
+  expect(svg).toContain("Sphere is not drawn");
+  // The cube is drawn where it is without the note: the same polygons, in a taller frame.
+  const polygons = (text: string): string[] => text.match(/<polygon points="[^"]*"/g) ?? [];
+  expect(polygons(svg)).toEqual(polygons(graphics3dSvg(plain as never)));
+  expect(graphics3dSvg(plain as never)).not.toContain("not drawn");
+});

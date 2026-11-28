@@ -6,7 +6,7 @@
 // same box and view give byte-identical SVG, in Node and in the browser.
 
 import { type Box, type BoxNode, graphics3dOf, isNode, type Options, optionsOfBox } from "@notatio/boxes";
-import { label } from "./plot-box.ts";
+import { label, NOTE_LINE, noteLines } from "./plot-box.ts";
 import type { Triple } from "./plot3d.ts";
 import { camera } from "./project3d.ts";
 import { scale } from "./scales.ts";
@@ -366,15 +366,24 @@ export function graphics3dSvg(box: Box, view: Graphics3dView = {}): string {
   const drawing = graphics3dOf(box)?.box;
   const o: Options = drawing ? optionsOfBox(drawing) : {};
   const size = numbers(o.ImageSize);
-  const [W, H] = [size?.[0] ?? 360, size?.[1] ?? 260];
+  const [W, full] = [size?.[0] ?? 360, size?.[1] ?? 260];
+  // What the box says it did not draw is written under the figure, which keeps the height above it.
+  const notes = noteLines(o.Notes);
+  const H = full - NOTE_LINE * notes.length;
   const home = graphics3dHome(box);
   const [azimuth, elevation, zoom] = [
     view.azimuth ?? home.azimuth,
     view.elevation ?? home.elevation,
     view.zoom ?? home.zoom,
   ];
+  const said = notes
+    .map(
+      (note, k) =>
+        `<text x="6" y="${n2(full - 3 - NOTE_LINE * (notes.length - 1 - k))}" font-size="9" font-family="ui-sans-serif, system-ui, sans-serif" fill="${FG}" opacity="0.75">${esc(note)}</text>`,
+    )
+    .join("");
   const frame = (body: string): string =>
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(typeof o.Description === "string" ? o.Description : "3-D figure")}">${body}</svg>`;
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${full}" role="img" aria-label="${esc(typeof o.Description === "string" ? o.Description : "3-D figure")}">${body}${said}</svg>`;
   if (!drawing) return frame("");
 
   const entries: Entry[] = [];

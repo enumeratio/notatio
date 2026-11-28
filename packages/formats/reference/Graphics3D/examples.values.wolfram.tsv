@@ -5,4 +5,5 @@ styled-solids	Graphics3D[List[Red, Cuboid[List[0, 0, 0], List[1, 1, 1]], Blue, O
 points-lines-arrow	Graphics3D[List[Thick, Line[List[List[0, 0, 0], List[1, 1, 1]]], PointSize[0.03], Point[List[List[0, 0, 0], List[1, 1, 1]]], Arrow[List[List[0, 0, 0], List[1, 0, 0]]]], Rule[Boxed, False]]
 rotated-cube	Graphics3D[List[Cuboid[], Rotate[Cuboid[List[2, 0, 0], List[3, 1, 1]], Divide[Pi, 4], List[0, 0, 1]]]]
 complex	
+not-drawn	
 closed-knot-on-a-torus	

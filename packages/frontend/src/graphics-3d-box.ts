@@ -25,7 +25,7 @@ import {
 } from "@notatio/boxes";
 import { type Gradient, sampleGradient } from "./palettes.ts";
 import { categoryColors, type ColorOptions, gradientOf, plotPalette, rampColor } from "./plot-color.ts";
-import { label } from "./plot-box.ts";
+import { label, NOTE_LINE, noteLines } from "./plot-box.ts";
 import type { Triple } from "./plot3d.ts";
 import { scale } from "./scales.ts";
 
@@ -413,10 +413,16 @@ export function graphics3dMarksBox(
 ): Box {
   const description = "3-D graphics";
   const defaults = { azimuth: 30, elevation: 25 };
-  const said: Record<string, OptionValue> = notes.length > 0 ? { Notes: [...notes] } : {};
+  // A note takes a line under the figure, so the figure keeps its size.
+  const tall = (options: Record<string, OptionValue>): Record<string, OptionValue> => {
+    const lines = noteLines(notes).length;
+    if (lines === 0) return options;
+    const [width, height] = options["ImageSize"] as [number, number];
+    return { ...options, ImageSize: [width, height + NOTE_LINE * lines], Notes: [...notes] };
+  };
   if (items.length === 0 || range === undefined)
-    return graphics3d([], { ...chrome(o, EMPTY_RANGE, "Fit", defaults, description), Axes: false, ...said });
-  return graphics3d([...items], { ...chrome(o, range, "Fit", defaults, description), ...said });
+    return graphics3d([], tall({ ...chrome(o, EMPTY_RANGE, "Fit", defaults, description), Axes: false }));
+  return graphics3d([...items], tall(chrome(o, range, "Fit", defaults, description)));
 }
 
 // ── Curves ───────────────────────────────────────────────────────────────────────────────
