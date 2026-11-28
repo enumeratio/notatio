@@ -136,15 +136,31 @@ test("a size stepper rewrites only a call with one integer", () => {
   expect(exprAt("Derangements({size})", 5)).toBe("Derangements(5)");
 });
 
-test("a derived column varies over the collection it opens on", async () => {
-  // FixedPoints is 0 on every derangement; Inversions is not.
-  expect(await catalog.varies("Derangements(4)", "FixedPoints")).toBe(false);
-  expect(await catalog.varies("Derangements(4)", "Inversions")).toBe(true);
-  for (const spec of specs.values()) {
-    if (spec?.derived !== true) continue;
-    for (const column of spec.columns) expect(await catalog.varies(spec.expr, column), spec.expr).toBe(true);
-  }
-});
+/**
+ * The standard run asks each derived explorer's first column; the whole table (288 columns, 19 s on 0.200.1) runs under
+ * `DEEP_TESTS=1`. These three enumerate set partitions through definitions compute-engine's compiler declines (a list
+ * of rows built in the program), so the interpreter takes 1 to 2.5 s a column: they are left to the deep run.
+ */
+const STANDARD_COLUMNS = 1;
+const INTERPRETED_COLLECTIONS = ["SetCompositions", "NonCrossingPartitions", "NonNestingPartitions"];
+const deep = process.env.DEEP_TESTS === "1";
+
+test(
+  "a derived column varies over the collection it opens on",
+  async () => {
+    // FixedPoints is 0 on every derangement; Inversions is not.
+    expect(await catalog.varies("Derangements(4)", "FixedPoints")).toBe(false);
+    expect(await catalog.varies("Derangements(4)", "Inversions")).toBe(true);
+    for (const spec of specs.values()) {
+      if (spec?.derived !== true) continue;
+      if (!deep && INTERPRETED_COLLECTIONS.some((head) => spec.expr.startsWith(`${head}(`))) continue;
+      for (const column of deep ? spec.columns : spec.columns.slice(0, STANDARD_COLUMNS)) {
+        expect(await catalog.varies(spec.expr, column), spec.expr).toBe(true);
+      }
+    }
+  },
+  deep ? 120_000 : undefined,
+);
 
 // Try it's fallback panel for each derived explorer: golden JSON too.
 const TRY_IT_GOLDEN = fileURLToPath(new URL("./try-it-explorer.golden.json", import.meta.url));
