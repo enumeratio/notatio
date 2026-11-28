@@ -113,3 +113,25 @@ test.skipIf(!hasSage)(
   },
   120_000,
 );
+
+test.skipIf(!hasSage)(
+  "a series at infinity is expanded in 1/x, and a point Ginac cannot expand goes to Maxima's taylor",
+  async () => {
+    const [polynomial, arctan, log, agrees, wrong, none] = await runIn("sage", [
+      `enumeratio_series((${X}^2 + ${X} + 1) * (${X} + 1), ${X}, oo, 6)`,
+      `enumeratio_series(arctan(${X}), ${X}, oo, 3)`,
+      `enumeratio_series(log(${X}), ${X}, -2, 1)`,
+      `enumeratio_series_agree(arccoth(${X}), 1/${X} + 1/(3*${X}^3), ${X}, oo, 4, None)`,
+      `enumeratio_series_agree(arccoth(${X}), 1/${X} + 1/(2*${X}^3), ${X}, oo, 4, None)`,
+      // Neither route expands this: Sage's own error stands.
+      `enumeratio_series(erfc(${X}), ${X}, oo, 3)`,
+    ]);
+    expect(polynomial).toMatchObject({ value: "x^3 + 2*x^2 + 2*x + 1" });
+    expect(arctan).toMatchObject({ value: "1/2*pi - 1/x + 1/3/x^3" });
+    expect(log).toMatchObject({ value: expect.stringContaining("I*pi") });
+    expect(agrees).toMatchObject({ value: "True" });
+    expect(wrong).toMatchObject({ value: "False" });
+    expect(none).toHaveProperty("error");
+  },
+  120_000,
+);

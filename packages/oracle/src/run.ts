@@ -1233,10 +1233,13 @@ def enumeratio_antiderivative_agree(a, b, variables):
     except (TypeError, ValueError, AttributeError):
         return None
 
-# The terms of expr in t = x - x0, as {power: coefficient}, or None when it is no sum of powers of t.
+def _enumeratio_at_infinity(x0):
+    return bool(x0 == oo) or bool(x0 == -oo)
+
+# The terms of expr in t = x - x0 (t = 1/x at infinity), as {power: coefficient}, or None when it is no sum of powers of t.
 def _enumeratio_series_terms(expr, x, x0, t):
     try:
-        e = SR(expr).subs({x: x0 + t}).expand()
+        e = SR(expr).subs({x: 1 / t if _enumeratio_at_infinity(x0) else x0 + t}).expand()
         return {QQ(p): c for c, p in e.coefficients(t, sparse=True)}
     except (TypeError, ValueError, AttributeError, ArithmeticError):
         return None
@@ -1261,10 +1264,12 @@ def _enumeratio_series_sound(f, polynomial, x, x0, cut):
     bits = max(300, int(40 * cut) + 200)
     C = ComplexField(bits)
     checked = []
-    for h in (QQ(1) / 2 ** 40, -QQ(1) / 2 ** 40):
+    # At infinity h = 1/x, on the side of the sign of infinity.
+    steps = (QQ(1) / 2 ** 40 if x0 == oo else -QQ(1) / 2 ** 40,) if _enumeratio_at_infinity(x0) else (QQ(1) / 2 ** 40, -QQ(1) / 2 ** 40)
+    for h in steps:
         at = {s: extras[i % 4] for i, s in enumerate(names)}
         try:
-            point = SR(x0).subs(at) + h
+            point = 1 / h if _enumeratio_at_infinity(x0) else SR(x0).subs(at) + h
             gap = abs(C(N(SR(f).subs(at).subs({x: point}), prec=bits)) - C(N(SR(polynomial).subs(at).subs({x: point}), prec=bits)))
             size = 1 + abs(C(N(SR(polynomial).subs(at).subs({x: point}), prec=bits)))
         except (ArithmeticError, ValueError, TypeError):
@@ -1274,19 +1279,58 @@ def _enumeratio_series_sound(f, polynomial, x, x0, cut):
         checked.append(gap <= 2 ** 10 * size * RealField(bits)(abs(h)) ** RealField(bits)(cut))
     return all(checked) if checked else None
 
+# Series(f, x, x0, n): the terms through (x - x0)^n, and Sage's O-term one past. Sage's \`series\` has no expansion at
+# infinity (the point is not a number to it): there f(1/t) is expanded at t = 0 and mapped back, and where Ginac cannot
+# (a derivative at the pole of 1/t), Maxima's \`taylor\` answers for x > 0 (x0 = +oo) or x < 0 (x0 = -oo), which it asks
+# to be assumed. A finite point Ginac cannot expand (a Laurent term in a log, a branch point) goes to \`taylor\` the same
+# way. Where neither can, Sage's own error is the row's answer.
+def enumeratio_series(f, x, x0, n):
+    f, x0 = SR(f), SR(x0)
+    n = int(n)
+    first = None
+    for attempt in range(2):
+        try:
+            if attempt == 0 and x0 in (oo, -oo):
+                t = SR.var("_enumeratio_t")
+                return f.subs({x: 1 / t}).series(t == 0, n + 1).subs({t: 1 / x})
+            if attempt == 0:
+                return f.series(x == x0, n + 1)
+            if x0 not in (oo, -oo) and x0.is_infinity():
+                break
+            facts = [x > 0] if x0 == oo else [x < 0] if x0 == -oo else []
+            for fact in facts:
+                assume(fact)
+            try:
+                expansion = f.taylor(x, x0, n)
+            finally:
+                for fact in facts:
+                    forget(fact)
+            # Maxima answers a function it cannot expand with an expression that is no sum of powers (a rational
+            # function of m, an unexpanded derivative); only a polynomial in t, through t^n, stands for a series.
+            terms = _enumeratio_series_terms(expansion, x, x0, SR.var("_enumeratio_t"))
+            if terms is None or any(SR(c).has(SR.var("_enumeratio_t")) or p > n for p, c in terms.items()):
+                raise ValueError("taylor: no expansion in powers of the distance from the point")
+            return expansion
+        except (ValueError, RuntimeError, NotImplementedError, TypeError, ArithmeticError) as exc:
+            first = first or exc
+    raise first
+
 # Whether Sage's series of f and our polynomial, whose own O-term claims ours_order (None when it has none), agree in
 # every power below the least of Sage's own O-term and ours: what both claim. True when they do, False when a
 # coefficient differs, None when the expansions aren't comparable or nothing was compared. Both must be sums of
 # integer powers, and Sage's polynomial must stand for f (_enumeratio_series_sound). Sage's series is two-sided.
 def enumeratio_series_agree(f, ours, x, x0, cap, ours_order):
     x0 = SR(x0)
-    if x0.is_infinity():
+    if x0.is_infinity() and not _enumeratio_at_infinity(x0):
         return None
     # Where Sage cannot expand at all, its own error is the row's answer.
-    series = SR(f).series(x == x0, cap)
+    series = enumeratio_series(f, x, x0, cap - 1)
     try:
         t = SR.var("_enumeratio_t")
+        # At infinity the expansion carries no O-term; it claims the terms before the order asked for.
         claimed = _enumeratio_series_order(series, x, x0, t)
+        if claimed is None and (_enumeratio_at_infinity(x0) or "Order(" not in str(series)):
+            claimed = QQ(cap)
         if claimed is None:
             return None
         cut = claimed if ours_order is None else min(claimed, QQ(ours_order))

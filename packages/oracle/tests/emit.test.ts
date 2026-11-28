@@ -951,7 +951,7 @@ test("Sage: sums and integrals over symbols, a series with its Order term, graph
     source: 'integrate(integrate((SR.var("x") * SR.var("y")), SR.var("y"), 0, 2), SR.var("x"), 0, 1)',
   });
   expect(emit(["Series", ["Sin", "x"], "x", 0, 5], "sage")).toMatchObject({
-    source: 'SR(sin(SR.var("x"))).series(SR.var("x") == 0, 5 + 1)',
+    source: 'enumeratio_series(sin(SR.var("x")), SR.var("x"), 0, 5)',
   });
   expect(emit(["Graph", ["List", 1, 2, 3], ["List", ["DirectedEdge", 1, 2]]], "sage")).toEqual({
     ok: true,
