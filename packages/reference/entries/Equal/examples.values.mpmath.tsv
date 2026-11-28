@@ -1,7 +1,7 @@
 id	in	out	verdict
 4-eq-4	almosteq(4, 4, 1e-20)	True	
 n-pi-1-eq-pi	almosteq(enumeratio_nround(lambda: (pi), 1), pi, 1e-20)	False	
-n-pi-20-eq-pi	enumeratio_at(lambda: (almosteq(enumeratio_nround(lambda: (pi), 20), pi, 1e-20)), 20)	False	disagree
+n-pi-20-eq-pi	enumeratio_at(lambda: (almosteq(enumeratio_nround(lambda: (pi), 20), pi, 1e-20)), 20)	False	
 sqrt-2-plus-sqrt-3-eq-sqrt-5-plus-2-times-sqrt-6	almosteq((sqrt(2) + sqrt(3)), sqrt((5 + (2 * sqrt(6)))), 1e-20)	True	
 x-eq-x			
 3-eq-3-eq-3			

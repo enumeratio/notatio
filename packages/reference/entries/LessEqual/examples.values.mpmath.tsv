@@ -1,13 +1,13 @@
-id	in	out	verdict
-2-over-17-lt-eq-1-over-5-lt-eq-1-over-10-times			
-n-pi-40-lt-eq-a-value-just-below-pi	enumeratio_at(lambda: ((enumeratio_nround(lambda: (pi), 40) <= (pi * (1 + (-256 * enumeratio_pow(5, -20)))))), 40)	False	
-n-pi-7-lt-eq-pi	(enumeratio_nround(lambda: (pi), 7) <= pi)	False	
-n-pi-14-lt-eq-pi	(enumeratio_nround(lambda: (pi), 14) <= pi)	False	
-3-over-2-lt-eq-5-over-3	((mpf(3)/2) <= (mpf(5)/3))	True	
-n-pi-20-lt-eq-pi	enumeratio_at(lambda: ((enumeratio_nround(lambda: (pi), 20) <= pi)), 20)	False	disagree
-sqrt-2-plus-sqrt-3-lt-eq-sqrt-5-plus-2-times	((sqrt(2) + sqrt(3)) <= sqrt((5 + (2 * sqrt(6)))))	True	
-n-pi-20-lt-eq-pi-times-1-minus-256-times-10-pow	enumeratio_at(lambda: ((enumeratio_nround(lambda: (pi), 20) <= (pi * (1 + (-256 * enumeratio_pow(10, -20)))))), 20)	False	
-x-lt-eq-x			
-pi-pow-exponentiale-lt-eq-exponentiale-pow-pi	(enumeratio_pow(pi, e) <= enumeratio_pow(e, pi))	True	
-refine-sqrt-x-pow-2-x-lt-eq-0			
-integrate-boole-1-lt-eq-x-pow-2-plus-y-pow-2-lt			
+id	in	out
+2-over-17-lt-eq-1-over-5-lt-eq-1-over-10-times		
+n-pi-40-lt-eq-a-value-just-below-pi	enumeratio_at(lambda: ((enumeratio_nround(lambda: (pi), 40) <= (pi * (1 + (-256 * enumeratio_pow(5, -20)))))), 40)	False
+n-pi-7-lt-eq-pi	(enumeratio_nround(lambda: (pi), 7) <= pi)	False
+n-pi-14-lt-eq-pi	(enumeratio_nround(lambda: (pi), 14) <= pi)	False
+3-over-2-lt-eq-5-over-3	((mpf(3)/2) <= (mpf(5)/3))	True
+n-pi-20-lt-eq-pi	enumeratio_at(lambda: ((enumeratio_nround(lambda: (pi), 20) <= pi)), 20)	False
+sqrt-2-plus-sqrt-3-lt-eq-sqrt-5-plus-2-times	((sqrt(2) + sqrt(3)) <= sqrt((5 + (2 * sqrt(6)))))	True
+n-pi-20-lt-eq-pi-times-1-minus-256-times-10-pow	enumeratio_at(lambda: ((enumeratio_nround(lambda: (pi), 20) <= (pi * (1 + (-256 * enumeratio_pow(10, -20)))))), 20)	False
+x-lt-eq-x		
+pi-pow-exponentiale-lt-eq-exponentiale-pow-pi	(enumeratio_pow(pi, e) <= enumeratio_pow(e, pi))	True
+refine-sqrt-x-pow-2-x-lt-eq-0		
+integrate-boole-1-lt-eq-x-pow-2-plus-y-pow-2-lt		
