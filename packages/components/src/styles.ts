@@ -1545,6 +1545,14 @@ graphics-box {
 dynamic-module-box { display: block; }
 dynamic-box { display: inline; }
 dynamic-box[display] { display: block; text-align: center; margin: 1.1rem 0; }
+/* A readout that stands alone (a Manipulate's slotted value, a display equation) is a block that
+   can shrink below its typeset content and scrolls in its own box: KaTeX never wraps, so an
+   inline readout too wide for the column would widen the page at phone width. In prose it stays
+   inline and wraps between its neighbors. */
+notatio-manipulate { min-width: 0; max-width: 100%; }
+notatio-manipulate > dynamic-box,
+dynamic-box[display] { min-width: 0; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+notatio-manipulate > dynamic-box:not([display]) { display: block; }
 knob-box, toggler-box { display: inline; }
 
 .knob-box-grip,
