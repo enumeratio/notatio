@@ -11,7 +11,7 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { referenceData } from "../src/node.ts";
-import { asksForDigits } from "./oracle-verdict.ts";
+import { asksForDigits, refusalVerdict } from "./oracle-verdict.ts";
 import { cappedVerdicts } from "./oracle-verdict-capped.ts";
 
 const args = process.argv.slice(2);
@@ -33,10 +33,15 @@ for (const head of referenceData().heads) {
     for (const system of systems) {
       const row = head.implementations?.[example.id]?.[system];
       if (row === undefined || row.out === undefined || row.out === "" || row.skip === true) continue;
-      if (row.verdict === "error") continue;
       const id = `${system}:${head.head}/${example.id}`;
       // An agreeing row stores no verdict.
       stored[id] = row.verdict ?? "agree";
+      // A raised error is judged as a refusal or stays an error; the kernel is not asked again.
+      if (row.verdict === "error") {
+        recomputed[id] =
+          refusalVerdict(system as never, example.expected as never, example.expr as never, row.out) ?? "error";
+        continue;
+      }
       const judged = await verdicts.verdict(
         system as never,
         example.expected as never,
@@ -66,10 +71,11 @@ console.log(
 );
 
 if (baseline !== undefined) {
-  const moved = Object.keys(recomputed).filter((id) => baseline[id] !== undefined && baseline[id] !== recomputed[id]);
+  const moved = Object.keys(recomputed).filter((id) => (baseline[id] ?? stored[id]) !== recomputed[id]);
   console.log(`\nverdict moved against the baseline: ${moved.length}`);
-  for (const id of moved) console.log(`  ${id}  ${baseline[id]} -> ${recomputed[id]}  (stored ${stored[id]})`);
-  const flipped = moved.filter((id) => baseline[id] === "agree");
+  for (const id of moved)
+    console.log(`  ${id}  ${baseline[id] ?? stored[id]} -> ${recomputed[id]}  (stored ${stored[id]})`);
+  const flipped = moved.filter((id) => (baseline[id] ?? stored[id]) === "agree");
   console.log(`of which an agreeing row stopped agreeing: ${flipped.length}`);
 }
 const out = after("--write");

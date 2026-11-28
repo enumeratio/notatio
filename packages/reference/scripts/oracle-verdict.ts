@@ -8,6 +8,7 @@ import {
   alignFunctions,
   type Approximate,
   asNumber,
+  bothDecline,
   CARRIER_NAMES,
   compare,
   compareCombination,
@@ -267,6 +268,19 @@ function againstZero(system: System, expected: MathJSON, result: Answer, toleran
   return oursAtZero && theirsAtZero.includes(true) ? "agree" : "disagree";
 }
 
+/**
+ * The verdict for a system's raised error: `agree` when the error means the input has no value there and
+ * ours declines it too, else `undefined` (the row stays an `error`). The error's own text is the row's `out`.
+ */
+export function refusalVerdict(
+  system: System,
+  expected: MathJSON,
+  call: MathJSON | undefined,
+  error: string,
+): Verdict | undefined {
+  return bothDecline(system, expected, call, error) ? "agree" : undefined;
+}
+
 export function verdictOf(...args: Parameters<typeof judge>): Verdict {
   ce.pushScope();
   try {
@@ -303,6 +317,8 @@ function judge(
     if (measurement.tolerance !== undefined) tolerance = Math.max(tolerance ?? 1e-9, measurement.tolerance);
   }
   const theirs = result.value ?? "";
+  // Both refuse the input (ours by shape, theirs by its own undefined form): neither claims a value.
+  if (isWolframFamily(system) && bothDecline(system, expected, call, theirs)) return "agree";
   let verdict: Verdict;
   if (system === "combinatorica" && /^\s*Missing\[\s*"NotCombinatorica"\s*\]\s*$/.test(theirs)) {
     // A template's own "outside what this map covers": a decline, not an answer to disagree with.
