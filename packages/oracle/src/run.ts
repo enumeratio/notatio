@@ -953,6 +953,29 @@ def _enumeratio_mod(a, b):
 def enumeratio_mod(a, b):
     return enumeratio_broadcast(_enumeratio_mod, a, b)
 
+# Sage has no floor on ZZ[I] or its fraction field. Quotient of Gaussian integers is the exact quotient rounded to the
+# nearest Gaussian integer in each part, ties to even (as Mod's), and floor(a / b) for anything else.
+def enumeratio_quotient(a, b):
+    a, b = enumeratio_gi(a), enumeratio_gi(b)
+    if _enumeratio_is_gi(a) or _enumeratio_is_gi(b):
+        G = GaussianIntegers()
+        z = G(a) / G(b)
+        return G([_enumeratio_round_half_even(z.real()), _enumeratio_round_half_even(z.imag())])
+    return floor(a / b)
+
+# IntegerPart truncates toward 0, each part of a complex number on its own: floor of a non-negative part, ceil of a negative.
+def _enumeratio_truncate(t):
+    return floor(t) if t >= 0 else ceil(t)
+
+def enumeratio_integer_part(x):
+    try:
+        z = CC(x)
+    except (TypeError, ValueError):
+        z = None
+    if z is not None and z.imag() != 0:
+        return _enumeratio_truncate(SR(x).real_part()) + I * _enumeratio_truncate(SR(x).imag_part())
+    return _enumeratio_truncate(x)
+
 def _enumeratio_gcd(a, b):
     return _enumeratio_associate(gcd(enumeratio_gi(a), enumeratio_gi(b)))
 

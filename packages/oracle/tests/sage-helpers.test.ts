@@ -132,6 +132,27 @@ test.skipIf(!hasSage)(
 );
 
 test.skipIf(!hasSage)(
+  "Quotient rounds a Gaussian quotient to even in each part, and IntegerPart truncates each part toward 0",
+  async () => {
+    const [tie, ratio, real, truncated, negative, plain] = await runIn("sage", [
+      "enumeratio_quotient(5 + 5*I, 2)",
+      "enumeratio_quotient(7 + 5*I, 2 + I)",
+      "enumeratio_quotient(-7, 2)",
+      "enumeratio_integer_part(2.5 + 3.7*I)",
+      "enumeratio_integer_part(-2.5 - 3.7*I)",
+      "enumeratio_integer_part(-7/2)",
+    ]);
+    expect(tie).toMatchObject({ value: "(2.0+2.0j)" });
+    expect(ratio).toMatchObject({ value: "(4.0+1.0j)" });
+    expect(real).toMatchObject({ value: "-4" });
+    expect(truncated).toMatchObject({ value: expect.stringMatching(/^\(2\.0\+3\.0j\)$/) });
+    expect(negative).toMatchObject({ value: expect.stringMatching(/^\(-2\.0-3\.0j\)$/) });
+    expect(plain).toMatchObject({ value: "-3" });
+  },
+  120_000,
+);
+
+test.skipIf(!hasSage)(
   "a series at infinity is expanded in 1/x, and a point Ginac cannot expand goes to Maxima's taylor",
   async () => {
     const [polynomial, arctan, log, agrees, wrong, none] = await runIn("sage", [
