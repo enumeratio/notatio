@@ -203,7 +203,7 @@ notatio-cell[pending] .notatio-row:last-of-type notatio-out .notatio-render { op
 /* slot="aside" children (badges, alternatives), relocated here in light DOM;
    hidden while the cell is dirty, since they describe the original value. Wraps,
    so a panel like ExampleAlternatives' can drop to a full-width row below. */
-.notatio-aside { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.notatio-aside { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-width: 0; max-width: 100%; }
 .notatio-aside[hidden] { display: none; }
 /* The editor takes what the label and reset leave, never more. */
 .notatio-row > .notatio-render { flex: 1 1 auto; min-width: 0; }
