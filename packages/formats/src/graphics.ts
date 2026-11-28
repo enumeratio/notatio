@@ -196,6 +196,16 @@ export const GRAPHICS_HEADS: readonly string[] = [
   "Style",
   "Thickness",
   "Translate",
+  // What a `Graphics3D` reads besides: the solids, a transform by a matrix, and two directives for a lit drawer.
+  "Cuboid",
+  "GeometricTransformation",
+  "Glow",
+  "Hexahedron",
+  "Parallelepiped",
+  "Prism",
+  "Pyramid",
+  "Specularity",
+  "Tetrahedron",
 ];
 
 export { GRAPHICS_OPTIONS } from "./graphics-options.ts";
@@ -221,6 +231,7 @@ const HELD_GRAPHICS: ReadonlySet<string> = new Set([
   "Show",
   "Variable",
   "Graphics",
+  "Graphics3D",
   "ReImPlot",
   "AbsArgPlot",
   "ComplexContourPlot",

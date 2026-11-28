@@ -61,6 +61,7 @@ export * from "./project3d.ts";
 export * from "./graphics-3d-box.ts";
 export * from "./graphics-3d-draw.ts";
 export * from "./graphics-3d-lowering.ts";
+export * from "./graphics-3d-primitives.ts";
 export * from "./prose.ts";
 export * from "./reactive.ts";
 export * from "./scales.ts";

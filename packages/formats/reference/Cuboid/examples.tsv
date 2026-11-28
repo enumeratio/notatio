@@ -1,0 +1,2 @@
+id	section	role	expr	expected	caption
+one	Basic		[Cuboid, [List, 0, 0, 0], [List, 2, 1, 1]]	[Cuboid, [List, 0, 0, 0], [List, 2, 1, 1]]	A box by two opposite corners

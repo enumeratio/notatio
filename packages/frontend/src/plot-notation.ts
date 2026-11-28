@@ -26,6 +26,7 @@ import {
 } from "./plot-lowering.ts";
 import { FIGURE_NOTATION } from "./show-box.ts";
 import { barBoxOfSettings, GRAPHICS_3D_HEADS, listBoxOfSettings, literalCurveBox } from "./graphics-3d-lowering.ts";
+import { primitivesBoxOfSettings } from "./graphics-3d-primitives.ts";
 import { unsampledGraphics3dBox } from "./graphics-3d-box.ts";
 import { complexPlotOptionsOf, unsampledComplexPlotBox } from "./complex-plot-box.ts";
 import type { Primitive } from "./primitives.ts";
@@ -100,7 +101,11 @@ const graphics3dRule =
     if (settings === undefined) return undefined;
     if (head === "ListPlot3D") return listBoxOfSettings(settings);
     if (head === "BarChart3D") return barBoxOfSettings(settings);
-    return (head === "Graphics3D" ? literalCurveBox(settings) : undefined) ?? unsampledGraphics3dBox(head, expr);
+    if (head === "Graphics3D") {
+      const placed = primitivesBoxOfSettings(settings) ?? literalCurveBox(settings);
+      if (placed !== undefined) return placed;
+    }
+    return unsampledGraphics3dBox(head, expr);
   };
 
 /**

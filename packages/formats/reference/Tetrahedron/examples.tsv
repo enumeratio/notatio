@@ -1,0 +1,2 @@
+id	section	role	expr	expected	caption
+one	Basic		[Tetrahedron, [List, [List, 0, 0, 0], [List, 1, 0, 0], [List, 0, 1, 0], [List, 0, 0, 1]]]	[Tetrahedron, [List, [List, 0, 0, 0], [List, 1, 0, 0], [List, 0, 1, 0], [List, 0, 0, 1]]]	A tetrahedron by its four corners

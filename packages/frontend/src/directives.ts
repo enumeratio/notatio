@@ -28,6 +28,10 @@ export interface GraphicsLook {
   /** `FaceForm`: the inside of a filled primitive; `null` fills none. */
   readonly face?: GraphicsLook | null;
   readonly fontSize?: number;
+  /** `Specularity`: how shiny a surface is, 0 to 1. Kept for a lit drawer; the painter has no light to shine. */
+  readonly specularity?: number;
+  /** `Glow`: the color a surface gives off unlit. Kept for a lit drawer. */
+  readonly glow?: string;
 }
 
 /** The plot width a fraction is taken of: the plot area of a figure at its natural size. */
@@ -129,6 +133,15 @@ export function directive(look: GraphicsLook, json: Json): GraphicsLook | undefi
     case "FontSize": {
       const fontSize = numberOf(args[0]);
       return fontSize === undefined ? undefined : { ...look, fontSize };
+    }
+    case "Specularity": {
+      // `Specularity(s)`, or `Specularity(color, exponent)`: the color's presence is all that is kept.
+      const s = args.length === 1 ? numberOf(args[0]) : 1;
+      return s === undefined ? undefined : { ...look, specularity: Math.max(0, Math.min(1, s)) };
+    }
+    case "Glow": {
+      const glow = args.length === 1 ? paintOf(args[0]) : undefined;
+      return glow && typeof glow.paint === "string" ? { ...look, glow: glow.paint } : undefined;
     }
     case "EdgeForm":
     case "FaceForm": {
