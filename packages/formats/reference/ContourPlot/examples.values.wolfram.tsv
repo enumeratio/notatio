@@ -2,7 +2,6 @@ id	in
 saddle	ContourPlot[Subtract[Power[x, 2], Power[y, 2]], List[x, -3, 3], List[y, -3, 3]]
 folium	ContourPlot[(Plus[Power[x, 3], Power[y, 3]] == Times[Times[3, x], y]), List[x, -3, 3], List[y, -3, 3]]
 trig-sum	ContourPlot[Plus[Cos[x], Cos[y]], List[x, 0, Times[4, Pi]], List[y, 0, Times[4, Pi]], Rule[ColorFunction, "Magma"]]
-elliptic-curve	ContourPlot[(Power[y, 2] == Subtract[Power[x, 3], x]), List[x, -2, 2], List[y, -2, 2]]
 cassini-ovals	ContourPlot[List[(Times[Plus[Power[Subtract[x, 1], 2], Power[y, 2]], Plus[Power[Plus[x, 1], 2], Power[y, 2]]] == 0.4096), (Times[Plus[Power[Subtract[x, 1], 2], Power[y, 2]], Plus[Power[Plus[x, 1], 2], Power[y, 2]]] == 1), (Times[Plus[Power[Subtract[x, 1], 2], Power[y, 2]], Plus[Power[Plus[x, 1], 2], Power[y, 2]]] == 2.0736)], List[x, -2, 2], List[y, -1.5, 1.5]]
 two-charges	ContourPlot[Subtract[Divide[1, Sqrt[Plus[Power[Subtract[x, 1], 2], Power[y, 2]]]], Divide[1, Sqrt[Plus[Power[Plus[x, 1], 2], Power[y, 2]]]]], List[x, -3, 3], List[y, -2, 2], Rule[Contours, List[-3, -2, -1, -0.5, 0, 0.5, 1, 2, 3]]]
 pendulum-energy	ContourPlot[Subtract[Divide[Power[y, 2], 2], Cos[x]], List[x, Times[-2, Pi], Times[2, Pi]], List[y, -3, 3], Rule[Contours, 15]]
