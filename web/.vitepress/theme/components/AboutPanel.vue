@@ -215,8 +215,11 @@ const defaults = (d?: Readonly<Record<string, unknown>>): [string, string][] =>
 </template>
 
 <style scoped>
+/* A row of oracle chips wider than a phone scrolls inside the panel, not the page (BL-658). */
 .about {
   margin: 1rem 0;
+  max-width: 100%;
+  overflow-x: auto;
 }
 .about summary {
   cursor: pointer;
