@@ -1,14 +1,14 @@
 import { ComputeEngine, version } from "@cortex-js/compute-engine";
 import { compile } from "@cortex-js/compute-engine/compile";
 import { describe, expect, test } from "vite-plus/test";
-import { CE_0187_DEFECTS, ce0187Decline, findCe0187Defects } from "../src/ce-0187.ts";
+import { CE_0204_DEFECTS, ce0204Decline, findCe0204Defects } from "../src/ce-0204.ts";
 import { CHECKED_COMPUTE_ENGINE } from "../src/ce-internals.ts";
 import { compileExpression, compileTyped } from "../src/compiled.ts";
 
 // One probe per wrong answer that compute-engine's compiler gave at 0.187.1 (BL-557), on a bare engine. The ones the
-// pin still has assert that the defect is there: the first release that fixes one fails its probe, which tells us the
-// defect is gone, and its name (`CE_0187_DEFECTS`, in src/ce-0187.ts) finds every decline to lift. The ones the pin
-// fixed (0.194.0's one compiler, to 0.200.1) assert the right answer, against the interpreter. The probes follow the
+// pin (0.204.3) still has assert that the defect is there: the first release that fixes one fails its probe, which tells
+// us the defect is gone, and its name (`CE_0204_DEFECTS`, in src/ce-0204.ts) finds every decline to lift. The ones the
+// releases to 0.204.3 fixed assert the right answer, against the interpreter. The probes follow the
 // pin and skip in the nightly against compute-engine main (ce-main.yml), which runs a newer version on purpose.
 
 type Run = (vars?: never) => unknown;
@@ -187,7 +187,7 @@ describe.skipIf(process.env.COMPUTE_ENGINE_MAIN === "1")(
       expect((js(expression, ce).run() as unknown[]).length).toBe(5000);
     });
 
-    describe(CE_0187_DEFECTS.heldValueBoxing, () => {
+    describe(CE_0204_DEFECTS.heldValueBoxing, () => {
       test("with k held, (x²)^k is boxed as x^(2k), which loses the absolute value at a changed k", () => {
         const ce = engine();
         ce.declare("k", "integer");
@@ -206,32 +206,32 @@ describe.skipIf(process.env.COMPUTE_ENGINE_MAIN === "1")(
       });
 
       test("the scanner sees the shape", () => {
-        const hits = findCe0187Defects(["Power", ["Square", "x"], "k"] as never);
-        expect(hits.map((h) => h.defect)).toContain(CE_0187_DEFECTS.heldValueBoxing);
+        const hits = findCe0204Defects(["Power", ["Square", "x"], "k"] as never);
+        expect(hits.map((h) => h.defect)).toContain(CE_0204_DEFECTS.heldValueBoxing);
       });
     });
 
-    describe("the census-only defects", () => {
-      test(`${CE_0187_DEFECTS.sumNaN}: a Sum answers NaN at its first NaN term, where the interpreter sums on`, () => {
+    describe("the census-only defect, and what was never wrong on our compile routes", () => {
+      test(`${CE_0204_DEFECTS.sumNaN}: a Sum answers NaN at its first NaN term, where the interpreter sums on`, () => {
         const ce = engine();
         const expression = ["Sum", ["Sqrt", ["Subtract", "k", 3]], ["Triple", "k", 1, 5]];
         expect(js(expression, ce).run({} as never)).toBeNaN();
         expect(ce.box(expression as never).N().re).toBeCloseTo(2.414213562373095, 12);
       });
 
-      test(`${CE_0187_DEFECTS.complexModeSqrt}: not present at the pin on our compile routes; Sqrt at -4 is 2i in complex mode and NaN in strict mode`, () => {
+      test(`Sqrt at -4 is 2i in complex mode and NaN in strict mode`, () => {
         const ce = engine({ x: "real" });
         expect(js(["Sqrt", "x"], ce, { mode: "complex" }).run({ x: -4 } as never)).toEqual({ re: 0, im: 2 });
         expect(js(["Sqrt", "x"], ce).run({ x: -4 } as never)).toBeNaN();
       });
 
-      test(`${CE_0187_DEFECTS.complexInput}: not present at the pin on our compile routes; z² + a of undeclared names throws on a complex input, not a wrong value`, () => {
+      test(`z² + a of undeclared names throws on a complex input, not a wrong value`, () => {
         const ce = engine();
         const compiled = js(["Add", ["Square", "z"], "a"], ce);
         expect(() => compiled.run({ z: { re: 0, im: 2 }, a: 1 } as never)).toThrow(/complex/);
       });
 
-      test(`${CE_0187_DEFECTS.absRange}: not present at the pin on our compile routes; Abs keeps its range through a declared range`, () => {
+      test(`Abs keeps its range through a declared range`, () => {
         const ce = engine({ x: "real<-5..3>" });
         expect(ce.box(["Abs", ["Subtract", "x", 1]] as never).type.toString()).toBe("real<0..6>");
         expect(ce.box(["Add", ["Abs", "x"], -6] as never).type.toString()).toBe("real<-6..-1>");
@@ -245,7 +245,7 @@ describe("the declines", () => {
   const defective = [["Power", ["Square", "_x"], "_k"]];
 
   test.each(defective)("%j is left to the interpreter, and the reason names its defect", (...json) => {
-    expect(ce0187Decline(json as never)).toMatch(/^ce-0187:[a-z-]+: /);
+    expect(ce0204Decline(json as never)).toMatch(/^ce-0204:[a-z-]+: /);
   });
 
   test("compileTyped declines it, and compiles the same expression without the shape", () => {
@@ -270,6 +270,6 @@ describe("the declines", () => {
       ["Divide", 2, ["Csch", "_x"]],
       ["Function", ["LerchPhi", 0.3, "t", 2], "t"],
     ])
-      expect(ce0187Decline(json as never), JSON.stringify(json)).toBeUndefined();
+      expect(ce0204Decline(json as never), JSON.stringify(json)).toBeUndefined();
   });
 });

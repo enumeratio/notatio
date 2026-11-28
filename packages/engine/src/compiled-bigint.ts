@@ -6,7 +6,7 @@
 
 import type { ComputeEngine, Expression } from "@cortex-js/compute-engine";
 import { compile } from "@cortex-js/compute-engine/compile";
-import { ce0187Decline } from "./ce-0187.ts";
+import { ce0204Decline } from "./ce-0204.ts";
 import { type CompiledRun, runtimeHelpers, selfContainedCode } from "./compiled.ts";
 
 /** compute-engine's runtime helpers, which the `bigint` mode's code calls (`_SYS.bbinomial`, `_SYS.bfactorial`). */
@@ -29,7 +29,7 @@ export function compileBigint(
   try {
     for (const [name, type] of Object.entries(types)) ce.declare(name, type);
     const boxed = ce.box(expression as never) as Expression;
-    if (ce0187Decline(boxed.json, types) !== undefined) return undefined;
+    if (ce0204Decline(boxed.json) !== undefined) return undefined;
     // The caller converts its inputs (`toBigint`), so the entry check has nothing to do; `fallback: false`
     // makes a decline throw, where the default logs it and hands back an interpreter.
     const result = compile(boxed, {

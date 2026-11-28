@@ -14,11 +14,13 @@ test("integer arithmetic is exact past 2^53", () => {
   expect(run(["Multiply", "_n", "_n"], { _n: "integer" }, { _n: 94906267 })).toBe(94906267n * 94906267n);
 });
 
-// The changelog says `Floor(n/3)` compiles exactly; canonicalization reads `n/3` as `1/3 * n` first, and the
-// bigint mode declines the rational (the quotient: see the handback's upstream questions).
-test("a division declines, also under a floor", () => {
+// A plain quotient declines (it is a rational); a floored quotient compiles and is exact past 2^53 (0.204).
+test("a division declines, a floored one is exact", () => {
   expect(declines(["Divide", "_n", 2], { _n: "integer" })).toBe(true);
-  expect(declines(["Floor", ["Divide", "_n", 3]], { _n: "integer" })).toBe(true);
+  expect(run(["Floor", ["Divide", "_n", 3]], { _n: "integer" }, { _n: 10n ** 30n + 2n })).toBe(
+    333333333333333333333333333334n,
+  );
+  expect(run(["Floor", ["Divide", "_n", 3]], { _n: "integer" }, { _n: -7 })).toBe(-3n);
 });
 
 test("Binomial is exact", () => {

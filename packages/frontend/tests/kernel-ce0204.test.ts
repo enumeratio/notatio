@@ -5,7 +5,7 @@ import type { CompiledPlot } from "../src/plot-compile.ts";
 
 // The browser's worker kernel (`web/.vitepress/theme/session-worker-entry.ts`) runs `startSessionWorker` with
 // `NOTEBOOK_KERNEL`. Here its message loop runs in this process, its global scope the one port: the compile a
-// page asks for, and the display of a cell, decline a shape of a wrong compiled answer (`ce0187Decline`).
+// page asks for, and the display of a cell, decline a shape of a wrong compiled answer (`ce0204Decline`).
 
 interface Scope {
   onmessage: ((event: { data: unknown }) => void) | null;
@@ -42,7 +42,7 @@ test("the worker kernel's compile reports the decline of (x^2)^_a on each target
     const declined = await ask({ source: epsil("(x^2)^_a"), compile });
     expect(declined.ok).toBe(true);
     const [item] = (declined.compiled as CompiledPlot).items;
-    expect(item!.declined).toMatch(/^ce-0187:held-value-boxing: /);
+    expect(item!.declined).toMatch(/^ce-0204:held-value-boxing: /);
     expect(item!.code).toBeUndefined();
   }
   const sound = await ask({ source: epsil("2*Csch(x)"), compile: { target: "javascript" } });

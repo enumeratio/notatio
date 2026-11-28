@@ -4,7 +4,7 @@
 
 import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
 import { compile } from "@cortex-js/compute-engine/compile";
-import { ce0187Decline, runtimeHelpers, selfContainedCode } from "@notatio/engine/compiled";
+import { ce0204Decline, runtimeHelpers, selfContainedCode } from "@notatio/engine/compiled";
 import { withGLSL } from "@notatio/analytic/shader";
 import { interpretedSampler, type PlotRuntime, type Scope } from "./plot-sample.ts";
 
@@ -35,7 +35,7 @@ export interface CompiledItem {
   readonly label: string;
   /** The compiled source, when the target could compile it. */
   readonly code?: string;
-  /** Why it has no `code`, when its shape computes a wrong compiled answer (`ce0187Decline`): `ce-0187:<defect>: …`. */
+  /** Why it has no `code`, when its shape computes a wrong compiled answer (`ce0204Decline`): `ce-0204:<defect>: …`. */
   readonly declined?: string;
   /** Its value, when it has no free names. */
   readonly value?: number;
@@ -116,8 +116,8 @@ function shaderOf(expr: Expression): { body: string; preamble: string } | undefi
  */
 export function toGlslFn(expr: Expression, vx: string, vy: string): string | undefined {
   try {
-    // A shape of a wrong compiled answer (`ce0187Decline`) is drawn by the CPU path too.
-    if (ce0187Decline(expr.json) !== undefined) return undefined;
+    // A shape of a wrong compiled answer (`ce0204Decline`) is drawn by the CPU path too.
+    if (ce0204Decline(expr.json) !== undefined) return undefined;
     const shader = shaderOf(expr);
     if (shader === undefined) return undefined;
     return withGLSL(`${shader.preamble}\nfloat plotFn(float ${vx}, float ${vy}) { ${shader.body} }`);
@@ -149,7 +149,7 @@ export function toGlslFields(
     const fields: string[] = [];
     const signature = [vx, vy, ...params].map((name) => `float ${name}`).join(", ");
     for (const [k, expr] of exprs.entries()) {
-      if (ce0187Decline(expr.json) !== undefined) return undefined;
+      if (ce0204Decline(expr.json) !== undefined) return undefined;
       const shader = shaderOf(expr);
       if (shader === undefined) return undefined;
       for (const definition of definitionsOf(shader.preamble)) helpers.add(definition);
@@ -170,7 +170,7 @@ function compileItem(e: Expression, spec: PlotCompileSpec, unknowns: readonly st
     const [a, b] = ops.map(numeric);
     if (a !== undefined && b !== undefined) item.point = [a, b];
   }
-  const declined = ce0187Decline(e.json);
+  const declined = ce0204Decline(e.json);
   if (declined !== undefined) {
     item.declined = declined;
     return item;

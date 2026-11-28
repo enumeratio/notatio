@@ -30,7 +30,7 @@ afterEach(() => {
 
 test("a declined item has no code, only its reason", () => {
   expect(compiled.items[0]!.code).toBeUndefined();
-  expect(compiled.items[0]!.declined).toMatch(/^ce-0187:[a-z-]+: /);
+  expect(compiled.items[0]!.declined).toMatch(/^ce-0204:[a-z-]+: /);
 });
 
 test("a declined item draws through the interpreter, and its points are the true values", () => {

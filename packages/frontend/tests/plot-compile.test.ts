@@ -148,7 +148,7 @@ test("fields with one that has no shader have no unit", () => {
 });
 
 // compute-engine 0.187.1 boxes (x²)^a, with a symbolic exponent, as x^(2a), wrong at a = 1/2: the shape stays declined
-// (`ce0187Decline`): the plot has no code, and the page samples the expression itself.
+// (`ce0204Decline`): the plot has no code, and the page samples the expression itself.
 test("an expression with the shape of a wrong compiled answer has no code, on JavaScript and GLSL", () => {
   const shape = ["Power", ["Square", "x"], "_a"];
   expect(compilePlot(ce, shape, { target: "javascript" }).items[0]!.code).toBeUndefined();

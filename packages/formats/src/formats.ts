@@ -7,7 +7,7 @@ import type { Expression } from "@cortex-js/compute-engine";
 import { compile } from "@cortex-js/compute-engine/compile";
 import { parseEpsil, serializeEpsil } from "@cortex-js/compute-engine/epsil";
 import { MATHJSON_MIME } from "@notatio/boxes/render";
-import { ce0187Decline } from "@notatio/engine";
+import { ce0204Decline } from "@notatio/engine";
 import { fromWolfram, toWolfram } from "@notatio/wolfram";
 import { toFullForm } from "./fullform.ts";
 import { toInputForm } from "./inputform.ts";
@@ -20,10 +20,10 @@ import { portableTeX } from "./tex.ts";
 import { type FormatOptions, type ImageValue, registerFileFormat } from "./registry.ts";
 
 const asExpr = (v: unknown): Expression => v as Expression;
-/** `v` for a compile target: an expression with a shape of a wrong compiled answer (`ce0187Decline`) has no source. */
+/** `v` for a compile target: an expression with a shape of a wrong compiled answer (`ce0204Decline`) has no source. */
 const asSource = (v: unknown): Expression => {
   const expr = asExpr(v);
-  const reason = ce0187Decline(expr.json);
+  const reason = ce0204Decline(expr.json);
   if (reason !== undefined) throw new Error(`no source: ${reason}`);
   return expr;
 };
