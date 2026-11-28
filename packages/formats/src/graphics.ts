@@ -105,6 +105,8 @@ export const GRAPHICS_HEADS: readonly string[] = [
   "ListPolarPlot",
   "VectorPlot",
   "StreamPlot",
+  "ListVectorPlot",
+  "ListStreamPlot",
   "ComplexPlot",
   // A complex function by its parts: two curves, a curve colored by argument, two families of contours.
   "ReImPlot",

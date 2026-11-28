@@ -140,6 +140,65 @@ export function streamline(
   return [...back.toReversed(), { x: sx, y: sy }, ...fwd];
 }
 
+/** A field given as data: the field between its samples, and the rectangle the samples span. */
+export interface FieldData {
+  readonly field: Field2d;
+  readonly x: readonly [number, number];
+  readonly y: readonly [number, number];
+}
+
+const isPair = (e: unknown): e is [number, number] =>
+  Array.isArray(e) && e.length === 2 && e.every((v) => typeof v === "number" && Number.isFinite(v));
+
+/**
+ * The field a `ListVectorPlot` or `ListStreamPlot` is given, as Wolfram reads its data:
+ *
+ * - `[[[x, y], [vx, vy]], …]`, vectors at points: between them the field is their average weighted
+ *   by inverse squared distance, which is the vector itself at a point that has one;
+ * - a grid `[[[vx, vy], …], …]`, rows up the page and columns across, at the whole numbers from 1:
+ *   between them the field is bilinear.
+ *
+ * A list where every entry is a pair of pairs is the first form (a grid two columns wide is written
+ * as points). Undefined for anything else, or for points that span no rectangle.
+ */
+export function fieldOfData(data: unknown): FieldData | undefined {
+  if (!Array.isArray(data) || data.length < 2) return undefined;
+  const pairs = (e: unknown): e is [number, number][] => Array.isArray(e) && e.length > 0 && e.every(isPair);
+  if (!data.every(pairs)) return undefined;
+  const rows = data as [number, number][][];
+  if (rows.every((row) => row.length === 2)) {
+    const at = rows.map(([p]) => p!);
+    const [xs, ys] = [at.map((p) => p[0]), at.map((p) => p[1])];
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    if (!(x1 > x0) || !(y1 > y0)) return undefined;
+    const field: Field2d = (x, y) => {
+      let [u, v, total] = [0, 0, 0];
+      for (const [p, vec] of rows) {
+        const d2 = (x - p![0]) ** 2 + (y - p![1]) ** 2;
+        if (d2 === 0) return vec!;
+        u += vec![0] / d2;
+        v += vec![1] / d2;
+        total += 1 / d2;
+      }
+      return [u / total, v / total];
+    };
+    return { field, x: [x0, x1], y: [y0, y1] };
+  }
+  const columns = rows[0]!.length;
+  if (columns < 2 || rows.some((row) => row.length !== columns)) return undefined;
+  const field: Field2d = (x, y) => {
+    // Clamped to the grid, so a sample on its edge reads the edge.
+    const [gx, gy] = [Math.min(Math.max(x - 1, 0), columns - 1), Math.min(Math.max(y - 1, 0), rows.length - 1)];
+    const [i, j] = [Math.min(Math.floor(gx), columns - 2), Math.min(Math.floor(gy), rows.length - 2)];
+    const [tx, ty] = [gx - i, gy - j];
+    const mix = (k: 0 | 1): number =>
+      (rows[j]![i]![k] * (1 - tx) + rows[j]![i + 1]![k] * tx) * (1 - ty) +
+      (rows[j + 1]![i]![k] * (1 - tx) + rows[j + 1]![i + 1]![k] * tx) * ty;
+    return [mix(0), mix(1)];
+  };
+  return { field, x: [1, columns], y: [1, rows.length] };
+}
+
 export interface VectorPlotOptions extends ColorOptions {
   width?: number;
   height?: number;

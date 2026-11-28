@@ -15,11 +15,13 @@ import {
   FIELD_PLOT_HEADS,
   graphicsBoxOfSettings,
   fieldBoxOfData,
+  LIST_VECTOR_HEADS,
   PLOT_HEADS,
   plotDataSeries,
   plotOptionsOf,
   polarBoxOfSettings,
   polarListOf,
+  vectorBoxOfData,
   unsampledBox,
 } from "./plot-lowering.ts";
 import { FIGURE_NOTATION } from "./show-box.ts";
@@ -59,6 +61,7 @@ const plotRule =
       return polarBoxOfSettings({ markers: "true", ...settings }, curves, { notes });
     }
     if (head === "Graphics") return graphicsBoxOfSettings(settings) ?? unsampledBox(head, expr);
+    if (LIST_VECTOR_HEADS.includes(head)) return vectorBoxOfData(settings);
     if (FIELD_PLOT_HEADS.includes(head)) return fieldBoxOfData(head, settings) ?? unsampledBox(head, expr);
     const series = plotDataSeries(settings);
     return series === undefined
