@@ -279,6 +279,20 @@ const yieldsList = (node: MathJSON): boolean =>
   (node[0] === "List" ||
     (SYMPY_ENTRYWISE_HEADS.has(node[0] as string) && node.length === 2 && yieldsList(node[1] as MathJSON)));
 
+/** Whether `iterator` is `{k, a, b}` (or `{k, b}`, from 1) over integer bounds: the sum or product is a finite one. */
+function integerBounds(iterator: MathJSON): boolean {
+  if (!isCall(iterator) || typeof iterator[1] !== "string" || !/^[A-Za-z]\w*$/.test(iterator[1])) return false;
+  if (!["Limits", "Tuple", "List"].includes(iterator[0] as string)) return false;
+  const bounds = iterator.slice(2);
+  const [from, to] = bounds.length === 1 ? [1, bounds[0]] : bounds;
+  return (
+    (bounds.length === 1 || bounds.length === 2) &&
+    (from === "Nothing" || (typeof from === "number" && Number.isInteger(from))) &&
+    typeof to === "number" &&
+    Number.isInteger(to)
+  );
+}
+
 /** A symbol that can be a series variable: not one of the named constants. */
 const isVariable = (node: MathJSON): node is string => typeof node === "string" && !(node in CONSTANTS);
 
@@ -368,7 +382,7 @@ export function emit(expr: MathJSON, system: System, extra: readonly Mapping[] =
   const lambdaIndices = new Set<string>();
   const boundName = (name: string): string => {
     if (wl) return isSystemName(name) ? `${CONTEXT}${name}` : name;
-    if (system === "sympy" && lambdaIndices.has(name)) return `_${name}`;
+    if ((system === "sympy" || system === "sage") && lambdaIndices.has(name)) return `_${name}`;
     // The symbols a held derivative differentiates are Sage variables, not Python names.
     if (system === "sage" && /^_d\d+$/.test(name))
       return `SR.var(${JSON.stringify(name)}${realDummies.has(name) ? ', domain="real"' : ""})`;
@@ -557,10 +571,11 @@ export function emit(expr: MathJSON, system: System, extra: readonly Mapping[] =
     const iterated = (head === "Sum" || head === "Product") && operands.length > 1 ? operands.slice(1) : [];
     // A `Limits` iterator binds only for SymPy's Sum (below); the Wolfram lane keeps its free `k`.
     const binders = iterated.flatMap((it) =>
-      // Sage's own sum keeps the index a symbol (below); a library's row for it binds the name.
-      (system !== "sage" || extra.some((m) => m.head === head)) &&
+      // Sage's sum over integer bounds is a Python lambda in the index (below); over other bounds it keeps the index a
+      // symbol, and a library's row for it binds the name.
+      (system !== "sage" || extra.some((m) => m.head === head) || (iterated.length === 1 && integerBounds(it))) &&
       isCall(it) &&
-      (it[0] === "Tuple" || it[0] === "List" || (system === "sympy" && it[0] === "Limits")) &&
+      (it[0] === "Tuple" || it[0] === "List" || ((system === "sympy" || system === "sage") && it[0] === "Limits")) &&
       typeof it[1] === "string"
         ? [it[1]]
         : [],
@@ -857,14 +872,16 @@ export function emit(expr: MathJSON, system: System, extra: readonly Mapping[] =
         const range = [iterator[1], from === "Nothing" ? 1 : from, to].map((part) => walk(part as MathJSON));
         const index = iterator[1] as string;
         const first = from === "Nothing" ? 1 : from;
+        // Sage's summands are checked as they are built too (`bernoulli(k)` raises for a symbol `k`), so over integer
+        // bounds its helper tries the symbolic sum and falls back to one term at a time.
         if (
-          system === "sympy" &&
+          (system === "sage" ||
+            (system === "sympy" && mentions(operands[0] as MathJSON, SYMPY_INTEGER_ARGUMENT_HEADS))) &&
           /^[A-Za-z]\w*$/.test(index) &&
           typeof first === "number" &&
           Number.isInteger(first) &&
           typeof to === "number" &&
-          Number.isInteger(to) &&
-          mentions(operands[0] as MathJSON, SYMPY_INTEGER_ARGUMENT_HEADS)
+          Number.isInteger(to)
         ) {
           lambdaIndices.add(index);
           try {

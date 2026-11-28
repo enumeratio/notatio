@@ -27,6 +27,7 @@ bindings:
     form: sage
     template: enumeratio_primitive_root_list($1)
     arity: 1
+    threadArgOnly: 1
     note: Sage's primitive_root gives one root only; run.ts's SAGE_PREAMBLE walks the powers coprime to phi(n).
 ---
 

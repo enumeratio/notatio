@@ -10,7 +10,7 @@ stirling-n-range-1-n
 sum-stirling-6-k-times-apply-derivative-f-k			
 one-block-means-one-partition-s-n-1-1	stirling_number2(5, 1)	1	
 singletons-only-s-n-n-1	stirling_number2(5, 5)	1	
-row-sums-give-the-bell-numbers	enumeratio_equal(sum(stirling_number2(4, SR.var("k")), SR.var("k"), 0, 4), bell_number(4))	TypeError: unable to convert k to an integer	error
+row-sums-give-the-bell-numbers	enumeratio_equal(enumeratio_summation(lambda _k: stirling_number2(4, _k), 0, 4), bell_number(4))	True	
 two-blocks-s-n-2-2-n-1-1	enumeratio_equal(stirling_number2(10, 2), (((2)^9) - 1))	True	
 s-n-n-1-binom-n-2-one-block-is-a-pair	enumeratio_equal(stirling_number2(6, 5), enumeratio_binomial(6, 2))	True	
 explicit-formula-s-n-k-frac-1-k-sum-j-1-k-j	enumeratio_equal(stirling_number2(6, 3), (sum((((-1)^(3 - SR.var("j"))) * enumeratio_binomial(3, SR.var("j")) * ((SR.var("j"))^6)), SR.var("j"), 0, 3) / enumeratio_factorial(3)))	True	

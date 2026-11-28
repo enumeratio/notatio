@@ -1,6 +1,6 @@
 id	in	out	verdict
 series-elliptick-x-x-0-5	SR(elliptic_kc(SR.var("x"))).series(SR.var("x") == 0, 5 + 1)	ValueError: power::eval(): division by zero	error
-normal-series-elliptick-x-x-positiveinfinity-2	(SR(elliptic_kc(SR.var("x"))).series(SR.var("x") == oo, 2 + 1)).truncate()	None	inconclusive
+normal-series-elliptick-x-x-positiveinfinity-2	(enumeratio_series(elliptic_kc(SR.var("x")), SR.var("x"), oo, 2)).truncate()	ValueError: power::eval(): division by zero	error
 n-elliptick-4-over-5-50	enumeratio_n(elliptic_kc((4/5)), 50)	2.25720532682085	
 list-elliptick-0-elliptick-1	[elliptic_kc(0), elliptic_kc(1)]	[1/2*pi, elliptic_kc(1)]	
 elliptick-positiveinfinity	elliptic_kc(oo)	elliptic_kc(+Infinity)	

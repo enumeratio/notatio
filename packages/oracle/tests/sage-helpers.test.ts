@@ -184,6 +184,58 @@ test.skipIf(!hasSage)(
 );
 
 test.skipIf(!hasSage)(
+  "integer-only functions are given the continuations the records state, and a sum over integer bounds is formed term by term",
+  async () => {
+    const [
+      fib,
+      lucas,
+      catalan,
+      subfactorial,
+      double,
+      next,
+      valuation,
+      root,
+      none,
+      sigma,
+      cf,
+      period,
+      bernoulli,
+      symbolic,
+    ] = await runIn("sage", [
+      "N(enumeratio_fibonacci(1.5))",
+      "N(enumeratio_lucas(11/3), 30)",
+      "enumeratio_catalan(5/2)",
+      "N(enumeratio_subfactorial(4.5))",
+      "N(enumeratio_double_factorial(2.5))",
+      "enumeratio_next_prime(7/2)",
+      "enumeratio_valuation(8*I, 1 + I)",
+      "enumeratio_power_mod(4, 1/2, 7)",
+      "enumeratio_power_mod(2, 1/2, 5)",
+      "enumeratio_sigma(12, 1/2)",
+      "enumeratio_continued_fraction_value([SR.var('a'), SR.var('b'), SR.var('c')])",
+      "enumeratio_continued_fraction_value([3, [1, 1, 1, 1, 6]])",
+      "enumeratio_summation(lambda _k: bernoulli(_k), 0, 4)",
+      'enumeratio_summation(lambda _k: _k * SR.var("x"), 1, 3)',
+    ]);
+    expect(fib).toMatchObject({ value: expect.stringMatching(/^0\.92044206525992/) });
+    expect(lucas).toMatchObject({ value: expect.stringMatching(/^5\.923962/) });
+    expect(catalan).toMatchObject({ value: expect.stringMatching(/^3\.10427927/) });
+    expect(subfactorial).toMatchObject({ value: expect.stringMatching(/^\(19\.2558318407425/) });
+    expect(double).toMatchObject({ value: expect.stringMatching(/^2\.4070694561160/) });
+    expect(next).toMatchObject({ value: "5" });
+    expect(valuation).toMatchObject({ value: "6" });
+    expect(root).toMatchObject({ value: "2" });
+    expect(none).toHaveProperty("error", expect.stringContaining("no root"));
+    expect(sigma).toMatchObject({ value: expect.stringMatching(/^12\.0598/) });
+    expect(cf).toMatchObject({ value: expect.stringContaining("b + 1/c") });
+    expect(period).toMatchObject({ value: expect.stringMatching(/^3\.60555127/) });
+    expect(bernoulli).toMatchObject({ value: "19/30" });
+    expect(symbolic).toMatchObject({ value: "6*x" });
+  },
+  240_000,
+);
+
+test.skipIf(!hasSage)(
   "a series at infinity is expanded in 1/x, and a point Ginac cannot expand goes to Maxima's taylor",
   async () => {
     const [polynomial, arctan, log, agrees, wrong, none] = await runIn("sage", [

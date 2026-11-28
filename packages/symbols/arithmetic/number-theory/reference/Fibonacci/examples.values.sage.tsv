@@ -1,47 +1,47 @@
-id	in	out	verdict
-fibonacci-0	fibonacci(0)	0	
-fibonacci-1	fibonacci(1)	1	
-fibonacci-10	fibonacci(10)	55	
-fibonacci-20	fibonacci(20)	6765	
-fibonacci-8	fibonacci(8)	21	
-exact-at-any-size-f-100-has-21-digits	fibonacci(100)	354224848179261915075	
-a-real-index-uses-f-nu-frac-varphi-nu-cos-pi-nu	fibonacci(1.5)	TypeError: Attempt to coerce non-integral RealNumber to Integer	error
-the-two-argument-fibonacci-polynomial-f-7-x-from			
-the-fibonacci-polynomial-at-a-real-order-and			
-special-value-of-the-fibonacci-polynomial-f-1-0			
-special-value-of-the-fibonacci-polynomial-f-0-0			
-f-3-x-x-2-1-threads-element-wise-over-a-matrix			
-threads-element-wise-over-a-list-as-wolfram-s	[fibonacci(1), fibonacci(2), fibonacci(3), fibonacci(4)]	[1, 1, 2, 3]	
-fibonacci-n-x-symbolic-order-stays-exact			
-fibonacci-half-x-exact-closed-form			
-n-fibonacci-15-over-17-50	enumeratio_n(fibonacci((15/17)), 50)	TypeError: no conversion of this rational to integer	error
-n-fibonacci-5-8-minus-i			
-functionexpand-fibonacci-n-x			
-functionexpand-fibonacci-1-over-2-x			
-fibonacci-2-neg-x-eq-neg-fibonacci-2-x			
-fibonacci-1-neg-x-eq-fibonacci-1-x			
-fibonacci-list-1-2-3-4-5	[fibonacci(1), fibonacci(2), fibonacci(3), fibonacci(4), fibonacci(5)]	[1, 1, 2, 3, 5]	
-generatingfunction-fibonacci-n-n-x			
-fibonacci-1-conjugate-z-eq-conjugate-fibonacci-1			
-matrixfunction-function-fibonacci-3-1-1-list			
-consecutive-ratios-f-n-1-f-n-converge-to-the	(fibonacci(20) / fibonacci(19))	6765/4181	
-sum-k-1-n-f-k-f-n-2-1-here-f-12-1-143	sum(fibonacci(SR.var("k")), SR.var("k"), 1, 10)	TypeError: unable to convert k to an integer	error
-the-doubling-identity-f-2n-f-n-l-n-see-lucasl	enumeratio_equal(fibonacci(20), (fibonacci(10) * lucas_number2(10, 1, -1)))	True	
-the-defining-recurrence-f-10-f-9-f-8	enumeratio_equal(fibonacci(10), (fibonacci(9) + fibonacci(8)))	True	
-cassini-s-identity-f-n-1-f-n-1-f-n-2-1-n-here-at	((fibonacci(5) * fibonacci(7)) - ((fibonacci(6))^2))	1	
-gcd-f-12-f-18-f-gcd-12-18	enumeratio_equal(enumeratio_gcd(fibonacci(12), fibonacci(18)), fibonacci(enumeratio_gcd(12, 18)))	True	
-negative-indices-are-supported-via-f-n-1-n-1-f-n	fibonacci(-5)	5	
-fibonacci-2	fibonacci(2)	1	
-fibonacci-3	fibonacci(3)	2	
-fibonacci-4	fibonacci(4)	3	
-fibonacci-5	fibonacci(5)	5	
-fibonacci-6	fibonacci(6)	8	
-fibonacci-7	fibonacci(7)	13	
-fibonacci-9	fibonacci(9)	34	
-fibonacci-neg-1	fibonacci(-1)	1	
-fibonacci-1-times-fibonacci-3-minus-fibonacci-2	((fibonacci(1) * fibonacci(3)) + (-((fibonacci(2))^2)))	1	
-neg-fibonacci-0-times-fibonacci-4-plus-fibonacci	((-(fibonacci(0) * fibonacci(4))) + ((fibonacci(2))^2))	1	
-fibonacci-2-times-fibonacci-3-times-fibonacci-4	((fibonacci(2) * fibonacci(3) * fibonacci(4) * fibonacci(6) * fibonacci(7) * fibonacci(8)) + ((lucas_number2(5, 1, -1))^2))	13225	
-fibonacci-0-times-fibonacci-1-times-fibonacci-3	(fibonacci(0) * fibonacci(1) * fibonacci(3) * fibonacci(4))	0	
-f-1000-has-209-digits-see-integerdigits	enumeratio_length((Integer(abs(fibonacci(1000))).digits(10) or [0])[::-1])	209	
-they-grow-fast-f-50-already-exceeds-twelve	fibonacci(50)	12586269025	
+id	in	out
+fibonacci-0	fibonacci(0)	0
+fibonacci-1	fibonacci(1)	1
+fibonacci-10	fibonacci(10)	55
+fibonacci-20	fibonacci(20)	6765
+fibonacci-8	fibonacci(8)	21
+exact-at-any-size-f-100-has-21-digits	fibonacci(100)	354224848179261915075
+a-real-index-uses-f-nu-frac-varphi-nu-cos-pi-nu	enumeratio_fibonacci(1.5)	1/5*sqrt(5)*((1/2*sqrt(5) + 1/2)^1.50000000000000 - cos(1.50000000000000*pi)/(1/2*sqrt(5) + 1/2)^1.50000000000000)
+the-two-argument-fibonacci-polynomial-f-7-x-from		
+the-fibonacci-polynomial-at-a-real-order-and		
+special-value-of-the-fibonacci-polynomial-f-1-0		
+special-value-of-the-fibonacci-polynomial-f-0-0		
+f-3-x-x-2-1-threads-element-wise-over-a-matrix		
+threads-element-wise-over-a-list-as-wolfram-s	[fibonacci(1), fibonacci(2), fibonacci(3), fibonacci(4)]	[1, 1, 2, 3]
+fibonacci-n-x-symbolic-order-stays-exact		
+fibonacci-half-x-exact-closed-form		
+n-fibonacci-15-over-17-50	enumeratio_n(enumeratio_fibonacci((15/17)), 50)	0.956519913924311
+n-fibonacci-5-8-minus-i		
+functionexpand-fibonacci-n-x		
+functionexpand-fibonacci-1-over-2-x		
+fibonacci-2-neg-x-eq-neg-fibonacci-2-x		
+fibonacci-1-neg-x-eq-fibonacci-1-x		
+fibonacci-list-1-2-3-4-5	[fibonacci(1), fibonacci(2), fibonacci(3), fibonacci(4), fibonacci(5)]	[1, 1, 2, 3, 5]
+generatingfunction-fibonacci-n-n-x		
+fibonacci-1-conjugate-z-eq-conjugate-fibonacci-1		
+matrixfunction-function-fibonacci-3-1-1-list		
+consecutive-ratios-f-n-1-f-n-converge-to-the	(fibonacci(20) / fibonacci(19))	6765/4181
+sum-k-1-n-f-k-f-n-2-1-here-f-12-1-143	enumeratio_summation(lambda _k: enumeratio_fibonacci(_k), 1, 10)	143
+the-doubling-identity-f-2n-f-n-l-n-see-lucasl	enumeratio_equal(fibonacci(20), (fibonacci(10) * lucas_number2(10, 1, -1)))	True
+the-defining-recurrence-f-10-f-9-f-8	enumeratio_equal(fibonacci(10), (fibonacci(9) + fibonacci(8)))	True
+cassini-s-identity-f-n-1-f-n-1-f-n-2-1-n-here-at	((fibonacci(5) * fibonacci(7)) - ((fibonacci(6))^2))	1
+gcd-f-12-f-18-f-gcd-12-18	enumeratio_equal(enumeratio_gcd(fibonacci(12), fibonacci(18)), fibonacci(enumeratio_gcd(12, 18)))	True
+negative-indices-are-supported-via-f-n-1-n-1-f-n	fibonacci(-5)	5
+fibonacci-2	fibonacci(2)	1
+fibonacci-3	fibonacci(3)	2
+fibonacci-4	fibonacci(4)	3
+fibonacci-5	fibonacci(5)	5
+fibonacci-6	fibonacci(6)	8
+fibonacci-7	fibonacci(7)	13
+fibonacci-9	fibonacci(9)	34
+fibonacci-neg-1	fibonacci(-1)	1
+fibonacci-1-times-fibonacci-3-minus-fibonacci-2	((fibonacci(1) * fibonacci(3)) + (-((fibonacci(2))^2)))	1
+neg-fibonacci-0-times-fibonacci-4-plus-fibonacci	((-(fibonacci(0) * fibonacci(4))) + ((fibonacci(2))^2))	1
+fibonacci-2-times-fibonacci-3-times-fibonacci-4	((fibonacci(2) * fibonacci(3) * fibonacci(4) * fibonacci(6) * fibonacci(7) * fibonacci(8)) + ((lucas_number2(5, 1, -1))^2))	13225
+fibonacci-0-times-fibonacci-1-times-fibonacci-3	(fibonacci(0) * fibonacci(1) * fibonacci(3) * fibonacci(4))	0
+f-1000-has-209-digits-see-integerdigits	enumeratio_length((Integer(abs(fibonacci(1000))).digits(10) or [0])[::-1])	209
+they-grow-fast-f-50-already-exceeds-twelve	fibonacci(50)	12586269025

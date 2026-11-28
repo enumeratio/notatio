@@ -963,9 +963,96 @@ def enumeratio_quotient(a, b):
         return G([_enumeratio_round_half_even(z.real()), _enumeratio_round_half_even(z.imag())])
     return floor(a / b)
 
+# A sum or product over integer bounds, as the symbolic sum of f at a symbol where Sage can form it, and else term by
+# term (bernoulli(k) raises for a symbol k, an integer one included). An empty range is the identity, as ours.
+def enumeratio_summation(f, a, b):
+    k = SR.var("_enumeratio_k")
+    try:
+        return sum(f(k), k, a, b)
+    except (TypeError, ValueError, RuntimeError, NotImplementedError):
+        return sum([f(Integer(i)) for i in range(a, b + 1)], Integer(0))
+
+def enumeratio_product(f, a, b):
+    k = SR.var("_enumeratio_k")
+    try:
+        return product(f(k), k, a, b)
+    except (TypeError, ValueError, RuntimeError, NotImplementedError):
+        return prod([f(Integer(i)) for i in range(a, b + 1)], Integer(1))
+
+# The continuations of the integer sequences to real and complex arguments, as the head's records state them (gamma and
+# cos(pi x) forms); an integer argument is Sage's own function.
+def _enumeratio_is_integral(x):
+    return x in ZZ
+
+def enumeratio_fibonacci(x):
+    if _enumeratio_is_integral(x):
+        return fibonacci(x)
+    phi = (1 + sqrt(SR(5))) / 2
+    return (phi ** x - cos(pi * x) * phi ** (-x)) / sqrt(SR(5))
+
+def enumeratio_lucas(x):
+    if _enumeratio_is_integral(x):
+        return lucas_number2(x, 1, -1)
+    phi = (1 + sqrt(SR(5))) / 2
+    return phi ** x + cos(pi * x) * phi ** (-x)
+
+def enumeratio_catalan(x):
+    if _enumeratio_is_integral(x):
+        return catalan_number(x)
+    return gamma(2 * x + 1) / (gamma(x + 1) * gamma(x + 2))
+
+def enumeratio_subfactorial(x):
+    if _enumeratio_is_integral(x):
+        return subfactorial(x)
+    return gamma(x + 1, -1) / e
+
+def enumeratio_double_factorial(x):
+    if _enumeratio_is_integral(x):
+        return Integer(x).multifactorial(2)
+    return 2 ** (x / 2 + (1 - cos(pi * x)) / 4) * pi ** ((cos(pi * x) - 1) / 4) * gamma(x / 2 + 1)
+
+# The smallest prime above x, whatever x is: above floor(x) (Sage's next_prime takes an integer).
+def enumeratio_next_prime(x):
+    return next_prime(floor(x))
+
+# The valuation of an integer at a prime or integer; over the Gaussian integers where either is one.
+def enumeratio_valuation(a, p):
+    a, p = enumeratio_gi(a), enumeratio_gi(p)
+    if _enumeratio_is_gi(a) or _enumeratio_is_gi(p):
+        G = GaussianIntegers()
+        return G(a).valuation(G(p))
+    return Integer(a).valuation(p)
+
+# The value of a continued fraction [a0; a1, ...]: the nested fraction, where the terms are symbols too; a last entry
+# that is a list is the repeating period, and the value is the fixed point of the period's Moebius map (the root of its
+# quadratic that the partial convergents approach).
+def enumeratio_continued_fraction_value(terms):
+    if isinstance(terms[-1], list):
+        head, period = terms[:-1], terms[-1]
+        y = SR.var("_enumeratio_y")
+        tail = y
+        for a in reversed(period):
+            tail = a + 1 / tail
+        roots = solve(y == tail, y)
+        # The attracting fixed point: where iterating the period's map from 1 settles.
+        approach = RealField(200)(1)
+        for _ in range(400):
+            approach = RealField(200)(tail.subs({y: approach}))
+        value = min((r.rhs() for r in roots), key=lambda r: abs(N(r, 200) - approach))
+        for a in reversed(head):
+            value = a + 1 / value
+        return value.simplify_full()
+    value = terms[-1]
+    for a in reversed(terms[:-1]):
+        value = a + 1 / value
+    return value
+
 # sigma(n, k) sums d^k over the divisors d of n; for a negative k Sage's sigma raises, and the sum is sigma(n, -k) / n^-k.
 def enumeratio_sigma(n, k):
-    return sigma(n, -k) / n ** (-k) if k < 0 else sigma(n, k)
+    if k in ZZ:
+        return sigma(n, -k) / n ** (-k) if k < 0 else sigma(n, k)
+    # Sage's sigma takes an integer order: at any other (a rational, a symbol) it is the sum over the divisors.
+    return sum([SR(d) ** k for d in divisors(n)])
 
 # Mean, Median and Total of a matrix (a list of equal-length lists) are taken down the columns, at any depth, as ours is.
 def _enumeratio_columns(f, x):
@@ -1097,6 +1184,12 @@ def enumeratio_inverse_mod(a, m):
 # a^e mod m by squaring, over ZZ[I] where Sage has no power_mod: a negative exponent inverts first.
 # Wolfram's residue is in the sign of m (as \`%\` is), so an exponent of 0 gives 1 mod m.
 def _enumeratio_power_mod(a, e, m):
+    # A rational exponent s/r is the least root of x^r = a^s (the roots of enumeratio_power_mod_list), none when there is none.
+    if isinstance(e, Rational) and e.denominator() != 1:
+        roots = enumeratio_power_mod_list(a, e, m)
+        if not roots:
+            raise ValueError("no root of x^%s = %s^%s mod %s" % (e.denominator(), a, e.numerator(), m))
+        return roots[0]
     a, m = enumeratio_gi(a), enumeratio_gi(m)
     if not (_enumeratio_is_gi(a) or _enumeratio_is_gi(m)):
         return power_mod(a, e, m) % m

@@ -10,7 +10,7 @@ integerexponent-144-2	Integer(144).valuation(2)	4
 composite-base-1728-2-6-3-3-so-6-3-divides-it	Integer(1728).valuation(6)	3	
 negative-integers	Integer(-1000).valuation(10)	3	
 threads-over-a-list	[Integer(10).valuation(10), Integer(100).valuation(10), Integer(1000).valuation(10)]	[1, 2, 3]	
-gaussian-integers-8i-i-cdot-i-3-1-i-6	Integer((0 + 8*I)).valuation((1 + 1*I))	TypeError: Unable to coerce 8*I to an integer	error
+gaussian-integers-8i-i-cdot-i-3-1-i-6	enumeratio_valuation((0 + 8*I), (1 + 1*I))	6	
 negative-integers-base-2	Integer(-24).valuation(2)	3	
 the-trailing-zeros-of-100	Integer(enumeratio_factorial(100)).valuation(10)	24	
 integerexponent-range-1-50-2			

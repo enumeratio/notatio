@@ -41,7 +41,7 @@ bindings:
     threadArg: 1
   - origin: mapped
     form: sage
-    template: catalan_number($1)
+    template: enumeratio_catalan($1)
     arity: 1
     threadArg: 1
   - origin: mapped

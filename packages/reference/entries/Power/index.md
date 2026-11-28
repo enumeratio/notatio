@@ -68,9 +68,6 @@ bindings:
     form: sage
     template: (($1)^$2)
     arity: 2
-    threadArgOnly:
-      - 1
-      - 2
   - origin: mapped
     form: oscar
     template: (big($1)^$2)

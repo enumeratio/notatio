@@ -940,9 +940,14 @@ test("BigO emits to Wolfram with the exponent outside O, and the center in it", 
 
 // Sage takes its sums, integrals, series, graphs and statistics through its own calls, with the variables symbols.
 test("Sage: sums and integrals over symbols, a series with its Order term, graphs, and named statistics", () => {
+  // Over integer bounds the index is a Python name, so a summand Sage checks as it builds it (bernoulli(k)) can be formed
+  // one term at a time; any other bounds keep it a symbol.
   expect(emit(["Sum", ["Power", "k", 2], ["Limits", "k", 1, 10]], "sage")).toMatchObject({
-    source: 'sum(((SR.var("k"))^2), SR.var("k"), 1, 10)',
-    freeSymbols: ["k"],
+    source: "enumeratio_summation(lambda _k: ((_k)^2), 1, 10)",
+  });
+  expect(emit(["Sum", ["Power", "k", 2], ["Limits", "k", 1, "n"]], "sage")).toMatchObject({
+    source: 'sum(((SR.var("k"))^2), SR.var("k"), 1, SR.var("n"))',
+    freeSymbols: ["k", "n"],
   });
   // The first limit is the outermost integral.
   expect(

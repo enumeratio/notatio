@@ -8,10 +8,10 @@ catalannumber-neg-1-is-neg-1	catalan_number(-1)	-1/2	disagree
 catalannumber-0-past-neg-1	catalan_number(-2)	0	
 catalannumber-neg-5-is-also-0	catalan_number(-5)	0	
 threads-element-wise-over-a-list-as-wolfram-s	[catalan_number(1), catalan_number(2), catalan_number(3), catalan_number(4)]	[1, 2, 5, 14]	
-half-integer-arguments-evaluate-exactly-through	catalan_number((5/2))	TypeError: no conversion of this rational to integer	error
-real-arguments-evaluate-as-frac-gamma-2n-1-gamma	catalan_number(2.3)	TypeError: Attempt to coerce non-integral RealNumber to Integer	error
-complex-arguments-evaluate-through-the-same	catalan_number((1.2 + 1*I))	TypeError: unable to coerce <class 'sage.rings.complex_mpfr.ComplexNumber'> to an integer	error
-c-1-2-frac-8-3-pi-by-analytic-continuation	catalan_number((1/2))	TypeError: no conversion of this rational to integer	error
+half-integer-arguments-evaluate-exactly-through	enumeratio_catalan((5/2))	1024/105/pi	
+real-arguments-evaluate-as-frac-gamma-2n-1-gamma	enumeratio_catalan(2.3)	2.59035215401932	
+complex-arguments-evaluate-through-the-same	enumeratio_catalan((1.2 + 1*I))	0.730728624207284 + 0.569846406969342*I	
+c-1-2-frac-8-3-pi-by-analytic-continuation	enumeratio_catalan((1/2))	8/3/pi	
 an-interval-argument-should-give-an-enclosing			
 the-5-ways-to-balance-3-pairs-of-parentheses	catalan_number(3)	5	
 the-14-triangulations-of-a-hexagon-and-the-14	catalan_number(4)	14	
