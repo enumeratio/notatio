@@ -6,6 +6,7 @@ import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { root } from "../../../tools/ci/workspace.ts";
 
@@ -34,13 +35,15 @@ function keys(): Map<string, string> {
   return out;
 }
 
+// The build runs `pnpm --filter <name> run build`; a stand-in keeps real pnpm (seconds to start) out of the test.
+const FAKE_BIN = fileURLToPath(new URL("./fixtures/bin", import.meta.url));
 const COMBINATORICS = "@notatio/combinatorics";
 
 beforeAll(() => {
   dir = mkdtempSync(join(tmpdir(), "ci-keys-"));
   cpSync(join(root, "tools/ci"), join(dir, "tools/ci"), { recursive: true });
   put("pnpm-workspace.yaml", "packages:\n  - packages/*\n");
-  put("package.json", '{"name":"root"}\n');
+  put("package.json", '{"name":"root","type":"module"}\n');
   put("pnpm-lock.yaml", "lockfileVersion: 9\n");
   pkg("statistics");
   pkg("elsewhere");
@@ -96,7 +99,7 @@ test("a no-op rebuild of one package restores from the cache and builds nothing 
     execFileSync(cmd, args, {
       cwd: sub,
       encoding: "utf8",
-      env: { ...process.env, DIST_CACHE_DIR: join(sub, "cache") },
+      env: { ...process.env, PATH: `${FAKE_BIN}:${process.env.PATH}`, DIST_CACHE_DIR: join(sub, "cache") },
     });
   const write = (file: string, text: string): void => {
     mkdirSync(dirname(join(sub, file)), { recursive: true });
@@ -105,7 +108,7 @@ test("a no-op rebuild of one package restores from the cache and builds nothing 
   try {
     cpSync(join(root, "tools/ci"), join(sub, "tools/ci"), { recursive: true });
     write("pnpm-workspace.yaml", "packages:\n  - packages/*\n");
-    write("package.json", '{"name":"root"}\n');
+    write("package.json", '{"name":"root","type":"module"}\n');
     write("pnpm-lock.yaml", "lockfileVersion: 9\n");
     write(".gitignore", "dist\nnode_modules\nbuilt.log\ncache\n");
     write(
@@ -133,7 +136,6 @@ test("a no-op rebuild of one package restores from the cache and builds nothing 
     make("boxes", ["config"]);
     make("combinatorics", ["boxes"]);
     make("other", ["config"]);
-    sh("pnpm", "install", "--lockfile-only", "--offline"); // pnpm rewrites a stub lockfile on first use
     sh("git", "init", "-q");
     sh("git", "add", "-A");
     sh("git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base");
@@ -147,7 +149,7 @@ test("a no-op rebuild of one package restores from the cache and builds nothing 
   } finally {
     rmSync(sub, { recursive: true, force: true });
   }
-});
+}, 30_000); // a git repository and four node processes (two builds, two restores), each seconds to start on a loaded runner
 
 test("a record change doesn't select a package that declares no reads", () => {
   put("packages/statistics/reference/Mean/index.md", "mean, changed\n");

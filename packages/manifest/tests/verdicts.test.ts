@@ -169,7 +169,7 @@ test("a memo keeps only the newest generations", () => {
   expect(buildWith(codes.at(-1)!)).toBe(0);
   expect(buildWith(codes[1]!)).toBe(0);
   expect(buildWith(codes[0]!)).toBe(labels.length);
-});
+}, 30_000); // a dozen hash-and-rewrite cycles of the memo file: milliseconds here, a stall away from the default on a loaded runner
 
 test("a memo from before generations is still read, costs and all", () => {
   const first = open();
