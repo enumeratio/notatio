@@ -2,11 +2,11 @@ id	in	out	verdict
 mean-list-1-2-3-4	mean([1, 2, 3, 4])	5/2	
 mean-list-2-4-4-4-5-5-7-9	mean([2, 4, 4, 4, 5, 5, 7, 9])	5	
 mean-list-1p21-3p4-2p15-4-1p55	mean([1.21, 3.4, 2.15, 4, 1.55])	2.46200000000000	
-given-a-matrix-mean-is-column-wise	mean([[1, 10], [2, 20], [3, 30]])	TypeError: unsupported operand type(s) for +: 'int' and 'list'	error
+given-a-matrix-mean-is-column-wise	enumeratio_mean([[1, 10], [2, 20], [3, 30]])	[2, 20]	
 exact-rationals-give-an-exact-mean	mean([(1/2), (1/3), (1/6)])	1/3	
 symbolic-data-gives-an-exact-symbolic-mean-frac	mean([SR.var("a"), SR.var("b"), SR.var("c"), SR.var("d")])	1/4*a + 1/4*b + 1/4*c + 1/4*d	
 exact-constants-give-an-exact-mean-frac-2-e-pi-3	mean([pi, e, 2])	1/3*pi + 1/3*e + 2/3	
-of-a-matrix-of-symbols-the-exact-mean-of-each	mean([[SR.var("a"), SR.var("u")], [SR.var("b"), SR.var("v")], [SR.var("c"), SR.var("w")]])	TypeError: unsupported operand type(s) for +: 'int' and 'list'	error
+of-a-matrix-of-symbols-the-exact-mean-of-each	enumeratio_mean([[SR.var("a"), SR.var("u")], [SR.var("b"), SR.var("v")], [SR.var("c"), SR.var("w")]])	[1/3*a + 1/3*b + 1/3*c, 1/3*u + 1/3*v + 1/3*w]	
 the-mean-of-a-lazy-range-exactly			
 mean-n-list-1-2-3-4-30	mean(enumeratio_n([1, 2, 3, 4], 30))	2.50000000000000	
 n-mean-ts	enumeratio_n(mean(SR.var("ts")))	TypeError: 'sage.symbolic.expression.Expression' object is not iterable	error

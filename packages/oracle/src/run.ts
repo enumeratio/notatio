@@ -963,6 +963,56 @@ def enumeratio_quotient(a, b):
         return G([_enumeratio_round_half_even(z.real()), _enumeratio_round_half_even(z.imag())])
     return floor(a / b)
 
+# sigma(n, k) sums d^k over the divisors d of n; for a negative k Sage's sigma raises, and the sum is sigma(n, -k) / n^-k.
+def enumeratio_sigma(n, k):
+    return sigma(n, -k) / n ** (-k) if k < 0 else sigma(n, k)
+
+# Mean, Median and Total of a matrix (a list of equal-length lists) are taken down the columns, at any depth, as ours is.
+def _enumeratio_columns(f, x):
+    if isinstance(x, list) and x and all(isinstance(row, list) for row in x):
+        if any(len(row) != len(x[0]) for row in x):
+            raise ValueError("rows of different lengths")
+        return [_enumeratio_columns(f, [row[i] for row in x]) for i in range(len(x[0]))]
+    return f(x)
+
+def enumeratio_mean(x):
+    return _enumeratio_columns(mean, x)
+
+def enumeratio_median(x):
+    return _enumeratio_columns(median, x)
+
+def enumeratio_total(x):
+    return _enumeratio_columns(sum, x)
+
+# is_squarefree takes a number or a polynomial, not a symbolic expression: one is read as a polynomial over QQ in its
+# variables.
+def enumeratio_is_squarefree(x):
+    try:
+        return is_squarefree(x)
+    except (TypeError, AttributeError, NotImplementedError):
+        return SR(x).polynomial(QQ).is_squarefree()
+
+# FromDigits(digits, base): a string is read in the base (0-9, then a-z), and a pair (digits, e) is the RealDigits form,
+# the digits 0.d1 d2 ... times base^e.
+def enumeratio_from_digits(digits, base=10):
+    if isinstance(digits, str):
+        return Integer(digits, base)
+    if len(digits) == 2 and isinstance(digits[0], list):
+        digits, e = digits
+        return sum(d * base ** k for k, d in enumerate(reversed(digits))) * Integer(base) ** (e - len(digits))
+    return sum(d * base ** k for k, d in enumerate(reversed(digits)))
+
+# A path over the listed vertices, or over 1..n.
+def enumeratio_path_graph(n):
+    if isinstance(n, list):
+        return Graph([n, list(zip(n, n[1:]))], format="vertices_and_edges")
+    return enumeratio_graph(graphs.PathGraph(n))
+
+# ChineseRemainder of residue classes: the class modulo the lcm, where the system is solvable (CRT raises where not).
+def enumeratio_crt(a, b):
+    m, n = a.modulus(), b.modulus()
+    return Mod(CRT(a.lift(), b.lift(), m, n), lcm(m, n))
+
 # IntegerPart truncates toward 0, each part of a complex number on its own: floor of a non-negative part, ceil of a negative.
 def _enumeratio_truncate(t):
     return floor(t) if t >= 0 else ceil(t)
@@ -1630,11 +1680,11 @@ def enumeratio_profinite_decomposition(rows, d):
 # A graph as the comparer reads ours (structural.ts reduceGraph): ["Graph", the vertices in order, the sorted edge keys],
 # a key being the two endpoints as JSON, sorted and joined by "-" (undirected) or "a->b" (directed); parallel edges are
 # one key. The tree is written as compact JSON, as ours is.
-# Labels that are not whole numbers (the vertices of a line graph are its edges) are numbered from 1 in the order Sage
+# Tuple labels (the vertices of a line graph are its edges) are numbered from 1 in the order Sage
 # sorts them, as enumeratio_graph does.
 def _enumeratio_graph_json(G):
     import json
-    if not all(isinstance(v, (int, Integer)) for v in G.vertices(sort=False)):
+    if any(isinstance(v, tuple) for v in G.vertices(sort=False)):
         G = enumeratio_graph(G)
     vertices = list(G.vertices(sort=False))
     key = lambda v: json.dumps(int(v) if isinstance(v, (int, Integer)) else str(v))

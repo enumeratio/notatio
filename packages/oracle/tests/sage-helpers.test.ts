@@ -153,6 +153,37 @@ test.skipIf(!hasSage)(
 );
 
 test.skipIf(!hasSage)(
+  "the statistics, digits, divisor sums and residue classes Sage's own functions refuse as emitted are spelled for them",
+  async () => {
+    const [mean, median, total, sigma, squarefree, composite, digits, pair, crt, path] = await runIn("sage", [
+      "enumeratio_mean([[1, 10], [2, 20], [3, 30]])",
+      "enumeratio_median([[[3, 7], [2, 1]], [[5, 19], [12, 4]]])",
+      "enumeratio_total([[1, 2], [3, 4]])",
+      "enumeratio_sigma(28, -1)",
+      `enumeratio_is_squarefree(${X}^2 - 3)`,
+      "enumeratio_is_squarefree(12)",
+      'enumeratio_from_digits("1011011", 2)',
+      "enumeratio_from_digits([[1, 4, 1, 5], 1])",
+      "enumeratio_crt(Mod(1, 4), Mod(3, 6))",
+      'enumeratio_path_graph([SR.var("a"), SR.var("b")])',
+    ]);
+    expect([mean, median, total, sigma, squarefree, composite, digits, pair, crt]).toMatchObject([
+      { value: "[2, 20]" },
+      { value: "[[4, 13], [7, 5/2]]" },
+      { value: "[4, 6]" },
+      { value: "2" },
+      { value: "True" },
+      { value: "False" },
+      { value: "91" },
+      { value: "283/200" },
+      { value: "ResidueClass(9, 12)" },
+    ]);
+    expect(path).toMatchObject({ value: '["Graph",["a","b"],["\\"a\\"-\\"b\\""]]' });
+  },
+  120_000,
+);
+
+test.skipIf(!hasSage)(
   "a series at infinity is expanded in 1/x, and a point Ginac cannot expand goes to Maxima's taylor",
   async () => {
     const [polynomial, arctan, log, agrees, wrong, none] = await runIn("sage", [

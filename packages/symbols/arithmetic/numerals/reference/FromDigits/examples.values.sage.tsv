@@ -4,15 +4,15 @@ fromdigits-list-1-0-1-1-0-1-1-2	sum(d * (2)^k for k, d in enumerate(reversed([1,
 1d-2h-3m-4s-back-to-seconds			
 crt-reconstruction			
 fromdigits-list-1-4-25-41-mixedradixnumerals			
-the-digits-can-be-given-as-a-string-0-9-then-a-z	sum(d * 10^k for k, d in enumerate(reversed("1923")))	TypeError: unsupported operand type(s) for +: 'int' and 'str'	error
-a-digit-string-in-a-given-base	sum(d * (2)^k for k, d in enumerate(reversed("1011011")))	TypeError: unsupported operand type(s) for +: 'int' and 'str'	error
+the-digits-can-be-given-as-a-string-0-9-then-a-z	enumeratio_from_digits("1923")	1923	
+a-digit-string-in-a-given-base	enumeratio_from_digits("1011011", 2)	91	
 roman-numerals-with-the-base-roman	sum(d * ("Roman")^k for k, d in enumerate(reversed("XVII")))	TypeError: unsupported operand type(s) for ** or pow(): 'str' and 'int'	error
 a-mixed-radix-spelled-mixedradix-1d-4h-25m-41s			
 the-inverse-of-integerdigits-137-mixedradix-3-12			
 digits-past-9-are-plain-integers-1-cdot-16-15	sum(d * (16)^k for k, d in enumerate(reversed([1, 15])))	31	
 a-symbolic-base-gives-the-polynomial-x-2-2x-3	sum(d * (SR.var("x"))^k for k, d in enumerate(reversed([1, 2, 3])))	x^2 + 2*x + 3	
 a-negative-base-1-cdot-4-1-cdot-2-0-2	sum(d * (-2)^k for k, d in enumerate(reversed([1, 1, 0])))	2	
-a-digits-exponent-pair-the-shape-realdigits	sum(d * 10^k for k, d in enumerate(reversed([[1, 4, 1, 5], 1])))	TypeError: unsupported operand parent(s) for +: 'Integer Ring' and '<class 'list'>'	error
+a-digits-exponent-pair-the-shape-realdigits	enumeratio_from_digits([[1, 4, 1, 5], 1])	283/200	
 ordinary-base-2-as-a-system-value			
 zeckendorf-100-89-8-3-back-through-fromdigits			
 a-factoradic-lehmer-code-back-to-463			
@@ -23,8 +23,8 @@ bijective-base-26-the-empty-numeral-is-zero
 the-horner-reduction-in-base-5	sum(d * (5)^k for k, d in enumerate(reversed([1, 2, 3])))	38	
 a-negative-base-minus-3-1-0-1	sum(d * (-3)^k for k, d in enumerate(reversed([1, 0, 1])))	10	
 a-negative-base-minus-4-3-2-1	sum(d * (-4)^k for k, d in enumerate(reversed([3, 2, 1])))	41	
-a-digits-exponent-pair-exponent-3-is-an-exact	sum(d * 10^k for k, d in enumerate(reversed([[1, 2, 3], 3])))	TypeError: unsupported operand parent(s) for +: 'Integer Ring' and '<class 'list'>'	error
-a-digits-exponent-pair-exponent-5-is-12-300	sum(d * 10^k for k, d in enumerate(reversed([[1, 2, 3], 5])))	TypeError: unsupported operand parent(s) for +: 'Integer Ring' and '<class 'list'>'	error
+a-digits-exponent-pair-exponent-3-is-an-exact	enumeratio_from_digits([[1, 2, 3], 3])	123	
+a-digits-exponent-pair-exponent-5-is-12-300	enumeratio_from_digits([[1, 2, 3], 5])	12300	
 fromdigits-list-3-2-5-mixedradixnumerals-list-3			
 a-lehmer-code-back-to-its-rank			
 fromdigits-inverts-integerdigits	enumeratio_equal(sum(d * 10^k for k, d in enumerate(reversed((Integer(abs(58127)).digits(10) or [0])[::-1]))), 58127)	True	

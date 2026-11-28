@@ -26,6 +26,7 @@ bindings:
     form: sage
     template: ($1)^2
     arity: 1
+    threadArgOnly: 1
   - origin: mapped
     form: julia
     template: enumeratio_pow($1, 2)

@@ -1145,6 +1145,17 @@ export function emit(expr: MathJSON, system: System, extra: readonly Mapping[] =
         else if (operands.some((operand) => hasSymbol(operand as MathJSON))) template = "pow(S($1), $2, $3)";
       }
     }
+    // Sage's `CRT_list` takes two lists; a call over residue classes is the class modulo the lcm, as ours.
+    if (
+      system === "sage" &&
+      head === "ChineseRemainder" &&
+      operands.length === 2 &&
+      operands.every(
+        (operand) =>
+          isCall(operand) && (operand[0] === "IntegerMod" || operand[0] === "ResidueClass") && operand.length === 3,
+      )
+    )
+      return `enumeratio_crt(${operands.map((operand) => walk(operand as MathJSON)).join(", ")})`;
     if (template !== undefined) {
       if (system === "combinatorica") fromCombinatorica = true;
       const only = mapping?.threadArgOnly?.[system];

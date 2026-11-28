@@ -1,4 +1,4 @@
-id	in	out	verdict
-total-of-a-list	sum([1, 2, 3])	6	
-total-of-a-matrix-is-columnwise	sum([[1, 2], [3, 4]])	TypeError: unsupported operand type(s) for +: 'int' and 'list'	error
-total-of-symbols	sum([SR.var("a"), SR.var("b"), SR.var("c")])	a + b + c	
+id	in	out
+total-of-a-list	sum([1, 2, 3])	6
+total-of-a-matrix-is-columnwise	enumeratio_total([[1, 2], [3, 4]])	[4, 6]
+total-of-symbols	sum([SR.var("a"), SR.var("b"), SR.var("c")])	a + b + c
