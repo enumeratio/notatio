@@ -1,6 +1,13 @@
 import { deflateSync } from "node:zlib";
 import { expect, test } from "vite-plus/test";
-import { changedHeads, describeSelection, headPath, MAX_HEADS } from "./changed-heads.ts";
+import {
+  changedExampleIds,
+  changedHeads,
+  describeSelection,
+  examplesToShoot,
+  headPath,
+  MAX_HEADS,
+} from "./changed-heads.ts";
 import { chunkRows, COLUMN_WIDTH, fitSize, MAX_IMAGE_HEIGHT, pngSize, sheetHtml, sheetPages } from "./sheet.ts";
 
 /** A real, decodable PNG of one gray pixel row `width` by `height`. */
@@ -128,4 +135,22 @@ test("sheetPages splits long heads into titled parts", () => {
   expect(pages).toHaveLength(3);
   expect(pages[0]).toContain("Plot (part 1 of 3)");
   expect(pages[2]).toContain("Plot (part 3 of 3)");
+});
+
+// A long page must not hide a PR's new rows: every added or changed example is shot, then the rest up to the limit.
+test("changedExampleIds and examplesToShoot", () => {
+  const diff = [
+    "diff --git a/packages/formats/reference/Plot/examples.tsv b/packages/formats/reference/Plot/examples.tsv",
+    "+++ b/packages/formats/reference/Plot/examples.tsv",
+    "@@ -3,0 +4,2 @@",
+    "-old-row\tBasic\t\t[Sin, x]",
+    "+new-row\tBasic\t\t[Sin, x]",
+    "+late-row\tOptions\t\t[Cos, x]",
+  ].join("\n");
+  expect([...changedExampleIds(diff)]).toEqual(["new-row", "late-row"]);
+  expect(changedExampleIds("").size).toBe(0);
+  const ids = ["a", "b", "c", "d", "e"];
+  expect(examplesToShoot(ids, new Set(["e"]), 2)).toEqual([0, 4]);
+  expect(examplesToShoot(ids, new Set(), 3)).toEqual([0, 1, 2]);
+  expect(examplesToShoot(ids, new Set(["b", "d"]), 1)).toEqual([1, 3]);
 });

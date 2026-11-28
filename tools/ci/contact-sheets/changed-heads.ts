@@ -31,6 +31,28 @@ export function changedHeads(paths: readonly string[], limit: number = MAX_HEADS
   return { heads: all.slice(0, limit), total: all.length, capped: all.length > limit };
 }
 
+/** The example ids a diff of one head's `examples.tsv` adds or changes (`git diff -U0`): the first column of each
+ *  added row, header and file lines left out. These are shot first, so a long page never hides a PR's new rows. */
+export function changedExampleIds(diff: string): Set<string> {
+  const ids = new Set<string>();
+  for (const line of diff.split("\n")) {
+    if (!line.startsWith("+") || line.startsWith("+++")) continue;
+    const id = line.slice(1).split("\t")[0]?.trim();
+    if (id && id !== "id") ids.add(id);
+  }
+  return ids;
+}
+
+/** Which of a page's examples to shoot, in page order: every changed one, then the rest in order up to `limit`. */
+export function examplesToShoot(ids: readonly string[], changed: ReadonlySet<string>, limit: number): number[] {
+  const chosen = new Set<number>();
+  ids.forEach((id, i) => {
+    if (changed.has(id)) chosen.add(i);
+  });
+  for (let i = 0; i < ids.length && chosen.size < limit; i++) chosen.add(i);
+  return [...chosen].toSorted((a, b) => a - b);
+}
+
 /** The built page's path on the site. */
 export function headPath(head: string): string {
   return `/reference/symbol/${encodeURIComponent(head)}/`;
