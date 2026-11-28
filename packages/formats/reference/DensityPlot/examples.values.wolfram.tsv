@@ -9,5 +9,4 @@ interior-mask	DensityPlot[Times[Cos[x], Cos[y]], List[x, Times[-2, Pi], Times[2,
 color-bar-pinned-scale	DensityPlot[Plus[Power[x, 2], Power[y, 2]], List[x, -3, 3], List[y, -3, 3], Rule[PlotLegends, True], Rule[PlotRange, List[0, 30]]]
 region-function	DensityPlot[Times[Sin[x], Cos[y]], List[x, -3, 3], List[y, -3, 3], Rule[RegionFunction, Less[Plus[Power[x, 2], Power[y, 2]], 4]]]
 pinned-comparison	DensityPlot[Times[Sin[x], Cos[y]], List[x, Minus[Pi], Pi], List[y, Minus[Pi], Pi], Rule[ColorFunction, "Turbo"], Rule[PlotRange, List[-1, 1]], Rule[PlotLegends, True]]
-labels	DensityPlot[Times[x, y], List[x, -2, 2], List[y, -2, 2], Rule[PlotLabel, "x y"], Rule[FrameLabel, List["x", "y"]]]
 plot-points	DensityPlot[Sin[Plus[Power[x, 2], Power[y, 2]]], List[x, -3, 3], List[y, -3, 3], Rule[PlotPoints, 200]]

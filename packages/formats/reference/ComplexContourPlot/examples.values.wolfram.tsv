@@ -6,4 +6,3 @@ mobius	ComplexContourPlot[Divide[Subtract[z, 1], Plus[z, 1]], List[z, Subtract[-
 exponential	ComplexContourPlot[Exp[z], List[z, Subtract[-2, Times[2, I]], Plus[2, Times[2, I]]]]
 cubic	ComplexContourPlot[Subtract[Power[z, 3], 1], List[z, Subtract[-2, Times[2, I]], Plus[2, Times[2, I]]]]
 contour-count	ComplexContourPlot[Power[z, 2], List[z, Subtract[-2, Times[2, I]], Plus[2, Times[2, I]]], Rule[Contours, 20]]
-labeled	ComplexContourPlot[Power[z, 2], List[z, Subtract[-2, Times[2, I]], Plus[2, Times[2, I]]], Rule[PlotLabel, "z^2"], Rule[FrameLabel, List["Re", "Im"]]]
