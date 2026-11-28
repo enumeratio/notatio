@@ -41,7 +41,7 @@
     },
     {
       "cmd": "notatio -f js \"Sin(x) + 1\"",
-      "out": "(() => {\n  return (Math.sin(_.x) + 1);\n})()",
+      "out": "(Math.sin(_.x) + 1)",
       "code": 0
     },
     {

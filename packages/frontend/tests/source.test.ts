@@ -25,7 +25,7 @@ const CORPUS = [
   "N(Zeta(3))",
   "TraditionalForm(Binomial(10, 3))",
   "$\\frac{1}{2}$ + Sqrt(2)",
-  "{1, 2, 3}",
+  "set(1, 2, 3)",
   "HurwitzZeta(s, a)",
 ];
 

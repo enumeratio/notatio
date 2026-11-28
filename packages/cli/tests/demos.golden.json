@@ -242,7 +242,7 @@
     },
     {
       "in": "x^2 + 1",
-      "out": "\u001b[2mOut[4]= \u001b[0m\n(() => {\n  return ((_.x * _.x) + 1);\n})()"
+      "out": "\u001b[2mOut[4]= \u001b[0m((_.x * _.x) + 1)"
     },
     {
       "in": ":form inputform",
@@ -256,7 +256,7 @@
     },
     {
       "in": "Sqrt(x^2 + 1)",
-      "out": "\u001b[2mOut[1]= \u001b[0m\n(() => {\n  return Math.sqrt(((_.x * _.x) + 1));\n})()"
+      "out": "\u001b[2mOut[1]= \u001b[0mMath.sqrt(((_.x * _.x) + 1))"
     },
     {
       "in": ":form glsl",

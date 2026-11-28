@@ -59,7 +59,7 @@
     "latex": "\\frac{1}{2}+\\sqrt{2}",
     "errors": []
   },
-  "{1, 2, 3}": {
+  "set(1, 2, 3)": {
     "latex": "\\lbrace1, 2, 3\\rbrace",
     "errors": []
   },

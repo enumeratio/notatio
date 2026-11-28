@@ -105,9 +105,9 @@ const num = (n: number): string => String(n);
 
 /** An axis range as the plot's range tuple. */
 function rangeTuple(variable: string, domain: NumericDomain, w: readonly number[]): string {
-  if (domain !== "complex") return `{${variable}, ${num(w[0]!)}, ${num(w[1]!)}}`;
+  if (domain !== "complex") return `(${variable}, ${num(w[0]!)}, ${num(w[1]!)})`;
   const corner = (re: number, im: number): string => `${num(re)} ${im < 0 ? "-" : "+"} ${Math.abs(im)}*I`;
-  return `{${variable}, ${corner(w[0]!, w[2]!)}, ${corner(w[1]!, w[3]!)}}`;
+  return `(${variable}, ${corner(w[0]!, w[2]!)}, ${corner(w[1]!, w[3]!)})`;
 }
 
 /** A hint's window if it fits the axis's domain (two ends, four for a complex axis), else the default. */

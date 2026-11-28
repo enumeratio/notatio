@@ -16,14 +16,14 @@ test("an explicit PlotRange is the terminal plot's y window; without one it is t
   expect(lo).toBeCloseTo(-3, 1);
 });
 
-test("PlotRange in braces is the same y window as in brackets; a collapsed pair is no window", () => {
+test("PlotRange as a set is the same y window as in brackets; a collapsed pair is no window", () => {
   const bracket = yRangeOf("Plot(3 * Sin(x), (x, -6, 6), PlotRange -> [-1, 1])");
   expect(bracket).toEqual([-1, 1]);
-  expect(yRangeOf("Plot(3 * Sin(x), (x, -6, 6), PlotRange -> {-1, 1})")).toEqual(bracket);
-  expect(yRangeOf("Plot(3 * Sin(x), (x, -6, 6), PlotRange -> [[-6, 6], {1, -1}])")).toEqual(bracket);
+  expect(yRangeOf("Plot(3 * Sin(x), (x, -6, 6), PlotRange -> $\\{-1, 1\\}$)")).toEqual(bracket);
+  expect(yRangeOf("Plot(3 * Sin(x), (x, -6, 6), PlotRange -> [[-6, 6], $\\{1, -1\\}$])")).toEqual(bracket);
   const automatic = yRangeOf("Plot(3 * Sin(x), (x, -6, 6))");
   expect(yRangeOf("Plot(3 * Sin(x), (x, -6, 6), PlotRange -> [1, 1])")).toEqual(automatic);
-  expect(yRangeOf("Plot(3 * Sin(x), (x, -6, 6), PlotRange -> {1, 1})")).toEqual(automatic);
+  expect(yRangeOf("Plot(3 * Sin(x), (x, -6, 6), PlotRange -> $\\{1, 1\\}$)")).toEqual(automatic);
 });
 
 test("a range's ends may be constants", () => {
@@ -33,9 +33,9 @@ test("a range's ends may be constants", () => {
   expect(yRangeOf("Plot(3 * Sin(x), (x, -6, 6), PlotRange -> (-Sqrt(4), Sqrt(4)))")).toEqual([-2, 2]);
 });
 
-test("braces around the two windows are not read, and the terminal says so", () => {
+test("a set around the two windows is not read, and the terminal says so", () => {
   const automatic = yRangeOf("Plot(3 * Sin(x), (x, -6, 6))");
-  for (const outer of ["{{-6, 6}, {-1, 1}}", "{{-1, 1}, {-6, 6}}"]) {
+  for (const outer of ["$\\{\\{-6, 6\\}, \\{-1, 1\\}\\}$", "$\\{\\{-1, 1\\}, \\{-6, 6\\}\\}$"]) {
     const input = `Plot(3 * Sin(x), (x, -6, 6), PlotRange -> ${outer})`;
     expect(yRangeOf(input)).toEqual(automatic);
     const text = textOf(session, session.evaluate(input).expr.json as never);

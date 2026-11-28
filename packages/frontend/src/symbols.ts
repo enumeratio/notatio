@@ -1414,9 +1414,7 @@ export function lowerOptions(
       const read = rule(value);
       Object.assign(attributes, read);
       if (headOf(value) === "Set" && Object.keys(read).length === 0) {
-        issues.push(
-          `${name} -> ${epsil(value)}: a brace set is unordered, so it is not read; write it as [...] or (...)`,
-        );
+        issues.push(`${name} -> ${epsil(value)}: a set is unordered, so it is not read; write it as [...] or (...)`);
       }
       continue;
     }
