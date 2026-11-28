@@ -1,2 +1,7 @@
 id	in
 rotation	VectorPlot[List[Minus[y], x], List[x, -2, 2], List[y, -2, 2]]
+saddle	VectorPlot[List[x, Minus[y]], List[x, -2, 2], List[y, -2, 2]]
+source	VectorPlot[List[x, y], List[x, -2, 2], List[y, -2, 2]]
+spiral-sink	VectorPlot[List[Subtract[Minus[x], y], Subtract[x, y]], List[x, -2, 2], List[y, -2, 2]]
+pendulum	VectorPlot[List[y, Minus[Sin[x]]], List[x, Times[-2, Pi], Times[2, Pi]], List[y, -3, 3]]
+color-function	VectorPlot[List[Sin[y], Cos[x]], List[x, Minus[Pi], Pi], List[y, Minus[Pi], Pi], Rule[ColorFunction, "Magma"]]

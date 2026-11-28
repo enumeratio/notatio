@@ -1,4 +1,9 @@
 id	in
 saddle	Plot3D[Subtract[Power[x, 2], Power[y, 2]], List[x, -2, 2], List[y, -2, 2]]
 several-surfaces	Plot3D[List[Plus[Times[Sin[x], Cos[y]], 2], Subtract[Times[Cos[x], Sin[y]], 2]], List[x, -3, 3], List[y, -3, 3]]
-titled-without-axes	Plot3D[Times[Sin[x], Cos[y]], List[x, -3, 3], List[y, -3, 3], List[PlotLabel, "ripple"], List[Axes, False]]
+monkey-saddle	Plot3D[Subtract[Power[x, 3], Times[Times[3, x], Power[y, 2]]], List[x, -2, 2], List[y, -2, 2]]
+gaussian	Plot3D[Exp[Minus[Plus[Power[x, 2], Power[y, 2]]]], List[x, -2, 2], List[y, -2, 2]]
+himmelblau	Plot3D[Plus[Power[Subtract[Plus[Power[x, 2], y], 11], 2], Power[Subtract[Plus[x, Power[y, 2]], 7], 2]], List[x, -5, 5], List[y, -5, 5]]
+titled-without-axes	Plot3D[Times[Sin[x], Cos[y]], List[x, -3, 3], List[y, -3, 3], Rule[PlotLabel, "ripple"], Rule[Axes, False]]
+color-function	Plot3D[Times[Sin[x], Cos[y]], List[x, Minus[Pi], Pi], List[y, Minus[Pi], Pi], Rule[ColorFunction, "Plasma"]]
+gpu	Plot3D[Times[Sin[x], Cos[y]], List[x, Minus[Pi], Pi], List[y, Minus[Pi], Pi], Rule[Gpu, True]]
