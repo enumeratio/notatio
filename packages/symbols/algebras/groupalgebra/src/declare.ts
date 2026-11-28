@@ -248,10 +248,13 @@ export function declareGroupAlgebra(ce: ComputeEngine): void {
 
   /** A head taking a group and returning a plain value. */
   const aboutGroup = (head: string, signature: string, answer: (g: Group) => Expression | undefined): void => {
+    // Lazy: compute-engine hands a handler that is not lazy the `List` of a finite lazy collection
+    // (CE-1807, 0.202.0), and `SymmetricGroup(4)` would arrive as its 24 permutations, not as the group.
     ce.declare(head, {
       signature,
+      lazy: true,
       evaluate: (ops: readonly Expression[]) => {
-        const g = ops[0] === undefined ? undefined : groupOf(ops[0]);
+        const g = ops[0] === undefined ? undefined : groupOf(ops[0].evaluate());
         return g === undefined ? undefined : answer(g);
       },
     });
@@ -716,10 +719,13 @@ export function declareGroupAlgebra(ce: ComputeEngine): void {
   // (D_1 on 2, D_2 on 4), S_n and A_n on n, a PermutationGroup on the points it moves.
   ce.declare("CycleIndexPolynomial", {
     signature: `(${anyGroupLike}, list) -> number`,
+    // Lazy, as `aboutGroup`: the group is read as written.
+    lazy: true,
     evaluate: (ops: readonly Expression[]) => {
-      const group = ops[0];
-      if (group === undefined || ops[1]?.operator !== "List") return undefined;
-      const variables = operandsOf(ops[1]);
+      const group = ops[0]?.evaluate();
+      const list = ops[1]?.evaluate();
+      if (group === undefined || list?.operator !== "List") return undefined;
+      const variables = operandsOf(list);
       const n = integerAt(operandsOf(group)[0]);
       let index: CycleIndex | undefined;
       switch (group.operator) {
