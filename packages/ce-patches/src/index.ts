@@ -3,7 +3,6 @@ import { applyPatch, applyPatches, symbols as symbolsOf } from "./patch.ts";
 import { seriesHypergeometricAtZeroPatch } from "./patches/series-hypergeometric-at-zero.ts";
 import { iteratorUpperBound } from "./patches/iterator-upper-bound.ts";
 import { agmComplex } from "./patches/agm-complex.ts";
-import { shapeOfUnknownElements } from "./patches/shape-of-unknown-elements.ts";
 import { matrixRankCompiles } from "./patches/matrix-rank-compiles.ts";
 import { solveDeclines } from "./patches/solve-declines.ts";
 import { solveDomains } from "./patches/solve-domains.ts";
@@ -98,7 +97,6 @@ export { logGamma, logGammaReal, logGammaBig } from "./compute-engine/numerics/l
 export { solveDeclines, evaluateSolveDeclines } from "./patches/solve-declines.ts";
 export { solveDomains, evaluateSolveDomains } from "./patches/solve-domains.ts";
 export { iteratorUpperBound } from "./patches/iterator-upper-bound.ts";
-export { shapeOfUnknownElements, evaluateShapeOfUnknownElements } from "./patches/shape-of-unknown-elements.ts";
 export { dictionaryOf, entriesOf } from "./compute-engine/library/core.ts";
 export { matrixRankCompiles, compileMatrixRank, matrixRank } from "./patches/matrix-rank-compiles.ts";
 export { valuesAtZero } from "./patches/values-at-zero.ts";
@@ -234,7 +232,6 @@ export function applyNativeHeadPatches(ce: ComputeEngine): void {
     solveDeclines,
     solveDomains,
     iteratorUpperBound,
-    shapeOfUnknownElements,
     matrixRankCompiles,
     seriesHypergeometricAtZeroPatch,
   ])
