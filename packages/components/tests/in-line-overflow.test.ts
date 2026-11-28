@@ -40,4 +40,9 @@ test("an example's row of other systems wraps instead of widening the page (BL-6
   const tabs = rule(read("../../../web/.vitepress/theme/components/ExampleAlternatives.vue"), ".alt-tabs");
   expect(tabs).toContain("flex-wrap: wrap");
   expect(tabs).toContain("min-width: 0");
+  const css = read("../src/styles.ts");
+  expect(rule(css, ".notatio-row > notatio-out")).toContain("min-width: 0");
+  expect(rule(css, "notatio-out .notatio-line > .notatio-render")).toContain("min-width: 0");
+  // Only a typeset value scrolls; a drawing keeps its overflow for its controls.
+  expect(rule(css, "notatio-out .notatio-line > .notatio-render:has(> form-box)")).toContain("overflow-x: auto");
 });
