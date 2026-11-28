@@ -19,6 +19,14 @@ test("a typeset In line scrolls in its own box and may shrink below its content"
   expect(rule(read("../src/styles.ts"), "notatio-in")).toContain("min-width: 0");
 });
 
+test("a control's slotted readout scrolls in its own box instead of widening the page (BL-655)", () => {
+  const css = read("../src/styles.ts");
+  expect(rule(css, "notatio-manipulate")).toContain("min-width: 0");
+  const readout = rule(css, "notatio-manipulate > dynamic-box,\ndynamic-box[display]");
+  for (const part of ["min-width: 0", "max-width: 100%", "overflow-x: auto"]) expect(readout).toContain(part);
+  expect(rule(css, "notatio-manipulate > dynamic-box:not([display])")).toContain("display: block");
+});
+
 test("the reference page's prerendered In and Out share a column that can shrink", () => {
   const page = read("../../../web/.vitepress/theme/components/ReferencePage.vue");
   expect(rule(page, ".ref-prerendered")).toContain("minmax(0, 1fr)");
