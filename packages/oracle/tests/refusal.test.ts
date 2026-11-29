@@ -23,8 +23,10 @@ describe("refusal", () => {
   });
 
   it("reads Wolfram's own undefined forms", () => {
-    for (const form of ["Indeterminate", "ComplexInfinity", "Undefined"])
-      expect(theirRefusal("wolfram", form)).toBe("decline");
+    for (const form of ["Indeterminate", "Undefined"]) expect(theirRefusal("wolfram", form)).toBe("decline");
+    // A complex infinity is a value: the point is a pole.
+    expect(theirRefusal("wolfram", "ComplexInfinity")).toBe("unknown");
+    expect(theirRefusal("wolfram", "DirectedInfinity[]")).toBe("unknown");
     expect(theirRefusal("wolfram", "Mean[{}]")).toBe("unknown");
     expect(theirRefusal("wolfram", "$Aborted")).toBe("unknown");
   });
@@ -78,7 +80,9 @@ describe("refusal", () => {
     expect(bothDecline("wolfram", "NaN", ["Mean", ["List"]], "Mean[{}]")).toBe(false);
   });
 
-  it("an Error value of ours against Wolfram's ComplexInfinity is a convention, not a shared refusal", () => {
+  it("Wolfram's ComplexInfinity is a value: against ours unevaluated, NaN or an Error it stays a disagreement", () => {
+    expect(bothDecline("wolfram", ["Quotient", 3, 0], ["Quotient", 3, 0], "ComplexInfinity")).toBe(false);
+    expect(bothDecline("wolfram", "NaN", ["Cot", 0], "ComplexInfinity")).toBe(false);
     expect(bothDecline("wolfram", ["Error", "'x'"], ["Cot", 0], "ComplexInfinity")).toBe(false);
     expect(bothDecline("wolfram", ["Error", "'x'"], ["Cot", 0], "Indeterminate")).toBe(true);
   });

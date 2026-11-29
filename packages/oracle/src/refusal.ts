@@ -60,13 +60,11 @@ const SAGE_RULES: readonly Rule[] = [
   },
 ];
 
-/** Wolfram's own forms for "no value" as a whole answer; every other answer is a value or a held call. */
-const WOLFRAM_UNDEFINED_FORMS: ReadonlySet<string> = new Set([
-  "Indeterminate",
-  "ComplexInfinity",
-  "DirectedInfinity[]",
-  "Undefined",
-]);
+/**
+ * Wolfram's own forms for "no value" as a whole answer; every other answer is a value or a held call.
+ * `ComplexInfinity` is not one: it is a value that says the point is a pole.
+ */
+const WOLFRAM_UNDEFINED_FORMS: ReadonlySet<string> = new Set(["Indeterminate", "Undefined"]);
 
 const RULES: Partial<Record<System, readonly Rule[]>> = { sage: SAGE_RULES };
 
@@ -110,15 +108,7 @@ export function ourShape(expected: MathJSON, call?: MathJSON): OurShape {
 /** Whether ours declines the call: its shape is anything but a value. */
 export const oursDeclines = (expected: MathJSON, call?: MathJSON): boolean => ourShape(expected, call) !== "value";
 
-/**
- * Both systems refuse: theirs by `answer` (see `theirRefusal`), ours by shape. One complex infinity is
- * the exception: where ours is an `Error` value and the other system answers `ComplexInfinity`, that
- * system answers a value, so the two are a convention apart and not a shared refusal.
- */
+/** Both systems refuse: theirs by `answer` (see `theirRefusal`), ours by shape. */
 export function bothDecline(system: System, expected: MathJSON, call: MathJSON | undefined, answer: string): boolean {
-  if (theirRefusal(system, answer) !== "decline") return false;
-  const ours = ourShape(expected, call);
-  if (ours === "value") return false;
-  const infinity = answer.trim() === "ComplexInfinity" || answer.trim() === "DirectedInfinity[]";
-  return !(ours === "error" && infinity);
+  return theirRefusal(system, answer) === "decline" && oursDeclines(expected, call);
 }
