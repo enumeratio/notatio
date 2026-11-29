@@ -87,4 +87,4 @@ rounding-ties-to-even-means-1-and-1-both-appear	List[Mod[Complex[1, 2], 2], Mod[
 a-free-symbol-is-untouched	Mod[x, 2]	Mod[x, 2]	(x \bmod 2)	(x \bmod 2)	
 an-infinite-dividend-has-no-remainder	Mod[Infinity, 3]	Indeterminate	(\infty  \bmod 3)	\text{Indeterminate}	
 an-infinite-modulus-leaves-the-dividend-whole	Mod[5, Infinity]	5	(5 \bmod \infty )	5	disagree
-mod-with-complexinfinity-stays-unevaluated	Mod[ComplexInfinity, 3]	Indeterminate	(\text{ComplexInfinity} \bmod 3)	\text{Indeterminate}	disagree
+mod-with-complexinfinity-stays-unevaluated	Mod[ComplexInfinity, 3]	Indeterminate	(\text{ComplexInfinity} \bmod 3)	\text{Indeterminate}	

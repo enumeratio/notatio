@@ -57,4 +57,4 @@ euler-s-formula-e-ix-cos-x-i-sin-x-via-exptotrig	ExpToTrig[Exp[Times[I, x]]]	Cos
 exp-ln-of-a-negative-real-is-left-unevaluated	Exp[Log[-2]]	-2		\exp (\log (-2))	-2	
 a-lone-exp-factor-is-untouched	Times[Exp[x], y]	E^x*y		\exp (x) y	e^x y	
 same-base-non-e-powers-are-left-alone	Times[Power[2, x], Power[2, y]]	2^(x + y)		2^x 2^y	2^{x+y}	
-exp-complexinfinity-is-indeterminate-via	Exp[ComplexInfinity]	Indeterminate		\exp (\text{ComplexInfinity})	\text{Indeterminate}	disagree
+exp-complexinfinity-is-indeterminate-via	Exp[ComplexInfinity]	Indeterminate		\exp (\text{ComplexInfinity})	\text{Indeterminate}	

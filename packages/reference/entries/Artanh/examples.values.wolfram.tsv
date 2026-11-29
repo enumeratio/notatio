@@ -8,4 +8,4 @@ trigtoexp-artanh-z	TrigToExp[ArcTanh[z]]	-1/2*Log[1 - z] + Log[1 + z]/2		\text{T
 integrate-artanh-x-x-nothing-nothing	Integrate[ArcTanh[x], x]	x*ArcTanh[x] + Log[1 - x^2]/2		\int \tanh ^{-1}(x) \, dx	\frac{1}{2} \log \left(1-x^2\right)+x \tanh ^{-1}(x)	
 artanh-2	ArcTanh[2]	ArcTanh[2]		\tanh ^{-1}(2)	\tanh ^{-1}(2)	
 artanh-neg-2	ArcTanh[-2]	-ArcTanh[2]		\tanh ^{-1}(-2)	-\tanh ^{-1}(2)	
-artanh-complexinfinity-is-indeterminate-the-sign	ArcTanh[ComplexInfinity]	Indeterminate		\tanh ^{-1}(\text{ComplexInfinity})	\text{Indeterminate}	disagree
+artanh-complexinfinity-is-indeterminate-the-sign	ArcTanh[ComplexInfinity]	Indeterminate		\tanh ^{-1}(\text{ComplexInfinity})	\text{Indeterminate}	
