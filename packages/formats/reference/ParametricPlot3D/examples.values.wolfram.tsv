@@ -11,7 +11,7 @@ torus-knot	ParametricPlot3D[List[Times[Plus[2, Cos[Times[5, t]]], Cos[Times[3, t
 viviani-curve	ParametricPlot3D[List[Plus[1, Cos[t]], Sin[t], Times[2, Sin[Divide[t, 2]]]], List[t, 0, Times[4, Pi]]]
 seashell	ParametricPlot3D[List[Times[Times[Times[2, Subtract[1, Exp[Divide[u, Times[6, Pi]]]]], Cos[u]], Power[Cos[Divide[v, 2]], 2]], Times[Times[Times[2, Subtract[Exp[Divide[u, Times[6, Pi]]], 1]], Sin[u]], Power[Cos[Divide[v, 2]], 2]], Plus[Subtract[Subtract[1, Exp[Divide[u, Times[3, Pi]]]], Sin[v]], Times[Exp[Divide[u, Times[6, Pi]]], Sin[v]]]], List[u, 0, Times[6, Pi]], List[v, 0, Times[2, Pi]]]
 enneper-surface	ParametricPlot3D[List[Plus[Subtract[u, Divide[Power[u, 3], 3]], Times[u, Power[v, 2]]], Plus[Subtract[v, Divide[Power[v, 3], 3]], Times[v, Power[u, 2]]], Subtract[Power[u, 2], Power[v, 2]]], List[u, -1.2, 1.2], List[v, -1.2, 1.2]]
-mesh-none	ParametricPlot3D[List[Times[Plus[2, Cos[v]], Cos[u]], Times[Plus[2, Cos[v]], Sin[u]], Sin[v]], List[u, 0, Times[2, Pi]], List[v, 0, Times[2, Pi]], Rule[Mesh, enumeratio`None]]
+mesh-none	ParametricPlot3D[List[Times[Plus[2, Cos[v]], Cos[u]], Times[Plus[2, Cos[v]], Sin[u]], Sin[v]], List[u, 0, Times[2, Pi]], List[v, 0, Times[2, Pi]], Rule[Mesh, None]]
 mesh-count	ParametricPlot3D[List[Times[Sin[t], Cos[p]], Times[Sin[t], Sin[p]], Cos[t]], List[t, 0, Pi], List[p, 0, Times[2, Pi]], Rule[Mesh, 6]]
 plot-points	ParametricPlot3D[List[Times[Sin[t], Cos[p]], Times[Sin[t], Sin[p]], Cos[t]], List[t, 0, Pi], List[p, 0, Times[2, Pi]], Rule[PlotPoints, List[12, 18]]]
 plot-style	ParametricPlot3D[List[Times[Cosh[v], Cos[u]], Times[Cosh[v], Sin[u]], v], List[u, 0, Times[2, Pi]], List[v, -1.5, 1.5], Rule[PlotStyle, Orange]]
