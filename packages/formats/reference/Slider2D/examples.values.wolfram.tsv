@@ -1,2 +1,2 @@
-id	in
-corners	Slider2D[p, List[List[0, 0], List[1, 1]]]
+id	in	out	tex.in	tex.out
+corners	Slider2D[p, List[List[0, 0], List[1, 1]]]	Slider2D[p, {{0, 0}, {1, 1}}]	\text{Slider2D}\left[p,\left( \begin{array}{cc}  0 & 0 \\  1 & 1 \\ \end{array} \right)\right]	\text{Slider2D}\left[p,\left( \begin{array}{cc}  0 & 0 \\  1 & 1 \\ \end{array} \right)\right]

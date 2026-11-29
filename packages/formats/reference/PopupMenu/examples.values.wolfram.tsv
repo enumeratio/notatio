@@ -1,2 +1,2 @@
-id	in
-entries	PopupMenu[c, List[a, b, c]]
+id	in	out	tex.in	tex.out
+entries	PopupMenu[c, List[a, b, c]]	PopupMenu[c, {a, b, c}]	\fbox{$c$}	\fbox{$c$}

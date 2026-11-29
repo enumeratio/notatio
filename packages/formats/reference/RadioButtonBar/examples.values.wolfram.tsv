@@ -1,2 +1,2 @@
-id	in
-entries	RadioButtonBar[c, List[a, b, c]]
+id	in	out	tex.in	tex.out
+entries	RadioButtonBar[c, List[a, b, c]]	RadioButtonBar[c, {a, b, c}]	""	""

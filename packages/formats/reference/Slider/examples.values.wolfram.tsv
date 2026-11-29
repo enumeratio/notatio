@@ -1,2 +1,2 @@
-id	in
-range	Slider[k, List[0, 5]]
+id	in	out	tex.in	tex.out
+range	Slider[k, List[0, 5]]	Slider[k, {0, 5}]	\text{Slider}[k,\{0,5\}]	\text{Slider}[k,\{0,5\}]
