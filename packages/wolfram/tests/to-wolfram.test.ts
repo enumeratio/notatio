@@ -125,6 +125,7 @@ test("special forms: anonymous functions use slots", () => {
 test("a symbol MathJSON writes verbatim is bare in Wolfram", () => {
   expect(toWolfram(["Sin", "`θ`"])).toBe("Sin[θ]");
   expect(toWolfram(["Sin", { sym: "φ" }])).toBe("Sin[φ]");
+  expect(toWolfram(["Sin", "`a b`"])).toBe("Sin[`a b`]");
 });
 
 test("a named slot is Wolfram's own Slot, vouched for", () => {
