@@ -1,2 +1,2 @@
-id	section	role	expr	expected	caption	wolfram.kind	wolfram.note
-the-set-partition-1-3-mid-2-mid-4			[ArcRepresentation, [SetPartition, [List, [List, 1, 3], [List, 2], [List, 4]]]]	[Endofunction, [List, 3, 2, 3, 4]]	the set partition $\{1,3\} \mid \{2\} \mid \{4\}$	domain	ArcRepresentation has no Wolfram counterpart; the emitted call is left unevaluated there (it echoes ArcRepresentation[...] with the list), while ours computes the value.
+id	section	role	expr	expected	caption	wolfram.note	wolfram.skip
+the-set-partition-1-3-mid-2-mid-4			[ArcRepresentation, [SetPartition, [List, [List, 1, 3], [List, 2], [List, 4]]]]	[Endofunction, [List, 3, 2, 3, 4]]	the set partition $\{1,3\} \mid \{2\} \mid \{4\}$	ArcRepresentation has no Wolfram counterpart; the call stays inert in the kernel.	true

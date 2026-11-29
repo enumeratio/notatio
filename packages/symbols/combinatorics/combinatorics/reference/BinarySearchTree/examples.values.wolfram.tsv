@@ -1,2 +1,2 @@
-id	in	out	tex.in	tex.out	verdict
-the-one-line-word-231	BinarySearchTree[List[2, 3, 1]]	BinarySearchTree[{2, 3, 1}]	\text{BinarySearchTree}(\{2,3,1\})	\text{BinarySearchTree}(\{2,3,1\})	disagree
+id	in
+the-one-line-word-231	BinarySearchTree[List[2, 3, 1]]
