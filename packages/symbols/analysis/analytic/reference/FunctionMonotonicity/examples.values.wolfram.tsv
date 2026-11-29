@@ -4,3 +4,5 @@ a-parabola-is-not-globally-monotonic	FunctionMonotonicity[Power[x, 2], x]	Indete
 exp-of-an-affine-argument-is-always-monotonic	FunctionMonotonicity[Exp[x], x]	1	\text{FunctionMonotonicity}[\exp (x),x]	1	
 map-function-functionmonotonicity-1-x-1-list	Map[Function[FunctionMonotonicity[Slot[1], x]], List[Plus[Ramp[x], 1], Plus[x, Ramp[x]]]]	{1, 1}	(\text{FunctionMonotonicity}[\text{$\#$1},x]\&)\text{/@}\{\text{Ramp}[x]+1,x+\text{Ramp}[x]\}	\{1,1\}	disagree
 a-restricted-domain-answers-indeterminate	FunctionMonotonicity[Sqrt[x], x]	Indeterminate	\text{FunctionMonotonicity}\left[\sqrt{x},x\right]	\text{Indeterminate}	
+a-rational-with-a-quartic-derivative-declines	FunctionMonotonicity[Divide[Power[x, 3], Plus[Power[x, 2], 1]], x]				
+tan-has-poles-so-monotonicity-is-indeterminate	FunctionMonotonicity[Tan[x], x]				
