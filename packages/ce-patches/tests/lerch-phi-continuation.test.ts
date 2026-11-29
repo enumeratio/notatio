@@ -28,10 +28,8 @@ describe("LERCH PHI CONTINUATION", () => {
   // s = 1, a a positive integer: Φ(z, 1, a) reduces to −ln(1−z)/z minus the finite sum of the
   // first (a−1) terms; the simplest closed form used at a = 2: Φ(z,1,2) = (−ln(1−z) − z)/z².
   // Checked against the general Hermite-integral continuation itself, at several z outside the
-  // disk (real and complex) but inside the region where compute-engine's Gamma(s, x) is still
-  // trustworthy (|x| ≤ 2.5 for Re(x) < 0). A negative real z always puts arg(x) at exactly π,
-  // pushing |x| past 2π ≈ 6.28 regardless of |z| — that region now declines instead, covered
-  // below.
+  // disk (real and complex) and inside the region where compute-engine's Gamma(s, x) is
+  // measured (|x| ≤ 10 for Re(x) < 0).
   function phiS1A2Closed(z: Cx): Cx {
     // On the real axis past the cut (z.im exactly 0, z.re > 1), take the side approached from
     // below, as lerchContinued does: 1 − z sits at −0i's negation, +0i, not −0i.
@@ -70,11 +68,15 @@ describe("LERCH PHI CONTINUATION", () => {
     expect(fromBelow.im).toBeCloseTo(-0.3834880328025781, 8);
   });
 
-  // compute-engine's Gamma(s, x) at a negative real x stays unevaluated since 0.200 (0.194 gave Γ(1, -2.5) = e^2.5),
-  // so a real z past 1, which puts x on the negative real axis, declines.
-  test("declines on the cut itself, where Gamma(s, x) has x on the negative real axis", () => {
-    expect(lerchContinued(cx(2.5, 0), cx(1, 0), cx(2, 0), upperGamma)).toBeUndefined();
-    expect(lerchContinued(cx(3, 0), cx(2, 0), cx(2, 0), upperGamma)).toBeUndefined();
+  // compute-engine's Gamma(s, x) at a negative real x answers again since 0.204.5 (#667): a real z past 1 puts x on the
+  // negative real axis, and the continuation matches the closed form there.
+  test("answers on the cut itself, where Gamma(s, x) has x on the negative real axis", () => {
+    const z = cx(2.5, 0);
+    const closed = phiS1A2Closed(z);
+    const continued = lerchContinued(z, cx(1, 0), cx(2, 0), upperGamma);
+    expect(continued).not.toBeUndefined();
+    expect(continued!.re).toBeCloseTo(closed.re, 9);
+    expect(continued!.im).toBeCloseTo(closed.im, 9);
   });
 
   // Where the terms cancel far below double precision (Φ(10,10,10) ≈ 4e−11 built from terms
@@ -83,12 +85,9 @@ describe("LERCH PHI CONTINUATION", () => {
     expect(lerchContinued(cx(10, 0), cx(10, 0), cx(10, 0), upperGamma)).toBeUndefined();
   });
 
-  // compute-engine's Gamma(s, x) loses digits anywhere Re(x) < 0 past |x| ≈ 2.75 (measured
-  // against mpmath); the guard declines a bit inside that, at |x| > 2.5. A negative real z
-  // always puts arg(x) at π, so even a z close to the unit circle exceeds it (cortex-js/
-  // compute-engine#356's fix, ported here — see lerch-phi-continuation.ts).
-  test("declines where Gamma(s, x) would lose digits near the negative real axis", () => {
-    const r = lerchContinued(cx(-1.3, 0), cx(1, 0), cx(2, 0), upperGamma);
-    expect(r).toBeUndefined();
+  // Past |x| = 10 with Re(x) < 0 compute-engine's Gamma(s, x) is not measured, so the continuation declines (a z of
+  // -1000 puts x at about 15 on arg 114 degrees).
+  test("declines where Gamma(s, x) is past the measured radius", () => {
+    expect(lerchContinued(cx(-1000, 0), cx(1, 0), cx(2, 0), upperGamma)).toBeUndefined();
   });
 });

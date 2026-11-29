@@ -25,6 +25,14 @@ const catan = (z: Cx): Cx => {
 
 /** Where the Hermite integrand is below double precision: its decay is at worst e^{−πt}. */
 const T_MAX = 40;
+
+/**
+ * Past this |x| with Re(x) < 0 the continuation declines: compute-engine's Γ(σ, x) there is measured only to here
+ * (0.204.5, #667; the cut and its neighborhood answered nothing or lost digits before). Against mpmath at 40 digits,
+ * 1152 points (12 values of σ, real and complex, |x| from 2.5 to 10, arg(x) from 91° to 269°, the negative real axis
+ * included) agree to 2.5e-14 relative, and the 12 golden rows (`lerch-continuation.golden.json`) to 2.3e-12.
+ */
+const GAMMA_RADIUS = 10;
 const PANELS = 80;
 
 /** −2 ∫₀^∞ sin(tL − s·arctan(t/a)) / ((a²+t²)^(s/2) (e^{2πt} − 1)) dt, L = log z. */
@@ -66,10 +74,7 @@ export function lerchContinued(z: Cx, s: Cx, a: Cx, upperGamma: (sigma: Cx, x: C
   // Negating a real log would give −0i and put the power on the other side of its cut.
   const negL = z.im === 0 && z.re > 1 ? cx(-L.re, 0) : scale(L, -1);
   const x = mul(negL, b);
-  // compute-engine's Γ(σ, x) loses digits anywhere Re(x) < 0 once |x| exceeds ~2.75
-  // (measured against mpmath across arg(x) ∈ [91°, 180°]), not just close to the negative
-  // real axis at large |x| — the same decline cortex-js/compute-engine#356 uses upstream.
-  if (x.re < 0 && abs(x) > 2.5) return undefined;
+  if (x.re < 0 && abs(x) > GAMMA_RADIUS) return undefined;
   const gamma = upperGamma(sub(cx(1), s), x);
   if (gamma === undefined) return undefined;
   const closed = mul(mul(cexp(mul(negL, b)), cpow(negL, sub(s, cx(1)))), gamma);
