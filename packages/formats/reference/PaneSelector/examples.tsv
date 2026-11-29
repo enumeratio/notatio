@@ -1,2 +1,2 @@
-id	section	role	expr	expected	caption	boxes
-panes	Basic		[PaneSelector, [List, [Rule, "'low'", "'small'"], [Rule, "'high'", "'big'"]], [Dynamic, level]]	[PaneSelector, [List, [Rule, "'low'", "'small'"], [Rule, "'high'", "'big'"]], [Dynamic, level]]	One of two panes, picked by the value of the variable level	{head: PaneSelectorBox, operands: [[[low, [TextBox, small]], [high, [TextBox, big]]], [Dynamic, level]]}
+id	section	role	expr	expected	caption	boxes	wolfram.note	wolfram.skip
+panes	Basic		[PaneSelector, [List, [Rule, "'low'", "'small'"], [Rule, "'high'", "'big'"]], [Dynamic, level]]	[PaneSelector, [List, [Rule, "'low'", "'small'"], [Rule, "'high'", "'big'"]], [Dynamic, level]]	One of two panes, picked by the value of the variable level	{head: PaneSelectorBox, operands: [[[low, [TextBox, small]], [high, [TextBox, big]]], [Dynamic, level]]}	The kernel answers a PaneSelector tied to a Dynamic variable, a live control with no value to compare.	true

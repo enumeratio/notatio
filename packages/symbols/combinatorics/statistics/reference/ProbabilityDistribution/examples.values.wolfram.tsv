@@ -1,9 +1,9 @@
-id	in
-probability-distribution-pdf-in-range	PDF[ProbabilityDistribution[Times[2, x], List[x, 0, 1]], Rational[1, 2]]
-probability-distribution-pdf-outside	PDF[ProbabilityDistribution[Times[2, x], List[x, 0, 1]], 2]
-probability-distribution-mean	Mean[ProbabilityDistribution[Times[2, x], List[x, 0, 1]]]
-probability-distribution-variance	Variance[ProbabilityDistribution[Times[2, x], List[x, 0, 1]]]
-probability-distribution-cdf	CDF[ProbabilityDistribution[Times[2, x], List[x, 0, 1]], Rational[1, 2]]
-probability-distribution-discrete-pdf	PDF[ProbabilityDistribution[Rational[1, 4], List[x, 1, 4, 1]], 2]
-probability-distribution-discrete-mean	Mean[ProbabilityDistribution[Rational[1, 4], List[x, 1, 4, 1]]]
-probability-distribution-stays-unevaluated	Mean[ProbabilityDistribution[Sin[Power[x, x]], List[x, 0, 1]]]
+id	in	out	tex.in	tex.out	verdict
+probability-distribution-pdf-in-range	PDF[ProbabilityDistribution[Times[2, x], List[x, 0, 1]], Rational[1, 2]]	1	\text{PDF}\left[\text{ProbabilityDistribution}[2 x,\{x,0,1\}],\frac{1}{2}\right]	1	
+probability-distribution-pdf-outside	PDF[ProbabilityDistribution[Times[2, x], List[x, 0, 1]], 2]	0	\text{PDF}[\text{ProbabilityDistribution}[2 x,\{x,0,1\}],2]	0	
+probability-distribution-mean	Mean[ProbabilityDistribution[Times[2, x], List[x, 0, 1]]]	2/3	\text{Mean}[\text{ProbabilityDistribution}[2 x,\{x,0,1\}]]	\frac{2}{3}	
+probability-distribution-variance	Variance[ProbabilityDistribution[Times[2, x], List[x, 0, 1]]]	1/18	\text{Variance}[\text{ProbabilityDistribution}[2 x,\{x,0,1\}]]	\frac{1}{18}	
+probability-distribution-cdf	CDF[ProbabilityDistribution[Times[2, x], List[x, 0, 1]], Rational[1, 2]]	1/4	\text{CDF}\left[\text{ProbabilityDistribution}[2 x,\{x,0,1\}],\frac{1}{2}\right]	\frac{1}{4}	
+probability-distribution-discrete-pdf	PDF[ProbabilityDistribution[Rational[1, 4], List[x, 1, 4, 1]], 2]	1/4	\text{PDF}\left[\text{ProbabilityDistribution}\left[\frac{1}{4},\{x,1,4,1\}\right],2\right]	\frac{1}{4}	
+probability-distribution-discrete-mean	Mean[ProbabilityDistribution[Rational[1, 4], List[x, 1, 4, 1]]]	5/2	\text{Mean}\left[\text{ProbabilityDistribution}\left[\frac{1}{4},\{x,1,4,1\}\right]\right]	\frac{5}{2}	
+probability-distribution-stays-unevaluated	Mean[ProbabilityDistribution[Sin[Power[x, x]], List[x, 0, 1]]]	Mean[ProbabilityDistribution[Sin[\[FormalX]^\[FormalX]], {\[FormalX], 0, 1}]]	\text{Mean}\left[\text{ProbabilityDistribution}\left[\sin \left(x^x\right),\{x,0,1\}\right]\right]	\text{Mean}\left[\text{ProbabilityDistribution}\left[\sin \left(\unicode{f817}^{\unicode{f817}}\right),\{\unicode{f817},0,1\}\right]\right]	disagree

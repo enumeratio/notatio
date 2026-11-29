@@ -1,2 +1,2 @@
-id	in
-entries	TogglerBar[c, List[a, b, c]]
+id	in	out	tex.in	tex.out
+entries	TogglerBar[c, List[a, b, c]]	TogglerBar[c, {a, b, c}]	\text{TogglerBar}[c,\{a,b,c\}]	\text{TogglerBar}[c,\{a,b,c\}]

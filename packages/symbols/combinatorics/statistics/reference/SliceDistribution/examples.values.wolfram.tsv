@@ -1,4 +1,4 @@
-id	in
-slice-distribution-wiener	SliceDistribution[WienerProcess[1, 2], 3]
-slice-distribution-poisson	SliceDistribution[PoissonProcess[5], 2]
-slice-distribution-feeds-pdf-unchanged	Mean[SliceDistribution[PoissonProcess[5], 2]]
+id	in	out	tex.in	tex.out
+slice-distribution-wiener	SliceDistribution[WienerProcess[1, 2], 3]	NormalDistribution[3, 2*Sqrt[3]]	\text{SliceDistribution}[\text{WienerProcess}[1,2],3]	\text{NormalDistribution}\left[3,2 \sqrt{3}\right]
+slice-distribution-poisson	SliceDistribution[PoissonProcess[5], 2]	PoissonDistribution[10]	\text{SliceDistribution}[\text{PoissonProcess}[5],2]	\text{PoissonDistribution}[10]
+slice-distribution-feeds-pdf-unchanged	Mean[SliceDistribution[PoissonProcess[5], 2]]	10	\text{Mean}[\text{SliceDistribution}[\text{PoissonProcess}[5],2]]	10

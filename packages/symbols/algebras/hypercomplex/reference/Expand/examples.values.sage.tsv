@@ -16,5 +16,5 @@ expand-x-pow-s-plus-2-times-exponentiale-pow-neg	SR((((((SR.var("x"))^SR.var("s"
 expand-1-minus-x-times-neg-1-minus-x-times-1	SR(((1 + (-1 * SR.var("x"))) * (-1 + (-1 * SR.var("x"))) * (1 + (-1 * SR.var("x"))) * (-1 + (-1 * SR.var("x"))))).expand()	x^4 - 2*x^2 + 1	
 expand-1-plus-x-plus-y-times-2-minus-x-pow-3	SR(((1 + SR.var("x") + SR.var("y")) * (((2 + (-1 * SR.var("x"))))^3))).expand()	-x^4 - x^3*y + 5*x^3 + 6*x^2*y - 6*x^2 - 12*x*y - 4*x + 8*y + 8	
 expand-1-plus-x-times-2-plus-x-times-3-plus-x	SR(((1 + SR.var("x")) * (2 + SR.var("x")) * (3 + SR.var("x")))).expand()	x^3 + 6*x^2 + 11*x + 6	
-expand-product-x-plus-i-i-6	SR(enumeratio_product(lambda _i: (SR.var("x") + _i), 1, 6)).expand()		
+expand-product-x-plus-i-i-6	SR(enumeratio_product(lambda _i: (SR.var("x") + _i), 1, 6)).expand()	x^6 + 21*x^5 + 175*x^4 + 735*x^3 + 1624*x^2 + 1764*x + 720	
 expand-product-x-plus-k-k-6	SR(enumeratio_product(lambda _k: (SR.var("x") + _k), 1, 6)).expand()	x^6 + 21*x^5 + 175*x^4 + 735*x^3 + 1624*x^2 + 1764*x + 720	

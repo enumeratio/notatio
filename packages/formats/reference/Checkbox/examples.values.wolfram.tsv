@@ -1,2 +1,2 @@
-id	in
-flag	Checkbox[on]
+id	in	out	tex.in	tex.out
+flag	Checkbox[on]	Checkbox[on]	\text{Checkbox}[\text{on}]	\text{Checkbox}[\text{on}]

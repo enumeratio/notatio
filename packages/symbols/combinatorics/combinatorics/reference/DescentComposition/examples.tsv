@@ -1,2 +1,2 @@
-id	section	role	expr	expected	caption
-the-one-line-word-231			[DescentComposition, [Permutation, [List, 2, 3, 1]]]	[IntegerComposition, [List, 2, 1]]	the one-line word $231$
+id	section	role	expr	expected	caption	wolfram.kind	wolfram.note
+the-one-line-word-231			[DescentComposition, [Permutation, [List, 2, 3, 1]]]	[IntegerComposition, [List, 2, 1]]	the one-line word $231$	domain	DescentComposition has no Wolfram counterpart; the emitted call is left unevaluated there (it echoes DescentComposition[...] with the list), while ours computes the value.

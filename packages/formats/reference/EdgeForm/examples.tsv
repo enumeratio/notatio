@@ -1,3 +1,3 @@
-id	section	role	expr	expected	caption
-one	Basic		[EdgeForm, Black]	[EdgeForm, Black]	An outline alone
-in-graphics	Basic		[Graphics, [List, [EdgeForm, Black], Yellow, [Disk, [Tuple, 0, 0], 1]]]	[Graphics, [List, [EdgeForm, Black], Yellow, [Disk, [Tuple, 0, 0], 1]]]	A yellow disk outlined in black
+id	section	role	expr	expected	caption	wolfram.note	wolfram.skip
+one	Basic		[EdgeForm, Black]	[EdgeForm, Black]	An outline alone	The kernel answers an inert EdgeForm[...] graphics directive that holds no value a comparison can read.	true
+in-graphics	Basic		[Graphics, [List, [EdgeForm, Black], Yellow, [Disk, [Tuple, 0, 0], 1]]]	[Graphics, [List, [EdgeForm, Black], Yellow, [Disk, [Tuple, 0, 0], 1]]]	A yellow disk outlined in black	The kernel answers a Graphics[...] picture, a drawing with no value a comparison can read.	true

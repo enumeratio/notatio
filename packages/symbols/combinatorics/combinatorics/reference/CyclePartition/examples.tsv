@@ -1,2 +1,2 @@
-id	section	role	expr	expected	caption
-the-one-line-word-231			[CyclePartition, [Permutation, [List, 2, 3, 1]]]	[SetPartition, [List, [List, 1, 2, 3]]]	the one-line word $231$
+id	section	role	expr	expected	caption	wolfram.kind	wolfram.note
+the-one-line-word-231			[CyclePartition, [Permutation, [List, 2, 3, 1]]]	[SetPartition, [List, [List, 1, 2, 3]]]	the one-line word $231$	domain	CyclePartition has no Wolfram counterpart; the emitted call is left unevaluated there (it echoes CyclePartition[...] with the list), while ours computes the value.

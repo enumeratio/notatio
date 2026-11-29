@@ -1,5 +1,5 @@
-id	section	role	expr	expected	caption
-binormal-pdf-rho-only-form			[PDF, [BinormalDistribution, [Rational, 1, 2]], [List, 0, 0]]	[Divide, [Sqrt, 3], [Multiply, 3, Pi]]	$\approx 0.18377629847393068$, cross-checked against wolframscript's `N[PDF[BinormalDistribution[1/2],{0,0}]]`
-binormal-mean-is-the-mean-vector			[Mean, [BinormalDistribution, [List, 1, 2], [List, 1, 1], [Rational, 1, 2]]]	[List, 1, 2]	
-binormal-variance-is-the-covariance-matrix			[Variance, [BinormalDistribution, [Rational, 1, 2]]]	[List, [List, 1, [Rational, 1, 2]], [List, [Rational, 1, 2], 1]]	
-binormal-cdf-has-no-closed-form	Possible issues		[CDF, [BinormalDistribution, [Rational, 1, 2]], [List, 0, 0]]	[CDF, [BinormalDistribution, [Rational, 1, 2]], [List, 0, 0]]	Stays unevaluated — no closed form is implemented
+id	section	role	expr	expected	caption	wolfram.kind	wolfram.note
+binormal-pdf-rho-only-form			[PDF, [BinormalDistribution, [Rational, 1, 2]], [List, 0, 0]]	[Divide, [Sqrt, 3], [Multiply, 3, Pi]]	$\approx 0.18377629847393068$, cross-checked against wolframscript's `N[PDF[BinormalDistribution[1/2],{0,0}]]`		
+binormal-mean-is-the-mean-vector			[Mean, [BinormalDistribution, [List, 1, 2], [List, 1, 1], [Rational, 1, 2]]]	[List, 1, 2]			
+binormal-variance-is-the-covariance-matrix			[Variance, [BinormalDistribution, [Rational, 1, 2]]]	[List, [List, 1, [Rational, 1, 2]], [List, [Rational, 1, 2], 1]]		convention	Ours returns the 2 by 2 covariance matrix {{1, 1/2}, {1/2, 1}} as the variance of a multivariate distribution; Wolfram's Variance gives the list of marginal variances {1, 1} and keeps the covariance matrix for Covariance.
+binormal-cdf-has-no-closed-form	Possible issues		[CDF, [BinormalDistribution, [Rational, 1, 2]], [List, 0, 0]]	[CDF, [BinormalDistribution, [Rational, 1, 2]], [List, 0, 0]]	Stays unevaluated — no closed form is implemented	unevaluated	Ours leaves the binormal CDF at the origin unevaluated; Wolfram answers 1/3.

@@ -8,7 +8,7 @@ gamma-1-0-0728158-under-n	N[StieltjesGamma[1]]	-0.07281584548367673		N\left[\gam
 gamma-2-0-00969036-under-n	N[StieltjesGamma[2]]	-0.00969036319287232		N\left[\gamma _2\right]	-0.00969036	
 n-stieltjesgamma-1-50	N[StieltjesGamma[1], 50]	-0.07281584548367672486058637587490131913773633833433795259896992478654952354875`50.	-0.072815845483676724860586375874901319137736338334338	N\left[\gamma _1,50\right]	-0.072815845483676724860586375874901319137736338334338	
 n-stieltjesgamma-2-1-over-2-50	N[StieltjesGamma[2, Rational[1, 2]], 50]	0.96886447522029071142171106232378065418259804476041880561499369054572285086585`50.	0.96886447522029071142171106232378065418259804476042	N\left[\gamma _2\left(\frac{1}{2}\right),50\right]	0.96886447522029071142171106232378065418259804476042	
-complex-a-at-n-0	N[StieltjesGamma[0, Complex[1, 1]]]					
+complex-a-at-n-0	N[StieltjesGamma[0, Complex[1, 1]]]	-0.09465032062247689 - 1.0766740474685808*I		N[\gamma _0(1+i)]	-0.0946503-1.07667 i	
 gamma-0-at-a-negative-half-integer	StieltjesGamma[0, Rational[-1, 2]]	-PolyGamma[0, -1/2]		\gamma _0\left(-\frac{1}{2}\right)	-\psi ^{(0)}\left(-\frac{1}{2}\right)	
 complex-a	N[StieltjesGamma[2, Complex[1, 1]]]	0.17030420146858744 + 0.3731771957574952*I		N[\gamma _2(1+i)]	0.170304\, +0.373177 i	
 listable-in-the-order-n-threads-over-a-list	StieltjesGamma[List[1, 2, 3], 0.5]	{-1.3534596808049415, 0.9688644752202906, -0.6674242737113807}		\gamma _{\{1,2,3\}}(0.5)	\{-1.35346,0.968864,-0.667424\}	

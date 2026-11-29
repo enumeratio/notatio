@@ -2,7 +2,7 @@ id	in	out	tex.in	tex.out	verdict
 2-over-17-lt-eq-1-over-5-lt-eq-1-over-10-times	LessEqual[Rational[2, 17], Rational[1, 5], Times[Rational[1, 10], Pi]]	True	\frac{2}{17}\leq \frac{1}{5}\leq \frac{1}{10} \pi	\text{True}	
 n-pi-40-lt-eq-a-value-just-below-pi	LessEqual[N[Pi, 40], Times[Pi, Plus[1, Times[-256, Power[5, -20]]]]]	False	N[\pi ,40]\leq \pi  \left(1-\frac{256}{5^{20}}\right)	\text{False}	disagree
 n-pi-7-lt-eq-pi	LessEqual[N[Pi, 7], Pi]	True	N[\pi ,7]\leq \pi	\text{True}	disagree
-n-pi-14-lt-eq-pi	LessEqual[N[Pi, 14], Pi]				
+n-pi-14-lt-eq-pi	LessEqual[N[Pi, 14], Pi]	True	N[\pi ,14]\leq \pi	\text{True}	
 3-over-2-lt-eq-5-over-3	LessEqual[Rational[3, 2], Rational[5, 3]]	True	\frac{3}{2}\leq \frac{5}{3}	\text{True}	
 n-pi-20-lt-eq-pi	LessEqual[N[Pi, 20], Pi]	True	N[\pi ,20]\leq \pi	\text{True}	
 sqrt-2-plus-sqrt-3-lt-eq-sqrt-5-plus-2-times	LessEqual[Plus[Sqrt[2], Sqrt[3]], Sqrt[Plus[5, Times[2, Sqrt[6]]]]]	True	\sqrt{2}+\sqrt{3}\leq \sqrt{5+2 \sqrt{6}}	\text{True}	

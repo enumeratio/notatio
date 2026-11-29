@@ -1,2 +1,2 @@
-id	in
-the-one-line-word-231	Rsk[List[2, 3, 1]]
+id	in	out	tex.in	tex.out	verdict
+the-one-line-word-231	Rsk[List[2, 3, 1]]	Rsk[{2, 3, 1}]	\text{Rsk}(\{2,3,1\})	\text{Rsk}(\{2,3,1\})	disagree

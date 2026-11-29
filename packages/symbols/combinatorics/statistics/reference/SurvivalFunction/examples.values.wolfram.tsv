@@ -1,2 +1,2 @@
-id	in
-survivalfunction-chisquare	SurvivalFunction[ChiSquareDistribution[3], 2]
+id	in	out	tex.in	tex.out
+survivalfunction-chisquare	SurvivalFunction[ChiSquareDistribution[3], 2]	GammaRegularized[3/2, 1]	\text{SurvivalFunction}[\text{ChiSquareDistribution}[3],2]	Q\left(\frac{3}{2},1\right)

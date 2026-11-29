@@ -1,4 +1,4 @@
-id	in
-chi-pdf-exact	PDF[ChiDistribution[3], 1]
-chi-cdf-exact	CDF[ChiDistribution[3], 1]
-chi-mean-exact	Mean[ChiDistribution[3]]
+id	in	out	tex.in	tex.out
+chi-pdf-exact	PDF[ChiDistribution[3], 1]	Sqrt[2/(E*Pi)]	\text{PDF}[\text{ChiDistribution}[3],1]	\sqrt{\frac{2}{e \pi }}
+chi-cdf-exact	CDF[ChiDistribution[3], 1]	GammaRegularized[3/2, 0, 1/2]	\text{CDF}[\text{ChiDistribution}[3],1]	Q\left(\frac{3}{2},0,\frac{1}{2}\right)
+chi-mean-exact	Mean[ChiDistribution[3]]	2*Sqrt[2/Pi]	\text{Mean}[\text{ChiDistribution}[3]]	2 \sqrt{\frac{2}{\pi }}

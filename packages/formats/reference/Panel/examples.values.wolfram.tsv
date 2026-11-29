@@ -1,2 +1,2 @@
-id	in
-content	Panel[x]
+id	in	out	tex.in	tex.out
+content	Panel[x]	Panel[x]	\fbox{$x$}	\fbox{$x$}

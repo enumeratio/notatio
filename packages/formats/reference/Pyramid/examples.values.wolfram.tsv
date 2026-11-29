@@ -1,2 +1,2 @@
-id	in
-one	Pyramid[List[List[0, 0, 0], List[1, 0, 0], List[1, 1, 0], List[0, 1, 0], List[0.5, 0.5, 1]]]
+id	in	out	tex.in	tex.out
+one	Pyramid[List[List[0, 0, 0], List[1, 0, 0], List[1, 1, 0], List[0, 1, 0], List[0.5, 0.5, 1]]]	Pyramid[{{0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0, 1, 0}, {0.5, 0.5, 1}}]	\text{Pyramid}\left[\left( \begin{array}{ccc}  0 & 0 & 0 \\  1 & 0 & 0 \\  1 & 1 & 0 \\  0 & 1 & 0 \\  0.5 & 0.5 & 1 \\ \end{array} \right)\right]	\text{Pyramid}\left[\left( \begin{array}{ccc}  0 & 0 & 0 \\  1 & 0 & 0 \\  1 & 1 & 0 \\  0 & 1 & 0 \\  0.5 & 0.5 & 1 \\ \end{array} \right)\right]

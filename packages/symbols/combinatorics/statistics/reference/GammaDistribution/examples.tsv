@@ -1,7 +1,7 @@
-id	section	role	expr	expected	caption
-gamma-pdf-exact			[PDF, [GammaDistribution, 2, 2], 3]	[Divide, 3, [Multiply, 4, [Power, ExponentialE, [Rational, 3, 2]]]]	$\approx 0.16734762011132237$, cross-checked against wolframscript's `N[PDF[GammaDistribution[2,2],3]]`
-gamma-cdf-exact			[CDF, [GammaDistribution, 2, 2], 3]	[Add, 1, [Divide, -5, [Multiply, 2, [Power, ExponentialE, [Rational, 3, 2]]]]]	$\approx 0.44217459962892543$, cross-checked against wolframscript's `N[CDF[GammaDistribution[2,2],3]] = 0.4421745996289253`
-gamma-mean-exact			[Mean, [GammaDistribution, 2, 2]]	4	
-gamma-variance-exact			[Variance, [GammaDistribution, 2, 2]]	8	
-gamma-distribution-one-argument-defaults-scale	Scope		[GammaDistribution, 2]	[GammaDistribution, 2, 1]	
-gamma-cdf-clamps-below-support	Possible issues		[N, [CDF, [GammaDistribution, 2, 2], -1]]	{num: "0.0"}	
+id	section	role	expr	expected	caption	wolfram.kind	wolfram.note
+gamma-pdf-exact			[PDF, [GammaDistribution, 2, 2], 3]	[Divide, 3, [Multiply, 4, [Power, ExponentialE, [Rational, 3, 2]]]]	$\approx 0.16734762011132237$, cross-checked against wolframscript's `N[PDF[GammaDistribution[2,2],3]]`		
+gamma-cdf-exact			[CDF, [GammaDistribution, 2, 2], 3]	[Add, 1, [Divide, -5, [Multiply, 2, [Power, ExponentialE, [Rational, 3, 2]]]]]	$\approx 0.44217459962892543$, cross-checked against wolframscript's `N[CDF[GammaDistribution[2,2],3]] = 0.4421745996289253`		
+gamma-mean-exact			[Mean, [GammaDistribution, 2, 2]]	4			
+gamma-variance-exact			[Variance, [GammaDistribution, 2, 2]]	8			
+gamma-distribution-one-argument-defaults-scale	Scope		[GammaDistribution, 2]	[GammaDistribution, 2, 1]		domain	Ours reads GammaDistribution[2] as shape 2 with scale 1; Wolfram has no one-argument form and leaves GammaDistribution[2] unevaluated.
+gamma-cdf-clamps-below-support	Possible issues		[N, [CDF, [GammaDistribution, 2, 2], -1]]	{num: "0.0"}			

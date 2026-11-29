@@ -1,5 +1,5 @@
-id	in
-chisquare-pdf-exact	PDF[ChiSquareDistribution[3], 2]
-chisquare-cdf-exact	CDF[ChiSquareDistribution[3], 2]
-chisquare-mean-exact	Mean[ChiSquareDistribution[3]]
-chisquare-variance-exact	Variance[ChiSquareDistribution[3]]
+id	in	out	tex.in	tex.out
+chisquare-pdf-exact	PDF[ChiSquareDistribution[3], 2]	1/(E*Sqrt[Pi])	\text{PDF}[\text{ChiSquareDistribution}[3],2]	\frac{1}{e \sqrt{\pi }}
+chisquare-cdf-exact	CDF[ChiSquareDistribution[3], 2]	GammaRegularized[3/2, 0, 1]	\text{CDF}[\text{ChiSquareDistribution}[3],2]	Q\left(\frac{3}{2},0,1\right)
+chisquare-mean-exact	Mean[ChiSquareDistribution[3]]	3	\text{Mean}[\text{ChiSquareDistribution}[3]]	3
+chisquare-variance-exact	Variance[ChiSquareDistribution[3]]	6	\text{Variance}[\text{ChiSquareDistribution}[3]]	6

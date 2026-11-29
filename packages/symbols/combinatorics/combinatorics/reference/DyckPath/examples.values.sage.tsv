@@ -1,4 +1,4 @@
-id	in
-from-a-binary-tree	[[0, 0], [0, [0, 0]]]
-by-target-collection	
-by-findstat-id	
+id	in	out	verdict
+from-a-binary-tree	[[0, 0], [0, [0, 0]]]	[[0, 0], [0, [0, 0]]]	disagree
+by-target-collection			
+by-findstat-id			

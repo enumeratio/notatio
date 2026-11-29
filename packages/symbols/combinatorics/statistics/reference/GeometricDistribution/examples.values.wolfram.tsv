@@ -1,6 +1,6 @@
 id	in	out	tex.in	tex.out
-geometric-pdf-exact	PDF[GeometricDistribution[Rational[1, 4]], 2]			
-geometric-cdf-exact	CDF[GeometricDistribution[Rational[1, 4]], 2]			
-geometric-mean-exact	Mean[GeometricDistribution[Rational[1, 4]]]			
-geometric-variance-exact	Variance[GeometricDistribution[Rational[1, 4]]]			
+geometric-pdf-exact	PDF[GeometricDistribution[Rational[1, 4]], 2]	9/64	\text{PDF}\left[\text{GeometricDistribution}\left[\frac{1}{4}\right],2\right]	\frac{9}{64}
+geometric-cdf-exact	CDF[GeometricDistribution[Rational[1, 4]], 2]	37/64	\text{CDF}\left[\text{GeometricDistribution}\left[\frac{1}{4}\right],2\right]	\frac{37}{64}
+geometric-mean-exact	Mean[GeometricDistribution[Rational[1, 4]]]	3	\text{Mean}\left[\text{GeometricDistribution}\left[\frac{1}{4}\right]\right]	3
+geometric-variance-exact	Variance[GeometricDistribution[Rational[1, 4]]]	12	\text{Variance}\left[\text{GeometricDistribution}\left[\frac{1}{4}\right]\right]	12
 geometric-median-exact	Median[GeometricDistribution[Rational[1, 10]]]	6	\text{Median}\left[\text{GeometricDistribution}\left[\frac{1}{10}\right]\right]	6

@@ -1,4 +1,4 @@
-id	in
-momentgeneratingfunction-gamma	MomentGeneratingFunction[GammaDistribution[2, 1], t]
-momentgeneratingfunction-poisson-at-zero	MomentGeneratingFunction[PoissonDistribution[2], 0]
-momentgeneratingfunction-cauchy-undeclared	MomentGeneratingFunction[CauchyDistribution[0, 1], 1]
+id	in	out	tex.in	tex.out
+momentgeneratingfunction-gamma	MomentGeneratingFunction[GammaDistribution[2, 1], t]	(1 - t)^(-2)	\text{MomentGeneratingFunction}[\text{GammaDistribution}[2,1],t]	\frac{1}{(1-t)^2}
+momentgeneratingfunction-poisson-at-zero	MomentGeneratingFunction[PoissonDistribution[2], 0]	1	\text{MomentGeneratingFunction}[\text{PoissonDistribution}[2],0]	1
+momentgeneratingfunction-cauchy-undeclared	MomentGeneratingFunction[CauchyDistribution[0, 1], 1]	Indeterminate	\text{MomentGeneratingFunction}[\text{CauchyDistribution}[0,1],1]	\text{Indeterminate}

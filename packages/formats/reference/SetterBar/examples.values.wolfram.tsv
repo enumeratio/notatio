@@ -1,2 +1,2 @@
-id	in
-entries	SetterBar[c, List[a, b, c]]
+id	in	out	tex.in	tex.out
+entries	SetterBar[c, List[a, b, c]]	SetterBar[c, {a, b, c}]	""	""

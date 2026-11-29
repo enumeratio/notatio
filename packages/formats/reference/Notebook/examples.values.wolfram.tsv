@@ -1,2 +1,2 @@
-id	in
-cells	Notebook[List[Cell[Plus[1, 1]]]]
+id	in	out	tex.in	tex.out
+cells	Notebook[List[Cell[Plus[1, 1]]]]	Notebook[{Cell[2]}]	\text{Notebook}[\{\text{Cell}[1+1]\}]	\text{Notebook}[\{\text{Cell}[2]\}]

@@ -1,6 +1,6 @@
 id	in	out	tex.in	tex.out
-rayleigh-pdf-exact	PDF[RayleighDistribution[3], 3]			
-rayleigh-cdf-exact	CDF[RayleighDistribution[3], 3]			
-rayleigh-mean-exact	Mean[RayleighDistribution[3]]			
-rayleigh-variance-exact	Variance[RayleighDistribution[3]]			
+rayleigh-pdf-exact	PDF[RayleighDistribution[3], 3]	1/(3*Sqrt[E])	\text{PDF}[\text{RayleighDistribution}[3],3]	\frac{1}{3 \sqrt{e}}
+rayleigh-cdf-exact	CDF[RayleighDistribution[3], 3]	1 - 1/Sqrt[E]	\text{CDF}[\text{RayleighDistribution}[3],3]	1-\frac{1}{\sqrt{e}}
+rayleigh-mean-exact	Mean[RayleighDistribution[3]]	3*Sqrt[Pi/2]	\text{Mean}[\text{RayleighDistribution}[3]]	3 \sqrt{\frac{\pi }{2}}
+rayleigh-variance-exact	Variance[RayleighDistribution[3]]	9*(2 - Pi/2)	\text{Variance}[\text{RayleighDistribution}[3]]	9 \left(2-\frac{\pi }{2}\right)
 rayleigh-median-exact	Median[RayleighDistribution[3]]	3*Sqrt[Log[4]]	\text{Median}[\text{RayleighDistribution}[3]]	3 \sqrt{\log (4)}

@@ -1,2 +1,2 @@
-id	in
-unit	Disk[List[0, 0], 1]
+id	in	out	tex.in	tex.out
+unit	Disk[List[0, 0], 1]	Disk[{0, 0}, 1]	\text{Disk}[\{0,0\},1]	\text{Disk}[\{0,0\},1]

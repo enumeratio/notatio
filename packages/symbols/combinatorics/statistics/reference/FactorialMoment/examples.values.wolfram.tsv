@@ -1,2 +1,2 @@
-id	in
-factorialmoment-order-2	FactorialMoment[GeometricDistribution[Rational[1, 4]], 2]
+id	in	out	tex.in	tex.out
+factorialmoment-order-2	FactorialMoment[GeometricDistribution[Rational[1, 4]], 2]	18	\text{FactorialMoment}\left[\text{GeometricDistribution}\left[\frac{1}{4}\right],2\right]	18

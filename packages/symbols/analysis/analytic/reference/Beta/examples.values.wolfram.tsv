@@ -1,31 +1,31 @@
-id	in	out	shown	tex.in	tex.out
-beta-2-3	Beta[2, 3]	1/12		B(2,3)	\frac{1}{12}
-the-unit-square-case-int-0-1-1-dt-1	Beta[1, 1]	1		B(1,1)	1
-beta-3-3	Beta[3, 3]	1/30		B(3,3)	\frac{1}{30}
-threads-element-wise-over-a-list-argument	Beta[List[1, 2], 2]	{1/2, 1/6}		B(\{1,2\},2)	\left\{\frac{1}{2},\frac{1}{6}\right\}
-b-5-4-frac-4-3-8-frac-1-280	Beta[5, 4]	1/280		B(5,4)	\frac{1}{280}
-machine-precision-arguments	Beta[2.3, 3.2]	0.05402979174835722		B(2.3,3.2)	0.0540298
-four-arguments-at-floats	Beta[0.2, 0.5, 2, 3]	0.04222500000000001		B_{(0.2,0.5)}(2,3)	0.042225
-half-integer-arguments-evaluate-exactly-through	Beta[Rational[9, 2], Rational[7, 2]]	(5*Pi)/2048		B\left(\frac{9}{2},\frac{7}{2}\right)	\frac{5 \pi }{2048}
-b-5-2-7-2-frac-3-pi-256-from-the-half-integer	Beta[Rational[5, 2], Rational[7, 2]]	(3*Pi)/256		B\left(\frac{5}{2},\frac{7}{2}\right)	\frac{3 \pi }{256}
-complex-arguments-should-evaluate-numerically	Beta[Complex[2.5, 1], Complex[1, -1]]	0.08310778366991188 + 0.14216394425587076*I		B(2.5\, +i,1-i)	0.0831078\, +0.142164 i
-three-arguments-the-incomplete-beta-b-z-a-b-int	Beta[Rational[1, 2], 2, 3]	11/192		B_{\frac{1}{2}}(2,3)	\frac{11}{192}
-four-arguments-the-generalized-incomplete-beta-b	Beta[Rational[1, 4], Rational[1, 2], 2, 3]	109/3072		B_{\left(\frac{1}{4},\frac{1}{2}\right)}(2,3)	\frac{109}{3072}
-to-30-significant-digits-every-one-correctly	N[Beta[Rational[1, 3], Rational[1, 4]], 30]	6.3535864855534215305287889720170859747746357715705799055476`30.	6.35358648555342153052878897202	N\left[B\left(\frac{1}{3},\frac{1}{4}\right),30\right]	6.35358648555342153052878897202
-b-1-2-1-2-pi-underlies-the-arcsine-distribution	Beta[0.5, 0.5]	3.1415926535897936		B(0.5,0.5)	3.14159
-symmetric-b-a-b-b-b-a	(Beta[2, 5] == Beta[5, 2])	True		B(2,5)=B(5,2)	\text{True}
-ties-to-binomial-b-k-1-n-k-1-frac-1-n-1-binom-n	(Times[9, Times[Beta[4, 6], Binomial[8, 3]]] == 1)	True		9 (B(4,6) \binom{8}{3})=1	\text{True}
-b-a-1-1-a-for-symbolic-a	Beta[a, 1]	Beta[a, 1]		B(a,1)	B(a,1)
-b-2-b-frac-1-b-b-1-not-yet	Beta[2, b]	Beta[2, b]		B(2,b)	B(2,b)
-partial-a-b-a-b-b-a-b-psi-a-psi-a-b-today-the	D[Beta[a, b], a]	Beta[a, b]*(PolyGamma[0, a] - PolyGamma[0, a + b])		\frac{\partial B(a,b)}{\partial a}	(\psi ^{(0)}(a)-\psi ^{(0)}(a+b)) B(a,b)
-a-nonpositive-integer-argument-is-a-pole-of-the	Beta[-1, 2]	ComplexInfinity		B(-1,2)	\text{ComplexInfinity}
-beta-at-two-poles-compares-equal	(Beta[-2, -1] == Beta[0, 2])				
-a-pole-of-gamma-over-a-finite-denominator	Beta[-2, Complex[0.3, 0.4]]				
-gamma-pole-in-the-denominator	Beta[-2.5, 0.5]				
-gamma-pole-in-the-denominator-zero-sum	Beta[0.5, -0.5]				
-gamma-pole-in-the-denominator-minus-one	Beta[1.5, -2.5]				
-gamma-pole-in-the-denominator-rationals	N[Beta[Rational[-5, 2], Rational[1, 2]]]				
-a-negative-operand-off-the-poles	Beta[-2.5, 0.75]				
-beta-1-over-2-1-over-2-times-beta-1-1-over-2	Times[Beta[Rational[1, 2], Rational[1, 2]], Beta[1, Rational[1, 2]]]	2*Pi		B\left(\frac{1}{2},\frac{1}{2}\right) B\left(1,\frac{1}{2}\right)	2 \pi
-beta-1-over-2-1-over-2-times-beta-1-2	Times[Beta[Rational[1, 2], Rational[1, 2]], Beta[1, 2]]	Pi/2		B\left(\frac{1}{2},\frac{1}{2}\right) B(1,2)	\frac{\pi }{2}
-beta-of-positive-infinity-0-is-indeterminate	Beta[Infinity, 0]	ComplexInfinity		B(\infty ,0)	\text{ComplexInfinity}
+id	in	out	shown	tex.in	tex.out	verdict
+beta-2-3	Beta[2, 3]	1/12		B(2,3)	\frac{1}{12}	
+the-unit-square-case-int-0-1-1-dt-1	Beta[1, 1]	1		B(1,1)	1	
+beta-3-3	Beta[3, 3]	1/30		B(3,3)	\frac{1}{30}	
+threads-element-wise-over-a-list-argument	Beta[List[1, 2], 2]	{1/2, 1/6}		B(\{1,2\},2)	\left\{\frac{1}{2},\frac{1}{6}\right\}	
+b-5-4-frac-4-3-8-frac-1-280	Beta[5, 4]	1/280		B(5,4)	\frac{1}{280}	
+machine-precision-arguments	Beta[2.3, 3.2]	0.05402979174835722		B(2.3,3.2)	0.0540298	
+four-arguments-at-floats	Beta[0.2, 0.5, 2, 3]	0.04222500000000001		B_{(0.2,0.5)}(2,3)	0.042225	
+half-integer-arguments-evaluate-exactly-through	Beta[Rational[9, 2], Rational[7, 2]]	(5*Pi)/2048		B\left(\frac{9}{2},\frac{7}{2}\right)	\frac{5 \pi }{2048}	
+b-5-2-7-2-frac-3-pi-256-from-the-half-integer	Beta[Rational[5, 2], Rational[7, 2]]	(3*Pi)/256		B\left(\frac{5}{2},\frac{7}{2}\right)	\frac{3 \pi }{256}	
+complex-arguments-should-evaluate-numerically	Beta[Complex[2.5, 1], Complex[1, -1]]	0.08310778366991188 + 0.14216394425587076*I		B(2.5\, +i,1-i)	0.0831078\, +0.142164 i	
+three-arguments-the-incomplete-beta-b-z-a-b-int	Beta[Rational[1, 2], 2, 3]	11/192		B_{\frac{1}{2}}(2,3)	\frac{11}{192}	
+four-arguments-the-generalized-incomplete-beta-b	Beta[Rational[1, 4], Rational[1, 2], 2, 3]	109/3072		B_{\left(\frac{1}{4},\frac{1}{2}\right)}(2,3)	\frac{109}{3072}	
+to-30-significant-digits-every-one-correctly	N[Beta[Rational[1, 3], Rational[1, 4]], 30]	6.3535864855534215305287889720170859747746357715705799055476`30.	6.35358648555342153052878897202	N\left[B\left(\frac{1}{3},\frac{1}{4}\right),30\right]	6.35358648555342153052878897202	
+b-1-2-1-2-pi-underlies-the-arcsine-distribution	Beta[0.5, 0.5]	3.1415926535897936		B(0.5,0.5)	3.14159	
+symmetric-b-a-b-b-b-a	(Beta[2, 5] == Beta[5, 2])	True		B(2,5)=B(5,2)	\text{True}	
+ties-to-binomial-b-k-1-n-k-1-frac-1-n-1-binom-n	(Times[9, Times[Beta[4, 6], Binomial[8, 3]]] == 1)	True		9 (B(4,6) \binom{8}{3})=1	\text{True}	
+b-a-1-1-a-for-symbolic-a	Beta[a, 1]	Beta[a, 1]		B(a,1)	B(a,1)	
+b-2-b-frac-1-b-b-1-not-yet	Beta[2, b]	Beta[2, b]		B(2,b)	B(2,b)	
+partial-a-b-a-b-b-a-b-psi-a-psi-a-b-today-the	D[Beta[a, b], a]	Beta[a, b]*(PolyGamma[0, a] - PolyGamma[0, a + b])		\frac{\partial B(a,b)}{\partial a}	(\psi ^{(0)}(a)-\psi ^{(0)}(a+b)) B(a,b)	
+a-nonpositive-integer-argument-is-a-pole-of-the	Beta[-1, 2]	ComplexInfinity		B(-1,2)	\text{ComplexInfinity}	
+beta-at-two-poles-compares-equal	(Beta[-2, -1] == Beta[0, 2])	ComplexInfinity == ComplexInfinity		B(-2,-1)=B(0,2)	\text{ComplexInfinity}=\text{ComplexInfinity}	disagree
+a-pole-of-gamma-over-a-finite-denominator	Beta[-2, Complex[0.3, 0.4]]	ComplexInfinity		B(-2,0.3\, +0.4 i)	\text{ComplexInfinity}	
+gamma-pole-in-the-denominator	Beta[-2.5, 0.5]	0.		B(-2.5,0.5)	0.	
+gamma-pole-in-the-denominator-zero-sum	Beta[0.5, -0.5]	0.		B(0.5,-0.5)	0.	
+gamma-pole-in-the-denominator-minus-one	Beta[1.5, -2.5]	0.		B(1.5,-2.5)	0.	
+gamma-pole-in-the-denominator-rationals	N[Beta[Rational[-5, 2], Rational[1, 2]]]	0.		N\left[B\left(-\frac{5}{2},\frac{1}{2}\right)\right]	0.	
+a-negative-operand-off-the-poles	Beta[-2.5, 0.75]	-0.41934908215745725		B(-2.5,0.75)	-0.419349	
+beta-1-over-2-1-over-2-times-beta-1-1-over-2	Times[Beta[Rational[1, 2], Rational[1, 2]], Beta[1, Rational[1, 2]]]	2*Pi		B\left(\frac{1}{2},\frac{1}{2}\right) B\left(1,\frac{1}{2}\right)	2 \pi	
+beta-1-over-2-1-over-2-times-beta-1-2	Times[Beta[Rational[1, 2], Rational[1, 2]], Beta[1, 2]]	Pi/2		B\left(\frac{1}{2},\frac{1}{2}\right) B(1,2)	\frac{\pi }{2}	
+beta-of-positive-infinity-0-is-indeterminate	Beta[Infinity, 0]	ComplexInfinity		B(\infty ,0)	\text{ComplexInfinity}	

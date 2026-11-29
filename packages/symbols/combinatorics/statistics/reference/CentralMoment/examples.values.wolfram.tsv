@@ -1,4 +1,4 @@
-id	in
-centralmoment-order-0	CentralMoment[ChiSquareDistribution[3], 0]
-centralmoment-order-1	CentralMoment[ChiSquareDistribution[3], 1]
-centralmoment-order-2-is-variance	CentralMoment[ChiSquareDistribution[3], 2]
+id	in	out	tex.in	tex.out
+centralmoment-order-0	CentralMoment[ChiSquareDistribution[3], 0]	1	\text{CentralMoment}[\text{ChiSquareDistribution}[3],0]	1
+centralmoment-order-1	CentralMoment[ChiSquareDistribution[3], 1]	0	\text{CentralMoment}[\text{ChiSquareDistribution}[3],1]	0
+centralmoment-order-2-is-variance	CentralMoment[ChiSquareDistribution[3], 2]	6	\text{CentralMoment}[\text{ChiSquareDistribution}[3],2]	6

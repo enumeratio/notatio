@@ -1,8 +1,8 @@
 id	in	out	tex.in	tex.out
-transformed-affine-mean	Mean[TransformedDistribution[Plus[Times[2, x], 3], Distributed[x, NormalDistribution[0, 1]]]]			
-transformed-affine-variance	Variance[TransformedDistribution[Plus[Times[2, x], 3], Distributed[x, NormalDistribution[0, 1]]]]			
-transformed-negative-affine-cdf	CDF[TransformedDistribution[Minus[x], Distributed[x, NormalDistribution[0, 1]]], 0]			
-transformed-chisquare-mean	Mean[TransformedDistribution[Power[x, 2], Distributed[x, NormalDistribution[0, 1]]]]			
+transformed-affine-mean	Mean[TransformedDistribution[Plus[Times[2, x], 3], Distributed[x, NormalDistribution[0, 1]]]]	3	\text{Mean}[\text{TransformedDistribution}[2 x+3,x\unicode{f3d2}\text{NormalDistribution}[0,1]]]	3
+transformed-affine-variance	Variance[TransformedDistribution[Plus[Times[2, x], 3], Distributed[x, NormalDistribution[0, 1]]]]	4	\text{Variance}[\text{TransformedDistribution}[2 x+3,x\unicode{f3d2}\text{NormalDistribution}[0,1]]]	4
+transformed-negative-affine-cdf	CDF[TransformedDistribution[Minus[x], Distributed[x, NormalDistribution[0, 1]]], 0]	1/2	\text{CDF}[\text{TransformedDistribution}[-x,x\unicode{f3d2}\text{NormalDistribution}[0,1]],0]	\frac{1}{2}
+transformed-chisquare-mean	Mean[TransformedDistribution[Power[x, 2], Distributed[x, NormalDistribution[0, 1]]]]	1	\text{Mean}\left[\text{TransformedDistribution}\left[x^2,x\unicode{f3d2}\text{NormalDistribution}[0,1]\right]\right]	1
 transformeddistribution-norm-list-x-y-w-z	TransformedDistribution[Norm[List[x, y, w, z]], Distributed[List[x, y, w, z], ProductDistribution[List[NormalDistribution[], 4]]]]	ChiDistribution[4]	\text{TransformedDistribution}[\| \{x,y,w,z\}\| ,\{x,y,w,z\}\unicode{f3d2}\text{ProductDistribution}[\{\text{NormalDistribution}[],4\}]]	\text{ChiDistribution}[4]
 transformeddistribution-norm-list-x-y	TransformedDistribution[Norm[List[x, y]], Distributed[List[x, y], ProductDistribution[List[NormalDistribution[], 2]]]]	RayleighDistribution[1]	\text{TransformedDistribution}[\| \{x,y\}\| ,\{x,y\}\unicode{f3d2}\text{ProductDistribution}[\{\text{NormalDistribution}[],2\}]]	\text{RayleighDistribution}[1]
 transformeddistribution-norm-list-x	TransformedDistribution[Norm[List[x]], Distributed[List[x], ProductDistribution[List[NormalDistribution[], 1]]]]	HalfNormalDistribution[Sqrt[Pi/2]]	\text{TransformedDistribution}[\| \{x\}\| ,\{x\}\unicode{f3d2}\text{ProductDistribution}[\{\text{NormalDistribution}[],1\}]]	\text{HalfNormalDistribution}\left[\sqrt{\frac{\pi }{2}}\right]

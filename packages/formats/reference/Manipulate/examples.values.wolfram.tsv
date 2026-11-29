@@ -1,2 +1,2 @@
-id	in
-two-parameters	Manipulate[Plot[Sin[Plus[Times[a, x], b]], List[x, -6.283, 6.283]], List[a, 1, 5], List[b, 0, 6.283]]
+id	in	out	tex.in	tex.out
+two-parameters	Manipulate[Plot[Sin[Plus[Times[a, x], b]], List[x, -6.283, 6.283]], List[a, 1, 5], List[b, 0, 6.283]]	Manipulate[Plot[Sin[a*x + b], {x, -6.283, 6.283}], {a, 1, 5}, {b, 0, 6.283}]	""	""

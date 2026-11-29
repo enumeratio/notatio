@@ -1,6 +1,6 @@
-id	section	role	expr	expected
-truncated-uniform-pdf			[PDF, [TruncatedDistribution, [List, [Rational, 1, 4], [Rational, 3, 4]], [UniformDistribution, 0, 1]], [Rational, 1, 2]]	2
-truncated-uniform-pdf-outside			[PDF, [TruncatedDistribution, [List, [Rational, 1, 4], [Rational, 3, 4]], [UniformDistribution, 0, 1]], [Rational, 1, 10]]	0
-truncated-uniform-mean			[Mean, [TruncatedDistribution, [List, [Rational, 1, 4], [Rational, 3, 4]], [UniformDistribution, 0, 1]]]	[Rational, 1, 2]
-truncated-normal-mean-symmetric			[Mean, [TruncatedDistribution, [List, -1, 1], [NormalDistribution, 0, 1]]]	0
-truncated-discrete-half-open-excludes-lower			[PDF, [TruncatedDistribution, [List, 1, 4], [PoissonDistribution, 2]], 1]	0
+id	section	role	expr	expected	wolfram.kind	wolfram.note
+truncated-uniform-pdf			[PDF, [TruncatedDistribution, [List, [Rational, 1, 4], [Rational, 3, 4]], [UniformDistribution, 0, 1]], [Rational, 1, 2]]	2	emit	Ours gives 2; the emitted UniformDistribution[0, 1] is not Wolfram's form (it takes UniformDistribution[{0, 1}]), so the call stays unevaluated.
+truncated-uniform-pdf-outside			[PDF, [TruncatedDistribution, [List, [Rational, 1, 4], [Rational, 3, 4]], [UniformDistribution, 0, 1]], [Rational, 1, 10]]	0	emit	Ours gives 0; the emitted UniformDistribution[0, 1] is not Wolfram's form (it takes UniformDistribution[{0, 1}]), so the call stays unevaluated.
+truncated-uniform-mean			[Mean, [TruncatedDistribution, [List, [Rational, 1, 4], [Rational, 3, 4]], [UniformDistribution, 0, 1]]]	[Rational, 1, 2]	emit	Ours gives 1/2; the emitted UniformDistribution[0, 1] is not Wolfram's form (it takes UniformDistribution[{0, 1}]), so the call stays unevaluated.
+truncated-normal-mean-symmetric			[Mean, [TruncatedDistribution, [List, -1, 1], [NormalDistribution, 0, 1]]]	0		
+truncated-discrete-half-open-excludes-lower			[PDF, [TruncatedDistribution, [List, 1, 4], [PoissonDistribution, 2]], 1]	0		

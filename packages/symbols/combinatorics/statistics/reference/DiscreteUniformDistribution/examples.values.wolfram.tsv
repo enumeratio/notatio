@@ -1,6 +1,6 @@
 id	in	out	tex.in	tex.out
-discreteuniform-pdf-exact	PDF[DiscreteUniformDistribution[List[1, 6]], 3]			
-discreteuniform-cdf-exact	CDF[DiscreteUniformDistribution[List[1, 6]], 3]			
-discreteuniform-mean-exact	Mean[DiscreteUniformDistribution[List[1, 6]]]			
-discreteuniform-variance-exact	Variance[DiscreteUniformDistribution[List[1, 6]]]			
+discreteuniform-pdf-exact	PDF[DiscreteUniformDistribution[List[1, 6]], 3]	1/6	\text{PDF}[\text{DiscreteUniformDistribution}[\{1,6\}],3]	\frac{1}{6}
+discreteuniform-cdf-exact	CDF[DiscreteUniformDistribution[List[1, 6]], 3]	1/2	\text{CDF}[\text{DiscreteUniformDistribution}[\{1,6\}],3]	\frac{1}{2}
+discreteuniform-mean-exact	Mean[DiscreteUniformDistribution[List[1, 6]]]	7/2	\text{Mean}[\text{DiscreteUniformDistribution}[\{1,6\}]]	\frac{7}{2}
+discreteuniform-variance-exact	Variance[DiscreteUniformDistribution[List[1, 6]]]	35/12	\text{Variance}[\text{DiscreteUniformDistribution}[\{1,6\}]]	\frac{35}{12}
 discreteuniform-median-exact	Median[DiscreteUniformDistribution[List[1, 10]]]	5	\text{Median}[\text{DiscreteUniformDistribution}[\{1,10\}]]	5

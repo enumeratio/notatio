@@ -1,5 +1,5 @@
-id	in
-hypergeometric-pdf-exact	PDF[HypergeometricDistribution[20, 50, 100], 10]
-hypergeometric-cdf-exact-sum	CDF[HypergeometricDistribution[3, 5, 10], 2]
-hypergeometric-mean-exact	Mean[HypergeometricDistribution[20, 50, 100]]
-hypergeometric-variance-exact	Variance[HypergeometricDistribution[20, 50, 100]]
+id	in	out	tex.in	tex.out
+hypergeometric-pdf-exact	PDF[HypergeometricDistribution[20, 50, 100], 10]	10272278170/52177653441	\text{PDF}[\text{HypergeometricDistribution}[20,50,100],10]	\frac{10272278170}{52177653441}
+hypergeometric-cdf-exact-sum	CDF[HypergeometricDistribution[3, 5, 10], 2]	11/12	\text{CDF}[\text{HypergeometricDistribution}[3,5,10],2]	\frac{11}{12}
+hypergeometric-mean-exact	Mean[HypergeometricDistribution[20, 50, 100]]	10	\text{Mean}[\text{HypergeometricDistribution}[20,50,100]]	10
+hypergeometric-variance-exact	Variance[HypergeometricDistribution[20, 50, 100]]	400/99	\text{Variance}[\text{HypergeometricDistribution}[20,50,100]]	\frac{400}{99}
