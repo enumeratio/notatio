@@ -1,6 +1,6 @@
-id	in
-histogram-distribution-pdf	PDF[HistogramDistribution[List[1, 1, 2, 2, 2, 3, 3, 4], List[0, 5, 1]], Rational[3, 2]]
-histogram-distribution-pdf-outside	PDF[HistogramDistribution[List[1, 1, 2, 2, 2, 3, 3, 4], List[0, 5, 1]], 10]
-histogram-distribution-cdf	CDF[HistogramDistribution[List[1, 1, 2, 2, 2, 3, 3, 4], List[0, 5, 1]], 2]
-histogram-distribution-mean	Mean[HistogramDistribution[List[1, 1, 2, 2, 2, 3, 3, 4], List[0, 5, 1]]]
-histogram-distribution-dx-only-form	PDF[HistogramDistribution[List[1, 2, 2, 3], List[1]], Rational[3, 2]]
+id	in	out	tex.in	tex.out	verdict
+histogram-distribution-pdf	PDF[HistogramDistribution[List[1, 1, 2, 2, 2, 3, 3, 4], List[0, 5, 1]], Rational[3, 2]]	1/4	\text{PDF}\left[\text{HistogramDistribution}[\{1,1,2,2,2,3,3,4\},\{0,5,1\}],\frac{3}{2}\right]	\frac{1}{4}	
+histogram-distribution-pdf-outside	PDF[HistogramDistribution[List[1, 1, 2, 2, 2, 3, 3, 4], List[0, 5, 1]], 10]	0	\text{PDF}[\text{HistogramDistribution}[\{1,1,2,2,2,3,3,4\},\{0,5,1\}],10]	0	
+histogram-distribution-cdf	CDF[HistogramDistribution[List[1, 1, 2, 2, 2, 3, 3, 4], List[0, 5, 1]], 2]	1/4	\text{CDF}[\text{HistogramDistribution}[\{1,1,2,2,2,3,3,4\},\{0,5,1\}],2]	\frac{1}{4}	
+histogram-distribution-mean	Mean[HistogramDistribution[List[1, 1, 2, 2, 2, 3, 3, 4], List[0, 5, 1]]]	11/4	\text{Mean}[\text{HistogramDistribution}[\{1,1,2,2,2,3,3,4\},\{0,5,1\}]]	\frac{11}{4}	
+histogram-distribution-dx-only-form	PDF[HistogramDistribution[List[1, 2, 2, 3], List[1]], Rational[3, 2]]	0.5	\text{PDF}\left[\text{HistogramDistribution}[\{1,2,2,3\},\{1\}],\frac{3}{2}\right]	0.5	disagree

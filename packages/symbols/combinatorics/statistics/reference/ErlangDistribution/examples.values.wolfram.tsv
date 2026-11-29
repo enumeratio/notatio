@@ -1,5 +1,5 @@
-id	in
-erlang-pdf-exact	PDF[ErlangDistribution[3, 2], 1]
-erlang-cdf-exact	CDF[ErlangDistribution[3, 2], 1]
-erlang-mean-exact	Mean[ErlangDistribution[3, 2]]
-erlang-variance-exact	Variance[ErlangDistribution[3, 2]]
+id	in	out	tex.in	tex.out
+erlang-pdf-exact	PDF[ErlangDistribution[3, 2], 1]	4/E^2	\text{PDF}[\text{ErlangDistribution}[3,2],1]	\frac{4}{e^2}
+erlang-cdf-exact	CDF[ErlangDistribution[3, 2], 1]	GammaRegularized[3, 0, 2]	\text{CDF}[\text{ErlangDistribution}[3,2],1]	Q(3,0,2)
+erlang-mean-exact	Mean[ErlangDistribution[3, 2]]	3/2	\text{Mean}[\text{ErlangDistribution}[3,2]]	\frac{3}{2}
+erlang-variance-exact	Variance[ErlangDistribution[3, 2]]	3/4	\text{Variance}[\text{ErlangDistribution}[3,2]]	\frac{3}{4}

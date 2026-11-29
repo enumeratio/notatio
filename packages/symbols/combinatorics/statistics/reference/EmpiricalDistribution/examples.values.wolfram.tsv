@@ -1,5 +1,5 @@
-id	in
-empirical-pdf-is-the-observed-proportion	PDF[EmpiricalDistribution[List[1, 2, 2, 3]], 2]
-empirical-cdf-is-the-observed-proportion-at-most	CDF[EmpiricalDistribution[List[1, 2, 2, 3]], 2]
-empirical-mean-matches-mean-of-the-data	Mean[EmpiricalDistribution[List[1, 2, 2, 3]]]
-empirical-variance-is-the-population-variance	Variance[EmpiricalDistribution[List[1, 2, 2, 3]]]
+id	in	out	tex.in	tex.out
+empirical-pdf-is-the-observed-proportion	PDF[EmpiricalDistribution[List[1, 2, 2, 3]], 2]	1/2	\text{PDF}[\text{EmpiricalDistribution}[\{1,2,2,3\}],2]	\frac{1}{2}
+empirical-cdf-is-the-observed-proportion-at-most	CDF[EmpiricalDistribution[List[1, 2, 2, 3]], 2]	3/4	\text{CDF}[\text{EmpiricalDistribution}[\{1,2,2,3\}],2]	\frac{3}{4}
+empirical-mean-matches-mean-of-the-data	Mean[EmpiricalDistribution[List[1, 2, 2, 3]]]	2	\text{Mean}[\text{EmpiricalDistribution}[\{1,2,2,3\}]]	2
+empirical-variance-is-the-population-variance	Variance[EmpiricalDistribution[List[1, 2, 2, 3]]]	1/2	\text{Variance}[\text{EmpiricalDistribution}[\{1,2,2,3\}]]	\frac{1}{2}

@@ -1,7 +1,7 @@
-id	in
-gamma-pdf-exact	PDF[GammaDistribution[2, 2], 3]
-gamma-cdf-exact	CDF[GammaDistribution[2, 2], 3]
-gamma-mean-exact	Mean[GammaDistribution[2, 2]]
-gamma-variance-exact	Variance[GammaDistribution[2, 2]]
-gamma-distribution-one-argument-defaults-scale	GammaDistribution[2]
-gamma-cdf-clamps-below-support	N[CDF[GammaDistribution[2, 2], -1]]
+id	in	out	tex.in	tex.out	verdict
+gamma-pdf-exact	PDF[GammaDistribution[2, 2], 3]	3/(4*E^(3/2))	\text{PDF}[\text{GammaDistribution}[2,2],3]	\frac{3}{4 e^{3/2}}	
+gamma-cdf-exact	CDF[GammaDistribution[2, 2], 3]	GammaRegularized[2, 0, 3/2]	\text{CDF}[\text{GammaDistribution}[2,2],3]	Q\left(2,0,\frac{3}{2}\right)	
+gamma-mean-exact	Mean[GammaDistribution[2, 2]]	4	\text{Mean}[\text{GammaDistribution}[2,2]]	4	
+gamma-variance-exact	Variance[GammaDistribution[2, 2]]	8	\text{Variance}[\text{GammaDistribution}[2,2]]	8	
+gamma-distribution-one-argument-defaults-scale	GammaDistribution[2]	GammaDistribution[2]	\text{GammaDistribution}[2]	\text{GammaDistribution}[2]	disagree
+gamma-cdf-clamps-below-support	N[CDF[GammaDistribution[2, 2], -1]]	0.	N[\text{CDF}[\text{GammaDistribution}[2,2],-1]]	0.	
