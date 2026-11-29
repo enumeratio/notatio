@@ -5,3 +5,5 @@ exp-is-always-convex	FunctionConvexity[Exp[x], x]	1	\text{FunctionConvexity}[\ex
 map-function-functionconvexity-1-list-x-y-1-list	Map[Function[FunctionConvexity[Slot[1], List[x, y]]], List[Power[x, 2], Plus[Power[x, 2], Power[y, 2]]]]	{1, 1}	(\text{FunctionConvexity}[\text{$\#$1},\{x,y\}]\&)\text{/@}\left\{x^2,x^2+y^2\right\}	\{1,1\}	disagree
 functionconvexity-x-pow-2-minus-1-x	FunctionConvexity[Plus[Power[x, 2], -1], x]	1	\text{FunctionConvexity}\left[x^2-1,x\right]	1	
 a-restricted-domain-answers-indeterminate	FunctionConvexity[Divide[1, x], x]	Indeterminate	\text{FunctionConvexity}\left[\frac{1}{x},x\right]	\text{Indeterminate}	
+a-rational-without-poles-stays-unevaluated	FunctionConvexity[Divide[1, Plus[Power[x, 2], 1]], x]	Indeterminate	\text{FunctionConvexity}\left[\frac{1}{x^2+1},x\right]	\text{Indeterminate}	
+tan-has-poles-so-its-convexity-is-indeterminate	FunctionConvexity[Tan[x], x]	Indeterminate	\text{FunctionConvexity}[\tan (x),x]	\text{Indeterminate}	
