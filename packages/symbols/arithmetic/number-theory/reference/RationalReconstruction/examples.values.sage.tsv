@@ -1,9 +1,9 @@
-id	in	out	verdict
-2-cdot-6-12-equiv-1-pmod-11	rational_reconstruction(6, 11)	1/2	
-a-round-trip-through-z-1000003	rational_reconstruction(enumeratio_power_mod((22/7), 1, 1000003), 1000003)	22/7	
-explicit-bounds-denominators-of-1-only			
-rationalreconstruction-list-6-9-10-11	[rational_reconstruction(6, 11), rational_reconstruction(9, 11), rational_reconstruction(10, 11)]	[1/2, -2, -1]	
-the-harmonic-number-h-20-back-from-its-image-mod	rational_reconstruction(enumeratio_power_mod((55835135/15519504), 1, (((2)^61) - 1)), (((2)^61) - 1))	55835135/15519504	
-one-word-size-prime-is-not-enough-for-h-20-2nd-m	rational_reconstruction(enumeratio_power_mod((55835135/15519504), 1, 1000000007), 1000000007)	ArithmeticError: rational reconstruction of 301316272 (mod 1000000007) does not exist	error
-multi-modular-arithmetic-glue-two-images-with	rational_reconstruction(CRT_list([enumeratio_power_mod((55835135/15519504), 1, 1000000007), enumeratio_power_mod((55835135/15519504), 1, 1000000009)], [1000000007, 1000000009]), (1000000007 * 1000000009))	55835135/15519504	
-mod-11-the-bounds-are-n-d-le-2-and-no-such	rational_reconstruction(3, 11)	ArithmeticError: rational reconstruction of 3 (mod 11) does not exist	error
+id	in	out
+2-cdot-6-12-equiv-1-pmod-11	rational_reconstruction(6, 11)	1/2
+a-round-trip-through-z-1000003	rational_reconstruction(enumeratio_power_mod((22/7), 1, 1000003), 1000003)	22/7
+explicit-bounds-denominators-of-1-only		
+rationalreconstruction-list-6-9-10-11	[rational_reconstruction(6, 11), rational_reconstruction(9, 11), rational_reconstruction(10, 11)]	[1/2, -2, -1]
+the-harmonic-number-h-20-back-from-its-image-mod	rational_reconstruction(enumeratio_power_mod((55835135/15519504), 1, (((2)^61) - 1)), (((2)^61) - 1))	55835135/15519504
+one-word-size-prime-is-not-enough-for-h-20-2nd-m	rational_reconstruction(enumeratio_power_mod((55835135/15519504), 1, 1000000007), 1000000007)	ArithmeticError: rational reconstruction of 301316272 (mod 1000000007) does not exist
+multi-modular-arithmetic-glue-two-images-with	rational_reconstruction(CRT_list([enumeratio_power_mod((55835135/15519504), 1, 1000000007), enumeratio_power_mod((55835135/15519504), 1, 1000000009)], [1000000007, 1000000009]), (1000000007 * 1000000009))	55835135/15519504
+mod-11-the-bounds-are-n-d-le-2-and-no-such	rational_reconstruction(3, 11)	ArithmeticError: rational reconstruction of 3 (mod 11) does not exist

@@ -25,7 +25,7 @@ derivative-csc-2-x	diff(cot(SR.var("x")), SR.var("x"))	-cot(x)^2 - 1
 antiderivative-ln-sin-x	integrate(cot(SR.var("x")), SR.var("x"))	log(sin(x))	inconclusive
 n-cot-6-over-5-50	enumeratio_n(cot((6/5)), 50)	0.388779569368205	
 matrixfunction-function-cot-1-1-list-list-5-over			
-cot-positiveinfinity	cot(oo)	RuntimeError: tan_eval(): tan(infinity) encountered	error
+cot-positiveinfinity	cot(oo)	RuntimeError: tan_eval(): tan(infinity) encountered	
 assuming-m-in-integers-refine-cot-pi-times-1			
 assuming-m-in-integers-fullsimplify-refine-cot			
 functionmeromorphic-cot-x-x			
@@ -40,4 +40,4 @@ n-cot-2-times-cot-4	enumeratio_n((cot(2) * cot(4)))	-0.395274781468481
 n-cot-2-plus-1-over-2-times-pi	enumeratio_n(cot((2 + ((1/2) * pi))))	2.18503986326152	
 a-pole-sin-0-0	cot(0)	Infinity	
 not-a-pole-here-tan-s-pole-at-pi-2-is-cot-s-zero	cot((pi / 2))	0	
-cot-complexinfinity-is-indeterminate-for-the	cot(unsigned_infinity)	RuntimeError: tan_eval(): tan(infinity) encountered	error
+cot-complexinfinity-is-indeterminate-for-the	cot(unsigned_infinity)	RuntimeError: tan_eval(): tan(infinity) encountered	

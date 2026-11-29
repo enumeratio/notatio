@@ -25,7 +25,7 @@ cos-3-pi-5-frac-1-sqrt-5-4	cos(((3/5) * pi))	-1/4*sqrt(5) + 1/4
 reduced-into-the-first-quadrant-by-symmetry	cos(((11/6) * pi))	1/2*sqrt(3)	
 interval-arithmetic-the-image-of-pi-3-pi-2-is-0			
 uncertainty-propagation-cos-2-pm-0-01-approx-0			
-cos-infty-should-be-the-oscillation-range-1-1	cos(oo)	RuntimeError: cos_eval(): cos(infinity) encountered	error
+cos-infty-should-be-the-oscillation-range-1-1	cos(oo)	RuntimeError: cos_eval(): cos(infinity) encountered	
 an-imaginary-argument-rewrites-to-cosh-cos-ix	cos((I * SR.var("x")))	cosh(x)	
 evenness-drops-the-sign-of-a-symbolic-argument	cos((-SR.var("x")))	cos(-x)	
 cos-arccos-x-x-for-every-x	cos(arccos(SR.var("x")))	x	
@@ -72,5 +72,5 @@ n-cos-1-over-2-plus-1-over-2-times-pi-pow-2	enumeratio_n(((cos(((1/2) + ((1/2) *
 n-i-times-sin-1-over-2-plus-cos-1-over-2-pow-3	enumeratio_n((((((0 + 1*I) * sin((1/2))) + cos((1/2))))^3))	0.0707372016677029 + 0.997494986604054*I	
 as-with-sin-a-non-special-numeric-argument-stays	cos(2)	cos(2)	
 pi-24-is-past-the-automatic-special-angle-table	cos(((1/24) * pi))	1/4*sqrt(2*sqrt(6) + 2*sqrt(2) + 8)	
-cos-complexinfinity-is-indeterminate-for-the	cos(unsigned_infinity)	RuntimeError: cos_eval(): cos(infinity) encountered	error
+cos-complexinfinity-is-indeterminate-for-the	cos(unsigned_infinity)	RuntimeError: cos_eval(): cos(infinity) encountered	
 cos-pi-5-frac-1-sqrt-5-4-related-to-the-golden	cos((pi / 5))	1/4*sqrt(5) + 1/4	

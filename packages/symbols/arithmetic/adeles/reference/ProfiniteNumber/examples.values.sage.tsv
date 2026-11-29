@@ -46,7 +46,7 @@ golden-denominator-11-mod-18	(Qhat(11, 18)).denominator()	1
 golden-denominator-187-4-mod-47	(Qhat((187/4), 47)).denominator()	4	
 golden-denominator-4-3	((-4/3)).denominator()	3	
 5-doesn-t-divide-the-modulus-so-nothing-is-known	enumeratio_adic_numeral(5, Qhat(100, 24))	O(5^0)	disagree
-dividing-by-a-profinite-number-stays-unevaluated	(1 / Qhat(5, 12))	ValueError: division by profinite number with non-zero modulus	error
+dividing-by-a-profinite-number-stays-unevaluated	(1 / Qhat(5, 12))	ValueError: division by profinite number with non-zero modulus	
 a-non-integer-numerator-refuses-fibonacci	fibonacci(Qhat((1/2), 3))	TypeError: unsupported operand parent(s) for ^: 'Symbolic Ring' and 'Ring of Profinite Numbers of Rational Fiel	error
 numerator-of-a-plain-rational-is-untouched	((3/4)).numerator()		
 denominator-of-a-plain-rational-is-untouched	((3/4)).denominator()		

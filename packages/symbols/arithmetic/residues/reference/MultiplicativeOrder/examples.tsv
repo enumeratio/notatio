@@ -1,27 +1,27 @@
-id	section	role	expr	expected	caption	wolfram.kind	wolfram.note	sage.kind	sage.note	sympy.kind	sympy.note
-multiplicativeorder-5-8			[MultiplicativeOrder, 5, 8]	2							
-multiplicativeorder-3-7			[MultiplicativeOrder, 3, 7]	6							
-multiplicativeorder-5-7			[MultiplicativeOrder, 5, 7]	6							
-2-3-8-equiv-1-pmod-7-and-no-smaller-power-works			[MultiplicativeOrder, 2, 7]	3	$2^3=8\equiv1\pmod7$, and no smaller power works						
-order-mod-a-negative-modulus		test	[MultiplicativeOrder, 5, -12]	2		domain	Ours takes the modulus up to sign (5 has order 2 mod 12); Wolfram's MultiplicativeOrder needs a positive modulus and leaves the call unevaluated.			domain	Ours takes the modulus up to sign (5 has order 2 mod 12); SymPy's n_order requires a modulus greater than 1 and raises ValueError.
-order-of-a-negative-mod-a-negative-modulus		test	[MultiplicativeOrder, -4, -1]	1		domain	Ours takes the modulus up to sign, and everything has order 1 modulo 1; Wolfram's MultiplicativeOrder needs a positive modulus and leaves the call unevaluated.			domain	Ours takes the modulus up to sign, and everything has order 1 modulo 1; SymPy's n_order requires a modulus greater than 1 and raises ValueError.
-order-of-0-mod-1		test	[MultiplicativeOrder, 0, 1]	1						domain	Everything has order 1 modulo 1, as ours answers; SymPy's n_order requires a modulus greater than 1 and raises ValueError.
-a-negative-base-5-equiv-2-pmod-7	Scope		[MultiplicativeOrder, -5, 7]	3	a negative base: $-5 \equiv 2 \pmod 7$						
-the-first-power-of-5-to-reach-3-or-11-equiv-4-5	Scope		[MultiplicativeOrder, 5, 7, [List, 3, 11]]	2	the first power of 5 to reach 3 or $11 \equiv 4$: $5^2 = 25 \equiv 4$						
-a-10-001-digit-base-modulo-the-prime-7919	Scope		[MultiplicativeOrder, [Power, 10, 10000], 7919]	3959	a 10 001-digit base modulo the prime 7919						
-the-first-power-of-3-to-reach-pm-1-3-3-27-equiv	Scope		[MultiplicativeOrder, 3, 7, [List, -1, 1]]	3	the first power of 3 to reach $\pm 1$: $3^3 = 27 \equiv -1$						
-5-2-25-equiv-4	Scope		[MultiplicativeOrder, 5, 7, [List, 2, 3, 4]]	2	$5^2 = 25 \equiv 4$						
-a-discrete-log-mod-the-mersenne-prime-2-61-1	Scope		[MultiplicativeOrder, 3, [Subtract, [Power, 2, 61], 1], [List, 2]]	{num: "159602976958324900"}	a discrete log mod the Mersenne prime $2^{61} - 1$, whose $p - 1$ is smooth	resource	Wolfram hit the scan's per-item time or memory cap on this input; we answer it.				
-3-has-order-p-1-3-modulo-2-127-1	Scope		[MultiplicativeOrder, 3, [Subtract, [Power, 2, 127], 1]]	{num: "56713727820156410577229101238628035242"}	3 has order $(p-1)/3$ modulo $2^{127} - 1$						
-1-is-the-only-element-of-order-1	Properties		[MultiplicativeOrder, 1, 7]	1	1 is the only element of order 1						
-the-multiplicative-order-always-divides-varphi-n	Properties		[Equal, [Mod, [Totient, 7], [MultiplicativeOrder, 3, 7]], 0]	True	The multiplicative order always divides $\varphi(n)$. See [[Totient]]						
-the-discrete-log-inverts-powermod	Properties		[PowerMod, 3, [MultiplicativeOrder, 3, [Subtract, [Power, 2, 61], 1], [List, 2]], [Subtract, [Power, 2, 61], 1]]	2	the discrete log inverts [[PowerMod]]	resource	Wolfram hit the scan's per-item time or memory cap on this input; we answer it.				
-divides-multiplicativeorder-5-12-totient-12	Properties		[Divides, [MultiplicativeOrder, 5, 12], [Totient, 12]]	True	The order always divides $\varphi(n)$						
-multiplicativeorder-5-3	Properties		[MultiplicativeOrder, 5, 3]	2	$5\equiv2$ and $2^2\equiv1 \pmod3$						
-multiplicativeorder-neg-5-3	Properties		[MultiplicativeOrder, -5, 3]	1	$-5\equiv1 \pmod3$ has order $1$						
-multiplicativeorder-5-7-list-4	Properties		[MultiplicativeOrder, 5, 7, [List, 4]]	2	With target residue $4$: least $k$ with $5^k\equiv4 \pmod 7$						
-multiplicativeorder-primitiveroot-109-109-eq	Properties		[Equal, [MultiplicativeOrder, [PrimitiveRoot, 109], 109], [Totient, 109]]	True							
-no-order-exists-when-gcd-a-n-neq-1-here-gcd-10	Possible issues		[MultiplicativeOrder, 10, 22]	[MultiplicativeOrder, 10, 22]	No order exists when $\gcd(a,n)\neq1$; here $\gcd(10,22)=2$, so compute-engine leaves it unevaluated			undefined-form	Both decline: compute-engine answers ["MultiplicativeOrder", 10, 22] and Sage raises an error.	undefined-form	Both decline: ours stays unevaluated, SymPy raises (ValueError).
-3-is-not-a-power-of-2-mod-7-the-powers-are-1-2-4	Possible issues		[MultiplicativeOrder, 2, 7, [List, 3]]	[MultiplicativeOrder, 2, 7, [List, 3]]	3 is not a power of 2 mod 7 — the powers are $\{1, 2, 4\}$						
-multiplicativeorder-10-21	Possible issues		[MultiplicativeOrder, 10, 21]	6	$10^6\equiv1 \pmod{21}$						
-multiplicativeorder-21-10	Possible issues		[MultiplicativeOrder, 21, 10]	1	$21\equiv1 \pmod{10}$, so order $1$; argument order matters						
+id	section	role	expr	expected	caption	wolfram.kind	wolfram.note	sage.note	sympy.kind	sympy.note
+multiplicativeorder-5-8			[MultiplicativeOrder, 5, 8]	2						
+multiplicativeorder-3-7			[MultiplicativeOrder, 3, 7]	6						
+multiplicativeorder-5-7			[MultiplicativeOrder, 5, 7]	6						
+2-3-8-equiv-1-pmod-7-and-no-smaller-power-works			[MultiplicativeOrder, 2, 7]	3	$2^3=8\equiv1\pmod7$, and no smaller power works					
+order-mod-a-negative-modulus		test	[MultiplicativeOrder, 5, -12]	2		domain	Ours takes the modulus up to sign (5 has order 2 mod 12); Wolfram's MultiplicativeOrder needs a positive modulus and leaves the call unevaluated.		domain	Ours takes the modulus up to sign (5 has order 2 mod 12); SymPy's n_order requires a modulus greater than 1 and raises ValueError.
+order-of-a-negative-mod-a-negative-modulus		test	[MultiplicativeOrder, -4, -1]	1		domain	Ours takes the modulus up to sign, and everything has order 1 modulo 1; Wolfram's MultiplicativeOrder needs a positive modulus and leaves the call unevaluated.		domain	Ours takes the modulus up to sign, and everything has order 1 modulo 1; SymPy's n_order requires a modulus greater than 1 and raises ValueError.
+order-of-0-mod-1		test	[MultiplicativeOrder, 0, 1]	1					domain	Everything has order 1 modulo 1, as ours answers; SymPy's n_order requires a modulus greater than 1 and raises ValueError.
+a-negative-base-5-equiv-2-pmod-7	Scope		[MultiplicativeOrder, -5, 7]	3	a negative base: $-5 \equiv 2 \pmod 7$					
+the-first-power-of-5-to-reach-3-or-11-equiv-4-5	Scope		[MultiplicativeOrder, 5, 7, [List, 3, 11]]	2	the first power of 5 to reach 3 or $11 \equiv 4$: $5^2 = 25 \equiv 4$					
+a-10-001-digit-base-modulo-the-prime-7919	Scope		[MultiplicativeOrder, [Power, 10, 10000], 7919]	3959	a 10 001-digit base modulo the prime 7919					
+the-first-power-of-3-to-reach-pm-1-3-3-27-equiv	Scope		[MultiplicativeOrder, 3, 7, [List, -1, 1]]	3	the first power of 3 to reach $\pm 1$: $3^3 = 27 \equiv -1$					
+5-2-25-equiv-4	Scope		[MultiplicativeOrder, 5, 7, [List, 2, 3, 4]]	2	$5^2 = 25 \equiv 4$					
+a-discrete-log-mod-the-mersenne-prime-2-61-1	Scope		[MultiplicativeOrder, 3, [Subtract, [Power, 2, 61], 1], [List, 2]]	{num: "159602976958324900"}	a discrete log mod the Mersenne prime $2^{61} - 1$, whose $p - 1$ is smooth	resource	Wolfram hit the scan's per-item time or memory cap on this input; we answer it.			
+3-has-order-p-1-3-modulo-2-127-1	Scope		[MultiplicativeOrder, 3, [Subtract, [Power, 2, 127], 1]]	{num: "56713727820156410577229101238628035242"}	3 has order $(p-1)/3$ modulo $2^{127} - 1$					
+1-is-the-only-element-of-order-1	Properties		[MultiplicativeOrder, 1, 7]	1	1 is the only element of order 1					
+the-multiplicative-order-always-divides-varphi-n	Properties		[Equal, [Mod, [Totient, 7], [MultiplicativeOrder, 3, 7]], 0]	True	The multiplicative order always divides $\varphi(n)$. See [[Totient]]					
+the-discrete-log-inverts-powermod	Properties		[PowerMod, 3, [MultiplicativeOrder, 3, [Subtract, [Power, 2, 61], 1], [List, 2]], [Subtract, [Power, 2, 61], 1]]	2	the discrete log inverts [[PowerMod]]	resource	Wolfram hit the scan's per-item time or memory cap on this input; we answer it.			
+divides-multiplicativeorder-5-12-totient-12	Properties		[Divides, [MultiplicativeOrder, 5, 12], [Totient, 12]]	True	The order always divides $\varphi(n)$					
+multiplicativeorder-5-3	Properties		[MultiplicativeOrder, 5, 3]	2	$5\equiv2$ and $2^2\equiv1 \pmod3$					
+multiplicativeorder-neg-5-3	Properties		[MultiplicativeOrder, -5, 3]	1	$-5\equiv1 \pmod3$ has order $1$					
+multiplicativeorder-5-7-list-4	Properties		[MultiplicativeOrder, 5, 7, [List, 4]]	2	With target residue $4$: least $k$ with $5^k\equiv4 \pmod 7$					
+multiplicativeorder-primitiveroot-109-109-eq	Properties		[Equal, [MultiplicativeOrder, [PrimitiveRoot, 109], 109], [Totient, 109]]	True						
+no-order-exists-when-gcd-a-n-neq-1-here-gcd-10	Possible issues		[MultiplicativeOrder, 10, 22]	[MultiplicativeOrder, 10, 22]	No order exists when $\gcd(a,n)\neq1$; here $\gcd(10,22)=2$, so compute-engine leaves it unevaluated			Both decline: compute-engine answers ["MultiplicativeOrder", 10, 22] and Sage raises an error.	undefined-form	Both decline: ours stays unevaluated, SymPy raises (ValueError).
+3-is-not-a-power-of-2-mod-7-the-powers-are-1-2-4	Possible issues		[MultiplicativeOrder, 2, 7, [List, 3]]	[MultiplicativeOrder, 2, 7, [List, 3]]	3 is not a power of 2 mod 7 — the powers are $\{1, 2, 4\}$					
+multiplicativeorder-10-21	Possible issues		[MultiplicativeOrder, 10, 21]	6	$10^6\equiv1 \pmod{21}$					
+multiplicativeorder-21-10	Possible issues		[MultiplicativeOrder, 21, 10]	1	$21\equiv1 \pmod{10}$, so order $1$; argument order matters					

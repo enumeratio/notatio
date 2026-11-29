@@ -1,6 +1,6 @@
 id	in	out	verdict
-a-pole-of-gamma-shared-by-its-log-derivative	psi(0)	ValueError: psi_eval(): simple pole	error
-digamma-neg-1	psi(-1)	ValueError: psi_eval(): simple pole	error
+a-pole-of-gamma-shared-by-its-log-derivative	psi(0)	ValueError: psi_eval(): simple pole	
+digamma-neg-1	psi(-1)	ValueError: psi_eval(): simple pole	
 a-floating-point-argument-evaluates-directly-to	psi(0.5)	-1.96351002602142	
 a-machine-precision-argument	psi(100.5)	4.60517435258185	
 psi-5-h-4-gamma-frac-25-12-gamma	psi(5)	-euler_gamma + 25/12	

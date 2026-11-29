@@ -25,9 +25,9 @@ zeta-neg-2-a-exact-at-a-5-over-2	hurwitz_zeta(-2, (5/2))	-5/2
 zeta-neg-3-a-exact-at-a-5-over-2	hurwitz_zeta(-3, (5/2))	-3367/960	
 zeta-neg-4-a-exact-at-a-5-over-2	hurwitz_zeta(-4, (5/2))	-41/8	
 pole-at-s-1-for-symbolic-a	hurwitz_zeta(1, SR.var("a"))	hurwitz_zeta(1, a)	disagree
-pole-at-a-neg-2-re-s-positive	enumeratio_n(hurwitz_zeta(2, -2))	ValueError: psi2_eval(): pole	error
-pole-at-a-neg-1-inexact-s	enumeratio_n(hurwitz_zeta(RealField(200)("0.158"), -1))	ValueError: Hurwitz zeta complex infinity	error
-pole-at-a-0-re-s-positive	enumeratio_n(hurwitz_zeta(3, 0))	ValueError: psi2_eval(): pole	error
+pole-at-a-neg-2-re-s-positive	enumeratio_n(hurwitz_zeta(2, -2))	ValueError: psi2_eval(): pole	
+pole-at-a-neg-1-inexact-s	enumeratio_n(hurwitz_zeta(RealField(200)("0.158"), -1))	ValueError: Hurwitz zeta complex infinity	
+pole-at-a-0-re-s-positive	enumeratio_n(hurwitz_zeta(3, 0))	ValueError: psi2_eval(): pole	
 re-s-0-a-neg-1-is-indeterminate	enumeratio_n(hurwitz_zeta((0 + -1*I), -1))	ValueError: Hurwitz zeta complex infinity	error
 re-s-positive-complex-s-is-a-pole	enumeratio_n(hurwitz_zeta((2 + 1*I), 0))	2.15035570325490 - 0.437530865919608*I	disagree
 n-hurwitzzeta-2-1	enumeratio_n(hurwitz_zeta(2, 1))	1.64493406684823	
@@ -226,4 +226,4 @@ hurwitzzeta-4-1	hurwitz_zeta(4, 1)	1/90*pi^4
 zeta-3-7-3-b-4-7-3-4-7813-3240-exact-via-the	hurwitz_zeta(-3, (7/3))	-7813/3240	
 re-s-0-a-0-is-indeterminate	enumeratio_n(hurwitz_zeta((0 + -1*I), 0))	1.00330022368532 + 0.418155449141322*I	disagree
 re-s-negative-a-drops-the-term-cleanly	enumeratio_n(hurwitz_zeta((-1.5 + 0.5*I), -2))	ValueError: Hurwitz zeta complex infinity	error
-hurwitzzeta-2-neg-2	hurwitz_zeta(2, -2)	ValueError: psi2_eval(): pole	error
+hurwitzzeta-2-neg-2	hurwitz_zeta(2, -2)	ValueError: psi2_eval(): pole	

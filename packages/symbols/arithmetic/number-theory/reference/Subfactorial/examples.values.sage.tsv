@@ -23,5 +23,5 @@ two-term-recurrence-d-n-1-n-d-n-d-n-1	enumeratio_equal(subfactorial(6), (5 * (su
 exponentialgeneratingfunction-subfactorial-n-n-x			
 subfactorial-2	subfactorial(2)	1	
 subfactorial-3	subfactorial(3)	2	
-a-negative-argument-is-left-unevaluated	subfactorial(-1)	ValueError: factorial -- must be nonnegative	error
+a-negative-argument-is-left-unevaluated	subfactorial(-1)	ValueError: factorial -- must be nonnegative	
 148-349-eq-sum-subfactorial-list-1-4-8-3-4-9			

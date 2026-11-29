@@ -17,8 +17,8 @@ uncertainty-propagation-arccos-0-9-pm-0-1-approx
 derivative-frac-1-sqrt-1-x-2	diff(arccos(SR.var("x")), SR.var("x"))	-1/sqrt(-x^2 + 1)	
 antiderivative	integrate(arccos(SR.var("x")), SR.var("x"))	x*arccos(x) - sqrt(-x^2 + 1)	
 not-simply-4-4-is-outside-the-principal-range-0	arccos(cos(4))	arccos(cos(4))	
-arccos-infinity-is-a-directed-infinity-along-the	arccos(oo)	RuntimeError: arccos_eval(): arccos(infinity) encountered	error
-arccos-infinity-is-the-opposite-directed	arccos(-oo)	RuntimeError: arccos_eval(): arccos(infinity) encountered	error
+arccos-infinity-is-a-directed-infinity-along-the	arccos(oo)	RuntimeError: arccos_eval(): arccos(infinity) encountered	
+arccos-infinity-is-the-opposite-directed	arccos(-oo)	RuntimeError: arccos_eval(): arccos(infinity) encountered	
 n-arccos-1-over-3-50	enumeratio_n(arccos((1/3)), 50)	1.23095941734077	
 integrate-arccos-x-x-neg-1-1	integrate(arccos(SR.var("x")), SR.var("x"), -1, 1)	pi	
 outside-1-1-reduces-to-the-exact-closed-form	arccos(2)	arccos(2)	

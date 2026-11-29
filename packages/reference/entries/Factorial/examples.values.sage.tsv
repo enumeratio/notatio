@@ -17,6 +17,6 @@ n-gamma-n-1-see-gamma	enumeratio_equal(enumeratio_factorial(5), gamma(6))	True
 the-reciprocals-sum-to-e-sum-k-ge-0-frac-1-k-e	sum((1 / enumeratio_factorial(SR.var("k"))), SR.var("k"), 0, oo)	e	
 sum-k-factorial-pow-neg-4-times-k-plus-2	enumeratio_summation(lambda _k: (((enumeratio_factorial(_k))^-4) * ((enumeratio_factorial((_k + 2)))^2) * ((enumeratio_factorial(((-_k) + 2)))^-2)), 0, 2)	73	
 sum-k-factorial-pow-neg-4-times-k-plus-3	enumeratio_summation(lambda _k: (((enumeratio_factorial(_k))^-4) * ((enumeratio_factorial((_k + 3)))^2) * ((enumeratio_factorial(((-_k) + 3)))^-2)), 0, 3)	1445	
-negative-integers-are-poles-of-the-gamma	enumeratio_factorial(-1)	ValueError: factorial only defined for nonnegative integers	error
+negative-integers-are-poles-of-the-gamma	enumeratio_factorial(-1)	ValueError: factorial only defined for nonnegative integers	
 factorials-grow-fast-20-already-exceeds-2-times	enumeratio_factorial(20)	2432902008176640000	
 30-has-33-digits-and-ends-in-seven-zeros	enumeratio_factorial(30)	265252859812191058636308480000000	

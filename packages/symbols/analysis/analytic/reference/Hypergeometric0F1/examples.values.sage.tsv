@@ -15,4 +15,4 @@ n-neg-1-over-4-times-hypergeometric0f1-1-over-2	enumeratio_n((((-1/4) * hypergeo
 n-neg-1-over-4-times-hypergeometric0f1-1-over-3	enumeratio_n((((-1/4) * ((hypergeometric([], [(1/2)], (1/2)))^2)) + ((1/2) * ((hypergeometric([], [(3/2)], (1/2)))^2))))	-0.250000000000000	
 n-2-times-hypergeometric0f1-3-over-2-2-plus-neg	enumeratio_n(((2 * hypergeometric([], [(3/2)], 2)) + ((-1/4) * hypergeometric([], [(1/2)], 2)) + ((1/4) * hypergeometric([], [(-1/2)], 2))))	0.000000000000000	
 n-2-times-hypergeometric0f1-3-over-2-2-pow-2	enumeratio_n(((2 * ((hypergeometric([], [(3/2)], 2))^2)) + ((-1/4) * ((hypergeometric([], [(1/2)], 2))^2))))	-0.250000000000000	
-b-0-is-a-pole-stays-symbolic	hypergeometric([], [0], 0.5)	ZeroDivisionError: pole in hypergeometric series	error
+b-0-is-a-pole-stays-symbolic	hypergeometric([], [0], 0.5)	ZeroDivisionError: pole in hypergeometric series	

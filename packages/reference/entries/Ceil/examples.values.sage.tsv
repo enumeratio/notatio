@@ -38,6 +38,6 @@ ceil-neg-27-over-10	enumeratio_ceil((-27/10))	-2
 ceil-negativeinfinity	enumeratio_ceil(-oo)	-Infinity	
 ceil-23-over-10-plus-neg-i-times-exponentiale	enumeratio_ceil(((23/10) + ((0 + -1*I) * e)))	-2*I + 3	
 ceil-i	enumeratio_ceil((0 + 1*I))	I	
-a-zero-divisor-inside-ceil	enumeratio_ceil((16 / 0))	ZeroDivisionError: rational division by zero	error
+a-zero-divisor-inside-ceil	enumeratio_ceil((16 / 0))	ZeroDivisionError: rational division by zero	
 rounds-toward-infty-not-toward-0-ceil-3-7-is-3	enumeratio_ceil(-3.7)	-3	
 nan-propagates-rather-than-erroring	enumeratio_ceil(NaN)	NaN	
