@@ -8,3 +8,4 @@ van-der-pol	StreamPlot[List[y, Subtract[Times[Subtract[1, Power[x, 2]], y], x]],
 predator-prey	StreamPlot[List[Times[x, Subtract[1, y]], Times[y, Subtract[x, 1]]], List[x, 0, 3], List[y, 0, 3]]
 color-function	StreamPlot[List[Sin[y], Cos[x]], List[x, Minus[Pi], Pi], List[y, Minus[Pi], Pi], Rule[ColorFunction, "Magma"]]
 labeled	StreamPlot[List[Minus[y], x], List[x, -2, 2], List[y, -2, 2], Rule[PlotLabel, "rotation"]]
+fewer-streamlines	StreamPlot[List[Minus[y], x], List[x, -2, 2], List[y, -2, 2], Rule[StreamPoints, 5]]

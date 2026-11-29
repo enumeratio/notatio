@@ -430,6 +430,9 @@ export function vectorOptionsOf(settings: PlotSettings): {
     options: {
       type: settings["type"] === "stream" ? "stream" : "vector",
       n: Number(settings["n"]) > 0 ? Number(settings["n"]) : undefined,
+      points: spanOf(settings["points"]),
+      scaling: settings["scaling"] === "auto" ? "auto" : settings["scaling"] === "linear" ? "linear" : undefined,
+      uncolored: settings["vector-color"] === "false",
       steps: Number(settings["steps"]) || undefined,
       axes: settings["axes"] !== "false",
       xLabel: settings["x-label"] || undefined,

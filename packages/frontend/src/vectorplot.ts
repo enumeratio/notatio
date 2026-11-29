@@ -7,7 +7,7 @@
 
 import { arrow, type Box, graphics, line, type OptionValue, style, tag } from "@notatio/boxes";
 import { fieldImageSize, plotArea } from "./plot-box.ts";
-import { type ColorOptions, plotPalette, rampColor } from "./plot-color.ts";
+import { categoryColors, type ColorOptions, plotPalette, rampColor } from "./plot-color.ts";
 
 /** A planar vector field, in data coordinates. Returning a non-finite
  * component marks the point as a singularity (arrow/streamline stops there). */
@@ -204,6 +204,16 @@ export interface VectorPlotOptions extends ColorOptions {
   height?: number;
   /** Arrow grid (`vector`) or streamline seed grid (`stream`) resolution. */
   n?: number;
+  /** `VectorPoints -> (nx, ny)`: the arrow grid, each way. */
+  points?: readonly [number, number];
+  /**
+   * `VectorScaling`: `none` (default) draws every arrow one length, magnitude being in the color;
+   * `auto` scales length with |F| up to the color cap and never under `MIN_SHARE` of full; `linear`
+   * is strictly proportional to the largest |F|.
+   */
+  scaling?: "none" | "auto" | "linear";
+  /** `VectorColorFunction -> None`: one color, in place of |F| on the gradient. */
+  uncolored?: boolean;
   /** `vector` (default) draws arrows; `stream` integrates streamlines. */
   type?: "vector" | "stream";
   /** Draw the axes with range labels (default true). */
@@ -223,6 +233,21 @@ const MIN_ARROW = 0.4;
 /** An arrow's head is at most this many px (stored as a fraction of the plot width), and at most this fraction of its length. */
 const HEAD_PX = 4;
 const HEAD_FRACTION = 0.45;
+/**
+ * The share of the samples whose |F| the gradient spans: its top is this quantile, not the largest,
+ * so one sample by a pole takes the top color and leaves the ramp to the rest of the field.
+ */
+const COLOR_CAP_QUANTILE = 0.95;
+/** The shortest an arrow gets under `VectorScaling -> Automatic`, as a share of full length: a slow region still shows its direction. */
+const MIN_SHARE = 0.2;
+
+/** The |F| the gradient's top stands at: the `COLOR_CAP_QUANTILE` of the positive magnitudes, or their largest when that is zero. */
+function colorCap(samples: readonly VectorSample[]): number {
+  const mags = samples.map((s) => s.mag).filter((m) => m > 0);
+  if (mags.length === 0) return 0;
+  mags.sort((a, b) => a - b);
+  return mags[Math.min(mags.length - 1, Math.floor(COLOR_CAP_QUANTILE * (mags.length - 1)))]! || mags.at(-1)!;
+}
 
 const stroke = (color: string, width: number, opacity = 1): OptionValue => [[color, width, opacity, []]];
 
@@ -260,25 +285,41 @@ export function vectorPlotBox(
   const dx = (x1 - x0) / plotW;
   const dy = (y1 - y0) / plotH;
 
-  const n = Math.max(2, Math.min(40, Math.round(opts.n ?? (kind === "stream" ? 9 : 14))));
-  // Magnitude on the gradient: its first stop at |F| = 0, its last at the field's maximum.
+  const count = (v: number | undefined, fallback: number): number =>
+    Math.max(2, Math.min(40, Math.round(v ?? fallback)));
+  const n = count(opts.n, kind === "stream" ? 9 : 14);
+  const [nx, ny] = kind === "vector" && opts.points ? [count(opts.points[0], n), count(opts.points[1], n)] : [n, n];
+  // Magnitude on the gradient: its first stop at |F| = 0, its last at the cap.
   const palette = plotPalette(opts);
-  const samples = sampleField(field, x0, x1, y0, y1, n, n);
+  const samples = sampleField(field, x0, x1, y0, y1, nx, ny);
   const maxMag = samples.reduce((m, s) => Math.max(m, s.mag), 0);
+  const cap = colorCap(samples);
+  const [oneColor] = categoryColors(palette, 1);
+  const colorOf = (mag: number): string =>
+    opts.uncolored ? oneColor! : rampColor(palette, cap > 0 ? Math.min(1, mag / cap) : 0);
 
   const marks: Box[] = [];
   if (kind === "vector") {
-    // Cap an arrow at ~90% of a cell so neighbours never overlap; scale the
-    // rest linearly in |F| (Wolfram's default vector scaling).
-    const maxLen = 0.9 * Math.min(plotW / n, plotH / n);
+    // An arrow is at most ~90% of a cell, so neighbours never overlap. Its length is the same for
+    // every arrow (Wolfram's default), or scaled with |F| where `VectorScaling` asks.
+    const maxLen = 0.9 * Math.min(plotW / nx, plotH / ny);
+    const share = (mag: number): number =>
+      opts.scaling === "linear"
+        ? maxMag > 0
+          ? mag / maxMag
+          : 0
+        : opts.scaling === "auto"
+          ? Math.max(MIN_SHARE, cap > 0 ? Math.min(1, mag / cap) : 0)
+          : 1;
     for (const s of samples) {
-      const t = maxMag > 0 ? s.mag / maxMag : 0;
-      const len = maxLen * t;
+      // A zero vector has no direction to show.
+      if (!(s.mag > 0)) continue;
+      const len = maxLen * share(s.mag);
       if (!(len > MIN_ARROW)) continue;
       // Centre the arrow on its sample point.
       const hx = ((s.u / s.mag) * len * dx) / 2;
       const hy = ((s.v / s.mag) * len * dy) / 2;
-      const color = rampColor(palette, t);
+      const color = colorOf(s.mag);
       marks.push(
         style(
           tag(
@@ -304,8 +345,7 @@ export function vectorPlotBox(
         maxSteps: Math.max(2, Math.round(opts.steps ?? 60)),
       });
       if (pts.length < 2) continue;
-      const t = maxMag > 0 ? s.mag / maxMag : 0;
-      const color = rampColor(palette, t);
+      const color = colorOf(s.mag);
       const look = { EdgeForm: stroke(color, STREAM_WIDTH, STREAM_OPACITY), FaceForm: color };
       marks.push(style(tag(line({ Points: pts.map((p) => [p.x, p.y]) }), "Series"), look));
       // A single mid-line head shows the flow direction without clutter.
