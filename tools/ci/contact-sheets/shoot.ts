@@ -14,7 +14,7 @@ import { createRequire } from "node:module";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { changedExampleIds, changedHeads, describeSelection, examplesToShoot, headPath } from "./changed-heads.ts";
-import { GPU_BROWSER_ARGS } from "./launch.ts";
+import { SHEET_BROWSER_ARGS } from "./launch.ts";
 import { CONDITIONS, sheetPages, type Cell, type SheetRow } from "./sheet.ts";
 
 /** The part of Playwright this script uses; the package lives under web/, so it is loaded from there. */
@@ -47,8 +47,8 @@ const { chromium } = createRequire(new URL("../../../web/package.json", import.m
   chromium: { launch(options: { headless: boolean; args: string[] }): Promise<Browser> };
 };
 
-/** Headed, with the GPU stories' arguments (`launch.ts` says why). */
-const LAUNCH = { headless: false, args: GPU_BROWSER_ARGS };
+/** Headed, on software GL, with a software 2-D canvas, since the sheet reads screenshots (`launch.ts` says why). */
+const LAUNCH = { headless: false, args: SHEET_BROWSER_ARGS };
 
 /** Examples shot per head: every one the PR adds or changes, then the rest in page order up to this many. */
 const MAX_EXAMPLES = 30;

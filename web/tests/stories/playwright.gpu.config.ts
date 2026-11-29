@@ -15,7 +15,7 @@ const PORT = Number(process.env.STORIES_PORT ?? 5614);
 
 export default defineConfig({
   testDir: ".",
-  testMatch: ["gpu.spec.ts", "plot-canvases.spec.ts"],
+  testMatch: ["gpu.spec.ts", "plot-canvases.spec.ts", "plot-sheet-capture.spec.ts"],
   timeout: 180_000,
   expect: { timeout: 120_000 },
   // Test-level, so the nightly job can `--shard` the one spec file across runners.
