@@ -12,6 +12,9 @@ import { bindings, fullEngine } from "../src/engine.ts";
 
 /** Heads whose widening still replaces the native signature, and why. Only ever shrinks. */
 const NOT_YET_KEPT: Readonly<Record<string, string>> = Object.fromEntries([
+  // compute-engine answers a flat triple; ours is Wolfram's nested (g, (x₁, …, xₙ)), so the native
+  // result type is wrong for every call and is replaced, not joined into a union.
+  ["ExtendedGCD", "answers the nested (g, (x₁, …, xₙ)); native's flat tuple<integer, integer, integer> is replaced"],
   // A statistic's carrier joins the one-argument arm as a union, not an overload set: an overload
   // set turns away what the native arm took (`Sign(NaN)` stops matching either arm).
   [

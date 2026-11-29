@@ -280,6 +280,26 @@ export function addHeadSignature(
 }
 
 /**
+ * Replace the head's own signature with `signature`, for a head whose native result type is
+ * wrong for every call (a flat tuple where the answer is nested). A widening joins results by
+ * union and would keep the wrong type in it; this does not. Returns false when the engine has
+ * no such head.
+ */
+export function replaceHeadSignature(
+  ce: ComputeEngine,
+  head: string,
+  signature: string,
+  nativeAccepts?: (op: Expression) => boolean,
+): boolean {
+  const table = tableOf(ce, head);
+  if (table === undefined) return false;
+  table.base = signature;
+  if (nativeAccepts !== undefined) table.gates.push(nativeAccepts);
+  install(ce, head, table, true);
+  return true;
+}
+
+/**
  * Add `overload` to `head`'s table on `ce`. The first row installs the dispatcher over the
  * head's own handler; each row recomputes the order and the signature, so which package
  * declared first doesn't matter. Returns false when the engine has no such head.
