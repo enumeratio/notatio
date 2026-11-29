@@ -6,10 +6,13 @@ import { createEngine } from "@notatio/engine/testing";
 import { expect, test } from "vite-plus/test";
 import { declareNumerals } from "@notatio/numerals";
 import { declareResidues } from "@notatio/residues";
+// eslint-disable-next-line no-restricted-imports -- the facade has no GLSL target; the test holds that the target declines
+import { GLSLTarget } from "@cortex-js/compute-engine/compile";
 import { declareNumberTheory } from "../src/declare.ts";
 
 const ce = createEngine(declareResidues, declareNumerals, declareNumberTheory);
 const box = (expr: unknown) => ce.box(expr as Json);
+const glsl = (expr: ReturnType<typeof box>): unknown => new GLSLTarget().compile(expr as never);
 
 const tuple = (...items: unknown[]) => ["Tuple", ...items];
 const CASES: readonly (readonly [string, unknown, unknown])[] = [
@@ -49,6 +52,15 @@ test("ExtendedGCD compiles to the nested array for integer literals and declines
     expect(run!({}), name).toEqual(toArray(expected));
   }
   expect(compileExpression(box(["ExtendedGCD", "x", "y"]))).toBeUndefined();
+});
+
+test("a GLSL compile of ExtendedGCD declines with a message rather than printing code", () => {
+  for (const call of [
+    ["ExtendedGCD", 2, 3],
+    ["ExtendedGCD", 6, 9, 15],
+    ["ExtendedGCD", "x", "y"],
+  ])
+    expect(() => glsl(box(call))).toThrow(/ExtendedGCD/);
 });
 
 test("ExtendedGCD threads over a list, each element nested", () => {
