@@ -31,6 +31,14 @@ test("qualified names: member calls and fields over a chain of names", () => {
   expect(namespaceOf("number-theory")).toBe("NumberTheory");
 });
 
+test("a symbol outside ASCII keeps its node: a bare `θ` is a string to the engine", async () => {
+  const ce = new ComputeEngine();
+  const ensured = await createRegistryResolver(manifestRegistry<Engine>([])).ensure(ce, {
+    fn: ["Sin", { sym: "θ" }, { sym: "x" }],
+  });
+  expect(ensured.expression).toEqual(["Sin", { sym: "θ" }, "x"]);
+});
+
 test("a pin is the content: equal definitions share one, any change makes another", async () => {
   const pin = await pinOf(unary(["Multiply", 2, "x"]));
   expect(pin).toMatch(/^sha256-[0-9a-f]{64}$/);

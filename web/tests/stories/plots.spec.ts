@@ -53,6 +53,21 @@ test("a surface with no real value says so instead of drawing only its title (S#
   await expect(box.locator(".notatio-error")).toContainText("no real value");
 });
 
+test("a surface over θ and φ draws, as one over ASCII names does (BL-675)", async ({ page }) => {
+  await page.goto("/explore/zeta/");
+  await page.evaluate(() => {
+    const el = document.createElement("graphics-3d-box");
+    el.id = "greek-surface";
+    el.setAttribute("value", "SphericalPlot3D(1, (θ, 0, Pi), (φ, 0, 2*Pi))");
+    document.body.prepend(el);
+  });
+  const box = page.locator("#greek-surface");
+  // The page's kernel reads the plan's Epsil, which names `θ` and `φ`: they stay symbols, so the sphere is a mesh.
+  await expect(box.locator("svg polygon, svg path")).not.toHaveCount(0, { timeout: 90_000 });
+  await expect(box.locator(".notatio-error")).toHaveCount(0);
+  expect(await box.locator("svg polygon, svg path").count()).toBeGreaterThan(100);
+});
+
 // --- Symbol pages (S#4) ---------------------------------------------------------------------------
 
 for (const head of ["BesselY", "AiryAi"]) {
