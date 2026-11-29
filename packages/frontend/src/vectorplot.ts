@@ -8,6 +8,7 @@
 import { arrow, type Box, graphics, line, type OptionValue, style, tag } from "@notatio/boxes";
 import { fieldImageSize, plotArea } from "./plot-box.ts";
 import { categoryColors, COLOR_SCALE, type ColorOptions, plotPalette, rampColor } from "./plot-color.ts";
+import { minMax } from "./extent.ts";
 
 /** A planar vector field, in data coordinates. Returning a non-finite
  * component marks the point as a singularity (arrow/streamline stops there). */
@@ -169,7 +170,7 @@ export function fieldOfData(data: unknown): FieldData | undefined {
   if (rows.every((row) => row.length === 2)) {
     const at = rows.map(([p]) => p!);
     const [xs, ys] = [at.map((p) => p[0]), at.map((p) => p[1])];
-    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const [[x0, x1], [y0, y1]] = [minMax(xs), minMax(ys)];
     if (!(x1 > x0) || !(y1 > y0)) return undefined;
     const field: Field2d = (x, y) => {
       let [u, v, total] = [0, 0, 0];

@@ -9,6 +9,7 @@ import { type Box, type BoxNode, graphics, line, type OptionValue, raster, style
 import { niceTicks } from "./plot.ts";
 import { fieldImageSize, renderPlot } from "./plot-box.ts";
 import { categoryColors, COLOR_SCALE, type ColorOptions, plotPalette, rampColor } from "./plot-color.ts";
+import { minMax } from "./extent.ts";
 
 export interface ContourPoint {
   x: number;
@@ -233,8 +234,7 @@ export function contourPlotBox(
   const options = fieldFrame(grid, xs, ys, opts, ready);
   if (!ready) return graphics([], options);
 
-  const zmin = Math.min(...flat);
-  const zmax = Math.max(...flat);
+  const [zmin, zmax] = minMax(flat);
   const levels =
     opts.levels && opts.levels.length > 0
       ? [...opts.levels].toSorted((a, b) => a - b)

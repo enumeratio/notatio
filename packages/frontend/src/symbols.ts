@@ -1114,6 +1114,148 @@ const GRAPHICS_3D_OPTIONS = {
   PlotLegends: (value: Json): Record<string, string> => ({ "color-legend": isOff(value) ? "false" : "true" }),
 };
 
+/** The names a node uses as symbols. */
+function symbolsIn(node: Json, found: Set<string> = new Set()): Set<string> {
+  const name = symOf(node);
+  if (name !== undefined) found.add(name);
+  for (const op of opsOf(node)) symbolsIn(op, found);
+  return found;
+}
+
+const numbersOf = (value: Json): number[] | undefined => {
+  const parts = tupleOf(value) ?? (headOf(value) === "List" ? opsOf(value) : undefined);
+  const numbers = parts?.map((p) => realOf(p));
+  return numbers?.every((n): n is number => n !== undefined) ? numbers : undefined;
+};
+
+/** `Mesh -> Automatic`, `None`, `All` or a count: the lines of constant parameter a surface draws. */
+const meshOption = (value: Json): Record<string, string> => {
+  const name = symOf(value) ?? strOf(value);
+  if (name === "Automatic" || name === "None" || name === "All") return { mesh: name };
+  const n = realOf(value);
+  return n !== undefined && n >= 0 && Number.isInteger(n)
+    ? { mesh: String(n) }
+    : unread("Mesh", value, "read are Automatic, None, All and a count of lines each way");
+};
+
+/** `BoxRatios -> Automatic` (true scale, as a surface is drawn) or `(a, b, c)`, the box's three sides. */
+const boxRatiosOption = (value: Json): Record<string, string> => {
+  if ((symOf(value) ?? strOf(value)) === "Automatic") return {};
+  const ratios = numbersOf(value);
+  return ratios?.length === 3 && ratios.every((r) => r > 0)
+    ? { "box-ratios": ratios.join(",") }
+    : unread("BoxRatios", value, "read are Automatic and three positive numbers");
+};
+
+/** `PlotPoints -> n` or `(nu, nv)`: the samples along each parameter. */
+const plotPoints3Option = (value: Json): Record<string, string> => {
+  const n = realOf(value);
+  if (n !== undefined && n >= 3) return { "plot-points": String(Math.round(n)) };
+  const pair = numbersOf(value);
+  return pair?.length === 2 && pair.every((c) => c >= 3)
+    ? { "plot-points": pair.map(Math.round).join(",") }
+    : unread("PlotPoints", value, "read are a count of at least 3, or a pair of them");
+};
+
+/**
+ * A parametric surface's `ColorFunction`, one string as `Plot`'s is: a gradient name (`"Magma"`) colors the
+ * height, scaled to 0..1; the name of one of the head's arguments (`"x"`, `"z"`, a parameter's own name,
+ * `"r"`) colors by that argument, scaled to 0..1, on the default gradient. A function of the arguments
+ * is not read yet: `parseExpression` refuses a `Function` outside a statement (`STATEMENT_HEADS`).
+ */
+const surfaceColorFunction = (value: Json): Record<string, string> => {
+  const gradient = gradientName(value);
+  if (gradient !== undefined) return { gradient };
+  const name = strOf(value) ?? symOf(value);
+  return name !== undefined
+    ? { "color-by": name }
+    : unread("ColorFunction", value, "read are a gradient name and the name of one of the head's arguments");
+};
+
+/** What a parametric surface or curve reads as options. */
+const PARAMETRIC_3D_OPTIONS = {
+  PlotLabel: "label",
+  Axes: GRAPHICS_3D_OPTIONS.Axes,
+  ColorFunction: surfaceColorFunction,
+  PlotStyle: written("plot-style"),
+  PlotPoints: plotPoints3Option,
+  Mesh: meshOption,
+  BoxRatios: boxRatiosOption,
+};
+
+/** A name as a symbol node: a bare string in plain MathJSON would print as a string literal where it is not ASCII. */
+const symbolNode = (name: string): Json => ({ sym: name }) as unknown as Json;
+
+/** The full turn, as a domain's end. */
+const TURN = String(2 * Math.PI);
+
+/** A parameter written as an iterator `(t, a, b)`, or as a bare name that takes `fallback`'s range. */
+function parameter(node: Json | undefined, fallback: string): { variable?: string; range: string } {
+  const { variable, range } = iterator(node);
+  return { variable: variable ?? symOf(node), range: range ?? fallback };
+}
+
+/** `ParametricPlot3D((x, y, z), (u, a, b), (v, c, d))`: a surface; with one iterator, a space curve. */
+const parametricAttributes = (ops: readonly Json[]): Record<string, string> => {
+  const out: Record<string, string> = {};
+  if (ops[0] !== undefined) out["value"] = epsil(ops[0]);
+  const [u, v] = [iterator(ops[1]), iterator(ops[2])];
+  if (u.variable) out["uvar"] = u.variable;
+  if (u.range) out["u-domain"] = u.range;
+  if (v.variable) out["vvar"] = v.variable;
+  if (v.range) out["v-domain"] = v.range;
+  return out;
+};
+
+/**
+ * `RevolutionPlot3D(f, (t, a, b))` is `(t Cos(θ), t Sin(θ), f)` over `θ` from 0 to 2π, the pair form
+ * `((fx, fz), (t, a, b))` is `(fx Cos(θ), fx Sin(θ), fz)`, and a third argument gives the range of `θ`.
+ */
+const revolutionAttributes = (ops: readonly Json[]): Record<string, string> => {
+  const [body, t, around] = ops;
+  if (body === undefined) return {};
+  const profile = tupleOf(body);
+  const pair = profile?.length === 2 ? profile : undefined;
+  const { variable, range } = parameter(t, "0,1");
+  const name = variable ?? "t";
+  const turn = parameter(around, `0,${TURN}`);
+  const taken = symbolsIn(body);
+  taken.add(name);
+  // ASCII, so the source reads the same however a host prints and parses names.
+  const angle = turn.variable ?? ["theta", "theta1", "theta2", "theta3"].find((n) => !taken.has(n)) ?? "theta";
+  const radius = (pair?.[0] ?? symbolNode(name)) as Json;
+  const height = (pair?.[1] ?? body) as Json;
+  const around3 = symbolNode(angle);
+  const surface = ["Tuple", ["Multiply", radius, ["Cos", around3]], ["Multiply", radius, ["Sin", around3]], height];
+  return {
+    value: epsil(surface as unknown as Json),
+    uvar: name,
+    "u-domain": range,
+    vvar: angle,
+    "v-domain": turn.range,
+  };
+};
+
+/**
+ * `SphericalPlot3D(r, (θ, a, b), (φ, c, d))` is `r (Sin(θ) Cos(φ), Sin(θ) Sin(φ), Cos(θ))`, `θ` from the pole and
+ * `φ` the azimuth; `SphericalPlot3D(r, θ, φ)` takes the whole sphere.
+ */
+const sphericalAttributes = (ops: readonly Json[]): Record<string, string> => {
+  const [r, polar, azimuth] = ops;
+  if (r === undefined) return {};
+  const theta = parameter(polar, `0,${Math.PI}`);
+  const phi = parameter(azimuth, `0,${TURN}`);
+  const [t, p] = [theta.variable ?? "theta", phi.variable ?? "phi"];
+  const [tn, pn] = [symbolNode(t), symbolNode(p)];
+  const surface = [
+    "Tuple",
+    ["Multiply", r, ["Sin", tn], ["Cos", pn]],
+    ["Multiply", r, ["Sin", tn], ["Sin", pn]],
+    ["Multiply", r, ["Cos", tn]],
+  ];
+  return { value: epsil(surface as unknown as Json), uvar: t, "u-domain": theta.range, vvar: p, "v-domain": phi.range };
+};
+
 /**
  * The figures in space that lower to `<graphics-3d-box>`: the element reads the expression it holds
  * (`value`, as a 2-D plot does) and takes these rows' attributes from it, so each option keeps the
@@ -1127,7 +1269,30 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
       twoVariables(ops, { value: "value", x: "xvar", y: "yvar", xrange: "x-domain", yrange: "y-domain" }),
     options: GRAPHICS_3D_OPTIONS,
   },
+  {
+    head: "ParametricPlot3D",
+    tag: "graphics-3d-box",
+    attributes: parametricAttributes,
+    options: PARAMETRIC_3D_OPTIONS,
+  },
+  {
+    head: "RevolutionPlot3D",
+    tag: "graphics-3d-box",
+    attributes: revolutionAttributes,
+    options: PARAMETRIC_3D_OPTIONS,
+  },
+  { head: "SphericalPlot3D", tag: "graphics-3d-box", attributes: sphericalAttributes, options: PARAMETRIC_3D_OPTIONS },
   { head: "ListPlot3D", tag: "graphics-3d-box", attributes: dataOnly, options: GRAPHICS_3D_OPTIONS },
+  {
+    // Points have no surface to key a height legend to.
+    head: "ListPointPlot3D",
+    tag: "graphics-3d-box",
+    attributes: dataOnly,
+    options: {
+      ...Object.fromEntries(Object.entries(GRAPHICS_3D_OPTIONS).filter(([name]) => name !== "PlotLegends")),
+      PlotStyle: written("plot-style"),
+    },
+  },
   { head: "BarChart3D", tag: "graphics-3d-box", attributes: dataOnly, options: GRAPHICS_3D_OPTIONS },
   {
     // `Graphics3D(Line(points), …)`: a curve in space, its points the value of an expression the page

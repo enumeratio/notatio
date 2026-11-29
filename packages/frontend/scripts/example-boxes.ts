@@ -7,7 +7,14 @@
 import type { ComputeEngine } from "@cortex-js/compute-engine";
 import { type Box, type BoxNode, graphics3dOf, graphicsOf, makeBoxes, notationOf } from "@notatio/boxes";
 import type { BoxShape, MathJSON } from "@notatio/entry";
-import { graphics3dOptionsOf, gridAxis, gridSide, sampleGrids, surfaceDomains } from "../src/graphics-3d-lowering.ts";
+import {
+  graphics3dOptionsOf,
+  gridAxis,
+  gridSide,
+  PARAMETRIC_3D_HEADS,
+  sampleGrids,
+  surfaceDomains,
+} from "../src/graphics-3d-lowering.ts";
 import { surfaceBox } from "../src/graphics-3d-box.ts";
 import { unsampledGraphics3d } from "../src/graphics-3d-draw.ts";
 import { optionsOf } from "@notatio/formats";
@@ -34,6 +41,7 @@ import {
   type PlotRuntime,
   polarBoxOfCurves,
   polarCurvesOf,
+  surfacePlanOf,
 } from "../src/plot-sample.ts";
 import { type Primitive, primitivesOf } from "../src/primitives.ts";
 import { parseExpression } from "@notatio/formats/expression";
@@ -104,6 +112,23 @@ function sampledSurface(ce: ComputeEngine, held: readonly unknown[]): Box {
   const [xs, ys] = [gridAxis(xlo, xhi, side), gridAxis(ylo, yhi, side)];
   const grids = sampleGrids(compiled.length, xs, ys, (k, x, y) => items[k]!({ [vx]: x, [vy]: y }));
   return surfaceBox(grids, xs, ys, graphics3dOptionsOf(settings));
+}
+
+/**
+ * A parametric surface or space curve, drawn by the surface plan every host shares (`surfacePlanOf`): the
+ * components compiled by `ce` and sampled on the CPU, as the page does without `Gpu`.
+ */
+export function sampledParametric(ce: ComputeEngine, held: readonly unknown[]): Box {
+  const settings = graphics3dSettingsOf(held as never)!;
+  const plan = surfacePlanOf(String(held[0]), settings);
+  const loaded = plan.sources.map((text) =>
+    loadCompiled(compilePlot(ce, parseExpression(text, { ce }).json, CURVE_SPEC), runtimeOf(ce)),
+  );
+  const drawn = plan.draw(loaded);
+  if ("unbound" in drawn) throw new Error(`no value for ${drawn.unbound.join(", ")}`);
+  if ("failed" in drawn) throw new Error(drawn.failed);
+  if ("empty" in drawn) throw new Error(drawn.empty);
+  return drawn.box;
 }
 
 /** A portrait, evaluated pixel by pixel on the CPU: the raster the page's shader would paint. */
@@ -243,6 +268,7 @@ export function boxOfExample(ce: ComputeEngine, expr: MathJSON): Box {
   if (held !== undefined && SAMPLED.has(String(held[0]))) return sampled(ce, held);
   const surface = unsampledGraphics3d(box) as readonly unknown[] | undefined;
   if (surface !== undefined && surface[0] === "ComplexPlot3D") return sampledComplexSurface(ce, surface);
+  if (surface !== undefined && PARAMETRIC_3D_HEADS.includes(String(surface[0]))) return sampledParametric(ce, surface);
   return surface !== undefined && surface[0] === "Plot3D" ? sampledSurface(ce, surface) : box;
 }
 
