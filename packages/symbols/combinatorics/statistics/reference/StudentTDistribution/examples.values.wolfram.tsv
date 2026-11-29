@@ -1,5 +1,5 @@
-id	in
-studentt-pdf-exact	PDF[StudentTDistribution[5], 0]
-studentt-cdf-symmetric	CDF[StudentTDistribution[5], 0]
-studentt-mean-exact	Mean[StudentTDistribution[5]]
-studentt-variance-exact	Variance[StudentTDistribution[5]]
+id	in	out	tex.in	tex.out
+studentt-pdf-exact	PDF[StudentTDistribution[5], 0]	8/(3*Sqrt[5]*Pi)	\text{PDF}[\text{StudentTDistribution}[5],0]	\frac{8}{3 \sqrt{5} \pi }
+studentt-cdf-symmetric	CDF[StudentTDistribution[5], 0]	1/2	\text{CDF}[\text{StudentTDistribution}[5],0]	\frac{1}{2}
+studentt-mean-exact	Mean[StudentTDistribution[5]]	0	\text{Mean}[\text{StudentTDistribution}[5]]	0
+studentt-variance-exact	Variance[StudentTDistribution[5]]	5/3	\text{Variance}[\text{StudentTDistribution}[5]]	\frac{5}{3}

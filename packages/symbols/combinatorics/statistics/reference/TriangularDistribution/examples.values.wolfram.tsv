@@ -1,5 +1,5 @@
 id	in	out	tex.in	tex.out
-triangular-pdf-exact	PDF[TriangularDistribution[List[0, 1]], Rational[1, 4]]			
-triangular-cdf-exact	CDF[TriangularDistribution[List[0, 1]], Rational[1, 4]]			
-triangular-mean-exact	Mean[TriangularDistribution[List[0, 1]]]			
+triangular-pdf-exact	PDF[TriangularDistribution[List[0, 1]], Rational[1, 4]]	1	\text{PDF}\left[\text{TriangularDistribution}[\{0,1\}],\frac{1}{4}\right]	1
+triangular-cdf-exact	CDF[TriangularDistribution[List[0, 1]], Rational[1, 4]]	1/8	\text{CDF}\left[\text{TriangularDistribution}[\{0,1\}],\frac{1}{4}\right]	\frac{1}{8}
+triangular-mean-exact	Mean[TriangularDistribution[List[0, 1]]]	1/2	\text{Mean}[\text{TriangularDistribution}[\{0,1\}]]	\frac{1}{2}
 triangular-variance-exact	Variance[TriangularDistribution[List[0, 1]]]	1/24	\text{Variance}[\text{TriangularDistribution}[\{0,1\}]]	\frac{1}{24}

@@ -1,5 +1,5 @@
 id	in	out	tex.in	tex.out
-poisson-process-slice-mean	Mean[SliceDistribution[PoissonProcess[3], 5]]			
-poisson-process-slice-distribution	SliceDistribution[PoissonProcess[2], 3]			
-poisson-process-slice-variance	Variance[SliceDistribution[PoissonProcess[2], 3]]			
+poisson-process-slice-mean	Mean[SliceDistribution[PoissonProcess[3], 5]]	15	\text{Mean}[\text{SliceDistribution}[\text{PoissonProcess}[3],5]]	15
+poisson-process-slice-distribution	SliceDistribution[PoissonProcess[2], 3]	PoissonDistribution[6]	\text{SliceDistribution}[\text{PoissonProcess}[2],3]	\text{PoissonDistribution}[6]
+poisson-process-slice-variance	Variance[SliceDistribution[PoissonProcess[2], 3]]	6	\text{Variance}[\text{SliceDistribution}[\text{PoissonProcess}[2],3]]	6
 median-apply-poissonprocess-3-4	Median[PoissonProcess[3][4]]	12	\text{Median}[\text{PoissonProcess}[3][4]]	12
