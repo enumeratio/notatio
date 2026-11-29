@@ -68,6 +68,37 @@ test("a surface over θ and φ draws, as one over ASCII names does (BL-675)", as
   expect(await box.locator("svg polygon, svg path").count()).toBeGreaterThan(100);
 });
 
+test("a plot over θ draws a curve, as one over x does (BL-675)", async ({ page }) => {
+  await page.goto("/explore/zeta/");
+  await page.evaluate(() => {
+    const el = document.createElement("graphics-box");
+    el.id = "greek-plot";
+    el.setAttribute("value", "Plot(Sin(θ), (θ, 0, 2*Pi))");
+    document.body.prepend(el);
+  });
+  const box = page.locator("#greek-plot");
+  await expect(box.locator("svg[aria-label=plot]")).toBeVisible({ timeout: 90_000 });
+  await expect(box.locator(".notatio-error")).toHaveCount(0);
+  await expect(box.locator("svg path").first()).toBeVisible();
+});
+
+test("θ := 2 binds, and a cell after it reads θ + 1 as 3 (BL-675)", async ({ page }) => {
+  await page.goto("/explore/zeta/");
+  await page.evaluate(() => {
+    const host = document.createElement("div");
+    host.id = "greek-cells";
+    for (const value of ["θ := 2", "θ + 1", "Sum(θ^2, (θ, 1, 3))"]) {
+      const cell = document.createElement("notatio-cell");
+      cell.setAttribute("value", value);
+      host.append(cell);
+    }
+    document.body.prepend(host);
+  });
+  const out = (value: string) => page.locator(`#greek-cells notatio-cell[value='${value}'] notatio-out`);
+  await expect(out("θ + 1")).toHaveAttribute("input-form", "3", { timeout: 90_000 });
+  await expect(out("Sum(θ^2, (θ, 1, 3))")).toHaveAttribute("input-form", "14", { timeout: 90_000 });
+});
+
 // --- Symbol pages (S#4) ---------------------------------------------------------------------------
 
 for (const head of ["BesselY", "AiryAi"]) {
