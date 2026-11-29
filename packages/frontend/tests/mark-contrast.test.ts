@@ -62,6 +62,11 @@ test("bars colored from a gradient are mixed; bars in their places' colors are n
   const graded = chartBox("bar", [1, 4, 6, 4, 1], { gradient: "Magma" });
   expect(renderChart(graded as BoxNode)).toMatch(MIXED);
   expect(boxColors(graded)).not.toContain("color-mix");
+  // A bar at the gradient's end may still be the page's color, so each is bounded in the foreground.
+  expect(
+    renderChart(graded as BoxNode).match(/stroke="var\(--notatio-fg, currentColor\)" stroke-width="0.75"/g),
+  ).toHaveLength(5);
   const plain = chartBox("bar", [1, 4, 6, 4, 1], {});
   expect(renderChart(plain as BoxNode)).not.toMatch(MIXED);
+  expect(renderChart(plain as BoxNode)).not.toMatch(/stroke-width="0.75"/);
 });

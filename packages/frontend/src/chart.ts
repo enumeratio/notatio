@@ -53,6 +53,8 @@ export const isNumber = (v: unknown): v is number => typeof v === "number" && Nu
 
 const AXIS = "var(--notatio-border, var(--vp-c-divider, currentColor))";
 const FG = "var(--notatio-fg, currentColor)";
+/** The outline of a bar colored from a gradient: its width in px and its opacity. */
+const [SCALE_EDGE_WIDTH, SCALE_EDGE_OPACITY] = [0.75, 0.4];
 const BG = "var(--notatio-bg, var(--vp-c-bg, #ffffff))";
 
 /** A box's `ChartKind` option, and the name its picture takes (`role="img"`). */
@@ -783,7 +785,14 @@ export function drawChart(box: BoxNode): ChartDrawing {
     const p = optionsOfBox(prim);
     // A color that is a value on the gradient is drawn mixed toward the page's foreground.
     const paint = look[COLOR_SCALE] === true ? onPage : (c: string): string => c;
-    const edges = optionEdges(look.EdgeForm).map((e) => ({ ...e, color: paint(e.color) }));
+    const scaled = look[COLOR_SCALE] === true;
+    // A bar at the gradient's end can still be the page's color: a hairline in the foreground bounds it.
+    const edges = [
+      ...optionEdges(look.EdgeForm).map((e) => ({ ...e, color: paint(e.color) })),
+      ...(scaled && prim[0] === "RectangleBox"
+        ? [{ color: FG, width: SCALE_EDGE_WIDTH, opacity: SCALE_EDGE_OPACITY, dashing: [] }]
+        : []),
+    ];
     const color = typeof look.FaceForm === "string" ? paint(look.FaceForm) : undefined;
     const opacity = typeof look.Opacity === "number" ? look.Opacity : undefined;
     const face = { ...(color && { color }), ...(opacity !== undefined && { opacity }), edges };
