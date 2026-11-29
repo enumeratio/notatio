@@ -297,9 +297,11 @@ export interface ScatterOptions extends MeshOptions {
   size?: number;
   /** How much a far point shrinks and fades, 0 to 1 (default 0.45). */
   depthCue?: number;
+  /** Every point this color; without it the points take the gradient by height (`ColorFunction`). */
+  color?: string;
 }
 
-/** Points in space, colored by height on the gradient; a marker's size and opacity fall off with depth. */
+/** Points in space, one color or colored by height on the gradient; a marker's size and opacity fall off with depth. */
 export function scatterBox(points: readonly Triple[], o: ScatterOptions = {}): Box {
   const usable = points.filter((p) => p.every(Number.isFinite));
   const description = "3-D point plot";
@@ -314,7 +316,7 @@ export function scatterBox(points: readonly Triple[], o: ScatterOptions = {}): B
     [
       point3d({
         Points: usable.map((p) => [...p]),
-        PointColors: usable.map((p) => heightShade(sz(p[2]), gradient)),
+        PointColors: usable.map((p) => o.color ?? heightShade(sz(p[2]), gradient)),
         PointSize: o.size ?? 3.2,
         DepthCue: Math.max(0, Math.min(1, o.depthCue ?? 0.45)),
       }),
@@ -437,6 +439,11 @@ export interface CurveOptions extends Graphics3dOptions {
   torus?: { major: number; minor: number } | undefined;
   /** Mark one point, as a fraction of the way along the curve. */
   marker?: number | undefined;
+  /**
+   * One continuous line in one color: no casing (which breaks a strand where another passes in front, and
+   * reads as a dashed line where a curve winds on itself) and no color along the parameter.
+   */
+  solid?: { readonly color?: string } | undefined;
 }
 
 /** The torus's mesh around the curve's origin: `rings` around the axis by `around` the tube. */
@@ -499,12 +506,18 @@ export function curveBox(points: readonly Triple[], o: CurveOptions = {}): Box {
     );
   }
   items.push(
-    line3d({
-      Points: loop.map((p) => [...p]),
-      VertexColors: loop.map((_, i) => rampColor(palette, i / (loop.length - 1))),
-      Thickness: o.stroke ?? 2.4,
-      Casing: true,
-    }),
+    o.solid === undefined
+      ? line3d({
+          Points: loop.map((p) => [...p]),
+          VertexColors: loop.map((_, i) => rampColor(palette, i / (loop.length - 1))),
+          Thickness: o.stroke ?? 2.4,
+          Casing: true,
+        })
+      : line3d({
+          Points: loop.map((p) => [...p]),
+          VertexColors: loop.map(() => o.solid?.color ?? "currentColor"),
+          Thickness: o.stroke ?? 2.4,
+        }),
   );
   if (o.marker !== undefined && Number.isFinite(o.marker)) {
     const phase = ((o.marker % 1) + 1) % 1;

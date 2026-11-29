@@ -104,6 +104,7 @@ const PROBES: Readonly<Record<string, Probe>> = {
       Axes: "False",
       ColorFunction: '"Magma"',
       PlotLabel: '"title"',
+      PlotStyle: "Red",
       ScalingFunctions: '"Log"',
     },
   },

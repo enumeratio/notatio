@@ -475,7 +475,15 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
         const points = sampleSpaceCurve(at, uDomain[0], uDomain[1], { points: pu }).filter((p) =>
           p.every(Number.isFinite),
         );
-        return points.length < 2 ? empty : { box: curveBox(points, view3) };
+        return points.length < 2
+          ? empty
+          : {
+              box: curveBox(points, {
+                ...view3,
+                closed: false,
+                solid: { ...(style !== undefined && { color: style }) },
+              }),
+            };
       }
       const sampled = view.sampled;
       const us = sampled?.us ?? gridAxis(uDomain[0], uDomain[1], pu);

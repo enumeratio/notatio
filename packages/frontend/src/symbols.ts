@@ -1169,7 +1169,8 @@ const revolutionAttributes = (ops: readonly Json[]): Record<string, string> => {
   const turn = parameter(around, `0,${TURN}`);
   const taken = symbolsIn(body);
   taken.add(name);
-  const angle = turn.variable ?? ["θ", "θ1", "θ2", "θ3"].find((n) => !taken.has(n)) ?? "θ";
+  // ASCII, so the source reads the same however a host prints and parses names.
+  const angle = turn.variable ?? ["theta", "theta1", "theta2", "theta3"].find((n) => !taken.has(n)) ?? "theta";
   const radius = (pair?.[0] ?? symbolNode(name)) as Json;
   const height = (pair?.[1] ?? body) as Json;
   const around3 = symbolNode(angle);
@@ -1192,7 +1193,7 @@ const sphericalAttributes = (ops: readonly Json[]): Record<string, string> => {
   if (r === undefined) return {};
   const theta = parameter(polar, `0,${Math.PI}`);
   const phi = parameter(azimuth, `0,${TURN}`);
-  const [t, p] = [theta.variable ?? "θ", phi.variable ?? "φ"];
+  const [t, p] = [theta.variable ?? "theta", phi.variable ?? "phi"];
   const [tn, pn] = [symbolNode(t), symbolNode(p)];
   const surface = [
     "Tuple",
@@ -1235,7 +1236,10 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
     head: "ListPointPlot3D",
     tag: "graphics-3d-box",
     attributes: dataOnly,
-    options: Object.fromEntries(Object.entries(GRAPHICS_3D_OPTIONS).filter(([name]) => name !== "PlotLegends")),
+    options: {
+      ...Object.fromEntries(Object.entries(GRAPHICS_3D_OPTIONS).filter(([name]) => name !== "PlotLegends")),
+      PlotStyle: written("plot-style"),
+    },
   },
   { head: "BarChart3D", tag: "graphics-3d-box", attributes: dataOnly, options: GRAPHICS_3D_OPTIONS },
   {

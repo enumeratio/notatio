@@ -144,11 +144,24 @@ function unitAxis(name: string | undefined, range: readonly [number, number]): (
 
 /** The bounding box of every vertex the primitives name, when the box states no `PlotRange`. */
 function extentOf(entries: readonly Entry[]): readonly [readonly [number, number], ...(readonly [number, number])[]] {
-  const all = entries.flatMap(({ node, vertices }) => [...(vertices ?? []), ...triples(optionsOfBox(node).Points)]);
-  const axis = (k: number): [number, number] => {
-    const values = all.map((p) => p[k]!).filter(Number.isFinite);
-    return values.length === 0 ? [0, 1] : [Math.min(...values), Math.max(...values)];
+  // Each primitive of a complex names the same vertices: count a complex once, and loop (a spread of
+  // tens of thousands of values overflows the stack).
+  const lists = new Set<readonly Triple[]>();
+  for (const { vertices } of entries) if (vertices !== undefined) lists.add(vertices);
+  const lo = [Infinity, Infinity, Infinity];
+  const hi = [-Infinity, -Infinity, -Infinity];
+  const take = (p: Triple): void => {
+    for (let k = 0; k < 3; k++) {
+      const v = p[k]!;
+      if (Number.isFinite(v)) {
+        lo[k] = Math.min(lo[k]!, v);
+        hi[k] = Math.max(hi[k]!, v);
+      }
+    }
   };
+  for (const list of lists) for (const p of list) take(p);
+  for (const { node } of entries) for (const p of triples(optionsOfBox(node).Points)) take(p);
+  const axis = (k: number): [number, number] => (lo[k]! <= hi[k]! ? [lo[k]!, hi[k]!] : [0, 1]);
   return [axis(0), axis(1), axis(2)];
 }
 

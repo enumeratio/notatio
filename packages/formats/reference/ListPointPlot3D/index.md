@@ -9,6 +9,7 @@ options:
   - Axes
   - ColorFunction
   - PlotLabel
+  - PlotStyle
   - ScalingFunctions
 signatures:
   - call: ListPointPlot3D(...)
@@ -17,4 +18,4 @@ signatures:
     type: (any*) -> any
 ---
 
-`ListPointPlot3D(points)` draws a list of triples `(x, y, z)` as points, nearer ones larger; `ListPlot3D` joins them into a surface instead. `ColorFunction` names the gradient.
+`ListPointPlot3D(points)` draws a list of triples `(x, y, z)` as points, nearer ones larger; `ListPlot3D` joins them into a surface instead. The points are one color, `PlotStyle`'s or a default that reads on a light and a dark page; `ColorFunction` names a gradient to color them by height.

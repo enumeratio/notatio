@@ -201,3 +201,36 @@ test("the Node lowering, the page's code and the build's kernel compile draw the
   expect(JSON.stringify((page as { box: unknown }).box)).toBe(JSON.stringify(node));
   expect(JSON.stringify((build as { box: unknown }).box)).toBe(JSON.stringify(node));
 });
+
+test.each([
+  "ParametricPlot3D((Cos(t), Sin(t), t/4), (t, 0, 6*Pi))",
+  "ParametricPlot3D((Sin(t) + 2*Sin(2*t), Cos(t) - 2*Cos(2*t), -Sin(3*t)), (t, 0, 2*Pi))",
+  "ParametricPlot3D(((2 + Cos(5*t))*Cos(3*t), (2 + Cos(5*t))*Sin(3*t), Sin(5*t)), (t, 0, 2*Pi))",
+  "ParametricPlot3D((1 + Cos(t), Sin(t), 2*Sin(t/2)), (t, 0, 4*Pi))",
+])("a space curve is one continuous line in one color: %s", (text) => {
+  const drawing = (boxOf(text) as unknown as unknown[])[1] as unknown[];
+  expect(drawing).toHaveLength(1);
+  const line = optionsOfBox(drawing[0] as never) as { Points: number[][]; VertexColors: string[]; Casing?: boolean };
+  // No casing (it breaks a strand into dashes) and one color along the whole curve.
+  expect(line.Casing).toBeUndefined();
+  expect(new Set(line.VertexColors).size).toBe(1);
+  expect(line.VertexColors).toHaveLength(line.Points.length);
+  // The box does not close an open curve back to its start.
+  if (text.includes("6*Pi")) expect(line.Points[0]!.join(",")).not.toBe(line.Points.at(-1)!.join(","));
+  // The painter strokes it in one color, as a few long arcs.
+  const svg = graphics3dSvg(boxOf(text));
+  expect(svg.match(/<path /g)?.length ?? 0).toBeLessThanOrEqual(70);
+  expect(new Set(svg.match(/stroke="[^"]*"/g)).size).toBeLessThanOrEqual(2);
+});
+
+test("PlotStyle colors a space curve", () => {
+  const box = boxOf("ParametricPlot3D((Cos(t), Sin(t), t/4), (t, 0, 6*Pi), PlotStyle -> Red)");
+  const line = optionsOfBox(((box as unknown as unknown[])[1] as unknown[])[0] as never) as { VertexColors: string[] };
+  expect(new Set(line.VertexColors)).toEqual(new Set(["#ff5a5f"]));
+});
+
+test("a Gpu grid draws: the painter takes a figure with tens of thousands of vertices", () => {
+  expect(
+    graphics3dSvg(boxOf(`${SPHERE.replace(", PlotPoints -> (17, 24))", ")").slice(0, -1)}, Gpu -> 120)`)).length,
+  ).toBeGreaterThan(0);
+});

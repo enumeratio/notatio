@@ -6,6 +6,7 @@
 // value of an expression the page evaluates.
 
 import type { Box } from "@notatio/boxes";
+import { colorOf, NAMED_COLORS } from "./graphics-rules.ts";
 import type { Triple } from "./plot3d.ts";
 import {
   barChart3dBox,
@@ -184,7 +185,10 @@ export function graphics3dOptionsOf(settings: Graphics3dSettings): Graphics3dOpt
 /** The length of a point's row: `[x, y, z]`. */
 const TRIPLE = 3;
 
-/** `ListPointPlot3D`: triples as a scatter of points. */
+/** The color of a point cloud by default: one that reads on a light and on a dark page, as `PlotStyle` gives it. */
+const POINT_COLOR = NAMED_COLORS["Blue"]!;
+
+/** `ListPointPlot3D`: triples as a scatter of points, one `PlotStyle` color unless `ColorFunction` asks for a gradient. */
 export function pointBoxOfSettings(settings: Graphics3dSettings): Box | undefined {
   const points = triplesOf(jsonOf(settings["data"]));
   const size = number(settings["size"]);
@@ -195,6 +199,9 @@ export function pointBoxOfSettings(settings: Graphics3dSettings): Box | undefine
         zRange: pairOf(settings["z-range"] ?? settings["zrange"]),
         size: size !== undefined && size > 0 ? size : undefined,
         depthCue: cue !== undefined && cue >= 0 ? cue : undefined,
+        ...(settings["gradient"] === undefined && {
+          color: colorOf(jsonOf(settings["plot-style"]) as never) ?? POINT_COLOR,
+        }),
       })
     : undefined;
 }
