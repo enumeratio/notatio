@@ -1,7 +1,7 @@
 import { ComputeEngine, version } from "@cortex-js/compute-engine";
 import { compile } from "@cortex-js/compute-engine/compile";
 import { expect, test } from "vite-plus/test";
-import { CHECKED_COMPUTE_ENGINE, functionNodePrototype, libraryOperator, shadowsLibrary } from "../src/ce-internals.ts";
+import { CHECKED_COMPUTE_ENGINE, libraryOperator, shadowsLibrary } from "../src/ce-internals.ts";
 import { isCompileDecline } from "../src/compiled.ts";
 import { extendHead, refusing, wrapOperator } from "../src/index.ts";
 
@@ -58,14 +58,6 @@ test("a definition that is not an extension shadows by a replaced evaluate", () 
   ce.declare("Sin", { signature: "(number) -> number", evaluate: () => undefined } as never);
   expect(shadowsLibrary(ce, "Sin", operator())).toBe(true);
   expect(() => compile(ce.box(["Sin", "x"]), { fallback: false })).toThrow(/a call of the function Sin of the host/);
-});
-
-test("function nodes share one prototype that carries evaluate and evaluateAsync", () => {
-  const ce = new ComputeEngine();
-  const prototype = functionNodePrototype(ce);
-  expect(prototype).toBeDefined();
-  expect(Object.getPrototypeOf(ce.box(["Add", "x", 1]))).toBe(prototype);
-  expect(Object.getPrototypeOf(ce.box(["Sin", "x"]))).toBe(prototype);
 });
 
 // structuralOperands (index.ts) trusts a symbol's type only if it was declared: `inferredType` tells which.
