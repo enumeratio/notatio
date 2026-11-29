@@ -1,32 +1,32 @@
 id	in	out	verdict
-k-0-gives-the-number-of-divisors	sigma(20, 0)	6	
-k-1-gives-the-sum-of-divisors	sigma(20, 1)	42	
-divisorsigma-2-20	sigma(20, 2)	546	
-divisorsigma-2-6	sigma(6, 2)	50	
-a-negative-order-sums-reciprocal-powers-sigma-1	sigma(6, -1)	AttributeError: 'sage.rings.rational.Rational' object has no attribute 'divide_knowing_divisible_by'	error
-large-integers	sigma(((10)^30), 2)	1388888888888888888587721618754026546109040824596043713112451	
-negative-k-1-frac-14-frac-1-25-frac-1-100	sigma(10, -2)	AttributeError: 'sage.rings.rational.Rational' object has no attribute 'divide_knowing_divisible_by'	error
-rational-k-the-square-roots-of-the-divisors-of	sigma(12, (1/2))	TypeError: no conversion of this rational to integer	error
-gaussian-integers-1-1-i-1-2i-3-i-over-divisors	sigma((3 + 1*I), 1)	TypeError: Unable to coerce I + 3 to an integer	error
+k-0-gives-the-number-of-divisors	enumeratio_sigma(20, 0)	6	
+k-1-gives-the-sum-of-divisors	enumeratio_sigma(20, 1)	42	
+divisorsigma-2-20	enumeratio_sigma(20, 2)	546	
+divisorsigma-2-6	enumeratio_sigma(6, 2)	50	
+a-negative-order-sums-reciprocal-powers-sigma-1	enumeratio_sigma(6, -1)	2	
+large-integers	enumeratio_sigma(((10)^30), 2)	1388888888888888888587721618754026546109040824596043713112451	
+negative-k-1-frac-14-frac-1-25-frac-1-100	enumeratio_sigma(10, -2)	13/10	
+rational-k-the-square-roots-of-the-divisors-of	enumeratio_sigma(12, (1/2))	sqrt(6) + 3*sqrt(3) + sqrt(2) + 3	
+gaussian-integers-1-1-i-1-2i-3-i-over-divisors	enumeratio_sigma((3 + 1*I), 1)	TypeError: Unable to coerce I + 3 to an integer	error
 gaussianintegers-true-squares-of-1-1-i-2-3-3-3i			
-listable-in-n	[sigma(1, 2), sigma(2, 2), sigma(3, 2), sigma(4, 2), sigma(5, 2)]	[1, 5, 10, 21, 26]	
-symbolic-k-expands-over-the-divisors	sigma(30, SR.var("k"))	TypeError: unable to convert k to an integer	error
-negative-n-stays-unevaluated	sigma(-12, 1)	28	
-k-0-of-a-negative-n-stays-unevaluated	sigma(-12, 0)	6	
-6-is-a-perfect-number-sigma-1-6-2-times-6	sigma(6, 1)	12	
-28-is-the-next-perfect-number-sigma-1-28-2-times	sigma(28, 1)	56	
+listable-in-n	[enumeratio_sigma(1, 2), enumeratio_sigma(2, 2), enumeratio_sigma(3, 2), enumeratio_sigma(4, 2), enumeratio_sigma(5, 2)]	[1, 5, 10, 21, 26]	
+symbolic-k-expands-over-the-divisors	enumeratio_sigma(30, SR.var("k"))	30^k + 15^k + 10^k + 6^k + 5^k + 3^k + 2^k + 1	
+negative-n-stays-unevaluated	enumeratio_sigma(-12, 1)	28	
+k-0-of-a-negative-n-stays-unevaluated	enumeratio_sigma(-12, 0)	6	
+6-is-a-perfect-number-sigma-1-6-2-times-6	enumeratio_sigma(6, 1)	12	
+28-is-the-next-perfect-number-sigma-1-28-2-times	enumeratio_sigma(28, 1)	56	
 filter-range-1-30-function-divisorsigma-1-1-eq-2			
 filter-range-1-30-function-divisorsigma-1-1-lt-2			
 filter-range-1-30-function-2-times-1-lt			
 nestlist-function-neg-1-plus-divisorsigma-1-1-1			
 apply-function-divisorsigma-0-1-1-list-2-3-5-6-7			
 apply-function-divisorsigma-0-1-1-list-1-4-9			
-multiplicative-sigma-1-mn-sigma-1-m-sigma-1-n	enumeratio_equal((sigma(9, 1) * sigma(8, 1)), sigma(72, 1))	True	
-divisorsigma-5-100	sigma(100, 5)	10325569807	
-divisorsigma-3-18-times-divisorsigma-3-25-eq	enumeratio_equal((sigma(18, 3) * sigma(25, 3)), sigma(450, 3))	True	
-divisorsigma-neg-1-28	sigma(28, -1)	AttributeError: 'sage.rings.rational.Rational' object has no attribute 'divide_knowing_divisible_by'	error
-divisorsigma-0-1	sigma(1, 0)	1	
-divisorsigma-0-2	sigma(2, 0)	2	
-divisorsigma-0-3	sigma(3, 0)	2	
+multiplicative-sigma-1-mn-sigma-1-m-sigma-1-n	enumeratio_equal((enumeratio_sigma(9, 1) * enumeratio_sigma(8, 1)), enumeratio_sigma(72, 1))	True	
+divisorsigma-5-100	enumeratio_sigma(100, 5)	10325569807	
+divisorsigma-3-18-times-divisorsigma-3-25-eq	enumeratio_equal((enumeratio_sigma(18, 3) * enumeratio_sigma(25, 3)), enumeratio_sigma(450, 3))	True	
+divisorsigma-neg-1-28	enumeratio_sigma(28, -1)	2	
+divisorsigma-0-1	enumeratio_sigma(1, 0)	1	
+divisorsigma-0-2	enumeratio_sigma(2, 0)	2	
+divisorsigma-0-3	enumeratio_sigma(3, 0)	2	
 map-function-divisorsigma-1-1-lt-2-times-1-1			
-the-trivial-base-case	sigma(1, 1)	1	
+the-trivial-base-case	enumeratio_sigma(1, 1)	1	

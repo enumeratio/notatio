@@ -18,7 +18,7 @@ ties-to-binomial-b-k-1-n-k-1-frac-1-n-1-binom-n	enumeratio_equal((9 * (beta(4, 6
 b-a-1-1-a-for-symbolic-a	beta(SR.var("a"), 1)	1/a	
 b-2-b-frac-1-b-b-1-not-yet	beta(2, SR.var("b"))	beta(2, b)	
 partial-a-b-a-b-b-a-b-psi-a-psi-a-b-today-the	diff(beta(SR.var("a"), SR.var("b")), SR.var("a"))	-(psi(a + b) - psi(a))*beta(a, b)	
-a-nonpositive-integer-argument-is-a-pole-of-the	beta(-1, 2)	ValueError: beta_eval(): simple pole	error
+a-nonpositive-integer-argument-is-a-pole-of-the	beta(-1, 2)	ValueError: beta_eval(): simple pole	
 beta-at-two-poles-compares-equal	enumeratio_equal(beta(-2, -1), beta(0, 2))	ValueError: beta_eval(): simple pole	error
 a-pole-of-gamma-over-a-finite-denominator	beta(-2, (0.3 + 0.4*I))	NaN + NaN*I	disagree
 gamma-pole-in-the-denominator	beta(-2.5, 0.5)	-0.000000000000000	

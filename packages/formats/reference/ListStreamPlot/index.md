@@ -8,6 +8,8 @@ names:
 options:
   - ColorFunction
   - PlotLabel
+  - StreamPoints
+  - VectorColorFunction
   - XLabel
   - YLabel
 seeAlso:

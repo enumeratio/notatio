@@ -21,7 +21,7 @@ bindings:
     note: The sum of a list of numbers, 0 for the empty list; a matrix (ours totals column by column) fails to elaborate, since lists do not add.
   - origin: mapped
     form: sage
-    template: sum($1)
+    template: enumeratio_total($1)
     arity: 1
     checked:
       version: "10.9"

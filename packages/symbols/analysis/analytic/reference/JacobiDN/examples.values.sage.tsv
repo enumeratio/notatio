@@ -23,8 +23,8 @@ dn-0-3-0-2i-1-5	enumeratio_n(jacobi_dn((RealField(200)("0.3") + RealField(200)("
 dn-0-5-0-3i-3	enumeratio_n(jacobi_dn((0.5 + RealField(200)("-0.3")*I), 3))	0.726110088197371 + 0.368158440185773*I	
 dn-0-3-0-2i-0-7	enumeratio_n(jacobi_dn((RealField(200)("0.3") + RealField(200)("0.2")*I), RealField(200)("-0.7")))	1.01867368973651 + 0.0408546512141556*I	
 dn-0-5-0-3i-3-2	enumeratio_n(jacobi_dn((0.5 + RealField(200)("-0.3")*I), -3))	1.26623595482955 - 0.440287318013898*I	
-series-jacobidn-z-m-z-0-6	SR(jacobi_dn(SR.var("z"), SR.var("m"))).series(SR.var("z") == 0, 6 + 1)	1 + (-1/2*m)*z^2 + (1/24*m^2 + 1/6*m)*z^4 + (-1/720*m^3 - 11/180*m^2 - 1/45*m)*z^6 + Order(z^7)	
-series-jacobidn-z-m-m-0-2	SR(jacobi_dn(SR.var("z"), SR.var("m"))).series(SR.var("m") == 0, 2 + 1)	ValueError: power::eval(): division by zero	error
+series-jacobidn-z-m-z-0-6	enumeratio_series(jacobi_dn(SR.var("z"), SR.var("m")), SR.var("z"), 0, 6)	1 + (-1/2*m)*z^2 + (1/24*m^2 + 1/6*m)*z^4 + (-1/720*m^3 - 11/180*m^2 - 1/45*m)*z^6 + Order(z^7)	
+series-jacobidn-z-m-m-0-2	enumeratio_series(jacobi_dn(SR.var("z"), SR.var("m")), SR.var("m"), 0, 2)	ValueError: power::eval(): division by zero	error
 n-jacobidn-0-2-8i-400000	enumeratio_n(jacobi_dn((RealField(200)("0.2") + 8*I), 400000))	-3.59016041195078 - 3.83466266362423*I	
 m-greater-than-1-via-the-reciprocal-modulus	enumeratio_n(jacobi_dn(RealField(200)("0.3"), 1.5))	0.935161917755300 + 2.77806408891813e-20*I	
 m-less-than-0-via-the-imaginary-modulus	enumeratio_n(jacobi_dn(RealField(200)("0.3"), -2))	1.08851294660627	
@@ -33,8 +33,8 @@ matrixfunction-function-jacobidn-neg-1-over-3
 list-jacobidn-z-0-jacobidn-z-1	[jacobi_dn(SR.var("z"), 0), jacobi_dn(SR.var("z"), 1)]	[1, sech(z)]	
 n-jacobidn-3-1-over-3-50	enumeratio_n(jacobi_dn(3, (1/3)), 50)	0.966263052100243	
 list-jacobidn-0-m-jacobidn-1-over-2-times	[jacobi_dn(0, SR.var("m")), jacobi_dn(((1/2) * elliptic_kc(SR.var("m"))), SR.var("m")), jacobi_dn(elliptic_kc(SR.var("m")), SR.var("m"))]	[1, jacobi_dn(1/2*elliptic_kc(m), m), jacobi_dn(elliptic_kc(m), m)]	disagree
-series-jacobidn-x-1-over-3-x-0-7	SR(jacobi_dn(SR.var("x"), (1/3))).series(SR.var("x") == 0, 7 + 1)	1 + (-1/6)*x^2 + 13/216*x^4 + (-277/19440)*x^6 + Order(x^8)	
-series-jacobidn-1-m-m-0-3	SR(jacobi_dn(1, SR.var("m"))).series(SR.var("m") == 0, 3 + 1)	ValueError: power::eval(): division by zero	error
+series-jacobidn-x-1-over-3-x-0-7	enumeratio_series(jacobi_dn(SR.var("x"), (1/3)), SR.var("x"), 0, 7)	1 + (-1/6)*x^2 + 13/216*x^4 + (-277/19440)*x^6 + Order(x^8)	
+series-jacobidn-1-m-m-0-3	enumeratio_series(jacobi_dn(1, SR.var("m")), SR.var("m"), 0, 3)	ValueError: power::eval(): division by zero	error
 d-jacobidn-u-m-m	diff(jacobi_dn(SR.var("u"), SR.var("m")), SR.var("m"))	-1/2*(u + elliptic_e(arcsin(jacobi_sn(u, m)), m)/(m - 1))*jacobi_cn(u, m)*jacobi_sn(u, m) + 1/2*jacobi_dn(u, m)*jacobi_sn(u, m)^2/(m - 1)	disagree
 u-0-is-1-for-any-m	jacobi_dn(0, SR.var("m"))	1	
 m-0-is-1-for-any-u	jacobi_dn(SR.var("u"), 0)	1	
@@ -49,8 +49,8 @@ n-jacobidn-sqrt-2-over-4-times-i-neg-1	enumeratio_n(jacobi_dn((0 + (sqrt(2) / 4)
 n-jacobidn-1-over-2-times-1-plus-sqrt-2-over-2-1	enumeratio_n(jacobi_dn(((1/2) * (1 + (sqrt(2) / 2))), ((((1 + (-(sqrt(2) / 2))))^2) * (((1 + (sqrt(2) / 2)))^-2))))	0.991644164045051	
 n-jacobidn-1-over-2-1-over-2-plus-jacobidn-1-3	enumeratio_n((((jacobi_dn((1/2), (1/2)) + jacobi_dn(((1/2) + ((4/3) * elliptic_kc((1/2)))), (1/2))) * jacobi_cn(((1/2) + ((8/3) * elliptic_kc((1/2)))), (1/2))) + ((jacobi_dn((1/2), (1/2)) + jacobi_dn(((1/2) + ((8/3) * elliptic_kc((1/2)))), (1/2))) * jacobi_cn(((1/2) + ((4/3) * elliptic_kc((1/2)))), (1/2))) + ((jacobi_dn(((1/2) + ((4/3) * elliptic_kc((1/2)))), (1/2)) + jacobi_dn(((1/2) + ((8/3) * elliptic_kc((1/2)))), (1/2))) * jacobi_cn((1/2), (1/2)))))	0.000000000000000	
 n-jacobidn-1-over-2-1-over-2-plus-jacobidn-1-4	enumeratio_n((((jacobi_dn((1/2), (1/2)) + jacobi_dn(((1/2) + ((8/3) * elliptic_kc((1/2)))), (1/2))) * jacobi_sn(((1/2) + ((4/3) * elliptic_kc((1/2)))), (1/2))) + ((jacobi_dn((1/2), (1/2)) + jacobi_dn(((1/2) + ((4/3) * elliptic_kc((1/2)))), (1/2))) * jacobi_sn(((1/2) + ((8/3) * elliptic_kc((1/2)))), (1/2))) + ((jacobi_dn(((1/2) + ((4/3) * elliptic_kc((1/2)))), (1/2)) + jacobi_dn(((1/2) + ((8/3) * elliptic_kc((1/2)))), (1/2))) * jacobi_sn((1/2), (1/2)))))	0.000000000000000	
-n-sum-jacobidn-4-over-3-times-k-minus-1-times	enumeratio_n(sum(((jacobi_dn((((4/3) * (SR.var("k") + -1) * elliptic_kc((1/2))) + (1/2)), (1/2)) + jacobi_dn((((4/3) * (SR.var("k") + 1) * elliptic_kc((1/2))) + (1/2)), (1/2))) * jacobi_cn((((4/3) * SR.var("k") * elliptic_kc((1/2))) + (1/2)), (1/2))), SR.var("k"), 0, 2))	8.05850923181937e-1022	
-n-sum-jacobidn-4-over-3-times-k-minus-1-times-2	enumeratio_n(sum(((jacobi_dn((((4/3) * (SR.var("k") + -1) * elliptic_kc((1/2))) + (1/2)), (1/2)) + jacobi_dn((((4/3) * (SR.var("k") + 1) * elliptic_kc((1/2))) + (1/2)), (1/2))) * jacobi_sn((((4/3) * SR.var("k") * elliptic_kc((1/2))) + (1/2)), (1/2))), SR.var("k"), 0, 2))	-1.61170184636387e-1021	
+n-sum-jacobidn-4-over-3-times-k-minus-1-times	enumeratio_n(enumeratio_summation(lambda _k: ((jacobi_dn((((4/3) * (_k + -1) * elliptic_kc((1/2))) + (1/2)), (1/2)) + jacobi_dn((((4/3) * (_k + 1) * elliptic_kc((1/2))) + (1/2)), (1/2))) * jacobi_cn((((4/3) * _k * elliptic_kc((1/2))) + (1/2)), (1/2))), 0, 2))	8.05850923181937e-1022	
+n-sum-jacobidn-4-over-3-times-k-minus-1-times-2	enumeratio_n(enumeratio_summation(lambda _k: ((jacobi_dn((((4/3) * (_k + -1) * elliptic_kc((1/2))) + (1/2)), (1/2)) + jacobi_dn((((4/3) * (_k + 1) * elliptic_kc((1/2))) + (1/2)), (1/2))) * jacobi_sn((((4/3) * _k * elliptic_kc((1/2))) + (1/2)), (1/2))), 0, 2))	-1.61170184636387e-1021	
 n-jacobisn-1-over-2-1-over-2-times-jacobidn-1-2	enumeratio_n(((jacobi_sn((1/2), (1/2)) * jacobi_dn(((1/2) + elliptic_kc((1/2))), (1/2)) * jacobi_cn((1/2), (1/2))) + (jacobi_sn(((1/2) + elliptic_kc((1/2))), (1/2)) * jacobi_dn((1/2), (1/2)) * jacobi_cn(((1/2) + elliptic_kc((1/2))), (1/2)))))	0.000000000000000	
 n-jacobidn-1-over-2-1-over-2-times-jacobidn-1	enumeratio_n(((jacobi_dn((1/2), (1/2)) * jacobi_dn(((1/2) + ((4/3) * elliptic_kc((1/2)))), (1/2)) * jacobi_cn(((1/2) + ((8/3) * elliptic_kc((1/2)))), (1/2))) + (jacobi_dn((1/2), (1/2)) * jacobi_dn(((1/2) + ((8/3) * elliptic_kc((1/2)))), (1/2)) * jacobi_cn(((1/2) + ((4/3) * elliptic_kc((1/2)))), (1/2))) + (jacobi_dn(((1/2) + ((4/3) * elliptic_kc((1/2)))), (1/2)) * jacobi_dn(((1/2) + ((8/3) * elliptic_kc((1/2)))), (1/2)) * jacobi_cn((1/2), (1/2)))))	-0.0226943931124503	
 jacobidn-i-times-elliptick-1-0	jacobi_dn(((0 + 1*I) * elliptic_kc(1)), 0)	1	

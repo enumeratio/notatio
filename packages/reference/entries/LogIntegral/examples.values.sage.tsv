@@ -5,4 +5,4 @@ n-logintegral-2-50	enumeratio_n(log_integral(2), 50)	1.04516378011749
 logintegral-1	log_integral(1)	log_integral(1)
 logintegral-positiveinfinity	log_integral(oo)	log_integral(+Infinity)
 d-logintegral-x-x	diff(log_integral(SR.var("x")), SR.var("x"))	1/log(x)
-series-logintegral-x-x-2-3	SR(log_integral(SR.var("x"))).series(SR.var("x") == 2, 3 + 1)	(log_integral(2)) + (1/log(2))*(x - 2) + (-1/4/log(2)^2)*(x - 2)^2 + (1/24/log(2)^2 + 1/12/log(2)^3)*(x - 2)^3 + Order((x - 2)^4)
+series-logintegral-x-x-2-3	enumeratio_series(log_integral(SR.var("x")), SR.var("x"), 2, 3)	(log_integral(2)) + (1/log(2))*(x - 2) + (-1/4/log(2)^2)*(x - 2)^2 + (1/24/log(2)^2 + 1/12/log(2)^3)*(x - 2)^3 + Order((x - 2)^4)

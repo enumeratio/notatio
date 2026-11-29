@@ -34,6 +34,6 @@ quotient-by-a-real-composite-5-squared	Quotient[Complex[3, 4], 25]	0	\text{Quoti
 a-negative-associate-as-the-divisor	Quotient[Complex[6, 8], Complex[-2, -3]]	-3	\text{Quotient}[6+8 i,-2-3 i]	-3	
 dividing-a-large-norm-gaussian-by-a-real-prime	Quotient[Complex[123, 456], 19]	6 + 24*I	\text{Quotient}[123+456 i,19]	6+24 i	
 dividing-by-zero-is-undefined	Quotient[Complex[3, 4], 0]	ComplexInfinity	\text{Quotient}[3+4 i,0]	\text{ComplexInfinity}	disagree
-dividing-zero-by-zero-is-undefined	Quotient[0, 0]	Indeterminate	\text{Quotient}[0,0]	\text{Indeterminate}	disagree
+dividing-zero-by-zero-is-undefined	Quotient[0, 0]	Indeterminate	\text{Quotient}[0,0]	\text{Indeterminate}	
 m-n-quotient-m-n-mod-m-n-see-mod	Plus[Times[5, Quotient[17, 5]], Mod[17, 5]]	17	5 \text{Quotient}[17,5]+(17 \bmod 5)	17	
 2-5-2-5i-rounds-to-even-in-each-part	Quotient[Complex[5, 5], 2]	2 + 2*I	\text{Quotient}[5+5 i,2]	2+2 i	

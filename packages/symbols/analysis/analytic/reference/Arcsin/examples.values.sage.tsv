@@ -18,12 +18,12 @@ uncertainty-propagation-arcsin-0-9-pm-0-1-approx
 oddness-pulls-the-sign-out-of-a-symbolic	arcsin((-SR.var("x")))	arcsin(-x)	
 derivative-frac-1-sqrt-1-x-2	diff(arcsin(SR.var("x")), SR.var("x"))	1/sqrt(-x^2 + 1)	
 antiderivative	integrate(arcsin(SR.var("x")), SR.var("x"))	x*arcsin(x) + sqrt(-x^2 + 1)	
-taylor-series-about-0	SR(arcsin(SR.var("x"))).series(SR.var("x") == 0, 5 + 1)	1*x + 1/6*x^3 + 3/40*x^5 + Order(x^6)	
+taylor-series-about-0	enumeratio_series(arcsin(SR.var("x")), SR.var("x"), 0, 5)	1*x + 1/6*x^3 + 3/40*x^5 + Order(x^6)	
 arcsin-sin-1-2-is-already-principal	arcsin(sin((1/2)))	arcsin(sin(1/2))	
 to-30-significant-digits-not-yet-the-last-digit	enumeratio_n(arcsin((1/3)), 30)	0.339836909454122	
 arcsin-2-past-1-1-the-odd-function-mirror-of	arcsin(-2)	-arcsin(2)	
-arcsin-infinity-is-a-directed-infinity-along-the	arcsin(oo)	RuntimeError: arcsin_eval(): arcsin(infinity) encountered	error
-arcsin-infinity-is-the-opposite-directed	arcsin(-oo)	RuntimeError: arcsin_eval(): arcsin(infinity) encountered	error
+arcsin-infinity-is-a-directed-infinity-along-the	arcsin(oo)	RuntimeError: arcsin_eval(): arcsin(infinity) encountered	
+arcsin-infinity-is-the-opposite-directed	arcsin(-oo)	RuntimeError: arcsin_eval(): arcsin(infinity) encountered	
 n-arcsin-1-over-3-50	enumeratio_n(arcsin((1/3)), 50)	0.339836909454122	
 arcsin-3-over-2	arcsin((3/2))	arcsin(3/2)	
 sin-arcsin-x-x-on-the-principal-branch	enumeratio_equal(sin(arcsin((1/2))), (1/2))	True	

@@ -5,7 +5,7 @@ bernoullib-2	bernoulli(2)	1/6
 bernoullib-4	bernoulli(4)	-1/30	
 bernoullib-12	bernoulli(12)	-691/2730	
 bernoullib-10	bernoulli(10)	5/66	
-b-1-sign-in-a-sum-over-k-1-to-2	(sum(((1 / SR.var("k")) * (-2 / ((-SR.var("k")) + 11)) * bernoulli(SR.var("k")) * bernoulli(((-SR.var("k")) + 3))), SR.var("k"), 1, 2) + (-sum(((1 / SR.var("k")) * (1 / ((-SR.var("k")) + 3)) * enumeratio_binomial(3, SR.var("k")) * bernoulli(SR.var("k")) * bernoulli(((-SR.var("k")) + 3))), SR.var("k"), 1, 2)))	TypeError: unable to convert k to an integer	error
+b-1-sign-in-a-sum-over-k-1-to-2	(enumeratio_summation(lambda _k: ((1 / _k) * (-2 / ((-_k) + 11)) * bernoulli(_k) * bernoulli(((-_k) + 3))), 1, 2) + (-enumeratio_summation(lambda _k: ((1 / _k) * (1 / ((-_k) + 3)) * enumeratio_binomial(3, _k) * bernoulli(_k) * bernoulli(((-_k) + 3))), 1, 2)))	149/540	
 exact-rationals-at-any-index	bernoulli(60)	-1215233140483755572040304994079820246041491/56786730	
 listable-b-n-threads-over-a-list-of-indices	[bernoulli(2), bernoulli(4), bernoulli(6)]	[1/6, -1/30, 1/42]	
 the-bernoulli-polynomial-b-4-x-x-4-2x-3-x-2-frac	bernoulli_polynomial(SR.var("x"), 4)	x^4 - 2*x^3 + x^2 - 1/30	
@@ -28,10 +28,10 @@ bernoullib-3-0	bernoulli_polynomial(0, 3)	0
 bernoullib-2-1	bernoulli_polynomial(1, 2)	1/6	
 bernoullib-3-1	bernoulli_polynomial(1, 3)	0	
 bernoullib-0-1-over-6	bernoulli_polynomial((1/6), 0)	1	
-sum-k-plus-3-times-binomial-3-k-times-bernoullib	sum(((SR.var("k") + 3) * enumeratio_binomial(3, SR.var("k")) * bernoulli((SR.var("k") + 2))), SR.var("k"), 0, 2)	TypeError: unable to convert k + 2 to an integer	error
-sum-1-over-k-times-1-over-neg-k-plus-3-times	(sum(((1 / SR.var("k")) * (1 / ((-SR.var("k")) + 3)) * bernoulli(SR.var("k")) * bernoulli(((-SR.var("k")) + 3))), SR.var("k"), 2, 1) + (-sum(((1 / SR.var("k")) * (1 / ((-SR.var("k")) + 3)) * enumeratio_binomial(3, SR.var("k")) * bernoulli(SR.var("k")) * bernoulli(((-SR.var("k")) + 3))), SR.var("k"), 2, 1)))	TypeError: unable to convert k to an integer	error
-sum-k-plus-3-times-binomial-4-k-times-bernoullib	sum(((SR.var("k") + 3) * enumeratio_binomial(4, SR.var("k")) * bernoulli((SR.var("k") + 2))), SR.var("k"), 0, 3)	TypeError: unable to convert k + 2 to an integer	error
-sum-1-over-k-times-1-over-neg-k-plus-4-times	(sum(((1 / SR.var("k")) * (1 / ((-SR.var("k")) + 4)) * bernoulli(SR.var("k")) * bernoulli(((-SR.var("k")) + 4))), SR.var("k"), 2, 2) + (-sum(((1 / SR.var("k")) * (1 / ((-SR.var("k")) + 4)) * enumeratio_binomial(4, SR.var("k")) * bernoulli(SR.var("k")) * bernoulli(((-SR.var("k")) + 4))), SR.var("k"), 2, 2)))	TypeError: unable to convert k to an integer	error
+sum-k-plus-3-times-binomial-3-k-times-bernoullib	enumeratio_summation(lambda _k: ((_k + 3) * enumeratio_binomial(3, _k) * bernoulli((_k + 2))), 0, 2)	0	
+sum-1-over-k-times-1-over-neg-k-plus-3-times	(enumeratio_summation(lambda _k: ((1 / _k) * (1 / ((-_k) + 3)) * bernoulli(_k) * bernoulli(((-_k) + 3))), 2, 1) + (-enumeratio_summation(lambda _k: ((1 / _k) * (1 / ((-_k) + 3)) * enumeratio_binomial(3, _k) * bernoulli(_k) * bernoulli(((-_k) + 3))), 2, 1)))	0	
+sum-k-plus-3-times-binomial-4-k-times-bernoullib	enumeratio_summation(lambda _k: ((_k + 3) * enumeratio_binomial(4, _k) * bernoulli((_k + 2))), 0, 3)	-1/2	
+sum-1-over-k-times-1-over-neg-k-plus-4-times	(enumeratio_summation(lambda _k: ((1 / _k) * (1 / ((-_k) + 4)) * bernoulli(_k) * bernoulli(((-_k) + 4))), 2, 2) + (-enumeratio_summation(lambda _k: ((1 / _k) * (1 / ((-_k) + 4)) * enumeratio_binomial(4, _k) * bernoulli(_k) * bernoulli(((-_k) + 4))), 2, 2)))	-5/144	
 b-1-1-frac-12-is-the-other-convention-for-b-1	bernoulli_polynomial(1, 1)	1/2	
 bernoulli-numbers-are-only-defined-for-n-ge-0-a	bernoulli(-1)	OverflowError: can't convert negative value to unsigned long	error
 numerators-and-denominators-grow-quickly-b-20	bernoulli(20)	-174611/330	

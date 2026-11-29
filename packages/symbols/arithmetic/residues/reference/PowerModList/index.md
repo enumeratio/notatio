@@ -36,6 +36,7 @@ bindings:
     form: sage
     template: enumeratio_power_mod_list($1, $2, $3)
     arity: 3
+    threadArgOnly: 1
     note: Sage reaches this through Zmod(m)(a).nth_root(b, all=True) (run.ts's SAGE_PREAMBLE); no one-liner in SymPy.
   - origin: mapped
     form: sympy

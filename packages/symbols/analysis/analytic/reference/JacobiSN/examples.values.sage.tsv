@@ -27,9 +27,9 @@ m-greater-than-1-via-the-reciprocal-modulus	enumeratio_n(jacobi_sn(RealField(200
 m-less-than-0-via-the-imaginary-modulus	enumeratio_n(jacobi_sn(RealField(200)("0.3"), -2))	0.304023383088760	
 a-complex-argument-u	enumeratio_n(jacobi_sn((RealField(200)("0.3") + RealField(200)("0.4")*I), 0.5))	0.328927004182504 + 0.386835694367664*I	
 d-jacobisn-u-m-m	diff(jacobi_sn(SR.var("u"), SR.var("m")), SR.var("m"))	1/2*(u + elliptic_e(arcsin(jacobi_sn(u, m)), m)/(m - 1))*jacobi_cn(u, m)*jacobi_dn(u, m)/m - 1/2*jacobi_cn(u, m)^2*jacobi_sn(u, m)/(m - 1)	disagree
-series-jacobisn-u-m-u-0-5	SR(jacobi_sn(SR.var("u"), SR.var("m"))).series(SR.var("u") == 0, 5 + 1)	1*u + (-1/6*m - 1/6)*u^3 + (1/120*m^2 + 7/60*m + 1/120)*u^5 + Order(u^6)	
-series-jacobisn-z-m-m-0-2	SR(jacobi_sn(SR.var("z"), SR.var("m"))).series(SR.var("m") == 0, 2 + 1)	ValueError: power::eval(): division by zero	error
-series-jacobisn-u-m-u-u0-2	SR(jacobi_sn(SR.var("u"), SR.var("m"))).series(SR.var("u") == SR.var("u0"), 2 + 1)	(jacobi_sn(u0, m)) + (jacobi_cn(u0, m)*jacobi_dn(u0, m))*(u - u0) + (-1/2*m*jacobi_cn(u0, m)^2*jacobi_sn(u0, m) - 1/2*jacobi_dn(u0, m)^2*jacobi_sn(u0, m))*(u - u0)^2 + Order((u - u0)^3)	
+series-jacobisn-u-m-u-0-5	enumeratio_series(jacobi_sn(SR.var("u"), SR.var("m")), SR.var("u"), 0, 5)	1*u + (-1/6*m - 1/6)*u^3 + (1/120*m^2 + 7/60*m + 1/120)*u^5 + Order(u^6)	
+series-jacobisn-z-m-m-0-2	enumeratio_series(jacobi_sn(SR.var("z"), SR.var("m")), SR.var("m"), 0, 2)	ValueError: power::eval(): division by zero	error
+series-jacobisn-u-m-u-u0-2	enumeratio_series(jacobi_sn(SR.var("u"), SR.var("m")), SR.var("u"), SR.var("u0"), 2)	(jacobi_sn(u0, m)) + (jacobi_cn(u0, m)*jacobi_dn(u0, m))*(u - u0) + (-1/2*m*jacobi_cn(u0, m)^2*jacobi_sn(u0, m) - 1/2*jacobi_dn(u0, m)^2*jacobi_sn(u0, m))*(u - u0)^2 + Order((u - u0)^3)	
 u-0-is-0-for-any-m	jacobi_sn(0, SR.var("m"))	0	
 m-0-reduces-to-sin-u	jacobi_sn(SR.var("u"), 0)	sin(u)	
 m-1-reduces-to-tanh-u	jacobi_sn(SR.var("u"), 1)	tanh(u)	

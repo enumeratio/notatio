@@ -581,6 +581,58 @@ const axesLabel = frameLabel;
 /** The 2-D vector plots' options: the axis captions, and the gradient their values are drawn from. */
 const VECTOR_OPTIONS = { ...AXES_LABEL_OPTIONS, PlotLabel: "label", ColorFunction: colorFunction };
 
+/** A count of grid points an option gives: a whole number from 2. */
+const gridCount = (node: Json | undefined): string | undefined => {
+  const n = node === undefined ? undefined : realOf(node);
+  return n !== undefined && Number.isInteger(n) && n >= 2 ? String(n) : undefined;
+};
+
+/**
+ * `VectorColorFunction -> None` draws a field in one color; `Automatic` is the default (magnitude on
+ * the gradient) and a gradient's name picks the gradient.
+ */
+const vectorColorFunction = (value: Json): Record<string, string> => {
+  const word = symOf(value);
+  if (word === "None") return { "vector-color": "false" };
+  if (word === "Automatic") return {};
+  const gradient = gradientName(value);
+  return gradient !== undefined
+    ? { gradient }
+    : unread("VectorColorFunction", value, "not None, Automatic or a gradient's name");
+};
+
+/** What `VectorPlot` and `ListVectorPlot` read besides: how their arrows are scaled and how many there are. */
+const ARROW_OPTIONS = {
+  ...VECTOR_OPTIONS,
+  VectorColorFunction: vectorColorFunction,
+  // `None` (the default) is one length for every arrow; `Automatic` scales with magnitude up to a cap.
+  VectorScaling: (value: Json): Record<string, string> => {
+    const word = strOf(value) ?? symOf(value);
+    if (word === "None") return {};
+    if (word === "Automatic") return { scaling: "auto" };
+    if (word === "Linear") return { scaling: "linear" };
+    return unread("VectorScaling", value, 'not None, Automatic or "Linear"');
+  },
+  VectorPoints: (value: Json): Record<string, string> => {
+    const one = gridCount(value);
+    if (one !== undefined) return { n: one };
+    const pair = entriesOf(value)?.map(gridCount);
+    return pair?.length === 2 && pair.every((c) => c !== undefined)
+      ? { points: pair.join(",") }
+      : unread("VectorPoints", value, "not a count from 2, or a pair of them");
+  },
+} satisfies VisualSymbol["options"];
+
+/** What `StreamPlot` and `ListStreamPlot` read besides: how their lines are colored and how many seeds there are. */
+const STREAMLINE_OPTIONS = {
+  ...VECTOR_OPTIONS,
+  VectorColorFunction: vectorColorFunction,
+  StreamPoints: (value: Json): Record<string, string> => {
+    const n = gridCount(value);
+    return n !== undefined ? { n } : unread("StreamPoints", value, "not a count from 2");
+  },
+} satisfies VisualSymbol["options"];
+
 /**
  * The 2-D field plots' options. `Contours`, `ContourShading` and `PlotPoints` are read under their
  * own names (`contours`, `contour-shading`, `plot-points`).
@@ -953,7 +1005,7 @@ export const PLOT_SETTINGS: readonly VisualSymbol[] = [
     head: "VectorPlot",
     tag: "graphics-box",
     attributes: (ops) => vectorField(ops),
-    options: VECTOR_OPTIONS,
+    options: ARROW_OPTIONS,
   },
   {
     // `StreamPlot` reuses `VectorPlot`'s field and options, with streamlines for arrows.
@@ -961,21 +1013,21 @@ export const PLOT_SETTINGS: readonly VisualSymbol[] = [
     tag: "graphics-box",
     fixed: { type: "stream" },
     attributes: (ops) => vectorField(ops),
-    options: VECTOR_OPTIONS,
+    options: STREAMLINE_OPTIONS,
   },
   {
     // `ListVectorPlot(data)`: vectors at points, or a grid of vectors; the field between them is drawn as `VectorPlot`'s.
     head: "ListVectorPlot",
     tag: "graphics-box",
     attributes: dataOnly,
-    options: VECTOR_OPTIONS,
+    options: ARROW_OPTIONS,
   },
   {
     head: "ListStreamPlot",
     tag: "graphics-box",
     fixed: { type: "stream" },
     attributes: dataOnly,
-    options: VECTOR_OPTIONS,
+    options: STREAMLINE_OPTIONS,
   },
   ...["ContourPlot", "DensityPlot", "RegionPlot"].map((head): VisualSymbol => ({
     head,

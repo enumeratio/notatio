@@ -42,7 +42,7 @@ n-4-times-arctan-1-over-5-minus-arctan-1-over	N[Plus[Times[4, ArcTan[Rational[1,
 arctan-sqrt-1-plus-neg-2-over-5-times-sqrt-5	ArcTan[Sqrt[Plus[1, Times[Rational[-2, 5], Sqrt[5]]]]]	Pi/10		\tan ^{-1}\left(\sqrt{1-\frac{2}{5} \sqrt{5}}\right)	\frac{\pi }{10}	
 arctan-sqrt-1-plus-2-over-5-times-sqrt-5	ArcTan[Sqrt[Plus[1, Times[Rational[2, 5], Sqrt[5]]]]]	(3*Pi)/10		\tan ^{-1}\left(\sqrt{1+\frac{2}{5} \sqrt{5}}\right)	\frac{3 \pi }{10}	
 compute-engine-s-arctan-takes-only-one-argument	ArcTan[1, 1]	Pi/4		\tan ^{-1}(1,1)	\frac{\pi }{4}	disagree
-arctan-complexinfinity-is-indeterminate-z-re-i	ArcTan[ComplexInfinity]	Indeterminate		\tan ^{-1}(\text{ComplexInfinity})	\text{Indeterminate}	disagree
+arctan-complexinfinity-is-indeterminate-z-re-i	ArcTan[ComplexInfinity]	Indeterminate		\tan ^{-1}(\text{ComplexInfinity})	\text{Indeterminate}	
 the-horizontal-asymptote-as-x-to-infty	ArcTan[Infinity]	Pi/2		\tan ^{-1}(\infty )	\frac{\pi }{2}	
 and-as-x-to-infty	ArcTan[-Infinity]	-1/2*Pi		\tan ^{-1}(-\infty )	-\frac{\pi }{2}	
 euler-s-machin-like-identity-arctan-frac-12	FullSimplify[Plus[ArcTan[Rational[1, 2]], ArcTan[Rational[1, 3]]]]	Pi/4		\text{FullSimplify}\left[\tan ^{-1}\left(\frac{1}{2}\right)+\tan ^{-1}\left(\frac{1}{3}\right)\right]	\frac{\pi }{4}	

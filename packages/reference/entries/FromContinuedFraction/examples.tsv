@@ -1,7 +1,7 @@
 id	section	role	expr	expected	caption	wolfram.kind	wolfram.note	sage.kind	sage.note	sympy.kind	sympy.note
 a-finite-expansion	Basic		[FromContinuedFraction, [List, 3, 7, 15, 1]]	[Rational, 355, 113]	$[3;7,15,1]$ is the convergent $355/113$						
-symbolic-terms	Scope		[FromContinuedFraction, [List, a, b, c]]	[Add, a, [Divide, 1, [Add, b, [Divide, 1, c]]]]	Built term by term, unsimplified			domain	Sage raises TypeError: unable to convert a to an integer; ours answers [Add,a,[Divide,1,[Add,b,[Divide,1,c]]]].		
-periodic-tail	Scope		[FromContinuedFraction, [List, 1, [List, 1]]]	[Multiply, [Rational, 1, 2], [Add, 1, [Sqrt, 5]]]	$[1;\overline{1}]$ is the golden ratio			domain	Sage raises TypeError: unable to coerce <class 'list'> to an integer; ours answers [Multiply,[Rational,1,2],[Add,1,[Sqrt,5]]].		
+symbolic-terms	Scope		[FromContinuedFraction, [List, a, b, c]]	[Add, a, [Divide, 1, [Add, b, [Divide, 1, c]]]]	Built term by term, unsimplified				Sage raises TypeError: unable to convert a to an integer; ours answers [Add,a,[Divide,1,[Add,b,[Divide,1,c]]]].		
+periodic-tail	Scope		[FromContinuedFraction, [List, 1, [List, 1]]]	[Multiply, [Rational, 1, 2], [Add, 1, [Sqrt, 5]]]	$[1;\overline{1}]$ is the golden ratio				Sage raises TypeError: unable to coerce <class 'list'> to an integer; ours answers [Multiply,[Rational,1,2],[Add,1,[Sqrt,5]]].		
 a-one-term-list-is-an-integer	Scope		[FromContinuedFraction, [List, 5]]	5	A one-term list is that integer						
 terms-after-the-first-may-follow-a-negative-a0	Scope		[FromContinuedFraction, [List, -3, 2, 5]]	[Rational, -28, 11]	The first term may be negative: $-3+1/(2+1/5)$						
 it-inverts-continuedfraction	Properties		[FromContinuedFraction, [ContinuedFraction, [Rational, 47, 17]]]	[Rational, 47, 17]	Inverts [[ContinuedFraction]]: a rational round-trips through its expansion						

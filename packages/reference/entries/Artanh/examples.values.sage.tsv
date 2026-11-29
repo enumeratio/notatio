@@ -8,4 +8,4 @@ trigtoexp-artanh-z	SR(arctanh(SR.var("z"))).exponentialize()	arctanh(z)
 integrate-artanh-x-x-nothing-nothing	integrate(arctanh(SR.var("x")), SR.var("x"))	x*arctanh(x) + 1/2*log(-x^2 + 1)	
 artanh-2	arctanh(2)	1/2*I*pi + 1/2*log(3)	disagree
 artanh-neg-2	arctanh(-2)	-1/2*I*pi - 1/2*log(3)	disagree
-artanh-complexinfinity-is-indeterminate-the-sign	arctanh(unsigned_infinity)	RuntimeError: arctanh_eval(): arctanh(unsigned_infinity) encountered	error
+artanh-complexinfinity-is-indeterminate-the-sign	arctanh(unsigned_infinity)	RuntimeError: arctanh_eval(): arctanh(unsigned_infinity) encountered	

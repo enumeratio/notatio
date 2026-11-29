@@ -4,5 +4,5 @@ variance-n-list-1-2-3-4-30	variance(enumeratio_n([1, 2, 3, 4], 30))	1.6666666666
 n-variance-ts	enumeratio_n(variance(SR.var("ts")))	TypeError: 'sage.symbolic.expression.Expression' object is not iterable	error
 variance-binomialdistribution-n-p			
 variance-probabilitydistribution-sqrt-2-times-1			
-n-list-mean-data-variance-data	enumeratio_n([mean(SR.var("data")), variance(SR.var("data"))])	TypeError: 'sage.symbolic.expression.Expression' object is not iterable	error
+n-list-mean-data-variance-data	enumeratio_n([enumeratio_mean(SR.var("data")), variance(SR.var("data"))])	TypeError: 'sage.symbolic.expression.Expression' object is not iterable	error
 n-variance-heights	enumeratio_n(variance(SR.var("heights")))	TypeError: 'sage.symbolic.expression.Expression' object is not iterable	error

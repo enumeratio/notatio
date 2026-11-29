@@ -13,6 +13,6 @@ the-number-of-ways-to-pair-up-10-people-into-5	Integer(9).multifactorial(2)	945
 splits-an-ordinary-factorial-into-even-and-odd	enumeratio_equal(enumeratio_factorial(8), (Integer(8).multifactorial(2) * Integer(7).multifactorial(2)))	True	
 even-double-factorials-2n-2-n-n	enumeratio_equal(Integer(10).multifactorial(2), (((2)^5) * enumeratio_factorial(5)))	True	
 odd-double-factorials-2n-1-frac-2n-2-n-n	enumeratio_equal(Integer(9).multifactorial(2), (enumeratio_factorial(10) / (((2)^5) * enumeratio_factorial(5))))	True	
-negative-even-arguments-hit-a-pole-in-the	Integer(-2).multifactorial(2)	ValueError: multifactorial undefined	error
+negative-even-arguments-hit-a-pole-in-the	Integer(-2).multifactorial(2)	ValueError: multifactorial undefined	
 15-2-027-025-already-past-two-million-despite	Integer(15).multifactorial(2)	2027025	
 factorial2-of-negative-infinity-is-indeterminate	Integer(-oo).multifactorial(2)	TypeError: unable to coerce <class 'sage.rings.infinity.MinusInfinity'> to an integer	error

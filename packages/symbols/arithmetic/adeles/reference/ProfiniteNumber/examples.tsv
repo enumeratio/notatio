@@ -4,8 +4,8 @@ profinitenumber-3-12-times-profinitenumber-5-8			[Multiply, [ProfiniteNumber, 3,
 equal-cosets-need-not-share-a-modulus			[Equal, [ProfiniteNumber, 6, 20], [ProfiniteNumber, 6, 40]]	True	equal cosets need not share a modulus										
 numerator-profinitenumber-2-over-3-5			[Numerator, [ProfiniteNumber, [Rational, 2, 3], 5]]	[ProfiniteNumber, 2, 15]											
 denominator-profinitenumber-2-over-3-5			[Denominator, [ProfiniteNumber, [Rational, 2, 3], 5]]	3											
-projecting-to-q-2			[AdicNumeral, 2, [ProfiniteNumber, 100, 24]]	[AdicNumeral, 2, 4, 3]	projecting to $\mathbb{Q}_2$					shape	The same 2-adic, 4 mod 2^3; Sage prints it as 2^2 + O(2^3), where ours is an AdicNumeral.				
-projecting-to-q-3			[AdicNumeral, 3, [ProfiniteNumber, 100, 24]]	[AdicNumeral, 3, 1, 1]	projecting to $\mathbb{Q}_3$					shape	The same 3-adic, 1 mod 3; Sage prints it as 1 + O(3), where ours is an AdicNumeral.				
+projecting-to-q-2			[AdicNumeral, 2, [ProfiniteNumber, 100, 24]]	[AdicNumeral, 2, 4, 3]	projecting to $\mathbb{Q}_2$										
+projecting-to-q-3			[AdicNumeral, 3, [ProfiniteNumber, 100, 24]]	[AdicNumeral, 3, 1, 1]	projecting to $\mathbb{Q}_3$										
 profinitenumber-26-20-normalises-to-6-20			[ProfiniteNumber, 26, 20]	[ProfiniteNumber, 6, 20]											
 a-negative-value-normalises-into-the-coset			[ProfiniteNumber, -1, 12]	[ProfiniteNumber, 11, 12]											
 a-negative-modulus-normalises-to-positive			[ProfiniteNumber, 5, -12]	[ProfiniteNumber, 5, 12]											
@@ -46,7 +46,7 @@ golden-denominator-11-mod-18	Properties	test	[Denominator, [ProfiniteNumber, 11,
 golden-denominator-187-4-mod-47	Properties	test	[Denominator, [ProfiniteNumber, [Rational, 187, 4], 47]]	4	denominator of 187/4 mod 47 is 4										
 golden-denominator-4-3	Properties	test	[Denominator, [Rational, -4, 3]]	3	denominator of -4/3 is 3	Denominator(Rational(-4, 3))	3								
 5-doesn-t-divide-the-modulus-so-nothing-is-known	Possible issues		[AdicNumeral, 5, [ProfiniteNumber, 100, 24]]	[AdicNumeral, 5, [ProfiniteNumber, 4, 24]]	5 does not divide the modulus, so nothing is known at 5					unevaluated	5 does not divide the modulus, so ours holds the call; Sage gives the p-adic with no digits known, O(5^0).				
-dividing-by-a-profinite-number-stays-unevaluated	Possible issues		[Divide, 1, [ProfiniteNumber, 5, 12]]	[Divide, 1, [ProfiniteNumber, 5, 12]]	only an exact divisor works; a profinite divisor leaves the call standing					undefined-form	Both decline: ours leaves 1 / ProfiniteNumber(5, 12) held, Sage raises a ValueError for a profinite divisor of nonzero modulus.				
+dividing-by-a-profinite-number-stays-unevaluated	Possible issues		[Divide, 1, [ProfiniteNumber, 5, 12]]	[Divide, 1, [ProfiniteNumber, 5, 12]]	only an exact divisor works; a profinite divisor leaves the call standing						Both decline: ours leaves 1 / ProfiniteNumber(5, 12) held, Sage raises a ValueError for a profinite divisor of nonzero modulus.				
 a-non-integer-numerator-refuses-fibonacci	Possible issues		[Fibonacci, [ProfiniteNumber, [Rational, 1, 2], 3]]	[Fibonacci, [ProfiniteNumber, [Rational, 1, 2], 3]]	a non-integer profinite numerator leaves Fibonacci standing					undefined-form	Both decline: ours leaves Fibonacci held on a non-integer profinite numerator, Sage raises a TypeError.				
 numerator-of-a-plain-rational-is-untouched	Possible issues		[Numerator, [Rational, 3, 4]]	3	native behavior on a plain rational is untouched	Numerator(Rational(3, 4))	3								
 denominator-of-a-plain-rational-is-untouched	Possible issues		[Denominator, [Rational, 3, 4]]	4	native behavior on a plain rational is untouched	Denominator(Rational(3, 4))	4								

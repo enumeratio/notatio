@@ -24,7 +24,7 @@ names:
 bindings:
   - origin: mapped
     form: sage
-    template: median($1)
+    template: enumeratio_median($1)
     arity: 1
     checked:
       version: "10.9"

@@ -11,8 +11,8 @@ a-huge-3-200-argument	enumeratio_n(tan(((3)^200)))	2.72373434107277
 a-huge-neg-7-60-argument	enumeratio_n(tan((-((7)^60))))	-0.392199089736329	
 a-huge-10-80-plus-1-over-3-argument	enumeratio_n(tan(((((10)^80) + 1) / 3)))	5.77733340891522	
 tan-100-under-n	enumeratio_n(tan(100))	-0.587213915156929	
-series-tan-x-x-0-10	SR(tan(SR.var("x"))).series(SR.var("x") == 0, 10 + 1)	1*x + 1/3*x^3 + 2/15*x^5 + 17/315*x^7 + 62/2835*x^9 + Order(x^11)	
-series-tan-x-x-1-over-2-times-pi-5	SR(tan(SR.var("x"))).series(SR.var("x") == ((1/2) * pi), 5 + 1)	(-1)*(-1/2*pi + x)^(-1) + 1/3*(-1/2*pi + x) + 1/45*(-1/2*pi + x)^3 + 2/945*(-1/2*pi + x)^5 + Order(1/64*(pi - 2*x)^6)	
+series-tan-x-x-0-10	enumeratio_series(tan(SR.var("x")), SR.var("x"), 0, 10)	1*x + 1/3*x^3 + 2/15*x^5 + 17/315*x^7 + 62/2835*x^9 + Order(x^11)	
+series-tan-x-x-1-over-2-times-pi-5	enumeratio_series(tan(SR.var("x")), SR.var("x"), ((1/2) * pi), 5)	(-1)*(-1/2*pi + x)^(-1) + 1/3*(-1/2*pi + x) + 1/45*(-1/2*pi + x)^3 + 2/945*(-1/2*pi + x)^5 + Order(1/64*(pi - 2*x)^6)	
 threads-over-a-list-at-a-negative-pi	[tan(0), tan((pi / -1))]	[0, 0]	
 n-of-an-exact-argument-gives-an-arbitrary	enumeratio_n(tan((6/5)))	2.57215162212632	
 evaluates-at-a-complex-argument	tan((2.5 + 1*I))	-0.237013830916271 + 0.896437917127862*I	
@@ -32,7 +32,7 @@ tan-arctan-2-2-for-every-x	tan(arctan(2))	2
 tan-arcsin-x-frac-x-sqrt-1-x-2	tan(arcsin(SR.var("x")))	x/sqrt(-x^2 + 1)	
 derivative-sec-2-x	diff(tan(SR.var("x")), SR.var("x"))	tan(x)^2 + 1	
 antiderivative-ln-sec-x	integrate(tan(SR.var("x")), SR.var("x"))	log(sec(x))	inconclusive
-taylor-series-about-0	SR(tan(SR.var("x"))).series(SR.var("x") == 0, 7 + 1)	1*x + 1/3*x^3 + 2/15*x^5 + 17/315*x^7 + Order(x^8)	
+taylor-series-about-0	enumeratio_series(tan(SR.var("x")), SR.var("x"), 0, 7)	1*x + 1/3*x^3 + 2/15*x^5 + 17/315*x^7 + Order(x^8)	
 to-30-significant-digits-every-one-correctly	enumeratio_n(tan(1), 30)	1.55740772465490	
 n-tan-6-over-5-50	enumeratio_n(tan((6/5)), 50)	2.57215162212632	
 functionrange-tan-x-x-y			
@@ -43,7 +43,7 @@ functionsurjective-tan-x-x
 functionsingularities-tan-x-x			
 functiondiscontinuities-tan-x-x			
 matrixfunction-function-tan-1-1-list-list-5-over			
-tan-positiveinfinity	tan(oo)	RuntimeError: tan_eval(): tan(infinity) encountered	error
+tan-positiveinfinity	tan(oo)	RuntimeError: tan_eval(): tan(infinity) encountered	
 assuming-m-in-integers-refine-tan-pi-times-m			
 assuming-m-in-integers-fullsimplify-refine-tan			
 threads-element-wise-over-a-list	[tan(0), tan((pi / 4))]	[0, 1]	
@@ -62,4 +62,4 @@ a-pole-cos-pi-2-0-so-the-ratio-blows-up	tan((pi / 2))	Infinity
 same-rule-as-sin-and-cos-a-non-special-numeric	tan(1)	tan(1)	
 a-pole-at-negative-pi-over-2-too	tan((pi / -2))	Infinity	
 a-pole-reached-through-periodicity-unreduced	tan(((pi / -2) + pi))	Infinity	
-tan-complexinfinity-is-indeterminate-poles-recur	tan(unsigned_infinity)	RuntimeError: tan_eval(): tan(infinity) encountered	error
+tan-complexinfinity-is-indeterminate-poles-recur	tan(unsigned_infinity)	RuntimeError: tan_eval(): tan(infinity) encountered	
