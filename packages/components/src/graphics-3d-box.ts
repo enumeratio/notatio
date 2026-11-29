@@ -5,20 +5,29 @@ import {
   curveBox,
   curveOptionsOf,
   debug,
+  drawsOnGpu,
   evalGridGPU,
+  getGpu,
+  type Gpu,
+  Graphics3dRenderer,
   listBoxOfSettings,
+  onGpuLost,
   Orbit,
   PARAMETRIC_3D_HEADS,
   pointBoxOfSettings,
   ORBIT_HINT,
   pageClock,
   primitivesBoxOfSettings,
+  graphics3dChromeOf,
+  graphics3dFrame,
   graphics3dHome,
   graphics3dOptionsOf,
   graphics3dSvg,
   gridAxis,
   gridSide,
   sampleGrids,
+  type Scene,
+  sceneOfBox,
   surfaceDomains,
   surfaceBox,
   surfacePlanOf,
@@ -27,6 +36,7 @@ import {
 import { html, LitElement, nothing, type PropertyValues } from "lit";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import { pointsOfJson } from "./curve-points.ts";
+import { paletteBytes, watchPageColors } from "./page-colors.ts";
 import { compilePlotText, numericValueOf, plotFunctions } from "./plot-kernel.ts";
 import { ensureStyles } from "./styles.ts";
 
@@ -38,12 +48,26 @@ const SPIN_INTERVAL_MS = 50;
 
 type Settings = Readonly<Record<string, string>>;
 
+/** The most device pixels a figure's canvas is across: past it the browser's own scaling is as good as more samples. */
+const MAX_BACKING_WIDTH = 2048;
+
+/** How far from the viewport (CSS pixels) a figure still holds its geometry on the GPU. */
+const RESIDENT_MARGIN = 600;
+
+/** How long the painter's drawing stands after the context is lost, before the GPU is asked for a new one. */
+const RESTORE_DELAY_MS = 400;
+
+/** The mark a build of the figure's box leaves on the page's timeline: a test counts them, to tell a turn from a resample. */
+export const BUILD_MARK = "notatio:graphics-3d-build";
+
 const on = (v: string | undefined): boolean => v !== undefined && v !== "" && v !== "false";
 
 /**
  * `<graphics-3d-box value="Plot3D(Sin(x) * Cos(y), (x, -3, 3), (y, -3, 3))">` -- a figure in space, the
  * `Graphics3DBox` its expression lowers to. The element holds the expression (options and all, as a
- * 2-D plot does), the page's kernel samples it, and the samples lower to boxes that `graphics3dSvg` draws.
+ * 2-D plot does), the page's kernel samples it, and the samples lower to boxes. A box with faces is drawn by the WebGL backend (a depth
+ * buffer and lighting, on the page's shared context, copied to a canvas between two SVG layers of chrome) where the page has one;
+ * every other box, Node and print are drawn by `graphics3dSvg`. `data-backend` says which, `data-frames` counts the canvas's frames.
  * Drag rotates (`Azimuth`, `Elevation`), ⌘/Ctrl + wheel or a pinch zooms (`Zoom`), double-click returns to
  * the first view. Its wildcards (`_k`) are a surrounding Manipulate's controls, and moving one
  * samples the compiled code again.
@@ -78,6 +102,8 @@ export class Graphics3DBoxElement extends LitElement {
     elevation: { type: Number },
     zoom: { type: Number },
     _svg: { state: true },
+    _under: { state: true },
+    _over: { state: true },
     _caption: { state: true },
     _hover: { state: true },
     _error: { state: true },
@@ -91,6 +117,8 @@ export class Graphics3DBoxElement extends LitElement {
   declare elevation: number;
   declare zoom: number;
   declare _svg: string;
+  declare _under: string;
+  declare _over: string;
   declare _caption: string;
   declare _hover: [number, number] | undefined;
   declare _error: string;
@@ -107,6 +135,20 @@ export class Graphics3DBoxElement extends LitElement {
   #phase = 0;
   #curve: readonly Triple[] = [];
   #homed = false;
+  /** What draws the figure: the painter's SVG, or the WebGL backend's canvas between two SVG layers of chrome. */
+  #mode: "painter" | "webgl" = "painter";
+  #gpu: Gpu | undefined;
+  #scene: Scene | undefined;
+  #renderer: Graphics3dRenderer | undefined;
+  #canvas: HTMLCanvasElement | undefined;
+  #painted = "";
+  #frames = 0;
+  #near = true;
+  #sight: IntersectionObserver | undefined;
+  #resize: ResizeObserver | undefined;
+  #unlost: (() => void) | undefined;
+  #untheme: (() => void) | undefined;
+  #restore: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
     super();
@@ -118,6 +160,8 @@ export class Graphics3DBoxElement extends LitElement {
     this.elevation = 15;
     this.zoom = 1;
     this._svg = "";
+    this._under = "";
+    this._over = "";
     this._caption = "";
     this._hover = undefined;
     this._error = "";
@@ -131,6 +175,19 @@ export class Graphics3DBoxElement extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     document.addEventListener("visibilitychange", this.#onVisibility);
+    this.#unlost = onGpuLost((gl) => this.#onLost(gl));
+    this.#untheme = watchPageColors(() => this.#recolor());
+    if (typeof IntersectionObserver === "function") {
+      this.#sight = new IntersectionObserver(
+        (records) => {
+          this.#near = records.at(-1)?.isIntersecting ?? true;
+          this.#resident();
+        },
+        { rootMargin: `${RESIDENT_MARGIN}px` },
+      );
+      this.#sight.observe(this);
+    }
+    this.#near = this.#sight === undefined;
     // Re-attached (a worksheet reparents its panes): what was running runs again.
     if (this.#spinWanted) this.#spin(true);
     if (this.#figure !== undefined) this.#watchClock();
@@ -144,6 +201,15 @@ export class Graphics3DBoxElement extends LitElement {
     this.#stopSpin();
     this.#unwatch?.();
     this.#unwatch = undefined;
+    this.#unlost?.();
+    this.#untheme?.();
+    this.#sight?.disconnect();
+    this.#resize?.disconnect();
+    this.#sight = this.#resize = this.#unlost = this.#untheme = undefined;
+    clearTimeout(this.#restore);
+    this.#restore = undefined;
+    // What the figure holds on the GPU goes with its element; a re-attached one uploads again.
+    this.#free();
   }
 
   /** A hidden tab does not turn the figure: the interval would redraw what no one sees. */
@@ -201,6 +267,9 @@ export class Graphics3DBoxElement extends LitElement {
       if (generation !== this.#generation) return;
       this._error = "";
       this.#figure = figure;
+      performance.mark(BUILD_MARK);
+      await this.#choose(figure, generation);
+      if (generation !== this.#generation) return;
       if (figure !== undefined && !this.#homed) {
         // The expression's own view is where the view starts, and where a double-click returns to.
         const home = graphics3dHome(figure);
@@ -355,12 +424,143 @@ export class Graphics3DBoxElement extends LitElement {
 
   #draw(): void {
     if (this.#figure === undefined) return;
-    this._svg = graphics3dSvg(this.#figure, {
-      azimuth: Number(this.azimuth),
-      elevation: Number(this.elevation),
-      zoom: Number(this.zoom),
-      ...(this._hover && { hover: this._hover }),
-    });
+    const view = { azimuth: Number(this.azimuth), elevation: Number(this.elevation), zoom: Number(this.zoom) };
+    this.setAttribute("data-backend", this.#mode);
+    if (this.#mode === "painter") {
+      this._svg = graphics3dSvg(this.#figure, { ...view, ...(this._hover && { hover: this._hover }) });
+      this.requestUpdate();
+      return;
+    }
+    // The chrome is projected by the frame the canvas is drawn from.
+    const frame = graphics3dFrame(this.#figure, view);
+    if (frame === undefined) return;
+    const chrome = graphics3dChromeOf(frame, this._hover);
+    this._under = chrome.under;
+    this._over = chrome.over;
+    this.requestUpdate();
+  }
+
+  /**
+   * Which backend draws `figure`: the WebGL one where the page has a context and the box is one it draws
+   * (`drawsOnGpu`), else the painter. The scene is built here, once; the geometry goes to the GPU while the
+   * figure is near the viewport (`#resident`).
+   */
+  async #choose(figure: Box | undefined, generation: number): Promise<void> {
+    this.#free();
+    this.#scene = undefined;
+    this.#mode = "painter";
+    if (figure === undefined || !drawsOnGpu(figure)) return;
+    const gpu = await getGpu();
+    if (generation !== this.#generation || gpu === null) return;
+    const scene = sceneOfBox(figure);
+    if (scene === undefined) return;
+    this.#gpu = gpu;
+    this.#scene = scene;
+    this.#mode = "webgl";
+    this.#resident();
+  }
+
+  /** Hold the geometry on the GPU while the figure is near the viewport, and free it when it is not. */
+  #resident(): void {
+    if (this.#mode !== "webgl") return;
+    if (!this.#near || !this.isConnected) {
+      this.#free();
+      return;
+    }
+    if (this.#renderer === undefined && this.#gpu !== undefined && this.#scene !== undefined) {
+      const renderer = new Graphics3dRenderer(this.#gpu);
+      if (!renderer.upload(this.#scene)) {
+        // A context that was lost while this element was away is one to ask for again; a program that does not compile is not.
+        if (this.#gpu.gl.isContextLost()) this.#onLost(this.#gpu.gl);
+        else this.#toPainter();
+        return;
+      }
+      this.#renderer = renderer;
+      this.#painted = "";
+      renderer.setPalette(paletteBytes(this.#scene.palette, this));
+    }
+    this.requestUpdate();
+  }
+
+  /** Give the geometry back to the GPU. */
+  #free(): void {
+    this.#renderer?.dispose();
+    this.#renderer = undefined;
+    this.#painted = "";
+  }
+
+  /** The page's colors changed: the palette is read again, and the frame drawn again. */
+  #recolor(): void {
+    if (this.#renderer === undefined || this.#scene === undefined) return;
+    this.#renderer.setPalette(paletteBytes(this.#scene.palette, this));
+    this.#painted = "";
+    this.requestUpdate();
+  }
+
+  /** The painter draws the figure from here on. */
+  #toPainter(): void {
+    this.#free();
+    this.#mode = "painter";
+    this.#draw();
+  }
+
+  /** The shared context was lost: the painter draws the figure until the page has a context again. */
+  #onLost(gl: WebGL2RenderingContext): void {
+    if (this.#mode !== "webgl" || this.#gpu?.gl !== gl) return;
+    this.#renderer = undefined;
+    this.#gpu = undefined;
+    this.#toPainter();
+    clearTimeout(this.#restore);
+    this.#restore = setTimeout(() => void this.#restoreGpu(), RESTORE_DELAY_MS);
+  }
+
+  /** Ask the page for a context again, and draw on it when it comes. */
+  async #restoreGpu(): Promise<void> {
+    this.#restore = undefined;
+    const figure = this.#figure;
+    if (!this.isConnected || figure === undefined) return;
+    const generation = this.#generation;
+    await this.#choose(figure, generation);
+    if (generation === this.#generation) this.#draw();
+  }
+
+  /**
+   * Draw the canvas for the current view: sized to the stage in device pixels, drawn by the backend and
+   * copied in the same call. Nothing is drawn again for the same view, size and colors.
+   */
+  #paint(): void {
+    if (this.#mode !== "webgl" || this.#renderer === undefined || this.#figure === undefined || !this.#near) return;
+    const stage = this.querySelector(".graphics-3d-box-stage");
+    const canvas = this.#canvas;
+    if (!(stage instanceof HTMLElement) || canvas === undefined || !canvas.isConnected) return;
+    this.#resize ??= new ResizeObserver(() => this.#paint());
+    this.#resize.observe(stage);
+    const rect = stage.getBoundingClientRect();
+    if (!(rect.width > 0)) return;
+    const view = { azimuth: Number(this.azimuth), elevation: Number(this.elevation), zoom: Number(this.zoom) };
+    const frame = graphics3dFrame(this.#figure, view);
+    if (frame === undefined) return;
+    const scale = Math.min(globalThis.devicePixelRatio || 1, MAX_BACKING_WIDTH / rect.width);
+    const width = Math.max(1, Math.round(rect.width * scale));
+    const height = Math.max(1, Math.round((width * frame.height) / frame.width));
+    const key = `${view.azimuth}|${view.elevation}|${view.zoom}|${width}x${height}`;
+    if (key === this.#painted) return;
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    canvas.style.height = `${(frame.height / frame.fullHeight) * 100}%`;
+    const target = canvas.getContext("2d");
+    if (target !== null && this.#renderer.render(target, frame, scale)) {
+      this.#painted = key;
+      // The count of frames the canvas has had: what a reader of the page (a story, a contact sheet) waits on.
+      this.setAttribute("data-frames", String(++this.#frames));
+      return;
+    }
+    // The context went away under the draw: the painter takes over until a new one comes.
+    if (this.#gpu !== undefined) this.#onLost(this.#gpu.gl);
+  }
+
+  protected override updated(): void {
+    this.#paint();
   }
 
   /** Whether the figure is meant to be turning, which a hidden tab or a detached element only suspends. */
@@ -413,6 +613,16 @@ export class Graphics3DBoxElement extends LitElement {
     </div>`;
   }
 
+  /** The figure as the WebGL backend draws it: the box's back edges, the canvas, then its labels. */
+  #stage(): unknown {
+    this.#canvas ??= document.createElement("canvas");
+    this.#canvas.className = "graphics-3d-box-canvas";
+    this.#canvas.setAttribute("aria-hidden", "true");
+    return html`<span class="graphics-3d-box-stage"
+      >${unsafeHTML(this._under)}${this.#canvas}${unsafeHTML(this._over)}</span
+    >`;
+  }
+
   protected override render(): unknown {
     const view = html`<span
       class="graphics-3d-box-view"
@@ -425,7 +635,13 @@ export class Graphics3DBoxElement extends LitElement {
       @wheel=${this.#orbit.onWheel}
       tabindex="0"
       title=${ORBIT_HINT}
-      >${this._error ? html`<span class="notatio-error">${this._error}</span>` : unsafeHTML(this._svg)}</span
+      >${
+        this._error
+          ? html`<span class="notatio-error">${this._error}</span>`
+          : this.#mode === "webgl"
+            ? this.#stage()
+            : unsafeHTML(this._svg)
+      }</span
     >`;
     if (this._caption)
       return html`<figure class="graphics-3d-box-figure">
