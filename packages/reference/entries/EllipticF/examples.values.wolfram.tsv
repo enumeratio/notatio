@@ -1,9 +1,9 @@
 id	in	out	shown	tex.in	tex.out	verdict
-ellipticf-400i-overflowed-to-infinity	N[EllipticF[Complex[0.3, 400], 0.5]]					
-ellipticf-355i-parameter-2-was-zero	N[EllipticF[Complex[0, 355], 2]]					
-ellipticf-neg-1000i-parameter-neg-2	N[EllipticF[Complex[0.3, -1000], -2]]					
-ellipticf-700i-complex-parameter	N[EllipticF[Complex[10, 700], Complex[0.5, 0.3]]]					
-ellipticf-1e4i-with-a-shift-by-pi	N[EllipticF[Complex[2, 10000], 0.9]]					
+ellipticf-400i-overflowed-to-infinity	N[EllipticF[Complex[0.3, 400], 0.5]]	0. + 1.8540746773013719*I		N[F(0.3\, +400 i|0.5)]	0.\, +1.85407 i	
+ellipticf-355i-parameter-2-was-zero	N[EllipticF[Complex[0, 355], 2]]	0. + 1.3110287771460598*I		N[F(355 i|2)]	0.\, +1.31103 i	
+ellipticf-neg-1000i-parameter-neg-2	N[EllipticF[Complex[0.3, -1000], -2]]	1.17142008414677 - 1.0010773804561062*I		N[F(0.3\, -1000 i|-2)]	1.17142\, -1.00108 i	
+ellipticf-700i-complex-parameter	N[EllipticF[Complex[10, 700], Complex[0.5, 0.3]]]	10.925600799545801 + 3.1385820519293457*I		N[F(10+700 i|0.5\, +0.3 i)]	10.9256\, +3.13858 i	
+ellipticf-1e4i-with-a-shift-by-pi	N[EllipticF[Complex[2, 10000], 0.9]]	5.156184226696346 + 1.6124413487202194*I		N[F(2+10000 i|0.9)]	5.15618\, +1.61244 i	
 n-ellipticf-1e-400-1-2-d30	N[EllipticF[Power[10, -400], Rational[1, 2]], 30]	1.`30.*^-400	0.00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000	N\left[F\left(\frac{1}{10^{400}}|\frac{1}{2}\right),30\right]	\text{1.$\grave{ }$30.*${}^{\wedge}$-400}	
 ellipticf-list-list-1-0-list-0-1-0	EllipticF[List[List[1, 0], List[0, 1]], 0]	{{1, 0}, {0, 1}}		F\left(\left.\left( \begin{array}{cc}  1 & 0 \\  0 & 1 \\ \end{array} \right)\right|0\right)	\left( \begin{array}{cc}  1 & 0 \\  0 & 1 \\ \end{array} \right)	
 matrixfunction-function-ellipticf-1-0-1-list	MatrixFunction[Function[EllipticF[Slot[1], 0]], List[List[1, 0], List[0, 1]]]	{{1, 0}, {0, 1}}		\text{MatrixFunction}\left[F(\text{$\#$1}|0)\&,\left( \begin{array}{cc}  1 & 0 \\  0 & 1 \\ \end{array} \right)\right]	\left( \begin{array}{cc}  1 & 0 \\  0 & 1 \\ \end{array} \right)	disagree
