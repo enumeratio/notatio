@@ -32,6 +32,8 @@ export interface HeadPatch {
   /** A call shape of its own: the head's signature becomes `old & this`, as an overload. */
   addSignature?: string;
   collection?: OperatorDefinition["collection"];
+  /** The residue of a call modulo an integer `>= 2`, without forming its value (`Mod`, `PowerMod` read it). */
+  evaluateMod?: OperatorDefinition["evaluateMod"];
   broadcastable?: boolean;
   broadcastExemptions?: OperatorDefinition["broadcastExemptions"];
   canonical?: OperatorDefinition["canonical"];
@@ -108,11 +110,25 @@ function install(ce: ComputeEngine, name: string, stance: Stance): void {
  * `undefined` for a replacement that states nothing.
  */
 export function declareCompile(ce: ComputeEngine, name: string, stated: CompileStance | undefined): void {
+  recordStance(ce, name, stated);
+  install(ce, name, stanceOf(ce, name));
+}
+
+/** Add a package's stated stance to the head's record. */
+function recordStance(ce: ComputeEngine, name: string, stated: CompileStance | undefined): void {
   const stance = stanceOf(ce, name);
   if (stated === undefined) stance.closed = true;
   else if (typeof stated === "object") stance.upTo = Math.min(stance.upTo, stated.upTo);
   else if (stated !== "builtin") stance.handlers.add(stated);
-  install(ce, name, stance);
+}
+
+/**
+ * The `compile` field of an extension (`ce.declare(name, { evaluate, compile }, { extend: true })`): `'inherit'`
+ * where nothing restricts the head, so it keeps compiling as the library head does (subexpressions shared), and the
+ * stance's handler where a package closed it, limited its operands or lowered a call itself.
+ */
+function stanceField(stance: Stance): "inherit" | CompileHandler {
+  return stance.closed || stance.upTo !== Infinity || stance.handlers.size > 0 ? stance.compile : "inherit";
 }
 
 /** Whether `definition` is one `extendHead` built from an earlier one, not a declaration of its own. */
@@ -125,34 +141,45 @@ export const isExtension = (definition: unknown): boolean =>
  * from the visible one rather than redeclaring the head. Returns false when the engine has no
  * operator by that name.
  *
- * `evaluate` is the exception: it is set on the visible definition, not passed to `extend`.
- * Extending with a handler makes compute-engine treat the head as a user definition, and
- * `Add` (or any head a package wraps) then stops compiling. The patch's other fields go
- * through `extend`, which is what keeps a library head a library head. A handler named here
- * replaces the earlier one, so callers that mean to layer capture the current one first
- * (`wrapOperator`). `addSignature` goes through the head's table (`addHeadOverload`), so
- * signatures from different packages join in one canonical order whoever arrives first.
+ * A handler named here replaces the earlier one, so callers that mean to layer capture the
+ * current one first (`wrapOperator`). `addSignature` goes through the head's table
+ * (`addHeadOverload`), so signatures from different packages join in one canonical order
+ * whoever arrives first.
  *
  * A patch that replaces `evaluate` or `canonical` also states how the head compiles (`compile`,
- * see `CompileStance`).
+ * see `CompileStance`), and the extension carries it as its `compile` field: `'inherit'` keeps
+ * the library lowering (what `Add` needs to keep compiling), a handler restricts or replaces it.
+ * Its `evaluateMod` is kept unless the patch gives one.
  */
 export function extendHead(ce: ComputeEngine, name: string, patch: HeadPatch & { signature?: string }): boolean {
   const definition = ce.lookupDefinition(name);
   if (definition === undefined || !("operator" in definition)) return false;
   const { addSignature, evaluate, compile, ...rest } = patch;
-  if (evaluate !== undefined) (definition.operator as { evaluate?: unknown }).evaluate = evaluate;
   if (addSignature !== undefined && !addHeadOverload(ce, name, addSignature)) return false;
-  if (Object.keys(rest).length > 0) {
+  const replaces = evaluate !== undefined || rest.canonical !== undefined;
+  // The stance is read before the patch lands: it says how the replaced head compiles.
+  if (replaces) recordStance(ce, name, compile);
+  const visible = (ce.lookupDefinition(name) as { operator?: { evaluateMod?: unknown } } | undefined)?.operator;
+  const fields: Record<string, unknown> = { ...rest };
+  if (evaluate !== undefined) {
+    fields.evaluate = evaluate;
+    // A patch that replaces `evaluate` drops the old `evaluateMod` unless it gives its own.
+    if (rest.evaluateMod === undefined && visible?.evaluateMod !== undefined) fields.evaluateMod = visible.evaluateMod;
+  }
+  if (replaces) fields.compile = stanceField(stanceOf(ce, name));
+  if (Object.keys(fields).length > 0) {
     try {
-      ce.declare(name, rest as never, { extend: true } as never);
+      ce.declare(name, fields as never, { extend: true } as never);
       extensions.add(ce.lookupDefinition(name) as object);
+      return true;
     } catch {
       // A collection-backed head that carries a carrier arm (`(permutation) -> permutation`) fails
       // `extend`'s check that its result is a collection; the fields are set on the definition.
-      Object.assign(definition.operator as object, rest);
+      const { compile: _stance, ...own } = fields;
+      Object.assign((ce.lookupDefinition(name) as { operator: object }).operator, own);
     }
   }
-  if (evaluate !== undefined || rest.canonical !== undefined) declareCompile(ce, name, compile);
+  if (replaces) install(ce, name, stanceOf(ce, name));
   else if (stances.get(ce)?.has(name)) install(ce, name, stanceOf(ce, name));
   return true;
 }
