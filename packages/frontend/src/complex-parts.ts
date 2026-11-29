@@ -8,6 +8,7 @@ import { autoLevels, complexContourBox } from "./contour.ts";
 import type { PlotPoint, PlotSeries } from "./plot-box.ts";
 import { fieldAxes, fieldOptionsOf, type PlotSettings, spanOf } from "./plot-lowering.ts";
 import { type PlotWindow, plotSeries, plotSeriesIn } from "./plot.ts";
+import { minMax } from "./extent.ts";
 
 /** The heads drawn from a complex function's parts, and the `parts` setting each fixes. */
 export const COMPLEX_PART_HEADS: Readonly<Record<string, "reim" | "absarg" | "contours">> = {
@@ -96,7 +97,7 @@ export function complexContourBoxOf(
   const count = Number(settings["contours"]) || LEVELS;
   const fitted = (grid: number[][]): number[] => {
     const flat = grid.flat().filter(Number.isFinite);
-    return flat.length === 0 ? [] : autoLevels(Math.min(...flat), Math.max(...flat), count);
+    return flat.length === 0 ? [] : autoLevels(...minMax(flat), count);
   };
   const drawn = levels ?? { re: fitted(re!), im: fitted(im!) };
   return { box: complexContourBox(re!, im!, xs, ys, drawn, fieldOptionsOf("ContourPlot", settings)), levels: drawn };

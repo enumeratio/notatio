@@ -17,6 +17,7 @@ import {
   meshBox,
   scatterBox,
 } from "./graphics-3d-box.ts";
+import { minMax } from "./extent.ts";
 
 /** The heads whose figures are `Graphics3DBox`es, drawn by `<graphics-3d-box>`. */
 export const GRAPHICS_3D_HEADS: readonly string[] = [
@@ -106,7 +107,7 @@ export function gridFromPoints(
   const span = (k: number): [number, number] => {
     const values = usable.map((p) => p[k]!);
     if (values.length === 0) return [0, 1];
-    const [lo, hi] = [Math.min(...values), Math.max(...values)];
+    const [lo, hi] = minMax(values);
     return lo === hi ? [lo - 1, hi + 1] : [lo, hi];
   };
   const [xlo, xhi] = span(0);

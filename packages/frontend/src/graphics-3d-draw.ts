@@ -10,6 +10,7 @@ import { label, NOTE_LINE, noteLines } from "./plot-box.ts";
 import type { Triple } from "./plot3d.ts";
 import { camera } from "./project3d.ts";
 import { scale } from "./scales.ts";
+import { minMax } from "./extent.ts";
 
 const ACCENT = "var(--notatio-accent, var(--vp-c-brand-1, #d97706))";
 const MARKER = "var(--notatio-accent, #b8860b)";
@@ -383,7 +384,7 @@ function dots(entry: Entry, at: (p: Triple) => Projected | undefined, out: Drawa
   // Orthographic, so nearness is the only depth cue: a far dot shrinks and fades.
   const cue = typeof o.DepthCue === "number" ? Math.max(0, Math.min(1, o.DepthCue)) : 0.45;
   const depths = placed.map(({ q }) => q[2]);
-  const [lo, hi] = [Math.min(...depths), Math.max(...depths)];
+  const [lo, hi] = minMax(depths);
   const near = (d: number): number => (hi > lo ? (d - lo) / (hi - lo) : 0.5);
   for (const { q, color } of placed) {
     const k = 1 - cue * (1 - near(q[2]));

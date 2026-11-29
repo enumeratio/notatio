@@ -4,6 +4,7 @@
 // points aren't x-sorted.
 
 import type { PlotPoint, PlotSeries } from "./plot-box.ts";
+import { minMax } from "./extent.ts";
 
 export {
   linePlot,
@@ -60,7 +61,8 @@ export function adaptiveSample(
   for (const x of x0) at(x);
 
   const finite = [...ys.values()].filter(Number.isFinite);
-  const span = finite.length > 0 ? Math.max(...finite) - Math.min(...finite) || Math.abs(finite[0]) || 1 : 1;
+  const [yLo, yHi] = minMax(finite);
+  const span = finite.length > 0 ? yHi - yLo || Math.abs(finite[0]) || 1 : 1;
 
   const shouldSplit = (a: number, m: number, b: number): boolean => {
     const fa = Number.isFinite(a);
@@ -121,7 +123,9 @@ export function adaptiveParam(
   const finite = [...pts.values()].filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y));
   const xs = finite.map((p) => p[0]);
   const ys = finite.map((p) => p[1]);
-  const diag = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) || 1;
+  const [xLo, xHi] = minMax(xs);
+  const [yLo, yHi] = minMax(ys);
+  const diag = Math.hypot(xHi - xLo, yHi - yLo) || 1;
 
   const ok = (p: readonly [number, number]): boolean => Number.isFinite(p[0]) && Number.isFinite(p[1]);
   const shouldSplit = (

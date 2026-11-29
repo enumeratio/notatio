@@ -15,6 +15,7 @@ import { graphics3dOptionsOf, type Graphics3dSettings } from "./graphics-3d-lowe
 import { categoryColors, plotPalette } from "./plot-color.ts";
 import type { Triple } from "./plot3d.ts";
 import { heldNumber as numOf } from "./primitives.ts";
+import { minMax } from "./extent.ts";
 
 /** A primitive in space, with the look in force where it stands. */
 export type Primitive3 = (
@@ -218,7 +219,7 @@ export function primitives3dOf(node: Json, look: GraphicsLook = {}, coordinates?
         for (const entry of args) {
           const next = directive(current, entry);
           if (next !== undefined) current = next;
-          else out.push(...read(entry, current, coords));
+          else for (const made of read(entry, current, coords)) out.push(made);
         }
         return out;
       }
@@ -375,7 +376,7 @@ function boxOf(p: Primitive3, faceColor: string): Box {
 function cubeAround(points: readonly Triple[]): [[number, number], [number, number], [number, number]] {
   const spans = [0, 1, 2].map((k) => {
     const values = points.map((p) => p[k]!);
-    return [Math.min(...values), Math.max(...values)] as const;
+    return minMax(values);
   });
   const side = Math.max(...spans.map(([lo, hi]) => hi - lo)) || 2;
   return spans.map(([lo, hi]) => [(lo + hi) / 2 - side / 2, (lo + hi) / 2 + side / 2]) as [

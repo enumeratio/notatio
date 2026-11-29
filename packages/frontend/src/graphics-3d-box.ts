@@ -23,6 +23,7 @@ import {
   point3d,
   polygon3d,
 } from "@notatio/boxes";
+import { minMax } from "./extent.ts";
 import { type Gradient, sampleGradient } from "./palettes.ts";
 import { categoryColors, type ColorOptions, gradientOf, plotPalette, rampColor } from "./plot-color.ts";
 import { label, NOTE_LINE, noteLines } from "./plot-box.ts";
@@ -107,8 +108,7 @@ export const emptyBox = (
 function extent(values: readonly number[]): Range {
   const finite = values.filter(Number.isFinite);
   if (finite.length === 0) return [0, 1];
-  let lo = Math.min(...finite);
-  let hi = Math.max(...finite);
+  let [lo, hi] = minMax(finite);
   if (lo === hi) {
     lo -= 1;
     hi += 1;
@@ -157,10 +157,10 @@ export function surfaceBox(
   const Y = scale(o.yScale);
   const axisRange = (coords: readonly number[], s: typeof X): Range => {
     const t = coords.map((c) => s.fwd(c)).filter(Number.isFinite);
-    return [s.inv(Math.min(...t)), s.inv(Math.max(...t))];
+    const [lo, hi] = minMax(t);
+    return [s.inv(lo), s.inv(hi)];
   };
-  let zmin = Math.min(...finiteZ);
-  let zmax = Math.max(...finiteZ);
+  let [zmin, zmax] = minMax(finiteZ);
   if (zmin === zmax) {
     zmin -= 1;
     zmax += 1;
@@ -350,8 +350,9 @@ export function barChart3dBox(matrix: Grid, o: BarOptions = {}): Box {
   const defaults = { azimuth: 30, elevation: 25 };
   const flat = matrix.flat().filter(Number.isFinite);
   if (nx < 1 || ny < 1 || flat.length === 0) return emptyBox(o, "Fit", defaults, description);
-  const zlo = o.zRange ? o.zRange[0] : Math.min(0, ...flat);
-  const zhi = o.zRange ? o.zRange[1] : Math.max(...flat);
+  const [flatLo, flatHi] = minMax(flat);
+  const zlo = o.zRange ? o.zRange[0] : Math.min(0, flatLo);
+  const zhi = o.zRange ? o.zRange[1] : flatHi;
   const top = zhi === zlo ? zlo + 1 : zhi;
   const sz = unitScale(zlo, top);
   const gradient = gradientOf(o);
@@ -464,7 +465,7 @@ export function curveBox(points: readonly Triple[], o: CurveOptions = {}): Box {
   const loop = o.closed === false ? usable : [...usable, usable[0]!];
   const spans = [0, 1, 2].map((k) => {
     const v = usable.map((p) => p[k]!);
-    return [Math.min(...v), Math.max(...v)] as const;
+    return minMax(v);
   });
   // One scale for every axis: each range is as wide as the widest, about its own middle.
   const span = Math.max(...spans.map(([lo, hi]) => hi - lo), 1e-9);

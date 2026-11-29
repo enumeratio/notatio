@@ -1,4 +1,4 @@
-import { graphics3dOf, isBox, makeBoxes, optionsOfBox } from "@notatio/boxes";
+import { graphics3d, graphics3dOf, graphicsComplex3d, isBox, makeBoxes, optionsOfBox, polygon3d } from "@notatio/boxes";
 import { parseExpression } from "@notatio/formats/expression";
 import { expect, test } from "vite-plus/test";
 import type { Triple } from "../src/plot3d.ts";
@@ -584,6 +584,24 @@ test("what a box holds never leaves its attribute: a description and colors come
   expect(s).toContain('aria-label="&quot; onmouseover=&quot;x"');
   expect(s).toContain('fill="currentColor"');
   expect(s).toContain("&lt;b&gt;");
+});
+
+// `Gpu -> 400` is a documented limit on `Plot3D`: 160 000 vertices, more than a spread into `Math.min` takes.
+const SIDE = 400;
+const wave = (x: number, y: number): number => Math.sin(x / 20) * Math.cos(y / 20);
+
+test("a complex of 400 by 400 vertices is framed by the painter's extent code", () => {
+  const points = grid(SIDE, SIDE, wave).flatMap((row, j) => row.map((z, i) => [i, j, z]));
+  const box = graphics3d([graphicsComplex3d(points, [polygon3d({ Indices: [[0, 1, SIDE + 1, SIDE]] })])], {});
+  const svg = graphics3dSvg(box);
+  expect(svg).toContain("<svg");
+  expect(count(svg, "polygon")).toBe(1);
+});
+
+test("a surface is drawn from its samples: 400 a side under DEEP_TESTS, its ranges found in loops", () => {
+  const side = process.env["DEEP_TESTS"] === "1" ? SIDE : 12;
+  const svg = surface(grid(side, side, wave));
+  expect(count(svg, "polygon")).toBeGreaterThanOrEqual((side - 1) ** 2);
 });
 
 test("a head with no data to draw lowers to nothing", () => {

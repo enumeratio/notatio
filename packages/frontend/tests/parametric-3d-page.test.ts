@@ -48,6 +48,24 @@ const CALLS: readonly (readonly [string, string])[] = [
   ["SphericalPlot3D", "SphericalPlot3D(1 + Sin(4*t)*Sin(3*p)/6, (t, 0, Pi), (p, 0, 2*Pi))"],
 ];
 
+const GREEK: readonly (readonly [string, string])[] = [
+  ["SphericalPlot3D", "SphericalPlot3D(1, (θ, 0, Pi), (φ, 0, 2*Pi))"],
+  ["RevolutionPlot3D", "RevolutionPlot3D(Sin(t), (t, 0, Pi), (θ, 0, 2*Pi))"],
+];
+
+test.each(GREEK)("%s: %s keeps the user's Greek names through the page's kernel", async (head, text) => {
+  const plan = surfacePlanOf(head, graphics3dOfText(text)!.settings);
+  const source = plan.sources[0]!;
+  const ask = await session();
+  const answer = await ask({
+    source: { text: source, format: "epsil" },
+    compile: { target: "javascript", each: true },
+  });
+  expect({ source, ok: answer.ok, error: answer.error }).toEqual({ source, ok: true, error: undefined });
+  const compiled = answer.compiled as CompiledPlot;
+  expect(compiled.items.map((item) => item.code !== undefined)).toEqual([true, true, true]);
+});
+
 test.each(CALLS)("%s: %s has an ASCII source the page's kernel compiles to three samplers", async (head, text) => {
   const plan = surfacePlanOf(head, graphics3dOfText(text)!.settings);
   const source = plan.sources[0]!;

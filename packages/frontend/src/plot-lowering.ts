@@ -38,6 +38,7 @@ import {
   regionPlotBox,
 } from "./regionplot.ts";
 import { fieldOfData, vectorPlotBox, type VectorPlotOptions } from "./vectorplot.ts";
+import { minMax } from "./extent.ts";
 
 /**
  * The heads of the field plots: a grid of values drawn as lines (`ContourPlot`), cells
@@ -744,7 +745,7 @@ export function fieldScaleOf(head: string, settings: PlotSettings, grid: readonl
   if (settings["field"] !== undefined) return settings;
   const flat = grid.flat().filter(Number.isFinite);
   if (flat.length === 0) return settings;
-  const [min, max] = [Math.min(...flat), Math.max(...flat)];
+  const [min, max] = minMax(flat);
   if (isDensity(head)) return spanOf(settings["zrange"]) ? settings : { ...settings, zrange: `${min},${max}` };
   const { levels, count } = levelsOf(settings["contours"]);
   return levels ? settings : { ...settings, contours: JSON.stringify(autoLevels(min, max, count ?? 8)) };
