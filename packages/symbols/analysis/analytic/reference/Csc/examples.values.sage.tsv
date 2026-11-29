@@ -25,7 +25,7 @@ derivative-csc-x-cot-x	diff(csc(SR.var("x")), SR.var("x"))	-cot(x)*csc(x)
 antiderivative-ln-csc-x-cot-x	integrate(csc(SR.var("x")), SR.var("x"))	-log(cot(x) + csc(x))	inconclusive
 n-csc-6-over-5-50	enumeratio_n(csc((6/5)), 50)	1.07291637770990	
 matrixfunction-function-csc-1-1-list-list-1-over			
-csc-positiveinfinity	csc(oo)	RuntimeError: sin_eval(): sin(infinity) encountered	error
+csc-positiveinfinity	csc(oo)	RuntimeError: sin_eval(): sin(infinity) encountered	
 assuming-m-in-integers-refine-csc-pi-times-m			
 assuming-m-in-integers-fullsimplify-refine-csc			
 functionmeromorphic-csc-x-x			
@@ -37,4 +37,4 @@ n-4-times-neg-1-plus-csc-1-over-2-pow-2-times	enumeratio_n((4 * (-1 + ((csc((1/2
 n-csc-1-over-2-plus-1-over-2-times-pi-pow-2	enumeratio_n(((csc(((1/2) + ((1/2) * pi))))^2))	1.29844641040952	
 n-4-times-neg-1-plus-csc-2-pow-2-times-csc-4-pow	enumeratio_n((4 * (-1 + ((csc(2))^2)) * ((csc(4))^2)))	1.46277035971197	
 a-pole-sin-0-0	csc(0)	Infinity	
-csc-complexinfinity-is-indeterminate-for-the	csc(unsigned_infinity)	RuntimeError: sin_eval(): sin(infinity) encountered	error
+csc-complexinfinity-is-indeterminate-for-the	csc(unsigned_infinity)	RuntimeError: sin_eval(): sin(infinity) encountered	

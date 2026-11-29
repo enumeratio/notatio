@@ -16,4 +16,4 @@ arsech-neg-1-over-2	arcsech((-1/2))	I*pi - arcsech(1/2)	disagree
 arsech-2-times-sqrt-1-over-2-plus-sqrt-2	arcsech((2 * sqrt((1 / (2 + sqrt(2))))))	arcsech(2/sqrt(sqrt(2) + 2))	
 arsech-neg-2-times-sqrt-1-over-2-plus-sqrt-2	arcsech((-2 * sqrt((1 / (2 + sqrt(2))))))	arcsech(-2/sqrt(sqrt(2) + 2))	
 arsech-neg-1	arcsech(-1)	I*pi	
-arsech-complexinfinity-is-indeterminate-by	arcsech(unsigned_infinity)	RuntimeError: arcsech_eval(): arcsech(unsigned_infinity) encountered	error
+arsech-complexinfinity-is-indeterminate-by	arcsech(unsigned_infinity)	RuntimeError: arcsech_eval(): arcsech(unsigned_infinity) encountered	

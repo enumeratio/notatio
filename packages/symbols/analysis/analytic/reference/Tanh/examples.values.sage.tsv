@@ -1,41 +1,41 @@
-id	in	out	verdict
-n-forces-the-numeric-result-that-plain	enumeratio_n(tanh(0))	0.000000000000000	
-n-tanh-1	enumeratio_n(tanh(1))	0.761594155955765	
-stays-symbolic-even-at-0-same-as-sinh-and-cosh	tanh(0)	0	
-a-float-argument-evaluates-directly-no-n-needed	tanh(2.2)	0.975743130031452	
-series-tanh-x-x-0-10	enumeratio_series(tanh(SR.var("x")), SR.var("x"), 0, 10)	1*x + (-1/3)*x^3 + 2/15*x^5 + (-17/315)*x^7 + 62/2835*x^9 + Order(x^11)	
-series-tanh-x-x-1-over-2-times-i-times-pi-3	enumeratio_series(tanh(SR.var("x")), SR.var("x"), ((0 + (1/2)*I) * pi), 3)	1*(-1/2*I*pi + x)^(-1) + 1/3*(-1/2*I*pi + x) + (-1/45)*(-1/2*I*pi + x)^3 + Order((-1/2*I*pi + x)^4)	
-series-tanh-at-i-pi-over-2-order-neg-1	enumeratio_series(tanh(SR.var("x")), SR.var("x"), ((0 + (1/2)*I) * pi), -1)	1*(-1/2*I*pi + x)^(-1) + Order(1)	
-tanh-artanh-1-is-1	tanh(arctanh(1))	1	
-arbitrary-precision-via-n	enumeratio_n(tanh((11/5)))	0.975743130031452	
-evaluates-at-a-complex-argument	tanh((2.5 + 1*I))	1.00554801189506 + 0.0123221382558284*I	
-interval-arithmetic-tanh-is-increasing-so-tanh-0			
-uncertainty-propagation-tanh-2-sqrt-3-pm-0-1			
-the-horizontal-asymptote-at-infty	tanh(oo)	1	
-tanh-i-pi-4-i-tan-pi-4-i	tanh((I * (pi / 4)))	I	
-oddness-pulls-the-sign-out-of-a-symbolic	tanh((-SR.var("x")))	tanh(-x)	
-tanh-artanh-x-x-for-every-x	tanh(arctanh(SR.var("x")))	x	
-tanh-artanh-2-2-past-the-real-domain	tanh(arctanh(2))	tanh(1/2*I*pi + 1/2*log(3))	
-derivative-sech-2-x	diff(tanh(SR.var("x")), SR.var("x"))	-tanh(x)^2 + 1	
-antiderivative-ln-cosh-x	integrate(tanh(SR.var("x")), SR.var("x"))	log(cosh(x))	
-tanh-has-no-limit-at-complex-infinity-undefined	tanh(unsigned_infinity)	RuntimeError: tanh_eval(): tanh(unsigned_infinity) encountered	error
-to-30-significant-digits-every-one-correctly	enumeratio_n(tanh(1), 30)	0.761594155955765	
-n-tanh-11-over-5-50	enumeratio_n(tanh((11/5)), 50)	0.975743130031452	
-tanh-list-list-1-over-3-times-i-times-pi-neg-1	[[tanh(((0 + (1/3)*I) * pi)), tanh(((0 + (-1/3)*I) * pi))], [tanh(0), tanh(((0 + (-1/6)*I) * pi))]]	[[I*sqrt(3), -I*sqrt(3)], [0, -1/3*I*sqrt(3)]]	
-tanh-1-over-5-times-i-times-pi	tanh(((0 + (1/5)*I) * pi))	I*sqrt(-2*sqrt(5) + 5)	
-tanh-1-over-24-times-i-times-pi	tanh(((0 + (1/24)*I) * pi))	I*sqrt(6) - I*sqrt(3) + I*sqrt(2) - 2*I	
-matrixfunction-function-tanh-1-1-list-list-1			
-functionmeromorphic-tanh-x-x			
-tanh-x-frac-sinh-x-cosh-x	enumeratio_equal(tanh(1), (sinh(1) / cosh(1)))	True	
-in-exponentials-tanh-x-frac-e-x-e-x-e-x-e-x	SR(tanh(SR.var("x"))).exponentialize()	-(e^(-x) - e^x)/(e^(-x) + e^x)	
-tanh-1-over-12-times-i-times-pi	tanh(((0 + (1/12)*I) * pi))	-I*sqrt(3) + 2*I	
-tanh-1-over-10-times-i-times-pi	tanh(((0 + (1/10)*I) * pi))	1/5*I*sqrt(-10*sqrt(5) + 25)	
-tanh-1-over-9-times-i-times-pi	tanh(((0 + (1/9)*I) * pi))	I*tan(1/9*pi)	
-tanh-1-over-8-times-i-times-pi	tanh(((0 + (1/8)*I) * pi))	I*sqrt(2) - I	
-tanh-1-over-7-times-i-times-pi	tanh(((0 + (1/7)*I) * pi))	I*tan(1/7*pi)	
-tanh-1-over-6-times-i-times-pi	tanh(((0 + (1/6)*I) * pi))	1/3*I*sqrt(3)	
-tanh-2-over-9-times-i-times-pi	tanh(((0 + (2/9)*I) * pi))	I*tan(2/9*pi)	
-n-1-plus-tanh-1-over-2-pow-2-times-tanh-1	enumeratio_n(((1 + ((tanh((1/2)))^2)) * tanh(1)))	0.924234314520019	
-n-tanh-1-over-2-plus-1-over-2-times-i-times-pi	enumeratio_n(tanh(((1/2) + ((0 + (1/2)*I) * pi))))	2.16395341373865 + 6.31425346505887e-128*I	
-n-1-plus-tanh-2-pow-2-times-tanh-4	enumeratio_n(((1 + ((tanh(2))^2)) * tanh(4)))	1.92805516015163	
-n-tanh-2-plus-1-over-2-times-i-times-pi	enumeratio_n(tanh((2 + ((0 + (1/2)*I) * pi))))	1.03731472072755 + 1.30345082528461e-129*I	
+id	in	out
+n-forces-the-numeric-result-that-plain	enumeratio_n(tanh(0))	0.000000000000000
+n-tanh-1	enumeratio_n(tanh(1))	0.761594155955765
+stays-symbolic-even-at-0-same-as-sinh-and-cosh	tanh(0)	0
+a-float-argument-evaluates-directly-no-n-needed	tanh(2.2)	0.975743130031452
+series-tanh-x-x-0-10	enumeratio_series(tanh(SR.var("x")), SR.var("x"), 0, 10)	1*x + (-1/3)*x^3 + 2/15*x^5 + (-17/315)*x^7 + 62/2835*x^9 + Order(x^11)
+series-tanh-x-x-1-over-2-times-i-times-pi-3	enumeratio_series(tanh(SR.var("x")), SR.var("x"), ((0 + (1/2)*I) * pi), 3)	1*(-1/2*I*pi + x)^(-1) + 1/3*(-1/2*I*pi + x) + (-1/45)*(-1/2*I*pi + x)^3 + Order((-1/2*I*pi + x)^4)
+series-tanh-at-i-pi-over-2-order-neg-1	enumeratio_series(tanh(SR.var("x")), SR.var("x"), ((0 + (1/2)*I) * pi), -1)	1*(-1/2*I*pi + x)^(-1) + Order(1)
+tanh-artanh-1-is-1	tanh(arctanh(1))	1
+arbitrary-precision-via-n	enumeratio_n(tanh((11/5)))	0.975743130031452
+evaluates-at-a-complex-argument	tanh((2.5 + 1*I))	1.00554801189506 + 0.0123221382558284*I
+interval-arithmetic-tanh-is-increasing-so-tanh-0		
+uncertainty-propagation-tanh-2-sqrt-3-pm-0-1		
+the-horizontal-asymptote-at-infty	tanh(oo)	1
+tanh-i-pi-4-i-tan-pi-4-i	tanh((I * (pi / 4)))	I
+oddness-pulls-the-sign-out-of-a-symbolic	tanh((-SR.var("x")))	tanh(-x)
+tanh-artanh-x-x-for-every-x	tanh(arctanh(SR.var("x")))	x
+tanh-artanh-2-2-past-the-real-domain	tanh(arctanh(2))	tanh(1/2*I*pi + 1/2*log(3))
+derivative-sech-2-x	diff(tanh(SR.var("x")), SR.var("x"))	-tanh(x)^2 + 1
+antiderivative-ln-cosh-x	integrate(tanh(SR.var("x")), SR.var("x"))	log(cosh(x))
+tanh-has-no-limit-at-complex-infinity-undefined	tanh(unsigned_infinity)	RuntimeError: tanh_eval(): tanh(unsigned_infinity) encountered
+to-30-significant-digits-every-one-correctly	enumeratio_n(tanh(1), 30)	0.761594155955765
+n-tanh-11-over-5-50	enumeratio_n(tanh((11/5)), 50)	0.975743130031452
+tanh-list-list-1-over-3-times-i-times-pi-neg-1	[[tanh(((0 + (1/3)*I) * pi)), tanh(((0 + (-1/3)*I) * pi))], [tanh(0), tanh(((0 + (-1/6)*I) * pi))]]	[[I*sqrt(3), -I*sqrt(3)], [0, -1/3*I*sqrt(3)]]
+tanh-1-over-5-times-i-times-pi	tanh(((0 + (1/5)*I) * pi))	I*sqrt(-2*sqrt(5) + 5)
+tanh-1-over-24-times-i-times-pi	tanh(((0 + (1/24)*I) * pi))	I*sqrt(6) - I*sqrt(3) + I*sqrt(2) - 2*I
+matrixfunction-function-tanh-1-1-list-list-1		
+functionmeromorphic-tanh-x-x		
+tanh-x-frac-sinh-x-cosh-x	enumeratio_equal(tanh(1), (sinh(1) / cosh(1)))	True
+in-exponentials-tanh-x-frac-e-x-e-x-e-x-e-x	SR(tanh(SR.var("x"))).exponentialize()	-(e^(-x) - e^x)/(e^(-x) + e^x)
+tanh-1-over-12-times-i-times-pi	tanh(((0 + (1/12)*I) * pi))	-I*sqrt(3) + 2*I
+tanh-1-over-10-times-i-times-pi	tanh(((0 + (1/10)*I) * pi))	1/5*I*sqrt(-10*sqrt(5) + 25)
+tanh-1-over-9-times-i-times-pi	tanh(((0 + (1/9)*I) * pi))	I*tan(1/9*pi)
+tanh-1-over-8-times-i-times-pi	tanh(((0 + (1/8)*I) * pi))	I*sqrt(2) - I
+tanh-1-over-7-times-i-times-pi	tanh(((0 + (1/7)*I) * pi))	I*tan(1/7*pi)
+tanh-1-over-6-times-i-times-pi	tanh(((0 + (1/6)*I) * pi))	1/3*I*sqrt(3)
+tanh-2-over-9-times-i-times-pi	tanh(((0 + (2/9)*I) * pi))	I*tan(2/9*pi)
+n-1-plus-tanh-1-over-2-pow-2-times-tanh-1	enumeratio_n(((1 + ((tanh((1/2)))^2)) * tanh(1)))	0.924234314520019
+n-tanh-1-over-2-plus-1-over-2-times-i-times-pi	enumeratio_n(tanh(((1/2) + ((0 + (1/2)*I) * pi))))	2.16395341373865 + 6.31425346505887e-128*I
+n-1-plus-tanh-2-pow-2-times-tanh-4	enumeratio_n(((1 + ((tanh(2))^2)) * tanh(4)))	1.92805516015163
+n-tanh-2-plus-1-over-2-times-i-times-pi	enumeratio_n(tanh((2 + ((0 + (1/2)*I) * pi))))	1.03731472072755 + 1.30345082528461e-129*I

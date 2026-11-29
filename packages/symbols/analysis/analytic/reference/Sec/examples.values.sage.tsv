@@ -26,7 +26,7 @@ derivative-sec-x-tan-x	diff(sec(SR.var("x")), SR.var("x"))	sec(x)*tan(x)
 antiderivative-ln-sec-x-tan-x	integrate(sec(SR.var("x")), SR.var("x"))	log(sec(x) + tan(x))	inconclusive
 n-sec-6-over-5-50	enumeratio_n(sec((6/5)), 50)	2.75970360133241	
 matrixfunction-function-sec-1-1-list-list-5-over			
-sec-positiveinfinity	sec(oo)	RuntimeError: cos_eval(): cos(infinity) encountered	error
+sec-positiveinfinity	sec(oo)	RuntimeError: cos_eval(): cos(infinity) encountered	
 assuming-m-in-integers-refine-sec-pi-times-1			
 assuming-m-in-integers-fullsimplify-refine-sec			
 functionmeromorphic-sec-x-x			
@@ -39,4 +39,4 @@ n-2-times-sec-1-times-sec-1-over-2-pow-2-plus	enumeratio_n(((2 * sec(1) * ((sec(
 n-sec-1-over-2-plus-1-over-2-times-pi-pow-2	enumeratio_n(((sec(((1/2) + ((1/2) * pi))))^2))	4.35068529934004	
 n-2-minus-sec-2-pow-2-times-sec-4	enumeratio_n(((2 + (-((sec(2))^2))) * sec(4)))	5.77439920404192	
 a-pole-cos-pi-2-0	sec((pi / 2))	Infinity	
-sec-complexinfinity-is-indeterminate-for-the	sec(unsigned_infinity)	RuntimeError: cos_eval(): cos(infinity) encountered	error
+sec-complexinfinity-is-indeterminate-for-the	sec(unsigned_infinity)	RuntimeError: cos_eval(): cos(infinity) encountered	

@@ -22,6 +22,6 @@ bellnumber-8	bell_number(8)	4140
 bellnumber-9	bell_number(9)	21147	
 bellnumber-1-0			
 bellnumber-2-0			
-a-negative-argument-is-left-unevaluated	bell_number(-1)	ArithmeticError: Bell numbers not defined for negative indices	error
+a-negative-argument-is-left-unevaluated	bell_number(-1)	ArithmeticError: Bell numbers not defined for negative indices	
 a-zero-modulus-inside-a-congruence-check-is-nan	enumeratio_equal(enumeratio_mod(bell_number(9), 23), enumeratio_mod((bell_number(4) + bell_number(5)), 0))	ZeroDivisionError: Integer modulo by zero	error
 bellnumber-range-1-10			

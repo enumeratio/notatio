@@ -43,7 +43,7 @@ functionsurjective-tan-x-x
 functionsingularities-tan-x-x			
 functiondiscontinuities-tan-x-x			
 matrixfunction-function-tan-1-1-list-list-5-over			
-tan-positiveinfinity	tan(oo)	RuntimeError: tan_eval(): tan(infinity) encountered	error
+tan-positiveinfinity	tan(oo)	RuntimeError: tan_eval(): tan(infinity) encountered	
 assuming-m-in-integers-refine-tan-pi-times-m			
 assuming-m-in-integers-fullsimplify-refine-tan			
 threads-element-wise-over-a-list	[tan(0), tan((pi / 4))]	[0, 1]	
@@ -62,4 +62,4 @@ a-pole-cos-pi-2-0-so-the-ratio-blows-up	tan((pi / 2))	Infinity
 same-rule-as-sin-and-cos-a-non-special-numeric	tan(1)	tan(1)	
 a-pole-at-negative-pi-over-2-too	tan((pi / -2))	Infinity	
 a-pole-reached-through-periodicity-unreduced	tan(((pi / -2) + pi))	Infinity	
-tan-complexinfinity-is-indeterminate-poles-recur	tan(unsigned_infinity)	RuntimeError: tan_eval(): tan(infinity) encountered	error
+tan-complexinfinity-is-indeterminate-poles-recur	tan(unsigned_infinity)	RuntimeError: tan_eval(): tan(infinity) encountered	

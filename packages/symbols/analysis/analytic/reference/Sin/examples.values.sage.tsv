@@ -1,96 +1,96 @@
-id	in	out	verdict
-sin-0	sin(0)	0	
-exact-value-at-a-special-angle	sin((pi / 6))	1/2	
-sin-pi-over-4	sin((pi / 4))	1/2*sqrt(2)	
-sin-pi-over-3	sin((pi / 3))	1/2*sqrt(3)	
-sin-pi-over-2	sin((pi / 2))	1	
-sin-pi	sin(pi)	0	
-degrees-d-converts-to-radians-so-sin-60-circ-is			
-a-machine-precision-argument-evaluates	sin(1.2)	0.932039085967226	
-a-huge-10-100-argument	enumeratio_n(sin(((10)^100)))	-0.372376123661277	
-a-huge-3-200-argument	enumeratio_n(sin(((3)^200)))	-0.938731708607075	
-a-huge-neg-7-60-argument	enumeratio_n(sin((-((7)^60))))	0.365121600402356	
-a-huge-10-80-plus-1-over-3-argument	enumeratio_n(sin(((((10)^80) + 1) / 3)))	0.985348301498116	
-sin-1-under-n	enumeratio_n(sin(1))	0.841470984807897	
-n-of-an-exact-argument-gives-an-arbitrary	enumeratio_n(sin((6/5)))	0.932039085967226	
-evaluates-at-a-complex-argument	sin((2.5 + 1*I))	0.923490776043173 - 0.941504933270867*I	
-threads-element-wise-over-a-matrix	[[sin((5 * (pi / 6))), sin(0)], [sin((3 * (pi / 2))), sin((-(pi / 2)))]]	[[1/2, 0], [-1, -1]]	
-exact-value-at-pi-12-frac-sqrt-6-sqrt-2-4	sin((pi / 12))	1/4*sqrt(6) - 1/4*sqrt(2)	
-sin-pi-8-frac-sqrt-2-sqrt-2-2	sin((pi / 8))	1/2*sqrt(-sqrt(2) + 2)	
-sin-pi-10-frac-sqrt-5-1-4	sin((pi / 10))	1/4*sqrt(5) - 1/4	
-sin-5-pi-12-frac-sqrt-6-sqrt-2-4	sin(((5/12) * pi))	1/4*sqrt(6) + 1/4*sqrt(2)	
-sin-3-pi-8-frac-sqrt-2-sqrt-2-2	sin(((3/8) * pi))	1/2*sqrt(sqrt(2) + 2)	
-large-rational-multiples-of-pi-are-reduced	sin(((100/3) * pi))	-1/2*sqrt(3)	
-any-integer-multiple-of-pi-is-a-zero-of-sine	sin((1000001 * pi))	0	
-sin-negate-pi-is-also-zero	sin((-pi))	0	
-sin-4-pi-is-zero	sin((4 * pi))	0	
-a-full-turn-shift-of-a-symbolic-argument-doesn-t	sin((SR.var("x") + (2 * pi)))	sin(x)	
-sin-i-pi-2-i-sinh-pi-2-exactly	sin((I * (pi / 2)))	I*sinh(1/2*pi)	
-n-decimalizes-sin-i-pi-2-not-just-the-exact-form	enumeratio_n(sin((I * (pi / 2))))	2.30129890230729*I	
-interval-arithmetic-the-image-of-pi-6-pi-6-is			
-the-image-of-the-whole-real-line-is-1-1			
-wolfram-answers-sin-infty-with-the-range-of-its	sin(oo)	RuntimeError: sin_eval(): sin(infinity) encountered	error
-uncertainty-propagation-sin-2-pm-0-01-approx-0			
-an-imaginary-argument-rewrites-to-sinh-sin-ix-i	sin((I * SR.var("x")))	I*sinh(x)	
-oddness-pulls-the-sign-out-of-a-symbolic	sin((-SR.var("x")))	sin(-x)	
-a-half-period-shift-reduces-sin-x-pi-sin-x	sin((SR.var("x") + pi))	sin(pi + x)	
-sin-arcsin-x-x-for-every-x	sin(arcsin(SR.var("x")))	x	
-sin-arcsin-2-2-past-the-real-domain	sin(arcsin(2))	2	
-sin-arcsin-of-a-complex-argument	sin(arcsin((1 + 2*I)))	2*I + 1	
-sin-arccos-x-sqrt-1-x-2	sin(arccos(SR.var("x")))	sqrt(-x^2 + 1)	
-sin-arctan-x-frac-x-sqrt-1-x-2	sin(arctan(SR.var("x")))	x/sqrt(x^2 + 1)	
-derivative-frac-d-dx-sin-x-cos-x	diff(sin(SR.var("x")), SR.var("x"))	cos(x)	
-second-derivative	diff(sin(SR.var("x")), SR.var("x"), SR.var("x"))	-sin(x)	
-antiderivative	integrate(sin(SR.var("x")), SR.var("x"))	-cos(x)	
-area-under-one-arch-int-0-pi-sin-x-dx-2	integrate(sin(SR.var("x")), SR.var("x"), 0, pi)	2	
-int-sin-3-x-dx-cos-x-frac-13-cos-3-x-odd-powers	integrate(((sin(SR.var("x")))^3), SR.var("x"))	1/3*cos(x)^3 - cos(x)	
-taylor-series-about-0-only-odd-powers-appear	enumeratio_series(sin(SR.var("x")), SR.var("x"), 0, 10)	1*x + (-1/6)*x^3 + 1/120*x^5 + (-1/5040)*x^7 + 1/362880*x^9 + Order(x^11)	
-the-fundamental-limit-lim-x-to-0-frac-sin-x-x-1			
-to-30-significant-digits-every-one-correctly	enumeratio_n(sin(1), 30)	0.841470984807897	
-a-huge-24-40-argument-reduces-exactly-mod-2-pi	enumeratio_n(sin(((24)^40)))	0.400083152719766	
-n-sin-6-over-5-50	enumeratio_n(sin((6/5)), 50)	0.932039085967226	
-functiondomain-sin-x-x			
-functionrange-sin-x-x-y			
-functionperiod-sin-x-x			
-functionanalytic-sin-x-x			
-functioninjective-sin-x-x			
-functionsurjective-sin-x-x			
-functionsingularities-sin-x-x			
-functiondiscontinuities-sin-x-x			
-matrixfunction-function-sin-1-1-list-list-5-over			
-assuming-m-in-integers-refine-sin-pi-times-m			
-assuming-m-in-integers-fullsimplify-sin-pi-times			
-threads-element-wise-over-a-list	[sin(0), sin((pi / 2)), sin(pi)]	[0, 1, 0]	
-degrees-d-converts-a-degree-measure-to-radians			
-pythagorean-identity-sin-2-x-cos-2-x-1-here-at-x	(((sin((pi / 6)))^2) + ((cos((pi / 6)))^2))	1	
-odd-function-sin-x-sin-x	enumeratio_equal(sin((-(pi / 6))), (-sin((pi / 6))))	True	
-period-2-pi-adding-a-full-turn-doesn-t-change	sin(((pi / 6) + (2 * pi)))	1/2	
-double-angle-formula-via-trigexpand	SR(sin((2 * SR.var("x")))).trig_expand()	2*cos(x)*sin(x)	
-angle-addition-formula-via-trigexpand	SR(sin((SR.var("x") + SR.var("y")))).trig_expand()	cos(y)*sin(x) + cos(x)*sin(y)	
-triple-angle-formula	SR(sin((3 * SR.var("x")))).trig_expand()	3*cos(x)^2*sin(x) - sin(x)^3	
-power-reduction-sin-2-x-frac-1-cos-2x-2	SR(((sin(SR.var("x")))^2)).trig_reduce()	-1/2*cos(2*x) + 1/2	
-euler-s-formula-sin-x-frac-e-ix-e-ix-2i	SR(sin(SR.var("x"))).exponentialize()	-1/2*I*e^(I*x) + 1/2*I*e^(-I*x)	
-simplify-knows-the-pythagorean-identity	SR((((sin(SR.var("x")))^2) + ((cos(SR.var("x")))^2))).simplify_full()	1	
-the-same-through-fullsimplify	SR((((sin(SR.var("x")))^2) + ((cos(SR.var("x")))^2))).simplify_full()	1	
-sin-3-over-10-times-pi	sin(((3/10) * pi))	1/4*sqrt(5) + 1/4	
-integrate-sin-t-pow-2-t-0-positiveinfinity	integrate(sin(((SR.var("t"))^2)), SR.var("t"), 0, oo)	1/4*sqrt(2)*sqrt(pi)	
-integrate-sin-t-pow-2-t-0-1-over-2-times-pi	integrate(((sin(SR.var("t")))^2), SR.var("t"), 0, ((1/2) * pi))	1/4*pi	
-neg-2-times-neg-2-times-sin-1-over-2-pow-4-plus	((-2 * ((-2 * ((sin((1/2)))^4)) + (2 * ((sin((1/2)))^2))) * ((sin(1))^2)) + ((sin(1))^4))	sin(1)^4 + 4*(sin(1/2)^4 - sin(1/2)^2)*sin(1)^2	
-n-i-times-sin-1-over-2-plus-cos-1-over-2-pow-2	enumeratio_n((((((0 + 1*I) * sin((1/2))) + cos((1/2))))^2))	0.540302305868140 + 0.841470984807897*I	
-integrate-sin-t-pow-3-t-0-1-over-2-times-pi	integrate(((sin(SR.var("t")))^3), SR.var("t"), 0, ((1/2) * pi))	2/3	
-n-i-times-sin-1-over-2-plus-cos-1-over-2-pow-2-2	enumeratio_n((((((0 + 1*I) * sin((1/2))) + cos((1/2))))^2))	0.540302305868140 + 0.841470984807897*I	
-n-neg-i-times-sin-1-over-2-plus-cos-1-over-2-pow	enumeratio_n((((((0 + -1*I) * sin((1/2))) + cos((1/2))))^2))	0.540302305868140 - 0.841470984807897*I	
-n-integrate-1-over-t-times-sin-t-t-0	enumeratio_n(integrate(((1 / SR.var("t")) * sin(SR.var("t"))), SR.var("t"), 0, oo))	1.57079632679490	
-n-integrate-1-over-sqrt-t-times-sin-t-t-0	enumeratio_n(integrate(((1 / sqrt(SR.var("t"))) * sin(SR.var("t"))), SR.var("t"), 0, oo))	1.25331413731550	
-n-integrate-1-over-t-times-sin-1-over-2-times-t	enumeratio_n(integrate(((1 / SR.var("t")) * sin(((1/2) * SR.var("t"))) * cos(((1/2) * SR.var("t")))), SR.var("t"), 0, oo))	0.785398163397448	
-n-sin-1-pow-2	enumeratio_n(((sin(1))^2))	0.708073418273571	
-n-sin-1-over-2-plus-1-over-2-times-pi-pow-2	enumeratio_n(((sin(((1/2) + ((1/2) * pi))))^2))	0.770151152934070	
-1-radian-isn-t-a-recognized-special-angle-so	sin(1)	sin(1)	
-sin-2-a-generic-argument-stays-symbolic	sin(2)	sin(2)	
-sin-x-plus-y-stays-symbolic	sin((SR.var("x") + SR.var("y")))	sin(x + y)	
-pi-15-has-a-radical-form-but-like-wolfram-s	sin((pi / 15))	sin(1/15*pi)	
-a-huge-exact-argument-is-reduced-modulo-2-pi	enumeratio_n(sin(((10)^20)))	-0.645251285265781	
-an-even-huger-argument-11-38	enumeratio_n(sin(((11)^38)))	0.867534193184863	
-sin-complexinfinity-is-indeterminate-off-the	sin(unsigned_infinity)	RuntimeError: sin_eval(): sin(infinity) encountered	error
-the-special-angle-table-reaches-past-30-45-60	sin((pi / 5))	1/4*sqrt(-2*sqrt(5) + 10)	
-functionexpand-gives-the-nested-radical-form			
+id	in	out
+sin-0	sin(0)	0
+exact-value-at-a-special-angle	sin((pi / 6))	1/2
+sin-pi-over-4	sin((pi / 4))	1/2*sqrt(2)
+sin-pi-over-3	sin((pi / 3))	1/2*sqrt(3)
+sin-pi-over-2	sin((pi / 2))	1
+sin-pi	sin(pi)	0
+degrees-d-converts-to-radians-so-sin-60-circ-is		
+a-machine-precision-argument-evaluates	sin(1.2)	0.932039085967226
+a-huge-10-100-argument	enumeratio_n(sin(((10)^100)))	-0.372376123661277
+a-huge-3-200-argument	enumeratio_n(sin(((3)^200)))	-0.938731708607075
+a-huge-neg-7-60-argument	enumeratio_n(sin((-((7)^60))))	0.365121600402356
+a-huge-10-80-plus-1-over-3-argument	enumeratio_n(sin(((((10)^80) + 1) / 3)))	0.985348301498116
+sin-1-under-n	enumeratio_n(sin(1))	0.841470984807897
+n-of-an-exact-argument-gives-an-arbitrary	enumeratio_n(sin((6/5)))	0.932039085967226
+evaluates-at-a-complex-argument	sin((2.5 + 1*I))	0.923490776043173 - 0.941504933270867*I
+threads-element-wise-over-a-matrix	[[sin((5 * (pi / 6))), sin(0)], [sin((3 * (pi / 2))), sin((-(pi / 2)))]]	[[1/2, 0], [-1, -1]]
+exact-value-at-pi-12-frac-sqrt-6-sqrt-2-4	sin((pi / 12))	1/4*sqrt(6) - 1/4*sqrt(2)
+sin-pi-8-frac-sqrt-2-sqrt-2-2	sin((pi / 8))	1/2*sqrt(-sqrt(2) + 2)
+sin-pi-10-frac-sqrt-5-1-4	sin((pi / 10))	1/4*sqrt(5) - 1/4
+sin-5-pi-12-frac-sqrt-6-sqrt-2-4	sin(((5/12) * pi))	1/4*sqrt(6) + 1/4*sqrt(2)
+sin-3-pi-8-frac-sqrt-2-sqrt-2-2	sin(((3/8) * pi))	1/2*sqrt(sqrt(2) + 2)
+large-rational-multiples-of-pi-are-reduced	sin(((100/3) * pi))	-1/2*sqrt(3)
+any-integer-multiple-of-pi-is-a-zero-of-sine	sin((1000001 * pi))	0
+sin-negate-pi-is-also-zero	sin((-pi))	0
+sin-4-pi-is-zero	sin((4 * pi))	0
+a-full-turn-shift-of-a-symbolic-argument-doesn-t	sin((SR.var("x") + (2 * pi)))	sin(x)
+sin-i-pi-2-i-sinh-pi-2-exactly	sin((I * (pi / 2)))	I*sinh(1/2*pi)
+n-decimalizes-sin-i-pi-2-not-just-the-exact-form	enumeratio_n(sin((I * (pi / 2))))	2.30129890230729*I
+interval-arithmetic-the-image-of-pi-6-pi-6-is		
+the-image-of-the-whole-real-line-is-1-1		
+wolfram-answers-sin-infty-with-the-range-of-its	sin(oo)	RuntimeError: sin_eval(): sin(infinity) encountered
+uncertainty-propagation-sin-2-pm-0-01-approx-0		
+an-imaginary-argument-rewrites-to-sinh-sin-ix-i	sin((I * SR.var("x")))	I*sinh(x)
+oddness-pulls-the-sign-out-of-a-symbolic	sin((-SR.var("x")))	sin(-x)
+a-half-period-shift-reduces-sin-x-pi-sin-x	sin((SR.var("x") + pi))	sin(pi + x)
+sin-arcsin-x-x-for-every-x	sin(arcsin(SR.var("x")))	x
+sin-arcsin-2-2-past-the-real-domain	sin(arcsin(2))	2
+sin-arcsin-of-a-complex-argument	sin(arcsin((1 + 2*I)))	2*I + 1
+sin-arccos-x-sqrt-1-x-2	sin(arccos(SR.var("x")))	sqrt(-x^2 + 1)
+sin-arctan-x-frac-x-sqrt-1-x-2	sin(arctan(SR.var("x")))	x/sqrt(x^2 + 1)
+derivative-frac-d-dx-sin-x-cos-x	diff(sin(SR.var("x")), SR.var("x"))	cos(x)
+second-derivative	diff(sin(SR.var("x")), SR.var("x"), SR.var("x"))	-sin(x)
+antiderivative	integrate(sin(SR.var("x")), SR.var("x"))	-cos(x)
+area-under-one-arch-int-0-pi-sin-x-dx-2	integrate(sin(SR.var("x")), SR.var("x"), 0, pi)	2
+int-sin-3-x-dx-cos-x-frac-13-cos-3-x-odd-powers	integrate(((sin(SR.var("x")))^3), SR.var("x"))	1/3*cos(x)^3 - cos(x)
+taylor-series-about-0-only-odd-powers-appear	enumeratio_series(sin(SR.var("x")), SR.var("x"), 0, 10)	1*x + (-1/6)*x^3 + 1/120*x^5 + (-1/5040)*x^7 + 1/362880*x^9 + Order(x^11)
+the-fundamental-limit-lim-x-to-0-frac-sin-x-x-1		
+to-30-significant-digits-every-one-correctly	enumeratio_n(sin(1), 30)	0.841470984807897
+a-huge-24-40-argument-reduces-exactly-mod-2-pi	enumeratio_n(sin(((24)^40)))	0.400083152719766
+n-sin-6-over-5-50	enumeratio_n(sin((6/5)), 50)	0.932039085967226
+functiondomain-sin-x-x		
+functionrange-sin-x-x-y		
+functionperiod-sin-x-x		
+functionanalytic-sin-x-x		
+functioninjective-sin-x-x		
+functionsurjective-sin-x-x		
+functionsingularities-sin-x-x		
+functiondiscontinuities-sin-x-x		
+matrixfunction-function-sin-1-1-list-list-5-over		
+assuming-m-in-integers-refine-sin-pi-times-m		
+assuming-m-in-integers-fullsimplify-sin-pi-times		
+threads-element-wise-over-a-list	[sin(0), sin((pi / 2)), sin(pi)]	[0, 1, 0]
+degrees-d-converts-a-degree-measure-to-radians		
+pythagorean-identity-sin-2-x-cos-2-x-1-here-at-x	(((sin((pi / 6)))^2) + ((cos((pi / 6)))^2))	1
+odd-function-sin-x-sin-x	enumeratio_equal(sin((-(pi / 6))), (-sin((pi / 6))))	True
+period-2-pi-adding-a-full-turn-doesn-t-change	sin(((pi / 6) + (2 * pi)))	1/2
+double-angle-formula-via-trigexpand	SR(sin((2 * SR.var("x")))).trig_expand()	2*cos(x)*sin(x)
+angle-addition-formula-via-trigexpand	SR(sin((SR.var("x") + SR.var("y")))).trig_expand()	cos(y)*sin(x) + cos(x)*sin(y)
+triple-angle-formula	SR(sin((3 * SR.var("x")))).trig_expand()	3*cos(x)^2*sin(x) - sin(x)^3
+power-reduction-sin-2-x-frac-1-cos-2x-2	SR(((sin(SR.var("x")))^2)).trig_reduce()	-1/2*cos(2*x) + 1/2
+euler-s-formula-sin-x-frac-e-ix-e-ix-2i	SR(sin(SR.var("x"))).exponentialize()	-1/2*I*e^(I*x) + 1/2*I*e^(-I*x)
+simplify-knows-the-pythagorean-identity	SR((((sin(SR.var("x")))^2) + ((cos(SR.var("x")))^2))).simplify_full()	1
+the-same-through-fullsimplify	SR((((sin(SR.var("x")))^2) + ((cos(SR.var("x")))^2))).simplify_full()	1
+sin-3-over-10-times-pi	sin(((3/10) * pi))	1/4*sqrt(5) + 1/4
+integrate-sin-t-pow-2-t-0-positiveinfinity	integrate(sin(((SR.var("t"))^2)), SR.var("t"), 0, oo)	1/4*sqrt(2)*sqrt(pi)
+integrate-sin-t-pow-2-t-0-1-over-2-times-pi	integrate(((sin(SR.var("t")))^2), SR.var("t"), 0, ((1/2) * pi))	1/4*pi
+neg-2-times-neg-2-times-sin-1-over-2-pow-4-plus	((-2 * ((-2 * ((sin((1/2)))^4)) + (2 * ((sin((1/2)))^2))) * ((sin(1))^2)) + ((sin(1))^4))	sin(1)^4 + 4*(sin(1/2)^4 - sin(1/2)^2)*sin(1)^2
+n-i-times-sin-1-over-2-plus-cos-1-over-2-pow-2	enumeratio_n((((((0 + 1*I) * sin((1/2))) + cos((1/2))))^2))	0.540302305868140 + 0.841470984807897*I
+integrate-sin-t-pow-3-t-0-1-over-2-times-pi	integrate(((sin(SR.var("t")))^3), SR.var("t"), 0, ((1/2) * pi))	2/3
+n-i-times-sin-1-over-2-plus-cos-1-over-2-pow-2-2	enumeratio_n((((((0 + 1*I) * sin((1/2))) + cos((1/2))))^2))	0.540302305868140 + 0.841470984807897*I
+n-neg-i-times-sin-1-over-2-plus-cos-1-over-2-pow	enumeratio_n((((((0 + -1*I) * sin((1/2))) + cos((1/2))))^2))	0.540302305868140 - 0.841470984807897*I
+n-integrate-1-over-t-times-sin-t-t-0	enumeratio_n(integrate(((1 / SR.var("t")) * sin(SR.var("t"))), SR.var("t"), 0, oo))	1.57079632679490
+n-integrate-1-over-sqrt-t-times-sin-t-t-0	enumeratio_n(integrate(((1 / sqrt(SR.var("t"))) * sin(SR.var("t"))), SR.var("t"), 0, oo))	1.25331413731550
+n-integrate-1-over-t-times-sin-1-over-2-times-t	enumeratio_n(integrate(((1 / SR.var("t")) * sin(((1/2) * SR.var("t"))) * cos(((1/2) * SR.var("t")))), SR.var("t"), 0, oo))	0.785398163397448
+n-sin-1-pow-2	enumeratio_n(((sin(1))^2))	0.708073418273571
+n-sin-1-over-2-plus-1-over-2-times-pi-pow-2	enumeratio_n(((sin(((1/2) + ((1/2) * pi))))^2))	0.770151152934070
+1-radian-isn-t-a-recognized-special-angle-so	sin(1)	sin(1)
+sin-2-a-generic-argument-stays-symbolic	sin(2)	sin(2)
+sin-x-plus-y-stays-symbolic	sin((SR.var("x") + SR.var("y")))	sin(x + y)
+pi-15-has-a-radical-form-but-like-wolfram-s	sin((pi / 15))	sin(1/15*pi)
+a-huge-exact-argument-is-reduced-modulo-2-pi	enumeratio_n(sin(((10)^20)))	-0.645251285265781
+an-even-huger-argument-11-38	enumeratio_n(sin(((11)^38)))	0.867534193184863
+sin-complexinfinity-is-indeterminate-off-the	sin(unsigned_infinity)	RuntimeError: sin_eval(): sin(infinity) encountered
+the-special-angle-table-reaches-past-30-45-60	sin((pi / 5))	1/4*sqrt(-2*sqrt(5) + 10)
+functionexpand-gives-the-nested-radical-form		
