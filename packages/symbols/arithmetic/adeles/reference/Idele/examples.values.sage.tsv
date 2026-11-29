@@ -1,6 +1,6 @@
 id	in	out	verdict
-the-principal-idele-7-at-every-place	Ideles(QQ)([7], 7)		
-7-and-its-inverse-cancel-everywhere	(Ideles(QQ)([7], 7) * Ideles(QQ)([(1/7)], (1/7)))		
+the-principal-idele-7-at-every-place	Ideles(QQ)([7], 7)	Idèle with values:	
+7-and-its-inverse-cancel-everywhere	(Ideles(QQ)([7], 7) * Ideles(QQ)([(1/7)], (1/7)))	Idèle with values:	
 idele-with-a-zero-real-part	Ideles(QQ)([0], 1)	TypeError: 0th infinite value (0) must be a non-zero element of Real Interval Field with 53 bits of precision	error
 golden-multiply-rational-real-parts	(Ideles(QQ)([-1], (1/4)) * Ideles(QQ)([1], (7/3)))	Idèle with values:	
 golden-multiply-integer-idele	(Ideles(QQ)([-1], 6) * Ideles(QQ)([1], 2))	Idèle with values:	

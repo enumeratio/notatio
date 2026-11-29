@@ -1,7 +1,7 @@
 id	in	out	verdict
 product-list-1-2-3-4			
 the-empty-product-is-1-by-convention-matching			
-prod-i-1-6-i-2-6-2	enumeratio_product(lambda _i: ((_i)^2), 1, 6)		
+prod-i-1-6-i-2-6-2	enumeratio_product(lambda _i: ((_i)^2), 1, 6)	518400	
 a-symbolic-upper-limit-prod-i-1-n-i-2-n-2			
 product-k-pow-2-k-1-6	enumeratio_product(lambda _k: ((_k)^2), 1, 6)	518400	
 product-k-pow-2-k-1-n	product(((SR.var("k"))^2), SR.var("k"), 1, SR.var("n"))	factorial(n)^2	

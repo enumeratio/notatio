@@ -1,2 +1,2 @@
-id	section	role	expr	expected	caption
-from-its-growth-string	Basic		[SetPartition, [RestrictedGrowthString, [List, 0, 1, 0, 2]]]	[SetPartition, [List, [List, 1, 3], [List, 2], [List, 4]]]	From its restricted growth string: block j holds the positions labelled j
+id	section	role	expr	expected	caption	sage.kind	sage.note
+from-its-growth-string	Basic		[SetPartition, [RestrictedGrowthString, [List, 0, 1, 0, 2]]]	[SetPartition, [List, [List, 1, 3], [List, 2], [List, 4]]]	From its restricted growth string: block j holds the positions labelled j	emit	Ours gives the set partition [[1,3],[2],[4]]; the emitted Sage program echoes the growth string [0,1,0,2] unconverted, so the conversion is never asked of Sage.

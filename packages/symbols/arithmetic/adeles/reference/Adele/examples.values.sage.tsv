@@ -1,9 +1,9 @@
 id	in	out	verdict
-the-principal-adele-5-at-every-place	Adeles(QQ)(5)		
-adele-2-profinitenumber-1-6-times-3	(Adeles(QQ)([2], Qhat(1, 6)) * 3)		
+the-principal-adele-5-at-every-place	Adeles(QQ)(5)	(5, 5)	
+adele-2-profinitenumber-1-6-times-3	(Adeles(QQ)([2], Qhat(1, 6)) * 3)	(6, 3 mod 18)	
 adding-a-principal-adele-and-one-carrying-pi	(Adeles(QQ)(5) + Adeles(QQ)([pi], Qhat(1, 6)))	(8.141592653589794?, 0 mod 6)	disagree
-equal-adeles-need-not-share-a-modulus	enumeratio_equal(Adeles(QQ)([1], Qhat(2, 6)), Adeles(QQ)([1], Qhat(5, 9)))		
-unequal-real-parts-are-not-equal	enumeratio_equal(Adeles(QQ)([2], Qhat(2, 6)), Adeles(QQ)([1], Qhat(5, 9)))		
+equal-adeles-need-not-share-a-modulus	enumeratio_equal(Adeles(QQ)([1], Qhat(2, 6)), Adeles(QQ)([1], Qhat(5, 9)))	True	
+unequal-real-parts-are-not-equal	enumeratio_equal(Adeles(QQ)([2], Qhat(2, 6)), Adeles(QQ)([1], Qhat(5, 9)))	False	
 golden-idele-to-adele-1	Adeles(QQ)(Ideles(QQ)([-1], (-5/2)))	(-1, -5/2)	
 golden-idele-to-adele-2	Adeles(QQ)(Ideles(QQ)([-1], (4/3)))	(-1, 4/3)	
 golden-idele-to-adele-3	Adeles(QQ)(Ideles(QQ)([-1], -1))	(-1, -1)	
