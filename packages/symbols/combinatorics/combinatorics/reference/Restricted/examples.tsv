@@ -1,2 +1,2 @@
-id	section	role	expr	expected	caption	epsil.back	wolfram.kind	wolfram.note
-restricted-multiples-of-three	Basic		[Restricted, [Range, 1, 10], [Function, [Equal, [Mod, n, 3], 0], n]]	[List, 3, 6, 9]	The multiples of 3 up to 10	Unreadable	domain	Restricted has no Wolfram counterpart; the call is emitted as enumeratio`Restricted, which Wolfram does not define and echoes unevaluated, while ours returns {3, 6, 9}.
+id	section	role	expr	expected	caption	epsil.back	wolfram.note	wolfram.skip
+restricted-multiples-of-three	Basic		[Restricted, [Range, 1, 10], [Function, [Equal, [Mod, n, 3], 0], n]]	[List, 3, 6, 9]	The multiples of 3 up to 10	Unreadable	Restricted has no Wolfram counterpart (Wolfram's own Restricted is another function), so the call goes out under our own context and stays inert in the kernel.	true

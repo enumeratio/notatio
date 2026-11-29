@@ -1,2 +1,2 @@
-id	in	out	tex.in	tex.out	verdict
-restricted-multiples-of-three	enumeratio`Restricted[Range[1, 10], Function[n, (Mod[n, 3] == 0)]]	enumeratio`Restricted[{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}, Function[n, Mod[n, 3] == 0]]	\text{enumeratio$\grave{ }$Restricted}(\text{Range}[1,10],n\unicode{f4a1}(n \bmod 3)=0)	\text{enumeratio$\grave{ }$Restricted}(\{1,2,3,4,5,6,7,8,9,10\},n\unicode{f4a1}(n \bmod 3)=0)	disagree
+id	in
+restricted-multiples-of-three	enumeratio`Restricted[Range[1, 10], Function[n, (Mod[n, 3] == 0)]]

@@ -1,2 +1,2 @@
-id	in	out	tex.in	tex.out	verdict
-the-one-line-word-231	CyclePartition[List[2, 3, 1]]	CyclePartition[{2, 3, 1}]	\text{CyclePartition}(\{2,3,1\})	\text{CyclePartition}(\{2,3,1\})	disagree
+id	in
+the-one-line-word-231	CyclePartition[List[2, 3, 1]]

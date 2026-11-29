@@ -1,6 +1,6 @@
 import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
 import { type CompileStance, extendHead } from "./extend.ts";
-import { addHeadSignature, EVALUATES_OPERANDS } from "./overloads.ts";
+import { addHeadSignature, EVALUATES_OPERANDS, replaceHeadSignature } from "./overloads.ts";
 
 // Reading values back out of compute-engine expressions.
 //
@@ -351,6 +351,22 @@ export function widenSignatureKeepingNative(
   nativeAccepts?: (op: Expression) => boolean,
 ): void {
   addHeadSignature(ce, name, signature, nativeAccepts, true);
+}
+
+/**
+ * Replace a native head's signature with `signature`, result type included: for a head whose
+ * answer has another shape than compute-engine's (ExtendedGCD's nested pair, not a flat triple),
+ * where a joined result would keep the native shape in a union. Every call the replacement
+ * admits must be answered by a handler of ours; `nativeAccepts` gates the native handler as in
+ * `widenSignature`.
+ */
+export function replaceSignature(
+  ce: ComputeEngine,
+  name: string,
+  signature: string,
+  nativeAccepts?: (op: Expression) => boolean,
+): void {
+  replaceHeadSignature(ce, name, signature, nativeAccepts);
 }
 
 /**

@@ -1,2 +1,2 @@
-id	section	role	expr	expected	caption	wolfram.kind	wolfram.note
-subsets	Basic		[CollectionTable, [Subsets, 2]]	[CollectionTable, [Subsets, 2]]	held inert: it evaluates to itself, and is drawn by the element	domain	CollectionTable is held inert here and drawn by the element; Wolfram has no such head, so it returns the call with its argument evaluated.
+id	section	role	expr	expected	caption	wolfram.note	wolfram.skip
+subsets	Basic		[CollectionTable, [Subsets, 2]]	[CollectionTable, [Subsets, 2]]	held inert: it evaluates to itself, and is drawn by the element	CollectionTable has no Wolfram counterpart; the call stays inert in the kernel.	true

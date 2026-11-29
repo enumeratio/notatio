@@ -1,2 +1,2 @@
-id	section	role	expr	expected	caption	wolfram.kind	wolfram.note
-the-one-line-word-231			[InverseAfterComplementAfterReverse, [Permutation, [List, 2, 3, 1]]]	[Permutation, [List, 2, 3, 1]]	the one-line word $231$	domain	InverseAfterComplementAfterReverse has no Wolfram counterpart; the emitted call is left unevaluated there (it echoes InverseAfterComplementAfterReverse[...] with the list), while ours computes the value.
+id	section	role	expr	expected	caption	wolfram.note	wolfram.skip
+the-one-line-word-231			[InverseAfterComplementAfterReverse, [Permutation, [List, 2, 3, 1]]]	[Permutation, [List, 2, 3, 1]]	the one-line word $231$	InverseAfterComplementAfterReverse has no Wolfram counterpart; the call stays inert in the kernel.	true

@@ -1,2 +1,2 @@
-id	section	role	expr	expected	caption	wolfram.kind	wolfram.note
-the-one-line-word-231			[ToLehmerCode, [Permutation, [List, 2, 3, 1]]]	[PermutationInversion, [List, 1, 1, 0]]	the one-line word $231$	domain	ToLehmerCode has no Wolfram counterpart; the emitted call is left unevaluated there (it echoes ToLehmerCode[...] with the list), while ours computes the value.
+id	section	role	expr	expected	caption	wolfram.note	wolfram.skip
+the-one-line-word-231			[ToLehmerCode, [Permutation, [List, 2, 3, 1]]]	[PermutationInversion, [List, 1, 1, 0]]	the one-line word $231$	ToLehmerCode has no Wolfram counterpart; the call stays inert in the kernel.	true
