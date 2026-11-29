@@ -1,53 +1,53 @@
-id	in	out	tex.in	tex.out
-12-hat-z-8-hat-z-4-hat-z				
-profinitenumber-3-12-times-profinitenumber-5-8				
-equal-cosets-need-not-share-a-modulus				
-numerator-profinitenumber-2-over-3-5				
-denominator-profinitenumber-2-over-3-5				
-projecting-to-q-2				
-projecting-to-q-3				
-profinitenumber-26-20-normalises-to-6-20				
-a-negative-value-normalises-into-the-coset				
-a-negative-modulus-normalises-to-positive				
-a-rational-value-reduces-mod-a-rational-modulus				
-modulus-zero-collapses-to-the-rational-itself				
-subtracting-an-integer-from-a-profinite-number				
-squaring-a-profinite-number				
-dividing-by-an-exact-integer-divisor				
-numerator-of-an-unreduced-rational	Numerator[Rational[3, 3]]			
-denominator-of-a-negative-unreduced-rational	Denominator[Rational[-3, 3]]			
-crt-glued-from-its-2-adic-and-3-adic-images				
-a-rational-value-and-a-rational-modulus				
-lenstra-s-profinite-fibonacci-numbers				
-lenstra-s-profinite-lucas-numbers				
-gluing-projections-back-by-crt-is-the-identity				
-golden-add-2-4-3-mod-37-6				
-golden-add-11-mod-18-2-mod-35				
-golden-add-187-4-mod-47-1-mod-3				
-golden-add-7-4-mod-57-2-1-4				
-golden-add-2-mod-48-12				
-golden-add-2-27-mod-31				
-golden-multiply-2-4-3-mod-37-6				
-golden-multiply-11-mod-18-2-mod-35				
-golden-multiply-187-4-mod-47-1-mod-3				
-golden-multiply-7-4-mod-57-2-1-4				
-golden-multiply-2-mod-48-12				
-golden-multiply-2-27-mod-31				
-golden-equal-2-4-3-mod-37-6				
-golden-equal-11-mod-18-2-mod-35				
-golden-equal-2-mod-29-3-3-mod-5				
-golden-equal-2-mod-48-12				
-golden-numerator-2	Numerator[-2]	-2	\text{Numerator}[-2]	-2
-golden-numerator-11-mod-18				
-golden-numerator-187-4-mod-47				
-golden-numerator-4-3	Numerator[Rational[-4, 3]]	-4	\text{Numerator}\left[-\frac{4}{3}\right]	-4
-golden-denominator-2	Denominator[-2]	1	\text{Denominator}[-2]	1
-golden-denominator-11-mod-18				
-golden-denominator-187-4-mod-47				
-golden-denominator-4-3	Denominator[Rational[-4, 3]]	3	\text{Denominator}\left[-\frac{4}{3}\right]	3
-5-doesn-t-divide-the-modulus-so-nothing-is-known				
-dividing-by-a-profinite-number-stays-unevaluated				
-a-non-integer-numerator-refuses-fibonacci				
-numerator-of-a-plain-rational-is-untouched	Numerator[Rational[3, 4]]	3	\text{Numerator}\left[\frac{3}{4}\right]	3
-denominator-of-a-plain-rational-is-untouched	Denominator[Rational[3, 4]]	4	\text{Denominator}\left[\frac{3}{4}\right]	4
-only-profinitenumber-gets-numerator-not-adele				
+id	in	out	tex.in	tex.out	verdict
+12-hat-z-8-hat-z-4-hat-z					
+profinitenumber-3-12-times-profinitenumber-5-8					
+equal-cosets-need-not-share-a-modulus					
+numerator-profinitenumber-2-over-3-5					
+denominator-profinitenumber-2-over-3-5					
+projecting-to-q-2					
+projecting-to-q-3					
+profinitenumber-26-20-normalises-to-6-20					
+a-negative-value-normalises-into-the-coset					
+a-negative-modulus-normalises-to-positive					
+a-rational-value-reduces-mod-a-rational-modulus					
+modulus-zero-collapses-to-the-rational-itself					
+subtracting-an-integer-from-a-profinite-number					
+squaring-a-profinite-number					
+dividing-by-an-exact-integer-divisor					
+numerator-of-an-unreduced-rational	Numerator[Rational[3, 3]]	1	\text{Numerator}\left[\frac{3}{3}\right]	1	disagree
+denominator-of-a-negative-unreduced-rational	Denominator[Rational[-3, 3]]	1	\text{Denominator}\left[-\frac{3}{3}\right]	1	disagree
+crt-glued-from-its-2-adic-and-3-adic-images					
+a-rational-value-and-a-rational-modulus					
+lenstra-s-profinite-fibonacci-numbers					
+lenstra-s-profinite-lucas-numbers					
+gluing-projections-back-by-crt-is-the-identity					
+golden-add-2-4-3-mod-37-6					
+golden-add-11-mod-18-2-mod-35					
+golden-add-187-4-mod-47-1-mod-3					
+golden-add-7-4-mod-57-2-1-4					
+golden-add-2-mod-48-12					
+golden-add-2-27-mod-31					
+golden-multiply-2-4-3-mod-37-6					
+golden-multiply-11-mod-18-2-mod-35					
+golden-multiply-187-4-mod-47-1-mod-3					
+golden-multiply-7-4-mod-57-2-1-4					
+golden-multiply-2-mod-48-12					
+golden-multiply-2-27-mod-31					
+golden-equal-2-4-3-mod-37-6					
+golden-equal-11-mod-18-2-mod-35					
+golden-equal-2-mod-29-3-3-mod-5					
+golden-equal-2-mod-48-12					
+golden-numerator-2	Numerator[-2]	-2	\text{Numerator}[-2]	-2	
+golden-numerator-11-mod-18					
+golden-numerator-187-4-mod-47					
+golden-numerator-4-3	Numerator[Rational[-4, 3]]	-4	\text{Numerator}\left[-\frac{4}{3}\right]	-4	
+golden-denominator-2	Denominator[-2]	1	\text{Denominator}[-2]	1	
+golden-denominator-11-mod-18					
+golden-denominator-187-4-mod-47					
+golden-denominator-4-3	Denominator[Rational[-4, 3]]	3	\text{Denominator}\left[-\frac{4}{3}\right]	3	
+5-doesn-t-divide-the-modulus-so-nothing-is-known					
+dividing-by-a-profinite-number-stays-unevaluated					
+a-non-integer-numerator-refuses-fibonacci					
+numerator-of-a-plain-rational-is-untouched	Numerator[Rational[3, 4]]	3	\text{Numerator}\left[\frac{3}{4}\right]	3	
+denominator-of-a-plain-rational-is-untouched	Denominator[Rational[3, 4]]	4	\text{Denominator}\left[\frac{3}{4}\right]	4	
+only-profinitenumber-gets-numerator-not-adele					
