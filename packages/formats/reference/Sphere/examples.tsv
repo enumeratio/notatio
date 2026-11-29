@@ -1,0 +1,2 @@
+id	section	role	expr	expected	caption
+sphere	Basic		[Sphere, [Tuple, 0, 0, 0], 1]	[Sphere, [Tuple, 0, 0, 0], 1]	A unit sphere about the origin

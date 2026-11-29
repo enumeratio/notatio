@@ -90,6 +90,29 @@ test("a graphics head holds, arguments and all", () => {
     expect(ce.lookupDefinition(head), head).toBeDefined();
 });
 
+// compute-engine dropped these from its library (0.204.1, 0.204.3; CE-1912): a host declares them. They are held
+// inert, print as `\mathrm{Head}(...)` and read back as the same call; `Triangle` stays compute-engine's.
+const FIGURES: [string, unknown][] = [
+  ["Polygon", ["Polygon", ["List", ["Tuple", 0, 0], ["Tuple", 1, 0], ["Tuple", 0, 1]]]],
+  ["Segment", ["Segment", ["Tuple", 0, 0], ["Tuple", 1, 1]]],
+  ["GeometricVector", ["GeometricVector", ["Tuple", 1, 2]]],
+  ["Sphere", ["Sphere", ["Tuple", 0, 0, 0], 1]],
+];
+
+test.each(FIGURES)("%s is declared, held, printed as \\mathrm and read back", (head, json) => {
+  const ce = engine();
+  const boxed = ce.box(json as never);
+  expect(boxed.isValid).toBe(true);
+  expect(boxed.evaluate().json).toEqual(boxed.json);
+  const latex = boxed.latex;
+  expect(latex).toContain(`\\mathrm{${head}}`);
+  expect(ce.parse(latex).json).toEqual(boxed.json);
+});
+
+test("Triangle is still compute-engine's, and not declared by us", () => {
+  expect(GRAPHICS_HEADS).not.toContain("Triangle");
+});
+
 test("Histogram draws at one argument and still computes at two", () => {
   const ce = engine();
   const run = (src: string): unknown => ce.box(parseExpression(src).json).evaluate().json;
