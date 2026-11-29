@@ -34,7 +34,7 @@ import {
   plotItems,
   solidEdge,
 } from "./plot-box.ts";
-import { categoryColors, type ColorOptions, plotPalette, rampColor } from "./plot-color.ts";
+import { categoryColors, COLOR_SCALE, type ColorOptions, onPage, plotPalette, rampColor } from "./plot-color.ts";
 import { svg } from "./svg-draw.ts";
 import type { DisplayList, GraphicsPrimitive, MarkItem } from "./tiles-canvas.ts";
 
@@ -209,7 +209,7 @@ export function barChartBox(
                 Max: [g + 1 - BAR_GAP / 2 - (size - 1 - j) * width, Math.max(0, v)],
               }),
               "Bar",
-              { FaceForm: colorOf(v, j) },
+              { FaceForm: colorOf(v, j), ...(opts.gradient !== undefined && { [COLOR_SCALE]: true }) },
             ),
           ]
         : [],
@@ -781,8 +781,10 @@ export function drawChart(box: BoxNode): ChartDrawing {
   const unit = plotW / dx;
   for (const { prim, look } of plotItems(box)) {
     const p = optionsOfBox(prim);
-    const edges = optionEdges(look.EdgeForm);
-    const color = typeof look.FaceForm === "string" ? look.FaceForm : undefined;
+    // A color that is a value on the gradient is drawn mixed toward the page's foreground.
+    const paint = look[COLOR_SCALE] === true ? onPage : (c: string): string => c;
+    const edges = optionEdges(look.EdgeForm).map((e) => ({ ...e, color: paint(e.color) }));
+    const color = typeof look.FaceForm === "string" ? paint(look.FaceForm) : undefined;
     const opacity = typeof look.Opacity === "number" ? look.Opacity : undefined;
     const face = { ...(color && { color }), ...(opacity !== undefined && { opacity }), edges };
     switch (prim[0]) {

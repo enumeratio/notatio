@@ -54,6 +54,23 @@ export function plotPalette(options: ColorOptions = {}, fallback: string = DEFAU
 export const gradientOf = (options: ColorOptions = {}, fallback: string = DEFAULT_GRADIENT): Gradient =>
   plotPalette(options, fallback).gradient;
 
+/**
+ * The option a mark's look carries when its colors are values on the plot's gradient (an arrow by
+ * its field's strength, a bar by its height), not a series' own color. Ours, not Wolfram's.
+ */
+export const COLOR_SCALE = "ColorScale";
+
+/** The share of its own color a gradient mark keeps on a page; the rest is the page's foreground. */
+export const MARK_COLOR_SHARE = 78;
+
+/**
+ * A gradient color as a page draws a thin mark in it: mixed toward the page's foreground, which
+ * lifts the gradient's dark end on a dark page and deepens its pale end on a light one. The box
+ * keeps the gradient's own color; a host without a page (a terminal) draws that.
+ */
+export const onPage = (color: string): string =>
+  `color-mix(in oklab, ${color} ${MARK_COLOR_SHARE}%, var(--notatio-fg, currentColor))`;
+
 /** A color on the plot's gradient, `t` in [0, 1]; a non-finite `t` is the first stop. */
 export const rampColor = (palette: Palette, t: number): string => sampleGradient(palette.gradient, t);
 

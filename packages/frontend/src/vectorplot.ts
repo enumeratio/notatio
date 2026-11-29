@@ -7,7 +7,7 @@
 
 import { arrow, type Box, graphics, line, type OptionValue, style, tag } from "@notatio/boxes";
 import { fieldImageSize, plotArea } from "./plot-box.ts";
-import { categoryColors, type ColorOptions, plotPalette, rampColor } from "./plot-color.ts";
+import { categoryColors, COLOR_SCALE, type ColorOptions, plotPalette, rampColor } from "./plot-color.ts";
 
 /** A planar vector field, in data coordinates. Returning a non-finite
  * component marks the point as a singularity (arrow/streamline stops there). */
@@ -297,6 +297,8 @@ export function vectorPlotBox(
   const [oneColor] = categoryColors(palette, 1);
   const colorOf = (mag: number): string =>
     opts.uncolored ? oneColor! : rampColor(palette, cap > 0 ? Math.min(1, mag / cap) : 0);
+  // A mark colored by its field's strength says so, for a page to keep it in contrast.
+  const scaled: Record<string, OptionValue> = opts.uncolored ? {} : { [COLOR_SCALE]: true };
 
   const marks: Box[] = [];
   if (kind === "vector") {
@@ -332,7 +334,7 @@ export function vectorPlotBox(
             }),
             "Series",
           ),
-          { EdgeForm: stroke(color, ARROW_WIDTH), FaceForm: color },
+          { EdgeForm: stroke(color, ARROW_WIDTH), FaceForm: color, ...scaled },
         ),
       );
     }
@@ -346,7 +348,7 @@ export function vectorPlotBox(
       });
       if (pts.length < 2) continue;
       const color = colorOf(s.mag);
-      const look = { EdgeForm: stroke(color, STREAM_WIDTH, STREAM_OPACITY), FaceForm: color };
+      const look = { EdgeForm: stroke(color, STREAM_WIDTH, STREAM_OPACITY), FaceForm: color, ...scaled };
       marks.push(style(tag(line({ Points: pts.map((p) => [p.x, p.y]) }), "Series"), look));
       // A single mid-line head shows the flow direction without clutter.
       const mid = Math.floor(pts.length / 2);
@@ -365,7 +367,7 @@ export function vectorPlotBox(
               }),
               "Series",
             ),
-            { EdgeForm: stroke(color, STREAM_WIDTH), FaceForm: color },
+            { EdgeForm: stroke(color, STREAM_WIDTH), FaceForm: color, ...scaled },
           ),
         );
       }

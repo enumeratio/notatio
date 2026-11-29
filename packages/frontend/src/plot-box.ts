@@ -26,7 +26,7 @@ import {
   tag,
 } from "@notatio/boxes";
 import type { Edge } from "./graphics-rules.ts";
-import { categoryColors, type ColorOptions, plotPalette, rampColor } from "./plot-color.ts";
+import { categoryColors, COLOR_SCALE, type ColorOptions, onPage, plotPalette, rampColor } from "./plot-color.ts";
 import { type GraphicsLook, pixels } from "./directives.ts";
 import type { Point, Primitive } from "./primitives.ts";
 import { isLinear, scale } from "./scales.ts";
@@ -633,6 +633,7 @@ export function plotBox(input: readonly PlotPoint[] | readonly PlotSeries[], opt
           "Series",
           {
             FaceForm: color,
+            ...(opts.colorBy && { [COLOR_SCALE]: true }),
             ...(styled.opacity !== undefined && { Opacity: styled.opacity }),
             ...(styled.pointSize && { PointSize: pixels(styled.pointSize) }),
           },
@@ -674,7 +675,7 @@ export function plotBox(input: readonly PlotPoint[] | readonly PlotSeries[], opt
           ...((own || opts.colorBy) && { SegmentColors: pairColors }),
         }),
         "Series",
-        { EdgeForm: strokeOf(styled, color, CURVE_WIDTH) },
+        { EdgeForm: strokeOf(styled, color, CURVE_WIDTH), ...(opts.colorBy && !own && { [COLOR_SCALE]: true }) },
       ),
     );
   });
@@ -1034,14 +1035,16 @@ export function drawPlot(box: BoxNode, hover?: number): PlotDrawing {
   const pointsOf = (prim: BoxNode): number[][] => pointList(optionsOfBox(prim).Points);
   const mark = (prim: BoxNode, look: Options, clipped: boolean): void => {
     const p = optionsOfBox(prim);
-    const edges = edgesOf(look.EdgeForm);
-    const color = typeof look.FaceForm === "string" ? look.FaceForm : undefined;
+    // A color that is a value on the gradient is drawn mixed toward the page's foreground.
+    const paint = look[COLOR_SCALE] === true ? onPage : (c: string): string => c;
+    const edges = edgesOf(look.EdgeForm).map((e) => ({ ...e, color: paint(e.color) }));
+    const color = typeof look.FaceForm === "string" ? paint(look.FaceForm) : undefined;
     const opacity = typeof look.Opacity === "number" ? look.Opacity : undefined;
     switch (prim[0]) {
       case "LineBox": {
         const breaks = numbers(p.Breaks);
         const points = pointsOf(prim).map(px);
-        const colors = Array.isArray(p.SegmentColors) ? (p.SegmentColors as string[]) : undefined;
+        const colors = Array.isArray(p.SegmentColors) ? (p.SegmentColors as string[]).map(paint) : undefined;
         if (!colors) return push({ head: "Line", points, ...(breaks && { breaks }) }, { edges }, clipped);
         // One colored segment per adjacent pair that the pen does not lift between.
         let k = 0;
@@ -1056,7 +1059,7 @@ export function drawPlot(box: BoxNode, hover?: number): PlotDrawing {
         return;
       }
       case "PointBox": {
-        const colors = Array.isArray(p.PointColors) ? (p.PointColors as string[]) : undefined;
+        const colors = Array.isArray(p.PointColors) ? (p.PointColors as string[]).map(paint) : undefined;
         // `PointSize` is a point's diameter in px.
         const size = typeof look.PointSize === "number" ? look.PointSize / 2 : undefined;
         pointsOf(prim).forEach((q, i) =>
