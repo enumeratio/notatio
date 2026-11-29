@@ -1,7 +1,7 @@
-id	in
-conditioned-probability-point-given-bound	Probability[Conditioned[(x == 2), LessEqual[x, 5]], Distributed[x, PoissonDistribution[3]]]
-conditioned-expectation-mean-given-bound	Expectation[Conditioned[x, LessEqual[x, 3]], Distributed[x, PoissonDistribution[3]]]
-conditioned-expectation-point	Expectation[Conditioned[Power[x, 2], (x == 3)], Distributed[x, PoissonDistribution[3]]]
-conditioned-probability-interval-given-bound	Probability[Conditioned[LessEqual[x, 3], LessEqual[1, x]], Distributed[x, PoissonDistribution[3]]]
-conditioned-probability-continuous-interval	Probability[Conditioned[LessEqual[x, 0], LessEqual[-1, x]], Distributed[x, NormalDistribution[0, 1]]]
-conditioned-expectation-continuous-unevaluated	Expectation[Conditioned[x, LessEqual[x, 3]], Distributed[x, NormalDistribution[0, 1]]]
+id	in	out	tex.in	tex.out	verdict
+conditioned-probability-point-given-bound	Probability[Conditioned[(x == 2), LessEqual[x, 5]], Distributed[x, PoissonDistribution[3]]]	45/184	\text{Probability}[x=2\unicode{f3d3}x\leq 5,x\unicode{f3d2}\text{PoissonDistribution}[3]]	\frac{45}{184}	
+conditioned-expectation-mean-given-bound	Expectation[Conditioned[x, LessEqual[x, 3]], Distributed[x, PoissonDistribution[3]]]	51/26	\text{Expectation}[x\unicode{f3d3}x\leq 3,x\unicode{f3d2}\text{PoissonDistribution}[3]]	\frac{51}{26}	
+conditioned-expectation-point	Expectation[Conditioned[Power[x, 2], (x == 3)], Distributed[x, PoissonDistribution[3]]]	9	\text{Expectation}\left[x^2\unicode{f3d3}x=3,x\unicode{f3d2}\text{PoissonDistribution}[3]\right]	9	
+conditioned-probability-interval-given-bound	Probability[Conditioned[LessEqual[x, 3], LessEqual[1, x]], Distributed[x, PoissonDistribution[3]]]	12/(-1 + E^3)	\text{Probability}[x\leq 3\unicode{f3d3}1\leq x,x\unicode{f3d2}\text{PoissonDistribution}[3]]	\frac{12}{e^3-1}	
+conditioned-probability-continuous-interval	Probability[Conditioned[LessEqual[x, 0], LessEqual[-1, x]], Distributed[x, NormalDistribution[0, 1]]]	Erf[1/Sqrt[2]]/(1 + Erf[1/Sqrt[2]])	\text{Probability}[x\leq 0\unicode{f3d3}-1\leq x,x\unicode{f3d2}\text{NormalDistribution}[0,1]]	\frac{\text{erf}\left(\frac{1}{\sqrt{2}}\right)}{\text{erf}\left(\frac{1}{\sqrt{2}}\right)+1}	
+conditioned-expectation-continuous-unevaluated	Expectation[Conditioned[x, LessEqual[x, 3]], Distributed[x, NormalDistribution[0, 1]]]	-(Sqrt[2/Pi]/(E^(9/2)*(1 + Erf[3/Sqrt[2]])))	\text{Expectation}[x\unicode{f3d3}x\leq 3,x\unicode{f3d2}\text{NormalDistribution}[0,1]]	-\frac{\sqrt{\frac{2}{\pi }}}{e^{9/2} \left(\text{erf}\left(\frac{3}{\sqrt{2}}\right)+1\right)}	disagree

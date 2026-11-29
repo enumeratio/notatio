@@ -1,3 +1,3 @@
-id	section	role	expr	expected	caption
-one	Basic		[FaceForm, Red]	[FaceForm, Red]	A face alone
-in-graphics	Basic		[Graphics, [List, [FaceForm, Red], [EdgeForm, Black], [Disk, [Tuple, 0, 0], 1]]]	[Graphics, [List, [FaceForm, Red], [EdgeForm, Black], [Disk, [Tuple, 0, 0], 1]]]	A red face with a black outline
+id	section	role	expr	expected	caption	wolfram.note	wolfram.skip
+one	Basic		[FaceForm, Red]	[FaceForm, Red]	A face alone	The kernel answers an inert FaceForm[...] graphics directive that holds no value a comparison can read.	true
+in-graphics	Basic		[Graphics, [List, [FaceForm, Red], [EdgeForm, Black], [Disk, [Tuple, 0, 0], 1]]]	[Graphics, [List, [FaceForm, Red], [EdgeForm, Black], [Disk, [Tuple, 0, 0], 1]]]	A red face with a black outline	The kernel answers a Graphics[...] picture, a drawing with no value a comparison can read.	true

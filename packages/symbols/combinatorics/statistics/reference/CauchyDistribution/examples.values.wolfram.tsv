@@ -1,5 +1,5 @@
-id	in
-cauchy-pdf-exact	PDF[CauchyDistribution[0, 1], 0]
-cauchy-cdf-exact	CDF[CauchyDistribution[0, 1], 1]
-cauchy-default-is-standard	CauchyDistribution[]
-cauchy-mean-indeterminate	Mean[CauchyDistribution[0, 1]]
+id	in	out	tex.in	tex.out
+cauchy-pdf-exact	PDF[CauchyDistribution[0, 1], 0]	Pi^(-1)	\text{PDF}[\text{CauchyDistribution}[0,1],0]	\frac{1}{\pi }
+cauchy-cdf-exact	CDF[CauchyDistribution[0, 1], 1]	3/4	\text{CDF}[\text{CauchyDistribution}[0,1],1]	\frac{3}{4}
+cauchy-default-is-standard	CauchyDistribution[]	CauchyDistribution[0, 1]	\text{CauchyDistribution}[]	\text{CauchyDistribution}[0,1]
+cauchy-mean-indeterminate	Mean[CauchyDistribution[0, 1]]	Indeterminate	\text{Mean}[\text{CauchyDistribution}[0,1]]	\text{Indeterminate}

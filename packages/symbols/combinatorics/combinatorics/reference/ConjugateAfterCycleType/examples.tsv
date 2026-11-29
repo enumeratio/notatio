@@ -1,2 +1,2 @@
-id	section	role	expr	expected	caption
-the-one-line-word-231			[ConjugateAfterCycleType, [Permutation, [List, 2, 3, 1]]]	[IntegerPartition, [List, 1, 1, 1]]	the one-line word $231$
+id	section	role	expr	expected	caption	wolfram.kind	wolfram.note
+the-one-line-word-231			[ConjugateAfterCycleType, [Permutation, [List, 2, 3, 1]]]	[IntegerPartition, [List, 1, 1, 1]]	the one-line word $231$	domain	ConjugateAfterCycleType has no Wolfram counterpart; the emitted call is left unevaluated there (it echoes ConjugateAfterCycleType[...] with the list), while ours computes the value.

@@ -1,3 +1,3 @@
-id	in
-two-six	[2, 6]
-constructor-example	[3, 2, 2]
+id	in	out
+two-six	[2, 6]	[2, 6]
+constructor-example	[3, 2, 2]	[3, 2, 2]

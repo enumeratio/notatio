@@ -6,13 +6,13 @@ order-1-5-at-3-2	ExpIntegralE[1.5, 3.2]	0.009156991428870985		E_{1.5}(3.2)	0.009
 series-expintegrale-n-x-x-0-4	Series[ExpIntegralE[n, x], List[x, 0, 4]]	x^(-1 + n)*Gamma[1 - n] + SeriesData[x, 0, {(-1 + n)^(-1), (2 - n)^(-1), 1/(2*(-3 + n)), (24 - 6*n)^(-1), 1/(24*(-5 + n))}, 0, 5, 1]		\text{Series}[E_n(x),\{x,0,4\}]	\left(\frac{1}{n-1}+\frac{x}{2-n}+\frac{x^2}{2 (n-3)}+\frac{x^3}{24-6 n}+\frac{x^4}{24 (n-5)}+O\left(x^5\right)\right)+x^{n-1} \Gamma (1-n)	inconclusive
 series-expintegrale-1-x-x-0-4	Series[ExpIntegralE[1, x], List[x, 0, 4]]	SeriesData[x, 0, {-EulerGamma - Log[x], 1, -1/4, 1/18, -1/96}, 0, 5, 1]		\text{Series}[E_1(x),\{x,0,4\}]	(-\log (x)-\gamma )+x-\frac{x^2}{4}+\frac{x^3}{18}-\frac{x^4}{96}+O\left(x^5\right)	disagree
 normal-series-expintegrale-n-x-x	Normal[Series[ExpIntegralE[n, x], List[x, Infinity, 4]]]	(-((n*(1 + n)*(2 + n))/x^4) + (n*(1 + n))/x^3 - n/x^2 + x^(-1))/E^x		\text{Normal}[\text{Series}[E_n(x),\{x,\infty ,4\}]]	e^{-x} \left(-\frac{(n+1) (n+2) n}{x^4}+\frac{(n+1) n}{x^3}-\frac{n}{x^2}+\frac{1}{x}\right)	inconclusive
-order-2-over-3-at-negative-real-z	N[ExpIntegralE[Rational[2, 3], -2.2]]					
-order-5-over-3-at-negative-real-z	N[ExpIntegralE[Rational[5, 3], -2.2]]					
-large-integer-order-500000	ExpIntegralE[500000, 2.5]					
-large-order-beside-an-underflowing-power	N[ExpIntegralE[170, 100]]					
+order-2-over-3-at-negative-real-z	N[ExpIntegralE[Rational[2, 3], -2.2]]	-5.529110899548034 - 1.783825990744862*I		N\left[E_{\frac{2}{3}}(-2.2)\right]	-5.52911-1.78383 i	
+order-5-over-3-at-negative-real-z	N[ExpIntegralE[Rational[5, 3], -2.2]]	-4.7085457193573435 - 5.886625769458046*I		N\left[E_{\frac{5}{3}}(-2.2)\right]	-4.70855-5.88663 i	
+large-integer-order-500000	ExpIntegralE[500000, 2.5]	1.6416950473764168*^-7		E_{500000}(2.5)	\text{1.6416950473764168$\grave{ }$*${}^{\wedge}$-7}	
+large-order-beside-an-underflowing-power	N[ExpIntegralE[170, 100]]	0.		N[E_{170}(100)]	0.	
 large-order-at-a-negative-argument	N[ExpIntegralE[170, -100]]	1.2360641479174505*^33 - 7.358966048241095*^33*I		N[E_{170}(-100)]	1.23606\times 10^{33}-7.35897\times 10^{33} i	disagree
 n-expintegrale-340-neg-100	N[ExpIntegralE[340, -100]]	0. + 0.*I		N[E_{340}(-100)]	0.\, +0. i	disagree
-n-expintegrale-neg-170-neg-2	N[ExpIntegralE[-170, -2]]					
+n-expintegrale-neg-170-neg-2	N[ExpIntegralE[-170, -2]]	-2.4246705428834072*^255		N[E_{-170}(-2)]	-2.42467\times 10^{255}	disagree
 non-integer-order	ExpIntegralE[0.5, 2.5]	0.02841429970928976		E_{0.5}(2.5)	0.0284143	
 exact-arguments-under-n	N[ExpIntegralE[1, 1]]	0.21938393439552026		N[E_1(1)]	0.219384	
 n-expintegrale-1-plus-i-2-plus-3i	N[ExpIntegralE[Complex[1, 1], Complex[2, 3]]]	-0.018943830508374043 + 0.020443770102830158*I		N[E_{1+i}(2+3 i)]	-0.0189438+0.0204438 i	
@@ -32,4 +32,4 @@ e-0-x-e-x-x	ExpIntegralE[0, x]	1/(E^x*x)		E_0(x)	\frac{e^{-x}}{x}
 expintegrale-0-0	ExpIntegralE[0, 0]	ComplexInfinity		E_0(0)	\text{ComplexInfinity}	
 expintegrale-3-0	ExpIntegralE[3, 0]	1/2		E_3(0)	\frac{1}{2}	
 n-expintegrale-1-1e-400-d30	N[ExpIntegralE[1, Power[10, -400]], 30]	920.4568215327167407465900697836632806094`30.	920.456821532716740746590069784	N\left[E_1\left(\frac{1}{10^{400}}\right),30\right]	920.456821532716740746590069784	
-functionexpand-expintegrale-2-over-3-z	FunctionExpand[ExpIntegralE[Rational[2, 3], z]]					
+functionexpand-expintegrale-2-over-3-z	FunctionExpand[ExpIntegralE[Rational[2, 3], z]]	Gamma[1/3, z]/z^(1/3)		\text{FunctionExpand}\left[E_{\frac{2}{3}}(z)\right]	\frac{\Gamma \left(\frac{1}{3},z\right)}{\sqrt[3]{z}}	

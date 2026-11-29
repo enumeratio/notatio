@@ -1,2 +1,2 @@
-id	in
-from-a-binary-tree	List[List[0, 0], List[0, List[0, 0]]]
+id	in	out	tex.in	tex.out	verdict
+from-a-binary-tree	List[List[0, 0], List[0, List[0, 0]]]	{{0, 0}, {0, {0, 0}}}	\left( \begin{array}{cc}  0 & 0 \\  0 & \{0,0\} \\ \end{array} \right)	\left( \begin{array}{cc}  0 & 0 \\  0 & \{0,0\} \\ \end{array} \right)	disagree

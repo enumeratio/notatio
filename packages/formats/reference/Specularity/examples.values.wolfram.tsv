@@ -1,2 +1,2 @@
-id	in
-one	Specularity[0.5]
+id	in	out	tex.in	tex.out
+one	Specularity[0.5]	Specularity[0.5]	\text{Specularity}[0.5]	\text{Specularity}[0.5]

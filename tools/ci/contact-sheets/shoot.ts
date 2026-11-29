@@ -14,11 +14,13 @@ import { createRequire } from "node:module";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { changedExampleIds, changedHeads, describeSelection, examplesToShoot, headPath } from "./changed-heads.ts";
+import { SHEET_BROWSER_ARGS } from "./launch.ts";
 import { CONDITIONS, sheetPages, type Cell, type SheetRow } from "./sheet.ts";
 
 /** The part of Playwright this script uses; the package lives under web/, so it is loaded from there. */
 interface Locator {
   count(): Promise<number>;
+  locator(selector: string): Locator;
   nth(index: number): Locator;
   getAttribute(name: string): Promise<string | null>;
   scrollIntoViewIfNeeded(): Promise<void>;
@@ -46,12 +48,8 @@ const { chromium } = createRequire(new URL("../../../web/package.json", import.m
   chromium: { launch(options: { headless: boolean; args: string[] }): Promise<Browser> };
 };
 
-/** Field and complex plots draw on WebGL: headed under `xvfb-run`, on ANGLE's SwiftShader, as the GPU stories run
- *  (`web/tests/stories/playwright.gpu.config.ts`); headless Chromium on a runner leaves their canvases blank. */
-const LAUNCH = {
-  headless: false,
-  args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
-};
+/** Headed, on software GL, with a software 2-D canvas, since the sheet reads screenshots (`launch.ts` says why). */
+const LAUNCH = { headless: false, args: SHEET_BROWSER_ARGS };
 
 /** Examples shot per head: every one the PR adds or changes, then the rest in page order up to this many. */
 const MAX_EXAMPLES = 30;
@@ -124,7 +122,7 @@ async function shootCondition(
   url: string,
   setup: (typeof SETUPS)[number],
   changed: ReadonlySet<string>,
-): Promise<{ status: number; ids: string[]; cells: Map<string, Cell>; skipped: number }> {
+): Promise<{ status: number; ids: string[]; cells: Map<string, Cell>; skipped: number; late: string[] }> {
   const context = await browser.newContext({
     viewport: { width: setup.width, height: 900 },
     colorScheme: setup.scheme,
@@ -135,7 +133,7 @@ async function shootCondition(
     const page = await context.newPage();
     const response = await page.goto(url, { waitUntil: "load" });
     const status = response?.status() ?? 0;
-    if (status >= 400) return { status, ids: [], cells: new Map(), skipped: 0 };
+    if (status >= 400) return { status, ids: [], cells: new Map(), skipped: 0, late: [] };
     await page.waitForLoadState("networkidle", { timeout: SETTLE_TIMEOUT }).catch(() => undefined);
     await page.waitForTimeout(1000);
     const examples = page.locator(".ref-example");
@@ -153,21 +151,42 @@ async function shootCondition(
     const chosen = examplesToShoot(all, changed, MAX_EXAMPLES);
     const ids: string[] = [];
     const cells = new Map<string, Cell>();
+    const late: string[] = [];
     for (const i of chosen) {
       const example = examples.nth(i);
       const id = all[i]!;
       ids.push(id);
       try {
         await example.scrollIntoViewIfNeeded();
+        if (!(await drawn(page, example))) late.push(id);
         cells.set(id, { png: await example.screenshot({ timeout: ACTION_TIMEOUT }) });
       } catch (error) {
         cells.set(id, { error: reason(error) });
       }
     }
-    return { status, ids, cells, skipped: count - chosen.length };
+    return { status, ids, cells, skipped: count - chosen.length, late };
   } finally {
     await context.close().catch(() => undefined);
   }
+}
+
+/** How long a cell may take to draw once scrolled into view. A cold page on a runner, first in its condition,
+ *  needed several seconds: shot after network idle and a fixed second, the light column came out blank. */
+const DRAW_TIMEOUT = 20_000;
+
+/** Waits until every live cell in the example has drawn its Out (`data-rendered`, set by the cell when its
+ *  value or plot has rendered; a WebGL plot copies its canvas in the same call). False when it did not in time,
+ *  and the shot is taken anyway and named in the summary. */
+async function drawn(page: Page, example: Locator): Promise<boolean> {
+  const pending = example.locator("notatio-cell:not([data-rendered])");
+  for (let waited = 0; waited < DRAW_TIMEOUT; waited += 200) {
+    if ((await pending.count()) === 0) {
+      await page.waitForTimeout(200);
+      return true;
+    }
+    await page.waitForTimeout(200);
+  }
+  return false;
 }
 
 async function main(): Promise<void> {
@@ -231,6 +250,9 @@ async function main(): Promise<void> {
         for (const [i, setup] of SETUPS.entries())
           for (const [id, cell] of results[i].cells)
             if ("error" in cell) failures.push(`${head} / ${id} / ${setup.name}: ${cell.error}`);
+        for (const [i, setup] of SETUPS.entries())
+          for (const id of results[i].late)
+            failures.push(`${head} / ${id} / ${setup.name}: not drawn within ${DRAW_TIMEOUT / 1000} s, shot anyway`);
 
         const pages = sheetPages(head, rows);
         const composer = await browser.newContext({ viewport: { width: 1700, height: 900 }, colorScheme: "light" });

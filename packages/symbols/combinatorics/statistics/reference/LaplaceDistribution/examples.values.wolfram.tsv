@@ -1,5 +1,5 @@
-id	in
-laplace-pdf-exact	PDF[LaplaceDistribution[0, Rational[1, 2]], 0]
-laplace-cdf-exact	CDF[LaplaceDistribution[0, Rational[1, 2]], 0]
-laplace-mean-exact	Mean[LaplaceDistribution[0, Rational[1, 2]]]
-laplace-variance-exact	Variance[LaplaceDistribution[0, Rational[1, 2]]]
+id	in	out	tex.in	tex.out
+laplace-pdf-exact	PDF[LaplaceDistribution[0, Rational[1, 2]], 0]	1	\text{PDF}\left[\text{LaplaceDistribution}\left[0,\frac{1}{2}\right],0\right]	1
+laplace-cdf-exact	CDF[LaplaceDistribution[0, Rational[1, 2]], 0]	1/2	\text{CDF}\left[\text{LaplaceDistribution}\left[0,\frac{1}{2}\right],0\right]	\frac{1}{2}
+laplace-mean-exact	Mean[LaplaceDistribution[0, Rational[1, 2]]]	0	\text{Mean}\left[\text{LaplaceDistribution}\left[0,\frac{1}{2}\right]\right]	0
+laplace-variance-exact	Variance[LaplaceDistribution[0, Rational[1, 2]]]	1/2	\text{Variance}\left[\text{LaplaceDistribution}\left[0,\frac{1}{2}\right]\right]	\frac{1}{2}

@@ -1,4 +1,4 @@
-id	in
-characteristicfunction-normal	CharacteristicFunction[NormalDistribution[2, 3], t]
-characteristicfunction-poisson	CharacteristicFunction[PoissonDistribution[2], 0]
-characteristicfunction-cauchy-standard	CharacteristicFunction[CauchyDistribution[0, 1], t]
+id	in	out	tex.in	tex.out
+characteristicfunction-normal	CharacteristicFunction[NormalDistribution[2, 3], t]	E^((2*I)*t - (9*t^2)/2)	\text{CharacteristicFunction}[\text{NormalDistribution}[2,3],t]	e^{-\frac{9 t^2}{2}+2 i t}
+characteristicfunction-poisson	CharacteristicFunction[PoissonDistribution[2], 0]	1	\text{CharacteristicFunction}[\text{PoissonDistribution}[2],0]	1
+characteristicfunction-cauchy-standard	CharacteristicFunction[CauchyDistribution[0, 1], t]	E^(-(t*Sign[t]))	\text{CharacteristicFunction}[\text{CauchyDistribution}[0,1],t]	e^{-t \text{sgn}(t)}

@@ -1,11 +1,11 @@
 id	in	out	tex.in	tex.out
 list	Chart[List[1, 2, 3]]	Chart[{1, 2, 3}]	\text{Chart}(\{1,2,3\})	\text{Chart}(\{1,2,3\})
 pie	Chart[List[1, 2, 3], "pie"]	Chart[{1, 2, 3}, "pie"]	\text{Chart}(\{1,2,3\},\text{pie})	\text{Chart}(\{1,2,3\},\text{pie})
-auto-bar	Chart[List[3, 1, 4, 1, 5]]			
-auto-histogram	Chart[List[1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 6, 6, 7]]			
-auto-array-three	Chart[List[List[1, 2, 3], List[4, 5, 6], List[7, 8, 9]]]			
-auto-pairs	Chart[List[List[1, 2], List[2, 1], List[3, 4]]]			
-auto-box	Chart[List[List[1, 2, 3, 4, 9], List[2, 3, 3, 4]]]			
-named-pie	Chart[List[3, 2, 1], "pie"]			
-named-histogram	Chart[List[1, 2, 2, 3, 3, 3], "histogram"]			
-named-bar-long	Chart[List[1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 6, 6, 7], "bar"]			
+auto-bar	Chart[List[3, 1, 4, 1, 5]]	Chart[{3, 1, 4, 1, 5}]	\text{Chart}(\{3,1,4,1,5\})	\text{Chart}(\{3,1,4,1,5\})
+auto-histogram	Chart[List[1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 6, 6, 7]]	Chart[{1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 6, 6, 7}]	\text{Chart}(\{1,2,2,3,3,3,4,4,4,4,5,5,5,6,6,7\})	\text{Chart}(\{1,2,2,3,3,3,4,4,4,4,5,5,5,6,6,7\})
+auto-array-three	Chart[List[List[1, 2, 3], List[4, 5, 6], List[7, 8, 9]]]	Chart[{{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}]	\text{Chart}\left(\left( \begin{array}{ccc}  1 & 2 & 3 \\  4 & 5 & 6 \\  7 & 8 & 9 \\ \end{array} \right)\right)	\text{Chart}\left(\left( \begin{array}{ccc}  1 & 2 & 3 \\  4 & 5 & 6 \\  7 & 8 & 9 \\ \end{array} \right)\right)
+auto-pairs	Chart[List[List[1, 2], List[2, 1], List[3, 4]]]	Chart[{{1, 2}, {2, 1}, {3, 4}}]	\text{Chart}\left(\left( \begin{array}{cc}  1 & 2 \\  2 & 1 \\  3 & 4 \\ \end{array} \right)\right)	\text{Chart}\left(\left( \begin{array}{cc}  1 & 2 \\  2 & 1 \\  3 & 4 \\ \end{array} \right)\right)
+auto-box	Chart[List[List[1, 2, 3, 4, 9], List[2, 3, 3, 4]]]	Chart[{{1, 2, 3, 4, 9}, {2, 3, 3, 4}}]	\text{Chart}(\{\{1,2,3,4,9\},\{2,3,3,4\}\})	\text{Chart}(\{\{1,2,3,4,9\},\{2,3,3,4\}\})
+named-pie	Chart[List[3, 2, 1], "pie"]	Chart[{3, 2, 1}, "pie"]	\text{Chart}(\{3,2,1\},\text{pie})	\text{Chart}(\{3,2,1\},\text{pie})
+named-histogram	Chart[List[1, 2, 2, 3, 3, 3], "histogram"]	Chart[{1, 2, 2, 3, 3, 3}, "histogram"]	\text{Chart}(\{1,2,2,3,3,3\},\text{histogram})	\text{Chart}(\{1,2,2,3,3,3\},\text{histogram})
+named-bar-long	Chart[List[1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 6, 6, 7], "bar"]	Chart[{1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 6, 6, 7}, "bar"]	\text{Chart}(\{1,2,2,3,3,3,4,4,4,4,5,5,5,6,6,7\},\text{bar})	\text{Chart}(\{1,2,2,3,3,3,4,4,4,4,5,5,5,6,6,7\},\text{bar})

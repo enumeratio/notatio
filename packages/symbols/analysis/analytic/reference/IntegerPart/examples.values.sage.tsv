@@ -3,7 +3,7 @@ integerpart-2p4	enumeratio_integer_part(2.4)	2
 truncates-toward-0-unlike-floor	enumeratio_integer_part(-2.4)	-2
 integerpart-7-over-2	enumeratio_integer_part((7/2))	3
 integerpart-neg-7-over-2	enumeratio_integer_part((-7/2))	-3
-n-integerpart-pi-times-1e20-d30	enumeratio_n(enumeratio_integer_part((pi * ((10)^20))), 30)	
+n-integerpart-pi-times-1e20-d30	enumeratio_n(enumeratio_integer_part((pi * ((10)^20))), 30)	3.14159265358979e20
 exact-numeric-arguments-stay-exact	enumeratio_integer_part(pi)	3
 threads-element-wise-over-a-list	[enumeratio_integer_part(2.5), enumeratio_integer_part(-2.5)]	[2, -2]
 complex-numbers-real-and-imaginary-parts	enumeratio_integer_part((2.5 + 3.7*I))	3*I + 2

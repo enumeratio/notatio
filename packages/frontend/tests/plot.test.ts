@@ -218,13 +218,18 @@ test("colorBy draws per-segment colored strokes along a ramp", () => {
   // Plain: one polyline. Ramped: one short polyline per adjacent pair.
   expect(curves(plain)).toHaveLength(1);
   expect(curves(ramped)).toHaveLength(19); // n-1 segments
-  // Segments differ in color along the gradient; the plain curve is one series color.
-  expect(new Set(ramped.match(/stroke="#[0-9a-f]{6}" stroke-width="2"/g)).size).toBeGreaterThan(5);
+  // Segments differ in color along the gradient, each mixed toward the page's foreground; the plain
+  // curve is one series color, drawn as it is.
+  expect(
+    new Set(ramped.match(/stroke="color-mix\(in oklab, #[0-9a-f]{6} [^"]*" stroke-width="2"/g)).size,
+  ).toBeGreaterThan(5);
+  expect(plain).not.toContain("color-mix");
 });
 
 test("colorBy tints points mode too", () => {
   const s = linePlotSvg([{ points: sample((x) => x, 0, 4, 5), style: "points" }], { colorBy: "x" });
   expect(count(s, "path")).toBe(5 + rules(s));
-  expect(s).toContain('fill="#440154"'); // the gradient's first stop, at the lowest x
-  expect(s).toContain('fill="#fde725"'); // and its last, at the highest
+  // The gradient's first stop at the lowest x and its last at the highest, each mixed toward the page's foreground.
+  expect(s).toContain('fill="color-mix(in oklab, #440154 ');
+  expect(s).toContain('fill="color-mix(in oklab, #fde725 ');
 });

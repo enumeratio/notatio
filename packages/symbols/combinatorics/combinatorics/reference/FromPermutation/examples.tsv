@@ -1,2 +1,2 @@
-id	section	role	expr	expected	caption
-the-one-line-word-231			[FromPermutation, [Permutation, [List, 2, 3, 1]]]	[IncreasingBinaryTree, [List, 1, [List, 2, 0, [List, 3, 0, 0]], 0]]	the one-line word $231$
+id	section	role	expr	expected	caption	wolfram.kind	wolfram.note
+the-one-line-word-231			[FromPermutation, [Permutation, [List, 2, 3, 1]]]	[IncreasingBinaryTree, [List, 1, [List, 2, 0, [List, 3, 0, 0]], 0]]	the one-line word $231$	domain	FromPermutation has no Wolfram counterpart; the emitted call is left unevaluated there (it echoes FromPermutation[...] with the list), while ours computes the value.

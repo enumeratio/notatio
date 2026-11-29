@@ -8,7 +8,7 @@
 import { type Box, type BoxNode, graphics, line, type OptionValue, raster, style, tag } from "@notatio/boxes";
 import { niceTicks } from "./plot.ts";
 import { fieldImageSize, renderPlot } from "./plot-box.ts";
-import { categoryColors, type ColorOptions, plotPalette, rampColor } from "./plot-color.ts";
+import { categoryColors, COLOR_SCALE, type ColorOptions, plotPalette, rampColor } from "./plot-color.ts";
 import { minMax } from "./extent.ts";
 
 export interface ContourPoint {
@@ -290,7 +290,7 @@ export function contourPlotBox(
             }),
             "Series",
           ),
-          { EdgeForm: [[color, LINE_WIDTH, LINE_OPACITY, []]] },
+          { EdgeForm: [[color, LINE_WIDTH, LINE_OPACITY, []]], [COLOR_SCALE]: true },
         ),
       );
     }

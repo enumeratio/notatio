@@ -1,2 +1,2 @@
-id	in
-segment	Arrow[List[List[0, 0], List[1, 1]]]
+id	in	out	tex.in	tex.out
+segment	Arrow[List[List[0, 0], List[1, 1]]]	Arrow[{{0, 0}, {1, 1}}]	\text{Arrow}\left[\left( \begin{array}{cc}  0 & 0 \\  1 & 1 \\ \end{array} \right)\right]	\text{Arrow}\left[\left( \begin{array}{cc}  0 & 0 \\  1 & 1 \\ \end{array} \right)\right]

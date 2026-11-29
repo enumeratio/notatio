@@ -1,2 +1,2 @@
-id	in
-unreduced-pair	List[6, 4]
+id	in	out	tex.in	tex.out
+unreduced-pair	List[6, 4]	{6, 4}	\{6,4\}	\{6,4\}

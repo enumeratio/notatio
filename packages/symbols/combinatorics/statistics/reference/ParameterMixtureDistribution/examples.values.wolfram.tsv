@@ -1,7 +1,7 @@
-id	in
-parameter-mixture-poisson-gamma-pdf	PDF[ParameterMixtureDistribution[PoissonDistribution[theta], Distributed[theta, GammaDistribution[3, 2]]], 4]
-parameter-mixture-poisson-gamma-mean	Mean[ParameterMixtureDistribution[PoissonDistribution[theta], Distributed[theta, GammaDistribution[3, 2]]]]
-parameter-mixture-poisson-gamma-variance	Variance[ParameterMixtureDistribution[PoissonDistribution[theta], Distributed[theta, GammaDistribution[3, 2]]]]
-parameter-mixture-binomial-beta-mean	Mean[ParameterMixtureDistribution[BinomialDistribution[10, theta], Distributed[theta, BetaDistribution[2, 3]]]]
-parameter-mixture-binomial-beta-variance	Variance[ParameterMixtureDistribution[BinomialDistribution[10, theta], Distributed[theta, BetaDistribution[2, 3]]]]
-parameter-mixture-binomial-beta-pdf	PDF[ParameterMixtureDistribution[BinomialDistribution[4, theta], Distributed[theta, BetaDistribution[2, 2]]], 2]
+id	in	out	tex.in	tex.out
+parameter-mixture-poisson-gamma-pdf	PDF[ParameterMixtureDistribution[PoissonDistribution[theta], Distributed[theta, GammaDistribution[3, 2]]], 4]	80/729	\text{PDF}[\text{ParameterMixtureDistribution}[\text{PoissonDistribution}[\theta ],\theta \unicode{f3d2}\text{GammaDistribution}[3,2]],4]	\frac{80}{729}
+parameter-mixture-poisson-gamma-mean	Mean[ParameterMixtureDistribution[PoissonDistribution[theta], Distributed[theta, GammaDistribution[3, 2]]]]	6	\text{Mean}[\text{ParameterMixtureDistribution}[\text{PoissonDistribution}[\theta ],\theta \unicode{f3d2}\text{GammaDistribution}[3,2]]]	6
+parameter-mixture-poisson-gamma-variance	Variance[ParameterMixtureDistribution[PoissonDistribution[theta], Distributed[theta, GammaDistribution[3, 2]]]]	18	\text{Variance}[\text{ParameterMixtureDistribution}[\text{PoissonDistribution}[\theta ],\theta \unicode{f3d2}\text{GammaDistribution}[3,2]]]	18
+parameter-mixture-binomial-beta-mean	Mean[ParameterMixtureDistribution[BinomialDistribution[10, theta], Distributed[theta, BetaDistribution[2, 3]]]]	4	\text{Mean}[\text{ParameterMixtureDistribution}[\text{BinomialDistribution}[10,\theta ],\theta \unicode{f3d2}\text{BetaDistribution}[2,3]]]	4
+parameter-mixture-binomial-beta-variance	Variance[ParameterMixtureDistribution[BinomialDistribution[10, theta], Distributed[theta, BetaDistribution[2, 3]]]]	6	\text{Variance}[\text{ParameterMixtureDistribution}[\text{BinomialDistribution}[10,\theta ],\theta \unicode{f3d2}\text{BetaDistribution}[2,3]]]	6
+parameter-mixture-binomial-beta-pdf	PDF[ParameterMixtureDistribution[BinomialDistribution[4, theta], Distributed[theta, BetaDistribution[2, 2]]], 2]	9/35	\text{PDF}[\text{ParameterMixtureDistribution}[\text{BinomialDistribution}[4,\theta ],\theta \unicode{f3d2}\text{BetaDistribution}[2,2]],2]	\frac{9}{35}

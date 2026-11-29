@@ -1,4 +1,4 @@
-id	in
-mixture-mean	Mean[MixtureDistribution[List[1, 1], List[NormalDistribution[0, 1], NormalDistribution[10, 1]]]]
-mixture-variance-total-law	Variance[MixtureDistribution[List[1, 1], List[NormalDistribution[0, 1], NormalDistribution[10, 1]]]]
-mixture-cdf-far-right	N[CDF[MixtureDistribution[List[1, 1], List[NormalDistribution[0, 1], NormalDistribution[10, 1]]], 100]]
+id	in	out	tex.in	tex.out
+mixture-mean	Mean[MixtureDistribution[List[1, 1], List[NormalDistribution[0, 1], NormalDistribution[10, 1]]]]	5	\text{Mean}[\text{MixtureDistribution}[\{1,1\},\{\text{NormalDistribution}[0,1],\text{NormalDistribution}[10,1]\}]]	5
+mixture-variance-total-law	Variance[MixtureDistribution[List[1, 1], List[NormalDistribution[0, 1], NormalDistribution[10, 1]]]]	26	\text{Variance}[\text{MixtureDistribution}[\{1,1\},\{\text{NormalDistribution}[0,1],\text{NormalDistribution}[10,1]\}]]	26
+mixture-cdf-far-right	N[CDF[MixtureDistribution[List[1, 1], List[NormalDistribution[0, 1], NormalDistribution[10, 1]]], 100]]	1.	N[\text{CDF}[\text{MixtureDistribution}[\{1,1\},\{\text{NormalDistribution}[0,1],\text{NormalDistribution}[10,1]\}],100]]	1.

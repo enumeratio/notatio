@@ -1,2 +1,2 @@
-id	in
-slider-and-readout	DynamicModule[Column[List[Slider[k, List[0, 5]], Dynamic[k]]]]
+id	in	out	tex.in	tex.out
+slider-and-readout	DynamicModule[Column[List[Slider[k, List[0, 5]], Dynamic[k]]]]	DynamicModule[Column[{Slider[k, {0, 5}], Dynamic[k]}]]	\text{DynamicModule}\left[ \begin{array}{l}  \text{Slider}[k,\{0,5\}] \\  k \\ \end{array} \right]	\text{DynamicModule}\left[ \begin{array}{l}  \text{Slider}[k,\{0,5\}] \\  k \\ \end{array} \right]

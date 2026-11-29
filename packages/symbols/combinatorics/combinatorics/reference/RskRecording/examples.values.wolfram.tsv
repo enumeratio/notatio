@@ -1,2 +1,2 @@
-id	in
-the-one-line-word-231	RskRecording[List[2, 3, 1]]
+id	in	out	tex.in	tex.out	verdict
+the-one-line-word-231	RskRecording[List[2, 3, 1]]	RskRecording[{2, 3, 1}]	\text{RskRecording}(\{2,3,1\})	\text{RskRecording}(\{2,3,1\})	disagree

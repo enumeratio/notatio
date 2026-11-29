@@ -1,2 +1,2 @@
-id	in
-caption	Labeled[x, "caption"]
+id	in	out	tex.in	tex.out
+caption	Labeled[x, "caption"]	Labeled[x, "caption"]	\begin{array}{c}   \\   \\ \end{array}	\begin{array}{c}   \\   \\ \end{array}

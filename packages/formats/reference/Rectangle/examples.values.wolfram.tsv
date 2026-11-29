@@ -1,2 +1,2 @@
-id	in
-corners	Rectangle[List[0, 0], List[2, 1]]
+id	in	out	tex.in	tex.out
+corners	Rectangle[List[0, 0], List[2, 1]]	Rectangle[{0, 0}, {2, 1}]	\text{Rectangle}[\{0,0\},\{2,1\}]	\text{Rectangle}[\{0,0\},\{2,1\}]

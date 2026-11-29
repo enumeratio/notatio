@@ -1,5 +1,5 @@
-id	in
-lognormal-pdf-exact	PDF[LogNormalDistribution[0, 1], 1]
-lognormal-cdf-exact	CDF[LogNormalDistribution[0, 1], 1]
-lognormal-mean-exact	Mean[LogNormalDistribution[0, 1]]
-lognormal-variance-exact	Variance[LogNormalDistribution[0, 1]]
+id	in	out	tex.in	tex.out
+lognormal-pdf-exact	PDF[LogNormalDistribution[0, 1], 1]	1/Sqrt[2*Pi]	\text{PDF}[\text{LogNormalDistribution}[0,1],1]	\frac{1}{\sqrt{2 \pi }}
+lognormal-cdf-exact	CDF[LogNormalDistribution[0, 1], 1]	1/2	\text{CDF}[\text{LogNormalDistribution}[0,1],1]	\frac{1}{2}
+lognormal-mean-exact	Mean[LogNormalDistribution[0, 1]]	Sqrt[E]	\text{Mean}[\text{LogNormalDistribution}[0,1]]	\sqrt{e}
+lognormal-variance-exact	Variance[LogNormalDistribution[0, 1]]	(-1 + E)*E	\text{Variance}[\text{LogNormalDistribution}[0,1]]	(e-1) e

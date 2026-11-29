@@ -1,5 +1,5 @@
-id	in
-maxwell-pdf-exact	PDF[MaxwellDistribution[1], 2]
-maxwell-cdf-exact	CDF[MaxwellDistribution[1], 2]
-maxwell-mean-exact	Mean[MaxwellDistribution[1]]
-maxwell-variance-exact	Variance[MaxwellDistribution[1]]
+id	in	out	tex.in	tex.out
+maxwell-pdf-exact	PDF[MaxwellDistribution[1], 2]	(4*Sqrt[2/Pi])/E^2	\text{PDF}[\text{MaxwellDistribution}[1],2]	\frac{4 \sqrt{\frac{2}{\pi }}}{e^2}
+maxwell-cdf-exact	CDF[MaxwellDistribution[1], 2]	(-2*Sqrt[2/Pi])/E^2 + Erf[Sqrt[2]]	\text{CDF}[\text{MaxwellDistribution}[1],2]	\text{erf}\left(\sqrt{2}\right)-\frac{2 \sqrt{\frac{2}{\pi }}}{e^2}
+maxwell-mean-exact	Mean[MaxwellDistribution[1]]	2*Sqrt[2/Pi]	\text{Mean}[\text{MaxwellDistribution}[1]]	2 \sqrt{\frac{2}{\pi }}
+maxwell-variance-exact	Variance[MaxwellDistribution[1]]	(-8 + 3*Pi)/Pi	\text{Variance}[\text{MaxwellDistribution}[1]]	\frac{3 \pi -8}{\pi }

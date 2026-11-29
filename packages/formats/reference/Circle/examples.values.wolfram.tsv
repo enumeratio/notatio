@@ -1,2 +1,2 @@
-id	in
-unit	Circle[List[0, 0], 1]
+id	in	out	tex.in	tex.out
+unit	Circle[List[0, 0], 1]	Circle[{0, 0}, 1]	\text{Circle}[\{0,0\},1]	\text{Circle}[\{0,0\},1]

@@ -1,6 +1,6 @@
-id	in
-multinormal-mean	Mean[MultinormalDistribution[List[1, 2], List[List[4, 0], List[0, 9]]]]
-multinormal-mean-one-arg	Mean[MultinormalDistribution[List[List[1, 0], List[0, 1]]]]
-multinormal-variance	Variance[MultinormalDistribution[List[1, 2], List[List[4, 0], List[0, 9]]]]
-multinormal-covariance	Covariance[MultinormalDistribution[List[1, 2], List[List[4, 1], List[1, 9]]]]
-multinormal-pdf-standard-origin	PDF[MultinormalDistribution[List[0, 0], List[List[1, 0], List[0, 1]]], List[0, 0]]
+id	in	out	tex.in	tex.out
+multinormal-mean	Mean[MultinormalDistribution[List[1, 2], List[List[4, 0], List[0, 9]]]]	{1, 2}	\text{Mean}\left[\text{MultinormalDistribution}\left[\{1,2\},\left( \begin{array}{cc}  4 & 0 \\  0 & 9 \\ \end{array} \right)\right]\right]	\{1,2\}
+multinormal-mean-one-arg	Mean[MultinormalDistribution[List[List[1, 0], List[0, 1]]]]	{0, 0}	\text{Mean}\left[\text{MultinormalDistribution}\left[\left( \begin{array}{cc}  1 & 0 \\  0 & 1 \\ \end{array} \right)\right]\right]	\{0,0\}
+multinormal-variance	Variance[MultinormalDistribution[List[1, 2], List[List[4, 0], List[0, 9]]]]	{4, 9}	\text{Variance}\left[\text{MultinormalDistribution}\left[\{1,2\},\left( \begin{array}{cc}  4 & 0 \\  0 & 9 \\ \end{array} \right)\right]\right]	\{4,9\}
+multinormal-covariance	Covariance[MultinormalDistribution[List[1, 2], List[List[4, 1], List[1, 9]]]]	{{4, 1}, {1, 9}}	\text{Covariance}\left[\text{MultinormalDistribution}\left[\{1,2\},\left( \begin{array}{cc}  4 & 1 \\  1 & 9 \\ \end{array} \right)\right]\right]	\left( \begin{array}{cc}  4 & 1 \\  1 & 9 \\ \end{array} \right)
+multinormal-pdf-standard-origin	PDF[MultinormalDistribution[List[0, 0], List[List[1, 0], List[0, 1]]], List[0, 0]]	1/(2*Pi)	\text{PDF}\left[\text{MultinormalDistribution}\left[\{0,0\},\left( \begin{array}{cc}  1 & 0 \\  0 & 1 \\ \end{array} \right)\right],\{0,0\}\right]	\frac{1}{2 \pi }

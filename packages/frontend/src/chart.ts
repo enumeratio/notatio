@@ -34,7 +34,7 @@ import {
   plotItems,
   solidEdge,
 } from "./plot-box.ts";
-import { categoryColors, type ColorOptions, plotPalette, rampColor } from "./plot-color.ts";
+import { categoryColors, COLOR_SCALE, type ColorOptions, onPage, plotPalette, rampColor } from "./plot-color.ts";
 import { svg } from "./svg-draw.ts";
 import type { DisplayList, GraphicsPrimitive, MarkItem } from "./tiles-canvas.ts";
 
@@ -53,6 +53,8 @@ export const isNumber = (v: unknown): v is number => typeof v === "number" && Nu
 
 const AXIS = "var(--notatio-border, var(--vp-c-divider, currentColor))";
 const FG = "var(--notatio-fg, currentColor)";
+/** The outline of a bar colored from a gradient: its width in px and its opacity. */
+const [SCALE_EDGE_WIDTH, SCALE_EDGE_OPACITY] = [0.75, 0.4];
 const BG = "var(--notatio-bg, var(--vp-c-bg, #ffffff))";
 
 /** A box's `ChartKind` option, and the name its picture takes (`role="img"`). */
@@ -209,7 +211,7 @@ export function barChartBox(
                 Max: [g + 1 - BAR_GAP / 2 - (size - 1 - j) * width, Math.max(0, v)],
               }),
               "Bar",
-              { FaceForm: colorOf(v, j) },
+              { FaceForm: colorOf(v, j), ...(opts.gradient !== undefined && { [COLOR_SCALE]: true }) },
             ),
           ]
         : [],
@@ -781,8 +783,17 @@ export function drawChart(box: BoxNode): ChartDrawing {
   const unit = plotW / dx;
   for (const { prim, look } of plotItems(box)) {
     const p = optionsOfBox(prim);
-    const edges = optionEdges(look.EdgeForm);
-    const color = typeof look.FaceForm === "string" ? look.FaceForm : undefined;
+    // A color that is a value on the gradient is drawn mixed toward the page's foreground.
+    const paint = look[COLOR_SCALE] === true ? onPage : (c: string): string => c;
+    const scaled = look[COLOR_SCALE] === true;
+    // A bar at the gradient's end can still be the page's color: a hairline in the foreground bounds it.
+    const edges = [
+      ...optionEdges(look.EdgeForm).map((e) => ({ ...e, color: paint(e.color) })),
+      ...(scaled && prim[0] === "RectangleBox"
+        ? [{ color: FG, width: SCALE_EDGE_WIDTH, opacity: SCALE_EDGE_OPACITY, dashing: [] }]
+        : []),
+    ];
+    const color = typeof look.FaceForm === "string" ? paint(look.FaceForm) : undefined;
     const opacity = typeof look.Opacity === "number" ? look.Opacity : undefined;
     const face = { ...(color && { color }), ...(opacity !== undefined && { opacity }), edges };
     switch (prim[0]) {

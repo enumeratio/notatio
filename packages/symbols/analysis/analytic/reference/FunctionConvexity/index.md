@@ -16,4 +16,4 @@ attributes:
 
 - Same domain-first convention as [[FunctionMonotonicity]] -- a domain that isn't all of $\mathbb R$ answers `Indeterminate` (confirmed against `wolframscript`), it isn't a decline.
 - For a polynomial, reads the sign of the second derivative in closed form; Exp of an affine argument is always convex ($a^2 e^{ax+b}>0$).
-- Declines only where the classifier itself declines, or where a polynomial's second derivative is a genuine multi-term polynomial of degree > 2.
+- Answers `Indeterminate` only where the failure is proven (an odd-degree or sign-changing second derivative with rational coefficients, `Sin`/`Cos`, or a function not defined on all of $\mathbb R$). Anything else leaves the call unevaluated: a multi-term even-degree second derivative of degree > 2, a rational function without real poles, `Sqrt` or `Log` over all of $\mathbb R$, or the classifier declining.

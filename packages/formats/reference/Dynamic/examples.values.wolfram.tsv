@@ -1,2 +1,2 @@
-id	in
-readout	Dynamic[Power[k, 2]]
+id	in	out	tex.in	tex.out
+readout	Dynamic[Power[k, 2]]	Dynamic[k^2]	k^2	k^2
