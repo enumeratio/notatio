@@ -122,6 +122,11 @@ test("special forms: anonymous functions use slots", () => {
   expect(toWolfram(["Function", ["Power", "_", 2]])).toBe("Function[Power[Slot[1], 2]]");
 });
 
+test("a symbol MathJSON writes verbatim is bare in Wolfram", () => {
+  expect(toWolfram(["Sin", "`θ`"])).toBe("Sin[θ]");
+  expect(toWolfram(["Sin", { sym: "φ" }])).toBe("Sin[φ]");
+});
+
 test("a named slot is Wolfram's own Slot, vouched for", () => {
   expect(toWolfram(["Slot", "'age'"])).toBe('Slot["age"]');
   expect(isWolframHead("Slot")).toBe(true);

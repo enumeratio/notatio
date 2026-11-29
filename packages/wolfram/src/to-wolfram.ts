@@ -701,6 +701,8 @@ function applyHead(head: MathJson, args: MathJson[]): string {
  * underscore is a pattern in Wolfram, never part of a name, so a subscripted
  * symbol like `e_1` becomes `Subscript[e, 1]`. */
 function symbolToWolfram(s: string): string {
+  // MathJSON's `` `θ` `` is the symbol θ written verbatim; Wolfram reads θ bare.
+  if (s.length >= 2 && s.startsWith("`") && s.endsWith("`")) s = s.slice(1, -1);
   if (s.length >= 2 && s.startsWith("'") && s.endsWith("'")) return JSON.stringify(s.slice(1, -1));
   const slot = /^_(\d*)$/.exec(s);
   if (slot) return `Slot[${slot[1] || 1}]`;
