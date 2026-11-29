@@ -127,13 +127,16 @@ export function splitOptions(
   return { positional, options };
 }
 
-/** MathJSON in plain array form: `{fn}`, `{sym}`, `{num}` and `{str}` objects, metadata dropped. */
+/** A name compute-engine reads bare as a symbol; any other (`θ`) is a string unless it keeps its `{ sym }` node. */
+const BARE_SYMBOL = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
+
+/** MathJSON in plain array form: `{fn}`, `{num}` and `{str}` objects, metadata dropped; `{sym}` too unless its name isn't bare. */
 export function plainJson(json: Json): Json {
   if (Array.isArray(json)) return json.map(plainJson);
   if (json !== null && typeof json === "object") {
     const o = json as { fn?: Json[]; sym?: string; num?: string; str?: string };
     if (Array.isArray(o.fn)) return o.fn.map(plainJson);
-    if (typeof o.sym === "string") return o.sym;
+    if (typeof o.sym === "string") return BARE_SYMBOL.test(o.sym) ? o.sym : { sym: o.sym };
     if (typeof o.str === "string") return `'${o.str}'`;
     if (typeof o.num === "string") {
       const n = Number(o.num);
