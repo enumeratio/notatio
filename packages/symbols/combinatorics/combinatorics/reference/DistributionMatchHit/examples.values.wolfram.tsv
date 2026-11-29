@@ -1,2 +1,2 @@
-id	in
-a-hit-as-data	List["Permutations", "Descents", List[], 1, Rational[1, 2]]
+id	in	out	tex.in	tex.out
+a-hit-as-data	List["Permutations", "Descents", List[], 1, Rational[1, 2]]	{"Permutations", "Descents", {}, 1, 1/2}	\left\{\text{Permutations},\text{Descents},\{\},1,\frac{1}{2}\right\}	\left\{\text{Permutations},\text{Descents},\{\},1,\frac{1}{2}\right\}

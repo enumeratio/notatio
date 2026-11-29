@@ -1,3 +1,3 @@
-id	in
-the-one-line-word-231	RskInsertion[List[2, 3, 1]]
-the-parking-function-2113	RskInsertion[List[2, 1, 1, 3]]
+id	in	out	tex.in	tex.out	verdict
+the-one-line-word-231	RskInsertion[List[2, 3, 1]]	RskInsertion[{2, 3, 1}]	\text{RskInsertion}(\{2,3,1\})	\text{RskInsertion}(\{2,3,1\})	disagree
+the-parking-function-2113	RskInsertion[List[2, 1, 1, 3]]	RskInsertion[{2, 1, 1, 3}]	\text{RskInsertion}(\{2,1,1,3\})	\text{RskInsertion}(\{2,1,1,3\})	disagree

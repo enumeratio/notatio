@@ -1,2 +1,2 @@
-id	section	role	expr	expected	caption
-the-one-line-word-231			[PeakSet, [Permutation, [List, 2, 3, 1]]]	[Finset, [Tuple, 3, [List, 2]]]	the one-line word $231$
+id	section	role	expr	expected	caption	wolfram.kind	wolfram.note
+the-one-line-word-231			[PeakSet, [Permutation, [List, 2, 3, 1]]]	[Finset, [Tuple, 3, [List, 2]]]	the one-line word $231$	domain	PeakSet has no Wolfram counterpart; the emitted call is left unevaluated there (it echoes PeakSet[...] with the list), while ours computes the value.

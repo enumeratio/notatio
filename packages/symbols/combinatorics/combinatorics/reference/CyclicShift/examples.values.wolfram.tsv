@@ -1,6 +1,6 @@
-id	in
-the-one-line-word-231	CyclicShift[List[2, 3, 1]]
-the-set-composition-2-4-mid-1-mid-3	CyclicShift[List[List[2, 4], List[1], List[3]]]
-the-composition-2-1-3	CyclicShift[List[2, 1, 3]]
-the-binary-word-01100	CyclicShift[List[0, 1, 1, 0, 0]]
-the-parking-function-2113	CyclicShift[List[2, 1, 1, 3]]
+id	in	out	tex.in	tex.out	verdict
+the-one-line-word-231	CyclicShift[List[2, 3, 1]]	CyclicShift[{2, 3, 1}]	\text{CyclicShift}(\{2,3,1\})	\text{CyclicShift}(\{2,3,1\})	disagree
+the-set-composition-2-4-mid-1-mid-3	CyclicShift[List[List[2, 4], List[1], List[3]]]	CyclicShift[{{2, 4}, {1}, {3}}]	\text{CyclicShift}(\{\{2,4\},\{1\},\{3\}\})	\text{CyclicShift}(\{\{2,4\},\{1\},\{3\}\})	disagree
+the-composition-2-1-3	CyclicShift[List[2, 1, 3]]	CyclicShift[{2, 1, 3}]	\text{CyclicShift}(\{2,1,3\})	\text{CyclicShift}(\{2,1,3\})	disagree
+the-binary-word-01100	CyclicShift[List[0, 1, 1, 0, 0]]	CyclicShift[{0, 1, 1, 0, 0}]	\text{CyclicShift}(\{0,1,1,0,0\})	\text{CyclicShift}(\{0,1,1,0,0\})	disagree
+the-parking-function-2113	CyclicShift[List[2, 1, 1, 3]]	CyclicShift[{2, 1, 1, 3}]	\text{CyclicShift}(\{2,1,1,3\})	\text{CyclicShift}(\{2,1,1,3\})	disagree
