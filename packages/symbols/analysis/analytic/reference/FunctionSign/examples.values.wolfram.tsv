@@ -4,5 +4,5 @@ a-sum-of-a-square-and-a-positive-constant	FunctionSign[Divide[1, Plus[Power[x, 2
 exp-is-always-positive	FunctionSign[Exp[x], x]	1	\text{FunctionSign}[\exp (x),x]	1
 map-function-functionsign-1-x-1-list-x-pow-2-x	Map[Function[FunctionSign[Slot[1], x]], List[Power[x, 2], Plus[Power[x, 2], 1]]]	{1, 1}	(\text{FunctionSign}[\text{$\#$1},x]\&)\text{/@}\left\{x^2,x^2+1\right\}	\{1,1\}
 a-cubic-changes-sign	FunctionSign[Power[x, 3], x]	Indeterminate	\text{FunctionSign}\left[x^3,x\right]	\text{Indeterminate}
-a-quartic-with-several-terms-stays-unevaluated	FunctionSign[Plus[Power[x, 4], Times[2, Power[x, 2]], -1], x]			
-tan-has-poles-so-its-sign-is-indeterminate	FunctionSign[Tan[x], x]			
+a-quartic-with-several-terms-stays-unevaluated	FunctionSign[Plus[Power[x, 4], Times[2, Power[x, 2]], -1], x]	Indeterminate	\text{FunctionSign}\left[x^4+2 x^2-1,x\right]	\text{Indeterminate}
+tan-has-poles-so-its-sign-is-indeterminate	FunctionSign[Tan[x], x]	Indeterminate	\text{FunctionSign}[\tan (x),x]	\text{Indeterminate}
