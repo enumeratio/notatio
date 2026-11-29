@@ -13,6 +13,7 @@ import {
   SearchPathError,
   searchPath,
 } from "../src/index.ts";
+import { shortForm } from "../src/registry.ts";
 
 type Engine = InstanceType<typeof ComputeEngine>;
 
@@ -37,6 +38,21 @@ test("a symbol outside ASCII keeps its node: a bare `θ` is a string to the engi
     fn: ["Sin", { sym: "θ" }, { sym: "x" }],
   });
   expect(ensured.expression).toEqual(["Sin", { sym: "θ" }, "x"]);
+});
+
+/** A boxed symbol's name (the engine's runtime `symbol`, not in its published types). */
+const symbolOf = (boxed: unknown): string | undefined => (boxed as { symbol?: string }).symbol;
+
+// BARE_SYMBOL's claim: a name it writes as a bare string is read back as that symbol, and any other keeps its node.
+test.each(["x", "x_1", "θ", "é"])("shortForm keeps `%s` a symbol of that name in the engine", (name) => {
+  expect(symbolOf(new ComputeEngine().box(shortForm({ sym: name }) as never))).toBe(name);
+});
+
+test("a name the engine rejects as a symbol (`1a`) is rejected as the node, not read as a string", () => {
+  const ce = new ComputeEngine();
+  const boxed = ce.box(shortForm({ sym: "1a" }) as never);
+  expect(boxed.json).toEqual(ce.box({ sym: "1a" } as never).json);
+  expect(symbolOf(boxed)).toBeUndefined();
 });
 
 test("a pin is the content: equal definitions share one, any change makes another", async () => {
