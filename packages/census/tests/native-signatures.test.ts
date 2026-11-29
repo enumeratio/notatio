@@ -23,6 +23,11 @@ const NOT_YET_KEPT: Readonly<Record<string, string>> = Object.fromEntries([
   ],
 ]);
 
+/** Heads that take every native call but answer another result type, and why. Only ever shrinks. */
+const RESULT_REPLACED: Readonly<Record<string, string>> = {
+  ExtendedGCD: "answers Wolfram's nested (g, (x₁, …, xₙ)), where compute-engine answers a flat triple",
+};
+
 interface Parameter {
   readonly type: unknown;
 }
@@ -101,15 +106,15 @@ function shapeOf(ce: ComputeEngine, overload: string): Shape {
 /** A declared signature takes every call arity the native one takes, each operand in a type the native one takes:
  *  each native overload (a zero-argument random form is an overload of its own, not compared) needs
  *  some declared overload that accepts it. */
-function acceptsNative(native: string, declared: string): boolean {
+function acceptsNative(native: string, declared: string, resultReplaced = false): boolean {
   const overloads = members(declared).map((member) => shapeOf(full, unwrap(member)));
   return members(native)
     .filter((member) => !member.includes(") random"))
     .map((member) => shapeOf(bare, unwrap(member)))
-    .every((own) => overloads.some((overload) => acceptsShape(own, overload)));
+    .every((own) => overloads.some((overload) => acceptsShape(own, overload, resultReplaced)));
 }
 
-function acceptsShape(n: Shape, d: Shape): boolean {
+function acceptsShape(n: Shape, d: Shape, resultReplaced: boolean): boolean {
   if (n.kind !== "signature" || d.kind !== "signature") return false;
   const fixed = (s: Shape): Parameter[] => [...(s.args ?? []), ...(s.optArgs ?? [])];
   const declaredAt = (i: number): Parameter | undefined => fixed(d)[i] ?? d.variadicArg;
@@ -117,7 +122,7 @@ function acceptsShape(n: Shape, d: Shape): boolean {
   if (n.variadicArg !== undefined && d.variadicArg === undefined) return false;
   // A native result the declared one doesn't cover is a call that now answers another type
   // (`Unique` of a string: native's string, ours a list).
-  if (!bare.type(n.result as never).matches(full.type(d.result as never))) return false;
+  if (!resultReplaced && !bare.type(n.result as never).matches(full.type(d.result as never))) return false;
   const count = fixed(n).length + (n.variadicArg === undefined ? 0 : 1);
   if (d.variadicArg === undefined && fixed(d).length < fixed(n).length) return false;
   for (let i = 0; i < count; i++) {
@@ -136,7 +141,7 @@ test("a head with a native signature keeps it, or is a deliberate widening that 
     "replaces the native signature and is not listed as deliberate",
   ).toEqual([]);
   expect(
-    replaced.filter((n) => !acceptsNative(signatureOf(bare, n)!, signatureOf(full, n)!)),
+    replaced.filter((n) => !acceptsNative(signatureOf(bare, n)!, signatureOf(full, n)!, n in RESULT_REPLACED)),
     "a widening that no longer takes a call the native signature takes",
   ).toEqual([]);
 });
