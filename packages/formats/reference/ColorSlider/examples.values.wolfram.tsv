@@ -1,2 +1,2 @@
-id	in
-color	ColorSlider[c]
+id	in	out	tex.in	tex.out
+color	ColorSlider[c]	ColorSlider[c]	\text{ColorSlider}[c]	\text{ColorSlider}[c]

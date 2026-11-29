@@ -1,2 +1,2 @@
-id	in
-range	Animator[t, List[0, 1]]
+id	in	out	tex.in	tex.out
+range	Animator[t, List[0, 1]]	Animator[t, {0, 1}]	\text{Animator}[t,\{0,1\}]	\text{Animator}[t,\{0,1\}]
