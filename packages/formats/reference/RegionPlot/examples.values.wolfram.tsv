@@ -8,6 +8,6 @@ chessboard	RegionPlot[Greater[Times[Sin[x], Sin[y]], 0], List[x, Times[-2, Pi], 
 cassini-region	RegionPlot[Less[Times[Plus[Power[Subtract[x, 1], 2], Power[y, 2]], Plus[Power[Plus[x, 1], 2], Power[y, 2]]], 1], List[x, -2, 2], List[y, -1.5, 1.5]]
 feasible-region	RegionPlot[And[And[And[Less[Plus[x, y], 4], Greater[x, 0]], Greater[y, 0]], Less[Plus[Times[2, x], y], 6]], List[x, 0, 4], List[y, 0, 4]]
 two-regions	RegionPlot[List[Less[Plus[Power[x, 2], Power[y, 2]], 4], Greater[x, 0]], List[x, -3, 3], List[y, -3, 3]]
-no-boundary	RegionPlot[Less[Plus[Power[x, 2], Power[y, 2]], 4], List[x, -3, 3], List[y, -3, 3], Rule[BoundaryStyle, enumeratio`None]]
+no-boundary	RegionPlot[Less[Plus[Power[x, 2], Power[y, 2]], 4], List[x, -3, 3], List[y, -3, 3], Rule[BoundaryStyle, None]]
 plot-style	RegionPlot[Less[Plus[Power[x, 2], Power[y, 2]], 4], List[x, -3, 3], List[y, -3, 3], Rule[PlotStyle, Opacity[0.4, "Orange"]]]
 plot-points	RegionPlot[Greater[Times[Sin[x], Sin[y]], 0.5], List[x, Times[-2, Pi], Times[2, Pi]], List[y, Times[-2, Pi], Times[2, Pi]], Rule[PlotPoints, 100]]
