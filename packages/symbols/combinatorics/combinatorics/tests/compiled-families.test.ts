@@ -94,26 +94,24 @@ const slowBigFamilies: readonly (readonly [head: string, first: readonly number[
 const familyOf = (head: string): EpsilFamily => allFamilies.filter(isEpsilFamily).find((f) => f.head === head)!;
 
 /**
- * The operations the build keeps BigInt code for, by family (compute-engine 0.200.1's `bigint` mode). The rest are
- * left to the interpreter, which the compiler declines: the tables and unrank of every one of them ("Reduce of a
- * list of a run-time length (JavaScript only)": a Fold whose accumulator is a growing list); NonCrossingPartitions,
- * NonNestingPartitions and ShiftedStandardTableaux rank take an input "of type list<list<integer>>"; the count of
- * NonCrossingPartitions and NonNestingPartitions: "1/2: a number that is not an integer (the bigint mode)"; the
+ * The operations the build keeps BigInt code for, by family (compute-engine 0.204.3's `bigint` mode). The rest are
+ * left to the interpreter, which the compiler declines: the rank and unrank of NonCrossingPartitions and
+ * NonNestingPartitions (and the rank of ShiftedStandardTableaux) take an input "of type list<list<integer>>"; the
  * count of ParkingFunctions: "Power of an exponent that is not proved nonnegative, whose value can be a rational".
  */
 const BIG_CODE: Readonly<Record<string, readonly string[]>> = {
-  NonCrossingTrees: ["count"],
-  BinaryTreeParentArrays: ["count"],
-  NonCrossingPartitions: [],
-  NonNestingPartitions: [],
-  PartCountBoundedCompositions: ["count", "rank"],
-  CarlitzCompositions: ["count", "rank"],
-  ZigzagCompositions: ["count", "rank"],
-  ParkingFunctions: [],
-  ShiftedStandardTableaux: ["count"],
-  SchroederPaths: ["count", "rank"],
-  IntegerPartitions: ["count", "rank"],
-  RestrictedGrowthStrings: ["count", "rank"],
+  NonCrossingTrees: ["count", "rank", "tables", "unrank"],
+  BinaryTreeParentArrays: ["count", "rank", "tables", "unrank"],
+  NonCrossingPartitions: ["count", "tables"],
+  NonNestingPartitions: ["count", "tables"],
+  PartCountBoundedCompositions: ["count", "rank", "tables", "unrank"],
+  CarlitzCompositions: ["count", "rank", "tables", "unrank"],
+  ZigzagCompositions: ["count", "rank", "tables", "unrank"],
+  ParkingFunctions: ["rank", "unrank"],
+  ShiftedStandardTableaux: ["count", "tables"],
+  SchroederPaths: ["count", "rank", "tables", "unrank"],
+  IntegerPartitions: ["count", "rank", "tables", "unrank"],
+  RestrictedGrowthStrings: ["count", "rank", "tables", "unrank"],
 };
 
 test.each(Object.entries(BIG_CODE))("the build keeps BigInt-compiled code for %s: %j", (head, operations) => {
