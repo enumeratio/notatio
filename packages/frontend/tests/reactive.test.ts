@@ -100,6 +100,8 @@ test("referencesOrdinal catches both spellings", () => {
 test("boundName picks out the assigned symbol", () => {
   expect(boundName(["Assign", "a", 5])).toBe("a");
   expect(boundName(["Add", "a", 5])).toBeUndefined();
+  // A name outside ASCII is a `{ sym }` node (the registry's short form keeps it).
+  expect(boundName(["Assign", { sym: "θ" }, 5])).toBe("θ");
 });
 
 // --- controls -------------------------------------------------------------------------

@@ -4,10 +4,14 @@
 // as a string, so a plan's sources are ASCII, and each Revolution form (pair and plain) compiles to
 // three samplers there.
 
+import type { ComputeEngine } from "@cortex-js/compute-engine";
 import { startSessionWorker, type EvaluateResponse } from "@notatio/evaluation/session-worker-core";
+import { parseExpression } from "@notatio/formats/expression";
+import type { Registry } from "@notatio/manifest";
 import { afterEach, expect, test, vi } from "vite-plus/test";
+import { loadEngine } from "../src/engine.ts";
 import { NOTEBOOK_KERNEL } from "../src/kernel-host.ts";
-import type { CompiledPlot } from "../src/plot-compile.ts";
+import { compilePlot, type CompiledPlot } from "../src/plot-compile.ts";
 import { loadCompiled, surfacePlanOf } from "../src/plot-sample.ts";
 import { graphics3dOfText } from "../src/symbols.ts";
 
@@ -17,7 +21,10 @@ interface Scope {
 
 afterEach(() => vi.unstubAllGlobals());
 
-async function session(): Promise<(request: object) => Promise<EvaluateResponse>> {
+/** A registry that serves no definition: it makes the kernel read a request as the site's worker does. */
+const NO_LIBRARIES: Registry<ComputeEngine> = { resolve: () => undefined };
+
+async function session(libraries?: Registry<ComputeEngine>): Promise<(request: object) => Promise<EvaluateResponse>> {
   const waiting = new Map<number, (response: EvaluateResponse) => void>();
   let connected: () => void = () => {};
   const ready = new Promise<void>((resolve) => (connected = resolve));
@@ -25,7 +32,7 @@ async function session(): Promise<(request: object) => Promise<EvaluateResponse>
     if (message.kind === "connected") connected();
     else if (message.kind === "result") waiting.get((message as EvaluateResponse).id)?.(message as EvaluateResponse);
   });
-  startSessionWorker(undefined, { catalogue: [], ...NOTEBOOK_KERNEL });
+  startSessionWorker(undefined, { catalogue: [], ...(libraries && { libraries }), ...NOTEBOOK_KERNEL });
   const scope = globalThis as unknown as Scope;
   scope.onmessage?.({ data: {} });
   await ready;
@@ -64,6 +71,56 @@ test.each(GREEK)("%s: %s keeps the user's Greek names through the page's kernel"
   expect({ source, ok: answer.ok, error: answer.error }).toEqual({ source, ok: true, error: undefined });
   const compiled = answer.compiled as CompiledPlot;
   expect(compiled.items.map((item) => item.code !== undefined)).toEqual([true, true, true]);
+});
+
+// The page asks its kernel to read the plan's Epsil, and the site's kernel reads a request through a library
+// registry (`libraries`), which handed a symbol outside ASCII back as a bare string (a string to the engine).
+const NAMES: readonly (readonly [string, string])[] = [
+  ["θ", "φ"],
+  ["é", "φ"],
+  ["θ", "ü"],
+];
+
+test.each(NAMES)("a plan over %s and %s compiles on the page's route as it does in process", async (a, b) => {
+  for (const name of [a, b]) expect((parseExpression(name).json as { sym?: string }).sym).toBe(name);
+  const plan = surfacePlanOf(
+    "SphericalPlot3D",
+    graphics3dOfText(`SphericalPlot3D(1 + Sin(2*${a})*Cos(${b})/5, (${a}, 0, Pi), (${b}, 0, 2*Pi))`)!.settings,
+  );
+  const source = plan.sources[0]!;
+  const spec = { target: "javascript", each: true } as const;
+  const engine = await loadEngine();
+  const local = compilePlot(engine, parseExpression(source, { ce: engine }).json, spec);
+  const ask = await session(NO_LIBRARIES);
+  const answer = await ask({ source: { text: source, format: "epsil" }, compile: spec });
+  expect({ source, ok: answer.ok, error: answer.error }).toEqual({ source, ok: true, error: undefined });
+  const page = answer.compiled as CompiledPlot;
+  expect(page.unknowns).toEqual(local.unknowns);
+  expect(page.items.map((item) => item.code !== undefined)).toEqual([true, true, true]);
+  const [here, there] = [loadCompiled(local), loadCompiled(page)];
+  const [u, v] = plan.variables(there);
+  expect([u, v]).toEqual([a, b]);
+  for (const [x, y] of [
+    [0.4, 1.1],
+    [2.2, 5.0],
+  ] as const) {
+    const [s, t] = [here.scope(), there.scope()];
+    s[u] = t[u] = x;
+    s[v] = t[v] = y;
+    const samples = there.samplers.map((sample) => sample(t));
+    expect(samples.every(Number.isFinite)).toBe(true);
+    expect(samples).toEqual(here.samplers.map((sample) => sample(s)));
+  }
+});
+
+test("a plot of the plane over θ compiles on the page's route", async () => {
+  const ask = await session(NO_LIBRARIES);
+  const answer = await ask({
+    source: { text: "(Sin(θ), Cos(θ))", format: "epsil" },
+    compile: { target: "javascript", each: true },
+  });
+  expect(answer.ok).toBe(true);
+  expect((answer.compiled as CompiledPlot).items.map((item) => item.code !== undefined)).toEqual([true, true]);
 });
 
 test.each(CALLS)("%s: %s has an ASCII source the page's kernel compiles to three samplers", async (head, text) => {

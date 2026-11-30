@@ -17,11 +17,7 @@ export const opsOf = (node: unknown): Json[] => {
   return Array.isArray(fn) ? (fn.slice(1) as Json[]) : [];
 };
 
-export const symOf = (node: unknown): string | undefined => {
-  if (typeof node === "string") return node;
-  const sym = (node as { sym?: unknown })?.sym;
-  return typeof sym === "string" ? sym : undefined;
-};
+export { symOf } from "./sym-of.ts";
 
 export const numOf = (node: unknown): number | undefined => {
   if (typeof node === "number") return node;
