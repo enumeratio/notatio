@@ -38,6 +38,12 @@ const spans = (pieces: readonly Piece[], at: readonly number[]): boolean =>
   segments(pieces).some(([p, q]) => at.some((c) => c > p[0] && c < q[0]));
 
 test("a piecewise jump is two pieces, each running up to it, and no segment spans it", () => {
+  for (const written of ["If(x < 0, -1, x)", "Sign(x)"]) {
+    const both = piecesOf(`Plot(${written}, (x, -2, 2))`);
+    // Sign has a sample of 0 at the jump itself, a lone point between its two pieces.
+    expect(both.length, written).toBeGreaterThanOrEqual(2);
+    expect(spans(both, [0]), written).toBe(false);
+  }
   const pieces = piecesOf("Plot(If(x < 0, -1, x), (x, -2, 2))");
   expect(pieces.length).toBe(2);
   expect(spans(pieces, [0])).toBe(false);

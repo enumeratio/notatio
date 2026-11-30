@@ -34,7 +34,7 @@ curve-labels	Plot[List[Sin[x], Cos[x]], List[x, 0, 6.283], Rule[PlotLabels, True
 callout	Plot[List[Callout[Sin[x], "sine"], Cos[x]], List[x, 0, 6.283]]			
 tangent-poles	Plot[Tan[x], List[x, -6.283, 6.283]]			
 log-scale-growth	Plot[List[Power[2, x], Power[3, x]], List[x, 0, 8], List[ScalingFunctions, "Log"]]			
-piecewise-jump	Plot[If[Less[x, 0], -1, x], List[x, -2, 2]]			
+sign-jump	Plot[Plus[x, Sign[x]], List[x, -2, 2]]			
 floor-steps	Plot[Floor[x], List[x, -3, 3]]			
 sin-reciprocal	Plot[Sin[Divide[1, x]], List[x, -0.5, 0.5]]			
 exclusions-none	Plot[Floor[x], List[x, -3, 3], Rule[Exclusions, None]]			

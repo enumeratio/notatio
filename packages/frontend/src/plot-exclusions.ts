@@ -11,7 +11,7 @@ export type Exclusions = "automatic" | "none" | readonly number[];
 const JUMP_DEPTH = 30;
 /** A continuous curve's change over a refined step falls under this share of the step's own change. */
 const JUMP_SHRINK = 0.01;
-/** A step is worth refining when its slope is this many times its neighbors' (a Floor step beside flat runs), or it straddles zero toward a pole. */
+/** A step is worth refining when its slope is this many times that of a neighbor (a Floor step beside flat runs), or it straddles zero toward a pole. */
 const JUMP_SLOPE = 2;
 /** …and its change is at least this share of the curve's own spread, so rounding noise is not a jump. */
 const JUMP_SIZE = 1e-3;
@@ -107,7 +107,7 @@ export function cutJumps(f: (x: number) => number, points: readonly PlotPoint[])
     const q = points[i + 1];
     const here = slope(i);
     if (q === undefined || here === undefined) return;
-    const around = Math.max(slope(i - 1) ?? 0, slope(i + 1) ?? 0);
+    const around = Math.min(slope(i - 1) ?? Infinity, slope(i + 1) ?? Infinity);
     // …or it straddles zero with the heights growing toward it from both sides, as at a pole.
     const [before, after] = [points[i - 1], points[i + 2]];
     const toward =
@@ -118,7 +118,7 @@ export function cutJumps(f: (x: number) => number, points: readonly PlotPoint[])
       finite(after) &&
       Math.abs(p.y) > Math.abs(before.y) &&
       Math.abs(q.y) > Math.abs(after.y);
-    if (!toward && !(here > JUMP_SLOPE * around)) return;
+    if (!toward && !(here > JUMP_SLOPE * (Number.isFinite(around) ? around : 0))) return;
     budget.jumps = JUMPS_PER_STEP;
     const found = between(f, p, q, size, budget);
     if (found === undefined) return;
