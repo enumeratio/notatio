@@ -450,6 +450,7 @@ export function vectorOptionsOf(settings: PlotSettings): {
       points: spanOf(settings["points"]),
       scaling: settings["scaling"] === "auto" ? "auto" : settings["scaling"] === "linear" ? "linear" : undefined,
       uncolored: settings["vector-color"] === "false",
+      legend: on(settings["legend"]),
       steps: Number(settings["steps"]) || undefined,
       axes: settings["axes"] !== "false",
       xLabel: settings["x-label"] || undefined,
@@ -685,7 +686,11 @@ export function fieldOptionsOf(head: string, settings: PlotSettings): ContourOpt
       ? { legend: on(settings["legend"]), zRange: spanOf(settings["zrange"]) }
       : head === "RegionPlot"
         ? regionStyleOf(settings)
-        : { filled: on(settings["contour-shading"]), ...levelsOf(settings["contours"]) }),
+        : {
+            filled: on(settings["contour-shading"]),
+            legend: on(settings["legend"]),
+            ...levelsOf(settings["contours"]),
+          }),
   };
 }
 

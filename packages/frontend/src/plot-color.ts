@@ -71,6 +71,27 @@ export const MARK_COLOR_SHARE = 78;
 export const onPage = (color: string): string =>
   `color-mix(in oklab, ${color} ${MARK_COLOR_SHARE}%, var(--notatio-fg, currentColor))`;
 
+/** The bands of a color bar over a continuous gradient, from the least value up. */
+export const BAR_BANDS = 16;
+
+/**
+ * A color bar's box option (`BarLegend`): its colors from the least value up, the values its ends
+ * stand at, and whether it keys marks (`COLOR_SCALE`), which a page draws as it draws them.
+ */
+export const barLegend = (
+  colors: readonly string[],
+  range: readonly [number, number],
+  marks = false,
+): (string[] | number[] | boolean)[] => [[...colors], [...range], ...(marks ? [true] : [])];
+
+/** The bar of a whole gradient over `range`. */
+export const gradientBar = (palette: Palette, range: readonly [number, number], marks = false) =>
+  barLegend(
+    Array.from({ length: BAR_BANDS }, (_, k) => rampColor(palette, k / (BAR_BANDS - 1))),
+    range,
+    marks,
+  );
+
 /** A color on the plot's gradient, `t` in [0, 1]; a non-finite `t` is the first stop. */
 export const rampColor = (palette: Palette, t: number): string => sampleGradient(palette.gradient, t);
 

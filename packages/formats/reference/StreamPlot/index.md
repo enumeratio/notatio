@@ -8,6 +8,7 @@ names:
 options:
   - ColorFunction
   - PlotLabel
+  - PlotLegends
   - StreamPoints
   - VectorColorFunction
   - XLabel
@@ -19,4 +20,4 @@ signatures:
     type: (any*) -> any
 ---
 
-`StreamPlot((fx, fy), (x, a, b), (y, c, d))` draws curves that follow the field, with arrowheads showing the direction. `ColorFunction` names the gradient.
+`StreamPlot((fx, fy), (x, a, b), (y, c, d))` draws curves that follow the field, with arrowheads showing the direction. `ColorFunction` names the gradient, and `PlotLegends -> Automatic` adds a color bar for it.

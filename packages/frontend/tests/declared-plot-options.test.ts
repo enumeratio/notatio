@@ -80,6 +80,7 @@ const PROBES: Readonly<Record<string, Probe>> = {
     options: {
       ColorFunction: '"Magma"',
       PlotLabel: '"title"',
+      PlotLegends: "Automatic",
       VectorColorFunction: "None",
       VectorPoints: "5",
       VectorScaling: "Automatic",
@@ -92,6 +93,7 @@ const PROBES: Readonly<Record<string, Probe>> = {
     options: {
       ColorFunction: '"Magma"',
       PlotLabel: '"title"',
+      PlotLegends: "Automatic",
       StreamPoints: "5",
       VectorColorFunction: "None",
       XLabel: '"x"',

@@ -11,3 +11,4 @@ color-function	VectorPlot[List[Sin[y], Cos[x]], List[x, Minus[Pi], Pi], List[y, 
 scaled-lengths	VectorPlot[List[x, Minus[y]], List[x, -2, 2], List[y, -2, 2], Rule[VectorScaling, Automatic]]
 fewer-arrows	VectorPlot[List[Minus[y], x], List[x, -2, 2], List[y, -2, 2], Rule[VectorPoints, 8]]
 one-color	VectorPlot[List[Minus[y], x], List[x, -2, 2], List[y, -2, 2], Rule[VectorColorFunction, None]]
+color-bar	VectorPlot[List[Minus[y], x], List[x, -2, 2], List[y, -2, 2], Rule[PlotLegends, Automatic]]

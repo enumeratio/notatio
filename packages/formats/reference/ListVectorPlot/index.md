@@ -8,6 +8,7 @@ names:
 options:
   - ColorFunction
   - PlotLabel
+  - PlotLegends
   - VectorColorFunction
   - VectorPoints
   - VectorScaling

@@ -8,7 +8,15 @@
 import { type Box, type BoxNode, graphics, line, type OptionValue, raster, style, tag } from "@notatio/boxes";
 import { niceTicks } from "./plot.ts";
 import { fieldImageSize, renderPlot } from "./plot-box.ts";
-import { categoryColors, COLOR_SCALE, type ColorOptions, plotPalette, rampColor } from "./plot-color.ts";
+import {
+  barLegend,
+  categoryColors,
+  COLOR_SCALE,
+  type ColorOptions,
+  gradientBar,
+  plotPalette,
+  rampColor,
+} from "./plot-color.ts";
 import { minMax } from "./extent.ts";
 
 export interface ContourPoint {
@@ -225,10 +233,15 @@ export interface ContourOptions extends ColorOptions {
   count?: number;
   /** Shade the bands between levels along the gradient (default: line contours). */
   filled?: boolean;
+  /** Draw a color bar for the levels (`PlotLegends`; default false). */
+  legend?: boolean;
   xLabel?: string;
   yLabel?: string;
   title?: string;
 }
+
+/** The rows of a filled contour's color bar: enough that a band's edge lands within a px of its level. */
+const BAR_ROWS = 96;
 
 /** A contour's or an implicit curve's width, in px. */
 export const LINE_WIDTH = 1.3;
@@ -294,21 +307,31 @@ export function contourPlotBox(
       ? [...opts.levels].toSorted((a, b) => a - b)
       : autoLevels(zmin, zmax, opts.count ?? 8);
   const palette = plotPalette(opts);
+  // A band's color, by how many levels lie at or under a value.
+  const bands = levels.length + 1;
+  const bandColor = (value: number): string =>
+    rampColor(palette, bands > 1 ? levels.reduce((k, level) => (value >= level ? k + 1 : k), 0) / (bands - 1) : 0.5);
+  if (opts.legend && zmax > zmin)
+    options["BarLegend"] = opts.filled
+      ? // Rows fine enough that each band shows at its own height.
+        barLegend(
+          Array.from({ length: BAR_ROWS }, (_, k) => bandColor(zmin + ((k + 0.5) / BAR_ROWS) * (zmax - zmin))),
+          [zmin, zmax],
+        )
+      : gradientBar(palette, [zmin, zmax], true);
   const [xlo, xhi] = [Math.min(...xs.slice(0, nx)), Math.max(...xs.slice(0, nx))];
   const [ylo, yhi] = [Math.min(...ys.slice(0, ny)), Math.max(...ys.slice(0, ny))];
   const marks: Box[] = [];
 
   if (opts.filled) {
     if (zmax > zmin) {
-      const bands = levels.length + 1;
       // Rows run from the least y up, columns from the least x: a descending axis is turned round.
       let cells = Array.from({ length: ny - 1 }, (_, j) =>
         Array.from({ length: nx - 1 }, (_, i) => {
           const corners = [grid[j]![i]!, grid[j]![i + 1]!, grid[j + 1]![i + 1]!, grid[j + 1]![i]!];
           if (!corners.every(Number.isFinite)) return "";
           const mean = corners.reduce((a, b) => a + b, 0) / 4;
-          const band = levels.reduce((k, level) => (mean >= level ? k + 1 : k), 0);
-          return rampColor(palette, bands > 1 ? band / (bands - 1) : 0.5);
+          return bandColor(mean);
         }),
       );
       if (ys[ny - 1]! < ys[0]!) cells = cells.toReversed();
