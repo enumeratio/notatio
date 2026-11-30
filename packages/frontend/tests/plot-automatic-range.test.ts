@@ -50,6 +50,12 @@ test("a narrow peak between flat stretches stays in the window", () => {
   expect(hi!).toBeGreaterThanOrEqual(1);
 });
 
+test("a finite peak beside a gap is not a pole: sin(x)/x keeps its value at 0", () => {
+  const sinc = adaptiveSample((x) => Math.sin(x) / x, -15, 15);
+  const [, [, hi]] = rangeOf(plotBox(sinc));
+  expect(hi!).toBeGreaterThanOrEqual(1);
+});
+
 test("a pole with a gap in its samples is dropped on either side, on every sampled series", () => {
   const inverse = adaptiveSample((x) => 1 / x, -1, 1);
   const [, [lo, hi]] = rangeOf(plotBox(inverse));

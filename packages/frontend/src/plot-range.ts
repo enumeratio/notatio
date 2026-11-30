@@ -4,6 +4,8 @@
 
 /** The Tukey fence, in interquartile ranges beyond the quartiles, past which a pole's flank is an outlier. */
 const FENCE = 3;
+/** A run is a pole only if it reaches past the fence by this many fence widths (the peak of sin(x)/x beside its gap at 0 is not). */
+const POLE_REACH = 1;
 
 /** The share of a plot's range left clear around it when `PlotRangePadding` gives none. */
 export const RANGE_PADDING = 0.06;
@@ -85,7 +87,9 @@ export function windowValues(series: readonly RangeSeries[], all = false): numbe
       while (j + 1 < v.length && finite(v[j + 1]!) && side(v[j + 1]!) === here) j++;
       // Against a break: a gap, or the far side of the pole.
       const breaks = (at: number): boolean => at >= 0 && at < v.length && (!finite(v[at]!) || side(v[at]!) === -here);
-      if (!(breaks(i - 1) || breaks(j + 1))) kept.push(...v.slice(i, j + 1));
+      // A pole runs off by more than the fence's own width; a finite peak beside a gap (sin(x)/x at 0) stays.
+      const reach = Math.max(...v.slice(i, j + 1).map((x) => Math.abs(x - (here > 0 ? hi : lo))));
+      if (!((breaks(i - 1) || breaks(j + 1)) && reach > POLE_REACH * (hi - lo))) kept.push(...v.slice(i, j + 1));
       i = j + 1;
     }
   }
