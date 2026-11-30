@@ -1008,7 +1008,7 @@ const LIST_OPTIONS = {
   ScalingFunctions: scalingFunctionsOption,
 } satisfies VisualSymbol["options"];
 
-export const PLOT_SETTINGS: readonly VisualSymbol[] = [
+const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
   {
     // `Graphics(primitives, options)`: the primitives as written, read with their directives by the lowering.
     head: "Graphics",
@@ -1176,6 +1176,24 @@ export const PLOT_SETTINGS: readonly VisualSymbol[] = [
     },
     options: { ColorFunction: colorFunction },
   },
+];
+
+/**
+ * The thin log heads: the plain head with its axes logged, every option of the plain head passing
+ * through (a `ScalingFunctions` written on one stands over its scales).
+ */
+const LOG_HEADS = {
+  LogPlot: { plain: "Plot", scales: { "y-scale": "log" } },
+  ListLogPlot: { plain: "ListPlot", scales: { "y-scale": "log" } },
+  ListLogLogPlot: { plain: "ListPlot", scales: { "x-scale": "log", "y-scale": "log" } },
+} as const;
+
+export const PLOT_SETTINGS: readonly VisualSymbol[] = [
+  ...PLAIN_PLOT_SETTINGS,
+  ...Object.entries(LOG_HEADS).map(([head, { plain, scales }]): VisualSymbol => {
+    const symbol = PLAIN_PLOT_SETTINGS.find((s) => s.head === plain)!;
+    return { ...symbol, head, fixed: { ...symbol.fixed, ...scales } };
+  }),
 ];
 
 /** `ScalingFunctions -> ("Log", "Linear", "Log")`: the x, y and z axes, in that order (one function is the z axis, the height). */

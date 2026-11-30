@@ -91,6 +91,7 @@ function samplers(
 /** The plots of an expression: a `Show`'s producers wait on a view, which a page gives them. */
 const SAMPLED: ReadonlySet<string> = new Set([
   "Plot",
+  "LogPlot",
   "ParametricPlot",
   "DiscretePlot",
   "PolarPlot",
