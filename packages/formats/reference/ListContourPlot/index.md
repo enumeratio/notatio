@@ -11,6 +11,7 @@ options:
   - Contours
   - FrameLabel
   - PlotLabel
+  - PlotLegends
   - RegionFunction
   - XLabel
   - YLabel

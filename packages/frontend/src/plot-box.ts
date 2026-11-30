@@ -210,8 +210,13 @@ const [BAR_WIDTH, BAR_GAP] = [10, 8];
 const marginTop = (titled: boolean): number => (titled ? 26 : 12);
 
 /** The plot area's size in px inside an `ImageSize` of `width` × `height`. */
-export const plotArea = (width: number, height: number, titled: boolean): { plotW: number; plotH: number } => ({
-  plotW: width - M_LEFT - M_RIGHT,
+export const plotArea = (
+  width: number,
+  height: number,
+  titled: boolean,
+  bar = false,
+): { plotW: number; plotH: number } => ({
+  plotW: width - M_LEFT - (bar ? M_RIGHT_BAR : M_RIGHT),
   plotH: height - marginTop(titled) - M_BOTTOM,
 });
 
@@ -958,13 +963,13 @@ const rangeOf = (value: unknown): [[number, number], [number, number]] | undefin
     : undefined;
 };
 
-/** A color bar's option: `(colors from the least value up, (least, greatest))`. */
-const barLegendOf = (value: unknown): { colors: string[]; range: [number, number] } | undefined => {
+/** A color bar's option (`barLegend`): `(colors from the least value up, (least, greatest), whether it keys marks)`. */
+const barLegendOf = (value: unknown): { colors: string[]; range: [number, number]; marks: boolean } | undefined => {
   if (!Array.isArray(value)) return undefined;
   const colors = value[0];
   const range = numbers(value[1]);
   return Array.isArray(colors) && colors.length > 0 && colors.every((c) => typeof c === "string") && range?.length === 2
-    ? { colors: colors as string[], range: [range[0]!, range[1]!] }
+    ? { colors: colors as string[], range: [range[0]!, range[1]!], marks: value[2] === true }
     : undefined;
 };
 
@@ -1253,10 +1258,22 @@ export function drawPlot(box: BoxNode, hover?: number): PlotDrawing {
 
   if (bar) {
     const bx = W - mR + BAR_GAP;
-    push(
-      { head: "Raster", from: at(bx, H - mB), to: at(bx + BAR_WIDTH, mT), colors: bar.colors.map((c) => [c]) },
-      { edges: [] },
-    );
+    if (bar.marks) {
+      // A bar that keys marks is drawn in their colors as the page shows them, a band each.
+      const step = (H - mB - mT) / bar.colors.length;
+      for (const [k, color] of bar.colors.entries()) {
+        // Each band but the top runs half a px under the next, so no seam shows between them.
+        const [y0, y1] = [H - mB - k * step, H - mB - (k + 1) * step - (k < bar.colors.length - 1 ? 0.5 : 0)];
+        push(
+          { head: "Polygon", points: [at(bx, y0), at(bx + BAR_WIDTH, y0), at(bx + BAR_WIDTH, y1), at(bx, y1)] },
+          { color: onPage(color), edges: [] },
+        );
+      }
+    } else
+      push(
+        { head: "Raster", from: at(bx, H - mB), to: at(bx + BAR_WIDTH, mT), colors: bar.colors.map((c) => [c]) },
+        { edges: [] },
+      );
     push(
       {
         head: "Polygon",

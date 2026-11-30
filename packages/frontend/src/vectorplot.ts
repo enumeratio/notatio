@@ -7,7 +7,7 @@
 
 import { arrow, type Box, graphics, line, type OptionValue, style, tag } from "@notatio/boxes";
 import { fieldImageSize, plotArea } from "./plot-box.ts";
-import { categoryColors, COLOR_SCALE, type ColorOptions, plotPalette, rampColor } from "./plot-color.ts";
+import { categoryColors, COLOR_SCALE, type ColorOptions, gradientBar, plotPalette, rampColor } from "./plot-color.ts";
 import { minMax } from "./extent.ts";
 
 /** A planar vector field, in data coordinates. Returning a non-finite
@@ -215,6 +215,8 @@ export interface VectorPlotOptions extends ColorOptions {
   scaling?: "none" | "auto" | "linear";
   /** `VectorColorFunction -> None`: one color, in place of |F| on the gradient. */
   uncolored?: boolean;
+  /** Draw a color bar for |F| (`PlotLegends`; default false). A field in one color has none. */
+  legend?: boolean;
   /** `vector` (default) draws arrows; `stream` integrates streamlines. */
   type?: "vector" | "stream";
   /** Draw the axes with range labels (default true). */
@@ -266,9 +268,10 @@ export function vectorPlotBox(
   y1: number,
   opts: VectorPlotOptions = {},
 ): Box {
-  const [W, H] = fieldImageSize({ ...opts, titled: Boolean(opts.title) });
+  const bar = opts.legend === true && !opts.uncolored;
+  const [W, H] = fieldImageSize({ ...opts, titled: Boolean(opts.title), bar });
   const kind = opts.type === "stream" ? "stream" : "vector";
-  const { plotW, plotH } = plotArea(W, H, Boolean(opts.title));
+  const { plotW, plotH } = plotArea(W, H, Boolean(opts.title), bar);
   const options: Record<string, OptionValue> = {
     ImageSize: [W, H],
     Axes: opts.axes !== false,
@@ -300,6 +303,8 @@ export function vectorPlotBox(
     opts.uncolored ? oneColor! : rampColor(palette, cap > 0 ? Math.min(1, mag / cap) : 0);
   // A mark colored by its field's strength says so, for a page to keep it in contrast.
   const scaled: Record<string, OptionValue> = opts.uncolored ? {} : { [COLOR_SCALE]: true };
+  // The bar runs to the cap: a stronger field is drawn in the top color.
+  if (bar && cap > 0) options["BarLegend"] = gradientBar(palette, [0, cap], true);
 
   const marks: Box[] = [];
   if (kind === "vector") {

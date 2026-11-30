@@ -8,6 +8,7 @@ names:
 options:
   - ColorFunction
   - PlotLabel
+  - PlotLegends
   - VectorColorFunction
   - VectorPoints
   - VectorScaling
@@ -20,4 +21,4 @@ signatures:
     type: (any*) -> any
 ---
 
-`VectorPlot((fx, fy), (x, a, b), (y, c, d))` draws an arrow at each grid point pointing along the field there, colored by its length. `ColorFunction` names the gradient.
+`VectorPlot((fx, fy), (x, a, b), (y, c, d))` draws an arrow at each grid point pointing along the field there, colored by its length. `ColorFunction` names the gradient, and `PlotLegends -> Automatic` adds a color bar for it.

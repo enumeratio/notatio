@@ -11,3 +11,5 @@ heart-curve	ContourPlot[(Power[Subtract[Plus[Power[x, 2], Power[y, 2]], 1], 3] =
 filled-saddle	ContourPlot[Subtract[Power[x, 2], Power[y, 2]], List[x, -3, 3], List[y, -3, 3], Rule[ContourShading, True]]
 explicit-levels	ContourPlot[Plus[Power[x, 2], Power[y, 2]], List[x, -3, 3], List[y, -3, 3], Rule[Contours, List[1, 2, 4]]]
 region-function	ContourPlot[Times[Sin[x], Sin[y]], List[x, -3, 3], List[y, -3, 3], Rule[RegionFunction, Less[Plus[Power[x, 2], Power[y, 2]], 9]]]
+color-bar-lines	ContourPlot[Plus[Power[x, 2], Power[y, 2]], List[x, -3, 3], List[y, -3, 3], Rule[PlotLegends, Automatic]]
+color-bar-bands	ContourPlot[Plus[Power[x, 2], Power[y, 2]], List[x, -3, 3], List[y, -3, 3], Rule[ContourShading, True], Rule[PlotLegends, Automatic]]

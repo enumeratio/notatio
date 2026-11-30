@@ -587,6 +587,11 @@ const axesLabel = frameLabel;
 /** The 2-D vector plots' options: the axis captions, and the gradient their values are drawn from. */
 const VECTOR_OPTIONS = { ...AXES_LABEL_OPTIONS, PlotLabel: "label", ColorFunction: colorFunction };
 
+/** `PlotLegends -> Automatic` (or `True`) on a plot colored by value: a color bar beside it. */
+const BAR_LEGEND = {
+  PlotLegends: (value: Json): Record<string, string> => ({ legend: isOff(value) ? "false" : "true" }),
+};
+
 /** A count of grid points an option gives: a whole number from 2. */
 const gridCount = (node: Json | undefined): string | undefined => {
   const n = node === undefined ? undefined : realOf(node);
@@ -610,6 +615,7 @@ const vectorColorFunction = (value: Json): Record<string, string> => {
 /** What `VectorPlot` and `ListVectorPlot` read besides: how their arrows are scaled and how many there are. */
 const ARROW_OPTIONS = {
   ...VECTOR_OPTIONS,
+  ...BAR_LEGEND,
   VectorColorFunction: vectorColorFunction,
   // `None` (the default) is one length for every arrow; `Automatic` scales with magnitude up to a cap.
   VectorScaling: (value: Json): Record<string, string> => {
@@ -632,6 +638,7 @@ const ARROW_OPTIONS = {
 /** What `StreamPlot` and `ListStreamPlot` read besides: how their lines are colored and how many seeds there are. */
 const STREAMLINE_OPTIONS = {
   ...VECTOR_OPTIONS,
+  ...BAR_LEGEND,
   VectorColorFunction: vectorColorFunction,
   StreamPoints: (value: Json): Record<string, string> => {
     const n = gridCount(value);
@@ -644,6 +651,9 @@ const STREAMLINE_OPTIONS = {
  * own names (`contours`, `contour-shading`, `plot-points`).
  */
 const FIELD_OPTIONS = { ...VECTOR_OPTIONS, FrameLabel: frameLabel, RegionFunction: regionFunction };
+
+/** `ContourPlot`'s options: the field options, and a color bar for its levels. */
+const CONTOUR_OPTIONS = { ...FIELD_OPTIONS, ...BAR_LEGEND };
 
 /** An expression as MathJSON text, heads and all, for a lowering that reads its structure. */
 const mathJson = (node: Json): string => JSON.stringify(plainJson(node as never));
@@ -680,7 +690,7 @@ function fieldVariables(head: string, ops: readonly Json[]): Record<string, stri
  */
 const DENSITY_OPTIONS = {
   ...FIELD_OPTIONS,
-  PlotLegends: (value: Json): Record<string, string> => ({ legend: isOff(value) ? "false" : "true" }),
+  ...BAR_LEGEND,
   PlotRange: (value: Json): Record<string, string> => {
     const ends = rangeEnds(value);
     return ends ? { zrange: ends.join(",") } : {};
@@ -1116,7 +1126,7 @@ export const PLOT_SETTINGS: readonly VisualSymbol[] = [
     head,
     tag: "graphics-box",
     attributes: (ops) => fieldVariables(head, ops),
-    options: head === "DensityPlot" ? DENSITY_OPTIONS : head === "RegionPlot" ? REGION_OPTIONS : FIELD_OPTIONS,
+    options: head === "DensityPlot" ? DENSITY_OPTIONS : head === "RegionPlot" ? REGION_OPTIONS : CONTOUR_OPTIONS,
   })),
   {
     // `ListContourPlot(grid)`: a pre-sampled grid contoured directly, no expression or
@@ -1124,7 +1134,7 @@ export const PLOT_SETTINGS: readonly VisualSymbol[] = [
     head: "ListContourPlot",
     tag: "graphics-box",
     attributes: dataOnly,
-    options: FIELD_OPTIONS,
+    options: CONTOUR_OPTIONS,
   },
   { head: "ListDensityPlot", tag: "graphics-box", attributes: dataOnly, options: DENSITY_OPTIONS },
   graph("GraphPlot", "graph"),

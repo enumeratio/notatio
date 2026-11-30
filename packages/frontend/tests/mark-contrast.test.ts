@@ -7,7 +7,7 @@ import { expect, test } from "vite-plus/test";
 import { chartBox, renderChart } from "../src/chart.ts";
 import { contourPlotBox } from "../src/contour.ts";
 import { plotBox, plotItems, renderPlot } from "../src/plot-box.ts";
-import { COLOR_SCALE, MARK_COLOR_SHARE, onPage } from "../src/plot-color.ts";
+import { BAR_BANDS, COLOR_SCALE, MARK_COLOR_SHARE, onPage } from "../src/plot-color.ts";
 import { vectorPlotBox } from "../src/vectorplot.ts";
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -69,4 +69,28 @@ test("bars colored from a gradient are mixed; bars in their places' colors are n
   const plain = chartBox("bar", [1, 4, 6, 4, 1], {});
   expect(renderChart(plain as BoxNode)).not.toMatch(MIXED);
   expect(renderChart(plain as BoxNode)).not.toMatch(/stroke-width="0.75"/);
+});
+
+const BAR = /"BarLegend"/;
+
+test("a color bar beside marks is drawn in their mixed colors; beside an area it is the gradient's own", () => {
+  const arrows = vectorPlotBox((x, y) => [-y, x], -2, 2, -2, 2, { n: 4, legend: true });
+  const plain = vectorPlotBox((x, y) => [-y, x], -2, 2, -2, 2, { n: 4 });
+  expect(JSON.stringify(arrows)).toMatch(BAR);
+  expect(boxColors(arrows)).not.toContain("color-mix");
+  // The bar adds a band per color, each mixed as the arrows are.
+  const mixed = (box: unknown): number => renderPlot(box as BoxNode).svg.match(MIXED)?.length ?? 0;
+  expect(mixed(arrows) - mixed(plain)).toBe(BAR_BANDS);
+
+  const lines = contourPlotBox(bowl, axis, axis, { legend: true });
+  expect(mixed(lines) - mixed(contourPlotBox(bowl, axis, axis, {}))).toBe(BAR_BANDS);
+
+  const filled = contourPlotBox(bowl, axis, axis, { filled: true, legend: true });
+  expect(JSON.stringify(filled)).toMatch(BAR);
+  expect(renderPlot(filled as BoxNode).svg).not.toMatch(MIXED);
+});
+
+test("a field drawn in one color has no bar to show", () => {
+  const plain = vectorPlotBox((x, y) => [-y, x], -2, 2, -2, 2, { n: 4, uncolored: true, legend: true });
+  expect(JSON.stringify(plain)).not.toMatch(BAR);
 });

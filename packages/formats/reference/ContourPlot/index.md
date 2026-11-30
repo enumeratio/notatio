@@ -11,6 +11,7 @@ options:
   - Contours
   - FrameLabel
   - PlotLabel
+  - PlotLegends
   - PlotPoints
   - RegionFunction
   - XLabel
@@ -25,4 +26,4 @@ signatures:
     type: (any*) -> any
 ---
 
-`ContourPlot(f, (x, a, b), (y, c, d))` draws level curves of `f`, and `ContourPlot(f == g, …)` the curve where the two sides agree. `Contours` chooses the levels, `ContourShading -> True` fills the bands between them, and `RegionFunction` keeps the plot to a region.
+`ContourPlot(f, (x, a, b), (y, c, d))` draws level curves of `f`, and `ContourPlot(f == g, …)` the curve where the two sides agree. `Contours` chooses the levels, `ContourShading -> True` fills the bands between them, `PlotLegends -> Automatic` adds a color bar for the levels, and `RegionFunction` keeps the plot to a region.
