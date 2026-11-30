@@ -14,12 +14,16 @@
 //   vp node packages/reference/scripts/collect-carrier-names.ts
 
 import { writeFormatted } from "@notatio/entry/node";
-import { allCarrierNames, allCarrierParams } from "@notatio/structures";
+import { allCarrierNames, allCarrierParams, carrierTypeForName } from "@notatio/structures";
 import { declaredEngine } from "./engines.ts";
 
 const ce = declaredEngine();
 const names = [...allCarrierNames(ce)].toSorted();
 const params = [...allCarrierParams(ce)].toSorted(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+const types = names.flatMap((name) => {
+  const type = carrierTypeForName(ce, name);
+  return type === undefined ? [] : [[name, type] as const];
+});
 
 await writeFormatted(
   new URL("../../oracle/src/carrier-names-data.ts", import.meta.url),
@@ -41,6 +45,10 @@ export const CARRIER_NAMES: ReadonlySet<string> = new Set(${JSON.stringify(names
 // absent here packs no leading params (0): its operand's slots, when there is more than one,
 // are all elements (e.g. StandardTableauPair's carrierElements).
 export const CARRIER_PARAMS: ReadonlyMap<string, number> = new Map(${JSON.stringify(params, null, 2)});
+
+// The type each carrier constructor mints (\`LabeledGraph\` -> \`labeled_graph\`), which tells the comparer what kind of
+// value a carrier call is, whatever it is called.
+export const CARRIER_TYPES: ReadonlyMap<string, string> = new Map(${JSON.stringify(types, null, 2)});
 `,
 );
 

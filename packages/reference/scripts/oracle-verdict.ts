@@ -195,17 +195,53 @@ const wolframLeaf = (expr: MathJSON): Leaf => {
   return value === "NaN" ? "Indeterminate" : value;
 };
 
+/** A decimal's digits without its leading zeros (and no sign, point or exponent): the digits it shows. */
+const shownDigits = (text: string): string =>
+  text
+    .replace(/[eE].*$/, "")
+    .replace(/[^0-9]/g, "")
+    .replace(/^0+/, "");
+
+/** `digits` rounded half up to `count` digits (a carry past the count keeps its leading `1` and zeros). */
+function roundedTo(digits: string, count: number): string {
+  if (digits.length <= count) return digits.padEnd(count, "0");
+  const head = digits.slice(0, count);
+  if (digits.charCodeAt(count) < 53) return head;
+  return (BigInt(head) + 1n).toString().slice(0, count);
+}
+
+/** The precisions a Wolfram value states for its numbers, in order (`0.0033`8.05 - 0.4181`10.15*I`). */
+const precisionMarks = (value: string): number[] =>
+  [...value.matchAll(/(?<!`)`(\d+(?:\.\d*)?)/g)].map((mark) => Number(mark[1]));
+
 /**
  * Do the digits Wolfram displays match ours, digit for digit? For an `N(x, d)` example, where
  * the last digit is the point: the tolerant comparison can't see it, and Wolfram holds more
  * digits than it shows. `undefined` when the two can't be lined up number for number.
+ *
+ * A number whose own precision (stated in `wolfram`, the value as Wolfram writes it) is below the `d` digits
+ * asked shows only the digits it vouches for: a real part near a cancellation is 0.0033002237 at precision
+ * 8.05 where ten were asked. Ours promises all `d`, so it agrees when it rounds to the digits shown. A shown
+ * count past the precision, or a precision the value does not state, is held to ours digit for digit.
  */
-export function sameDigits(expected: MathJSON, shown: string): boolean | undefined {
+export function sameDigits(expected: MathJSON, shown: string, wolfram?: string): boolean | undefined {
   // A lone integer (`N(E, 1)` is 3) has no decimal point, but its digits are still promised.
   const ours = typeof expected === "number" ? [significant(String(expected))] : ourDigits(expected);
-  const theirs = (shown.match(/\d+\.\d*|\.\d+/g) ?? []).map(significant);
+  const shownNumbers = shown.match(/\d+\.\d*|\.\d+/g) ?? [];
+  const theirs = shownNumbers.map(significant);
   if (ours.length === 0 || ours.length !== theirs.length) return undefined;
-  return ours.every((digits, i) => digits === theirs[i]);
+  const precisions = wolfram === undefined ? [] : precisionMarks(wolfram);
+  return ours.every((digits, i) => {
+    if (digits === theirs[i]) return true;
+    const precision = precisions.length === ours.length ? precisions[i] : undefined;
+    const shownFull = shownDigits(shownNumbers[i] as string);
+    return (
+      precision !== undefined &&
+      shownFull.length < digits.length &&
+      shownFull.length <= Math.ceil(precision) &&
+      roundedTo(digits, shownFull.length) === shownFull
+    );
+  });
 }
 
 /** A `Measurement(value, error)` (a numeric integral) as its value and the tolerance its bar
@@ -365,7 +401,7 @@ function judge(
     // A zero known only to an accuracy (`0``69.3`) has no digits to show: it is zero within 10^-69.3.
     const accuracyZero = /^\s*-?0+\.?0*``/.test(theirs);
     if (asksForDigits && result.shown !== undefined && !accuracyZero) {
-      const same = sameDigits(expected, result.shown);
+      const same = sameDigits(expected, result.shown, theirs);
       if (same !== undefined) verdict = same ? "agree" : "disagree";
     }
     // A zero with no digits (`0``19.8`, `0`0`) says only that the value is below its accuracy: it

@@ -11,7 +11,7 @@
 // Reducing a leaf needs an evaluator, which is the caller's compute-engine; this module
 // stays engine-free so it can be tested on plain trees.
 
-import { CARRIER_NAMES, CARRIER_PARAMS } from "./carrier-names-data.ts";
+import { CARRIER_NAMES, CARRIER_PARAMS, CARRIER_TYPES } from "./carrier-names-data.ts";
 import { DEFINED_NAMES } from "./defined-names-data.ts";
 import type { MathJSON } from "./emit.ts";
 import type { Verdict } from "./compare.ts";
@@ -193,6 +193,18 @@ export function reduce(expr: MathJSON, evaluate: (expr: MathJSON) => Leaf): Tree
   // only the top-level SET of cycles is order-free, not what is inside one).
   if (Array.isArray(expr) && (expr[0] === "CycleDecomposition" || expr[0] === "Cycles") && expr.length === 2) {
     return reduceCycles(expr[1] as MathJSON, evaluate);
+  }
+  // A graph-valued carrier (by the type it mints, `labeled_graph`) is read as the graph it holds: the
+  // vertices 1..n its leading param counts and its edges, the same shape a `Graph` object reduces to.
+  // Wolfram answers any graph as a `Graph`, so the two compare by vertex set and edge set.
+  if (
+    Array.isArray(expr) &&
+    typeof expr[0] === "string" &&
+    expr.length === 2 &&
+    GRAPH_TYPES.has(CARRIER_TYPES.get(expr[0]) ?? "")
+  ) {
+    const held = graphOfCarrier(expr[1] as MathJSON);
+    if (held !== undefined) return reduceGraph(held.vertices, held.edges, evaluate);
   }
   // A carrier CONSTRUCTOR call (`Permutation([2, 1, 3])`) reduces to its contents, exactly
   // like `emit.ts` unwraps it for an external system — we decide what counts as equivalent,
@@ -382,6 +394,26 @@ function reduceCycles(cyclesArg: MathJSON, evaluate: (expr: MathJSON) => Leaf): 
     .map((c) => c.map((el) => reduce(el as MathJSON, evaluate)))
     .toSorted((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
   return cycles;
+}
+
+/** The types a carrier mints that are an undirected graph on the vertices 1..n, the first packed param. */
+const GRAPH_TYPES: ReadonlySet<string> = new Set(["labeled_graph"]);
+
+/** The vertex list and edge list of a graph carrier's contents `(n, [[a, b], ...])`, as `Graph` writes them. */
+function graphOfCarrier(contents: MathJSON): { vertices: MathJSON; edges: MathJSON } | undefined {
+  if (!Array.isArray(contents) || contents[0] !== "Tuple" || contents.length !== 3) return undefined;
+  const [, count, pairs] = contents as readonly MathJSON[];
+  if (typeof count !== "number" || !Number.isInteger(count) || count < 0) return undefined;
+  if (!Array.isArray(pairs) || pairs[0] !== "List") return undefined;
+  const edges = (pairs as readonly MathJSON[]).slice(1).map((pair) => {
+    if (!Array.isArray(pair) || pair[0] !== "List" || pair.length !== 3) return undefined;
+    return ["UndirectedEdge", pair[1], pair[2]] as MathJSON;
+  });
+  if (edges.includes(undefined as never)) return undefined;
+  return {
+    vertices: ["List", ...Array.from({ length: count }, (_, i) => i + 1)],
+    edges: ["List", ...(edges as MathJSON[])],
+  };
 }
 
 /** `Graph(vertices, edgeSpec)` reduced to `["Graph", sortedVertices, sortedEdgeKeys]`: our
