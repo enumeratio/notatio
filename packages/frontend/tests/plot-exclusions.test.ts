@@ -62,6 +62,12 @@ test("Floor draws steps, with no riser at an integer", () => {
   for (const [p, q] of segments(pieces)) expect(p[1]).toBe(q[1]);
 });
 
+test("a curve has no isolated sample: Floor's last sample is no dot, a ListPlot of one point is", () => {
+  for (const piece of piecesOf("Plot(Floor(x), (x, -3, 3))")) expect(piece.at(-1)![0]).toBeGreaterThan(piece[0]![0]);
+  const { json } = parseExpression("ListPlot([[1, 2]])", { ce });
+  expect(JSON.stringify(boxOfExample(ce, json as never))).toContain('"Points":[[1,2]]');
+});
+
 test("Exclusions -> None joins the jump, as asked", () => {
   const joined = piecesOf("Plot(If(x < 0, -1, x), (x, -2, 2), Exclusions -> None)");
   expect(joined.length).toBe(1);

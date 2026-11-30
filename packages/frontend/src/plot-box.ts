@@ -92,6 +92,15 @@ export type FillTarget = "axis" | "bottom" | "top" | number | { readonly curve: 
 /** One direction's grid lines: where they are, at nice positions (`Automatic`), or none. */
 export type GridSpec = readonly number[] | "Automatic" | null;
 
+/** One tick: a position, and the text it is labeled with where that is not the number. */
+export type Tick = readonly [number] | readonly [number, string];
+
+/**
+ * One axis' `Ticks`: `Automatic` (the ends of a linear axis), `None`, `Integers` (a dot plot's: the integers in
+ * the window), or the ticks listed.
+ */
+export type TickSpec = "Automatic" | "None" | "Integers" | readonly Tick[];
+
 export interface PlotOptions extends ColorOptions {
   width?: number;
   height?: number;
@@ -142,6 +151,8 @@ export interface PlotOptions extends ColorOptions {
   frame?: boolean;
   /** `Ticks -> None`: the axes carry no numbers. */
   ticks?: boolean;
+  /** `Ticks -> {xticks, yticks}`: where each axis is labeled. */
+  ticksAt?: readonly [TickSpec, TickSpec];
   /** `AxesOrigin -> (x, y)`: where the axes cross; where zero is, or the frame's corner, when left out. */
   axesOrigin?: readonly [number, number];
   /** `GridLines -> [xs, ys]`: the lines of each direction, at the positions listed or at nice ones. */
@@ -228,6 +239,28 @@ function axisTicks(name: string, lo: number, hi: number): AxisTicks {
     if (log.major.length >= 2) return { ...log, ends: false, text: wholeLabel };
   }
   return { major: [lo, hi], minor: [], ends: true, text: label };
+}
+
+/** The most integers a dot plot labels one by one; a longer axis labels the round ones. */
+const INTEGER_TICKS_MAX = 12;
+
+/** One axis' ticks as its `Ticks` option reads: undefined for `None`, a list's own positions and labels, else the default. */
+function axisTicksFor(spec: unknown, name: string, lo: number, hi: number): AxisTicks | undefined {
+  if (spec === "None") return undefined;
+  if (spec === "Integers") {
+    const [first, last] = [Math.ceil(lo), Math.floor(hi)];
+    const all = Array.from({ length: Math.max(0, last - first + 1) }, (_, k) => first + k);
+    const major = all.length <= INTEGER_TICKS_MAX ? all : niceTicks(lo, hi).filter(Number.isInteger);
+    return { major, minor: [], ends: false, text: wholeLabel };
+  }
+  if (Array.isArray(spec)) {
+    const ticks = (spec as readonly unknown[]).filter(
+      (t): t is Tick => Array.isArray(t) && typeof t[0] === "number" && t[0] >= lo && t[0] <= hi,
+    );
+    const names = new Map(ticks.map((t) => [t[0], t[1] === undefined ? undefined : String(t[1])]));
+    return { major: ticks.map((t) => t[0]), minor: [], ends: false, text: (v) => names.get(v) ?? label(v) };
+  }
+  return axisTicks(name, lo, hi);
 }
 
 interface AxisTicks {
@@ -386,12 +419,17 @@ const chromeOptions = (opts: {
   gridLines?: boolean;
   gridAt?: readonly [GridSpec, GridSpec];
   ticks?: boolean;
+  ticksAt?: readonly [TickSpec, TickSpec];
   axesOrigin?: readonly [number, number];
 }): Record<string, OptionValue> => ({
   ...(opts.gridAt
     ? { GridLines: opts.gridAt.map((spec): OptionValue => (Array.isArray(spec) ? [...spec] : spec)) }
     : opts.gridLines && { GridLines: true }),
-  ...(opts.ticks === false && { Ticks: false }),
+  ...(opts.ticks === false
+    ? { Ticks: false }
+    : opts.ticksAt && {
+        Ticks: opts.ticksAt.map((spec): OptionValue => (typeof spec === "string" ? spec : spec.map((t) => [...t]))),
+      }),
   ...(opts.axesOrigin && { AxesOrigin: [opts.axesOrigin[0], opts.axesOrigin[1]] }),
 });
 
@@ -668,7 +706,10 @@ export function plotBox(input: readonly PlotPoint[] | readonly PlotSeries[], opt
       );
       return;
     }
-    const segs = segmentsOf(s.points);
+    // A curve has no isolated sample (a piece that is one point, or the same point twice); given data keeps its own.
+    const segs = segmentsOf(s.points).filter(
+      (g) => s.given === true || g.some((p) => p.x !== g[0]!.x || p.y !== g[0]!.y),
+    );
     drawn[k] = segs;
     if (base !== undefined)
       for (const seg of segs.filter((g) => g.length > 1))
@@ -807,6 +848,7 @@ export interface GraphicsOptions {
   frame?: boolean;
   gridLines?: boolean;
   ticks?: boolean;
+  ticksAt?: readonly [TickSpec, TickSpec];
   axesOrigin?: readonly [number, number];
   gridAt?: readonly [GridSpec, GridSpec];
   /** `PlotRangePadding -> p`: the share of the primitives' extent left clear around it. */
@@ -979,8 +1021,9 @@ export function drawPlot(box: BoxNode, hover?: number): PlotDrawing {
   const [outsideW, outsideH] = outsideOf(o);
   const range = Array.isArray(o.PlotRange) ? (o.PlotRange as number[][]) : undefined;
   const numbered = o.Ticks !== false && (o.Axes !== false || o.Frame === true);
-  const xTicks = range && numbered ? axisTicks(xs, range[0]![0]!, range[0]![1]!) : undefined;
-  const yTicks = range && numbered ? axisTicks(ys, range[1]![0]!, range[1]![1]!) : undefined;
+  const [xSpec, ySpec] = Array.isArray(o.Ticks) ? (o.Ticks as unknown[]) : [];
+  const xTicks = range && numbered ? axisTicksFor(xSpec, xs, range[0]![0]!, range[0]![1]!) : undefined;
+  const yTicks = range && numbered ? axisTicksFor(ySpec, ys, range[1]![0]!, range[1]![1]!) : undefined;
   // The left margin holds the widest number of the y axis whole.
   const [mL, mR, mB] = [
     leftMarginFor(yTicks?.major.map(yTicks.text) ?? [], M_LEFT),
@@ -1172,24 +1215,24 @@ export function drawPlot(box: BoxNode, hover?: number): PlotDrawing {
       stripe(xZero, mT, xZero, H - mB, axis);
     }
     const tick = { opacity: 0.6, mono: true };
-    if (xTicks && yTicks) {
+    if (xTicks || yTicks) {
       const [xl0, xl1] = [X.inv(txmin), X.inv(txmax)];
       const [yl0, yl1] = [Y.inv(tymin), Y.inv(tymax)];
       // The ends of a linear axis hang from its corners; a log axis' round values stand at their places.
-      if (xTicks.ends) {
+      if (xTicks?.ends) {
         text(mL, H - mB + 16, "start", label(xl0), 10, tick);
         text(W - mR, H - mB + 16, "end", label(xl1), 10, tick);
-      } else {
+      } else if (xTicks) {
         for (const v of xTicks.major) {
           stripe(sx(v), H - mB, sx(v), H - mB - 4, axis);
           text(sx(v), H - mB + 16, "middle", xTicks.text(v), 10, tick);
         }
         for (const v of xTicks.minor) stripe(sx(v), H - mB, sx(v), H - mB - 2, axis);
       }
-      if (yTicks.ends) {
+      if (yTicks?.ends) {
         text(mL - 4, mT + 6, "end", label(yl1), 10, tick);
         text(mL - 4, H - mB, "end", label(yl0), 10, tick);
-      } else {
+      } else if (yTicks) {
         for (const v of yTicks.major) {
           stripe(mL, sy(v), mL + 4, sy(v), axis);
           text(mL - 4, sy(v) + 3.5, "end", yTicks.text(v), 10, tick);
