@@ -1106,3 +1106,47 @@ test("Wolfram reads a decimal inside N(x, d) past a double's digits as the exact
     source: "Zeta[-2.0000000000000001]",
   });
 });
+
+test("a carrier built from another carrier is a conversion Sage is asked, or no row", () => {
+  const path: MathJSON = ["DyckPath", ["List", 1, 1, 0, 0, 1, 0]];
+  expect(emit(["BinaryTree", path], "sage")).toEqual({
+    ok: true,
+    source: 'enumeratio_convert("BinaryTree", "DyckPath", [1, 1, 0, 0, 1, 0])',
+  });
+  // Sage has no parent array: the question cannot be stated, so the bare list is not sent in its place.
+  expect(emit(["BinaryTree", ["BinaryTreeParentArray", ["List", 2, 0, 2, 3]]], "sage")).toEqual({
+    ok: false,
+    missing: ["BinaryTree/BinaryTreeParentArray"],
+  });
+});
+
+test("a statistic is asked of the Sage object its operand's carrier names", () => {
+  expect(emit(["Descents", ["Word", ["List", 1, 3, 3, 2]]], "sage")).toEqual({
+    ok: true,
+    source: 'enumeratio_stat("Word", [1, 3, 3, 2], "Descents")',
+  });
+  expect(emit(["Descents", ["Permutation", ["List", 2, 1, 3]]], "sage")).toEqual({
+    ok: true,
+    source: 'enumeratio_stat("Permutation", [2, 1, 3], "Descents")',
+  });
+});
+
+test("Inverse is the operand's own: a permutation inverts as a permutation, a matrix as a matrix", () => {
+  const word: MathJSON = ["List", 2, 3, 1];
+  expect(emit(["Inverse", ["Permutation", word]], "sage")).toEqual({
+    ok: true,
+    source: "list(Permutation([2, 3, 1]).inverse())",
+  });
+  expect(emit(["Inverse", ["SignedPermutation", ["List", 2, -3, 1]]], "sage")).toMatchObject({
+    ok: true,
+    source: expect.stringContaining("SignedPermutations(len("),
+  });
+  expect(emit(["Inverse", ["List", ["List", 1, 2], ["List", 3, 4]]], "sage")).toMatchObject({
+    ok: true,
+    source: expect.stringContaining("matrix("),
+  });
+  // A row for a permutation never answers a bare list.
+  expect(emit(["Inverse", word], "sympy").ok).toBe(false);
+  expect(mappingFor("Inverse", 1, [], "wolfram", "Permutation")?.emit.wolfram).toContain("Ordering");
+  expect(mappingFor("Inverse", 1, [], "wolfram")).toBeUndefined();
+});

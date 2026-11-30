@@ -164,6 +164,7 @@ const REFERENCE_IMPLEMENTATION: JsonSchema = {
     code: { type: "string" },
     produces: { type: "string" },
     arity: { type: "integer" },
+    on: { anyOf: [{ type: "string" }, { type: "array", items: { type: "string" } }] },
     template: { type: "string" },
     threadArg: { type: "integer" },
     threadArgOnly: { anyOf: [{ type: "integer" }, { type: "array", items: { type: "integer" } }] },

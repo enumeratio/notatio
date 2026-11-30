@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type Bounds, memoryCapMb, runBounded, withFile, wolframFileArgs } from "@notatio/utils/bounded";
 import { SAGE_GROUPS } from "./sage-groups.ts";
-import { sageStatsPython } from "./sage-stats.ts";
+import { sageConversionsPython, sageStatsPython } from "./sage-stats.ts";
 import type { System } from "./systems.ts";
 /** Sources per kernel process. */
 const BATCH = 40;
@@ -1559,9 +1559,23 @@ def _enumeratio_carrier(carrier, x):
         return BinaryTree(_enumeratio_binary_tree(x))
     if carrier == "OrderedTree":
         return OrderedTree(x)
+    if carrier == "SetComposition":
+        return OrderedSetPartition(x)
+    if carrier in ("Word", "BinaryWord", "ParkingFunction"):
+        return Word(x)
+    if carrier in ("RestrictedGrowthString", "Surjection"):
+        return list(x)
     raise ValueError("no Sage object for " + carrier)
 
+def _enumeratio_tree_data(t):
+    return 0 if t.is_empty() else [_enumeratio_tree_data(t[0]), _enumeratio_tree_data(t[1])]
+
 ${sageStatsPython()}
+
+${sageConversionsPython()}
+
+def enumeratio_convert(to, frm, x):
+    return _enumeratio_conversions[(to, frm)](_enumeratio_carrier(frm, x))
 
 ${SAGE_GROUPS}
 

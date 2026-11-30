@@ -20,15 +20,21 @@ import { loadReferenceData, PACKAGES } from "../src/node.ts";
 
 const { heads } = loadReferenceData(PACKAGES);
 
-const key = (head: string, arity: number | undefined): string => `${head}\0${arity ?? ""}`;
+const key = (head: string, arity: number | undefined, on?: string | readonly string[]): string =>
+  `${head}\0${arity ?? ""}\0${on === undefined ? "" : [on].flat().toSorted().join(",")}`;
 
 // Regroup every head's `mapped` bindings back into one Mapping row per (head, arity).
 const rebuilt = new Map<string, Mapping>();
 for (const { head, entry } of heads) {
   for (const b of entry.bindings ?? []) {
     if (b.origin !== "mapped" || b.template === undefined) continue;
-    const k = key(head, b.arity);
-    const row = rebuilt.get(k) ?? { head, arity: b.arity, emit: {} };
+    const k = key(head, b.arity, b.on);
+    const row = rebuilt.get(k) ?? {
+      head,
+      arity: b.arity,
+      ...(b.on === undefined ? {} : { on: [b.on].flat().toSorted() }),
+      emit: {},
+    };
     (row.emit as Record<string, string>)[b.form] = b.template!;
     if (b.threadArg !== undefined) (row as { threadArg?: number }).threadArg = b.threadArg;
     if (b.threadArgOnly !== undefined)
@@ -42,7 +48,7 @@ for (const { head, entry } of heads) {
 }
 
 const original = new Map<string, Mapping>();
-for (const m of MAPPINGS) original.set(key(m.head, m.arity), m);
+for (const m of MAPPINGS) original.set(key(m.head, m.arity, m.on), m);
 
 test("mappings-data.ts is what the current records collect to", () => {
   const rebuiltNames = [...rebuilt.keys()].toSorted();
@@ -62,7 +68,7 @@ test("no head has a duplicate (form, arity) migration-generated mapped binding",
     const seen = new Set<string>();
     for (const b of entry.bindings ?? []) {
       if (b.origin !== "mapped" || b.template === undefined) continue;
-      const k = `${b.form} ${b.arity ?? ""}`;
+      const k = `${b.form} ${b.arity ?? ""} ${[b.on ?? ""].flat().join(",")}`;
       expect(seen.has(k), `${head}: duplicate ${k}`).toBe(false);
       seen.add(k);
     }

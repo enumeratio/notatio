@@ -1,21 +1,21 @@
-id	in	out	verdict
-only-3-1	enumeratio_stat("Permutation", [3, 1, 2], "Descents")	1	
-every-step-falls	enumeratio_stat("Permutation", [3, 2, 1], "Descents")	2	
-the-one-line-word-312	enumeratio_stat("Permutation", [3, 1, 2], "Descents")	1	
-the-one-line-word-312-as-a-plain-list	enumeratio_stat("Permutation", [3, 1, 2], "Descents")	1	
-the-one-line-word-2413	enumeratio_stat("Permutation", [2, 4, 1, 3], "Descents")	1	
-the-composition-2-1-3-1-1			
-the-signed-permutation-bar-2-3-bar-1			
-the-standard-tableau-with-rows-13-24			
-the-word-1332			
-the-binary-word-10100			
-the-arrangement-314			
-the-parking-function-211			
-the-surjection-2121			
-bare-head-on-the-word-1332	enumeratio_stat("Permutation", [1, 3, 3, 2], "Descents")	ValueError: the permutation has length 4 but its maximal element is 3. Some element may be repeated, or an eleme	error
-bare-head-on-the-binary-word-10100	enumeratio_stat("Permutation", [1, 0, 1, 0, 0], "Descents")	ValueError: the elements must be strictly positive integers	error
-bare-head-on-the-parking-function-211	enumeratio_stat("Permutation", [2, 1, 1], "Descents")	ValueError: the permutation has length 3 but its maximal element is 2. Some element may be repeated, or an eleme	error
-descents-and-ascents-partition-the-n-1-steps			
-findstat-st000021-1	enumeratio_stat("Permutation", [1], "Descents")	0	
-findstat-st000021-2	enumeratio_stat("Permutation", [1, 2], "Descents")	0	
-findstat-st000021-3	enumeratio_stat("Permutation", [2, 1], "Descents")	1	
+id	in	out
+only-3-1	enumeratio_stat("Permutation", [3, 1, 2], "Descents")	1
+every-step-falls	enumeratio_stat("Permutation", [3, 2, 1], "Descents")	2
+the-one-line-word-312	enumeratio_stat("Permutation", [3, 1, 2], "Descents")	1
+the-one-line-word-312-as-a-plain-list	enumeratio_stat("Permutation", [3, 1, 2], "Descents")	1
+the-one-line-word-2413	enumeratio_stat("Permutation", [2, 4, 1, 3], "Descents")	1
+the-composition-2-1-3-1-1		
+the-signed-permutation-bar-2-3-bar-1		
+the-standard-tableau-with-rows-13-24		
+the-word-1332		
+the-binary-word-10100		
+the-arrangement-314		
+the-parking-function-211		
+the-surjection-2121		
+bare-head-on-the-word-1332	enumeratio_stat("Word", [1, 3, 3, 2], "Descents")	1
+bare-head-on-the-binary-word-10100	enumeratio_stat("BinaryWord", [1, 0, 1, 0, 0], "Descents")	2
+bare-head-on-the-parking-function-211	enumeratio_stat("ParkingFunction", [2, 1, 1], "Descents")	1
+descents-and-ascents-partition-the-n-1-steps		
+findstat-st000021-1	enumeratio_stat("Permutation", [1], "Descents")	0
+findstat-st000021-2	enumeratio_stat("Permutation", [1, 2], "Descents")	0
+findstat-st000021-3	enumeratio_stat("Permutation", [2, 1], "Descents")	1

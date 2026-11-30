@@ -52,10 +52,40 @@ bindings:
     checked:
       version: "10.9"
       on: 2026-10-16
+    note: The matrix inverse, for an operand that is not a permutation.
+  - origin: mapped
+    form: sage
+    template: list(Permutation($1).inverse())
+    arity: 1
+    on: Permutation
+    checked:
+      version: "10.9"
+      on: 2026-11-30
+    note: The permutation inverse, 1-based in and out.
+  - origin: mapped
+    form: sage
+    template: list(SignedPermutations(len($1))($1).inverse())
+    arity: 1
+    on: SignedPermutation
+    checked:
+      version: "10.9"
+      on: 2026-11-30
+    note: The signed permutation inverse, ±j to the position of j signed as the entry there.
+  - origin: mapped
+    form: wolfram
+    template: With[{w = $1}, With[{p = Ordering[Abs[w]]}, p * Sign[w[[p]]]]]
+    arity: 1
+    on:
+      - Permutation
+      - SignedPermutation
+    note: The position of each absolute value, signed as the entry there; for a permutation every sign is positive. Wolfram's `Inverse` of a list is a matrix inverse.
   - origin: mapped
     form: sympy
     template: "[_i + 1 for _i in (Permutation([_j - 1 for _j in $1]) ** -1).array_form]"
     arity: 1
+    on:
+      - Permutation
+      - SignedPermutation
     checked:
       version: 1.14.0
       on: 2026-10-21

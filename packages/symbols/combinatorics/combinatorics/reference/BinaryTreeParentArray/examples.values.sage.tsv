@@ -1,2 +1,2 @@
-id	in	out	verdict
-from-a-binary-tree	[[0, 0], [0, [0, 0]]]	[[0, 0], [0, [0, 0]]]	disagree
+id	in
+from-a-binary-tree	[[0, 0], [0, [0, 0]]]
