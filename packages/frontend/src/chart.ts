@@ -34,7 +34,15 @@ import {
   plotItems,
   solidEdge,
 } from "./plot-box.ts";
-import { categoryColors, COLOR_SCALE, type ColorOptions, onPage, plotPalette, rampColor } from "./plot-color.ts";
+import {
+  categoryColors,
+  COLOR_SCALE,
+  type ColorOptions,
+  onPage,
+  plotPalette,
+  rampColor,
+  ringColors,
+} from "./plot-color.ts";
 import { leftMarginFor, paddedWindow as padded } from "./plot-range.ts";
 import { svg } from "./svg-draw.ts";
 import type { DisplayList, GraphicsPrimitive, MarkItem } from "./tiles-canvas.ts";
@@ -266,19 +274,21 @@ export function histogramBox(values: readonly number[], opts: HistogramOptions =
     }),
   );
   const end = lo + bins * width;
+  const top = Math.max(1, ...counts);
   return chartBoxOf(
     {
       ...frame,
       range: [
         [lo, end],
-        [0, Math.max(1, ...counts)],
+        [0, top],
       ],
+      // The count axis labels whole counts only.
       ticks: [
         [
           [lo, label(lo)],
           [end, label(hi)],
         ],
-        [],
+        labeled(niceTicks(0, top).filter(Number.isInteger)),
       ],
       axis: [lo, 0],
     },
@@ -306,20 +316,21 @@ export function pieChartBox(values: readonly number[], opts: PieChartOptions = {
   const entries = values.map((v, i) => ({ v, i })).filter((e) => Number.isFinite(e.v) && e.v > 0);
   const total = entries.reduce((a, e) => a + e.v, 0);
   if (entries.length === 0 || total <= 0 || r <= 0) return chartBoxOf(frame, []);
-  const colors = categoryColors(plotPalette(opts), values.length);
+  // A color per drawn wedge, so a dropped entry leaves no gap between neighbors in the ring.
+  const colors = ringColors(plotPalette(opts), entries.length);
   let acc = 0;
-  const wedges = entries.map((e) => {
+  const wedges = entries.map((e, k) => {
     const start = (acc / total) * 2 * Math.PI;
     acc += e.v;
     const end = (acc / total) * 2 * Math.PI;
     // Wedges run clockwise from twelve o'clock; a disk's angles run counterclockwise from three.
     return item(disk({ Center: [0, 0], Radius: 1, Angles: [Math.PI / 2 - end, Math.PI / 2 - start] }), "Wedge", {
-      FaceForm: colors[e.i]!,
+      FaceForm: colors[k]!,
       EdgeForm: stroke(BG, 1),
     });
   });
   const names = opts.labels ?? [];
-  const entriesLegend = entries.map((e): readonly [string, string] => [names[e.i] ?? label(e.v), colors[e.i]!]);
+  const entriesLegend = entries.map((e, k): readonly [string, string] => [names[e.i] ?? label(e.v), colors[k]!]);
   return chartBoxOf(
     {
       ...frame,
@@ -544,6 +555,7 @@ export function discretePlotBox(values: readonly number[], opts: DiscretePlotOpt
   const [lo, hi] = padded(Math.min(0, ...finite), Math.max(0, ...finite), 0.08);
   const [color] = categoryColors(plotPalette(opts), 1);
   const n = values.length;
+  const xRange: [number, number] = n <= 1 ? [-1, 1] : [0, n - 1];
   const stems = values.flatMap((v, i) =>
     Number.isFinite(v)
       ? [
@@ -566,7 +578,8 @@ export function discretePlotBox(values: readonly number[], opts: DiscretePlotOpt
   return chartBoxOf(
     {
       ...frame,
-      range: [n <= 1 ? [-1, 1] : [0, n - 1], [lo, hi]],
+      range: [xRange, [lo, hi]],
+      ticks: [labeled(niceTicks(...xRange).filter(Number.isInteger)), labeled(niceTicks(lo, hi))],
       axis: [0, 0],
     },
     [...stems, dots],
