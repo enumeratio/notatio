@@ -6,7 +6,10 @@ import { COMPILED } from "../src/statistics.compiled.generated.js";
 // definition that lands here is slower than the rest, so it should be a deliberate addition;
 // one that starts compiling should leave the list. A bound value read by `At`, `Count`, `Sum` or
 // `Min` needs a `list<…>` type on its `bind`: the default `collection` is not indexable to the compiler.
-const INTERPRETED: string[] = [];
+//
+// At compute-engine 0.204.5 two do not compile: a `Fold` seeded with a tuple of a number and a list (census bucket
+// "tuple accumulator", `dxbump204-census`). They leave the list when the compiler takes the shape.
+const INTERPRETED: string[] = ["SignedSortingIndex", "SortingIndex"];
 
 // The compiled file is built, and empty until the package's build has run.
 test.skipIf(Object.keys(COMPILED).length === 0)(

@@ -48,6 +48,7 @@ const INTERPRETED = [
   "RightRightRightPathCount",
   "RightRightRightRightPathCount",
   "RightSubtreeSizeSum",
+  "RootDegree",
   "StrahlerNumber",
   "StrahlerNumber",
   "SwapEquivalentTreeCount",
