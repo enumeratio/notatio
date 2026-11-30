@@ -5789,3 +5789,6 @@ symbol	/reference/symbol/ListPointPlot3D
 symbol	/reference/symbol/ParametricPlot3D
 symbol	/reference/symbol/RevolutionPlot3D
 symbol	/reference/symbol/SphericalPlot3D
+symbol	/reference/symbol/ListLogLogPlot
+symbol	/reference/symbol/ListLogPlot
+symbol	/reference/symbol/LogPlot
