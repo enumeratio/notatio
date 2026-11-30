@@ -139,7 +139,8 @@ notatio-in math-field::part(menu-toggle) { display: none; }
   user-select: none;
 }
 .notatio-out-label { color: var(--vp-c-brand-1, #b3355a); }
-.notatio-error { color: var(--vp-c-danger-1, #c0392b); font-family: var(--notatio-mono, monospace); }
+/* Its own line height: inside a plot (line-height: 0 above) a message that wraps would draw its lines on one another. */
+.notatio-error { color: var(--vp-c-danger-1, #c0392b); font-family: var(--notatio-mono, monospace); line-height: 1.4; overflow-wrap: anywhere; }
 
 /* A reactive dynamic module (TrackedSymbols) flags a cell its schedule rejects -- a
    duplicate definition, a cycle, an ordinal reference -- with this attribute; the
