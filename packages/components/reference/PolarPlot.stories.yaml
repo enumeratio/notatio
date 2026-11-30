@@ -7,21 +7,21 @@
   caption: A four-petal rose
   category: Function curves
   notes: "`filled` shades the enclosed region under the stroked curve. The petals that fall on a negative radius sweep out the opposite quadrants."
-  expr: [PolarPlot, [Cos, [Multiply, 2, theta]], [Tuple, Filled, True], [Tuple, Label, "'r = cos 2θ'"]]
+  expr: [PolarPlot, [Cos, [Multiply, 2, theta]], [Rule, Filled, True], [Rule, PlotLabel, "'r = cos 2θ'"]]
 - id: archimedean-spiral
   caption: An Archimedean spiral
   category: Function curves
   notes: "`trange` takes theta well past a single turn; `n` raises the angular sampling to keep the outer windings smooth."
-  expr: [PolarPlot, theta, [Tuple, theta, 0, 18.85], [Tuple, N, 600]]
+  expr: [PolarPlot, theta, [Tuple, theta, 0, 18.85], [Rule, N, 600]]
 - id: limacon-no-grid
   caption: A limaçon, without the grid
   category: Function curves
-  expr: [PolarPlot, [Add, [Multiply, 2, [Cos, theta]], 1], [Tuple, Axes, "'false'"]]
+  expr: [PolarPlot, [Add, [Multiply, 2, [Cos, theta]], 1], [Rule, Axes, "'false'"]]
 - id: explicit-pairs
   caption: Explicit (θ, r) pairs
   category: List polar plots
   notes: "`closed` joins the last point back to the first."
-  expr: [ListPolarPlot, [List, [List, 0, 1], [List, 1.57, 2], [List, 3.14, 1], [List, 4.71, 2]], [Tuple, Closed, True]]
+  expr: [ListPolarPlot, [List, [List, 0, 1], [List, 1.57, 2], [List, 3.14, 1], [List, 4.71, 2]], [Rule, Closed, True]]
 - id: bare-radii
   caption: Bare radii over a turn
   category: List polar plots
