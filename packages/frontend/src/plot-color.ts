@@ -76,3 +76,18 @@ export const rampColor = (palette: Palette, t: number): string => sampleGradient
 
 /** The first `n` category colors (at least one, so a lone series still has its color). */
 export const categoryColors = (palette: Palette, n: number): string[] => discreteColors(palette, Math.max(1, n));
+
+/**
+ * `n` category colors for a ring (a pie's wedges), where the last wedge touches the first. A scheme
+ * shorter than `n` repeats, so a ring of `scheme + 1` wedges would end on the color it starts with:
+ * the last wedge then takes the scheme's second color, which neither of its neighbors has.
+ */
+export function ringColors(palette: Palette, n: number): string[] {
+  const colors = categoryColors(palette, n);
+  const last = colors.length - 1;
+  if (last > 0 && colors[last] === colors[0]) {
+    const other = colors.slice(1, last).find((c) => c !== colors[0] && c !== colors[last - 1]);
+    if (other !== undefined) colors[last] = other;
+  }
+  return colors;
+}

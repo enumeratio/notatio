@@ -22,6 +22,16 @@ test.each(rows)("%s lowers to the box its record states", (_, example) => {
   expect(settledShape(shapeOf(boxOfExample(ce, example.expr), example.boxes!))).toEqual(settledShape(example.boxes!));
 });
 
+test("every DiscretePlot row states a shape, and its stems and dots are drawn", () => {
+  const discrete = heads.find(({ head }) => head === "DiscretePlot")!.entry.examples;
+  expect(discrete.length).toBeGreaterThan(0);
+  for (const example of discrete) {
+    expect(example.boxes, example.id).toBeDefined();
+    const shape = shapeOf(boxOfExample(ce, example.expr), { head: "GraphicsBox", marks: {} });
+    expect(shape.marks, example.id).toMatchObject({ LineBox: 1, PointBox: 1 });
+  }
+});
+
 test("some example states a box shape", () => {
   expect(rows.length).toBeGreaterThan(0);
 });

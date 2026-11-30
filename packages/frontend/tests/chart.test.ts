@@ -354,3 +354,51 @@ test("chooseChartType reads the chart off the data's shape", () => {
   expect(chooseChartType("nonsense")).toBe("bar");
   expect(chooseChartType([])).toBe("bar");
 });
+
+// ---------------------------------------------------------------------------
+// Chart details: wedge colors in a ring, the count axis, a stem plot's ticks
+// ---------------------------------------------------------------------------
+
+const wedgeColors = (box: Box): string[] =>
+  plotItems(node(box))
+    .filter((i) => i.role === "Wedge")
+    .map((i) => i.look.FaceForm as string);
+
+test("no two neighboring wedges share a color, the last and the first included, for 2 to 30 wedges", () => {
+  for (let n = 2; n <= 30; n++) {
+    const colors = wedgeColors(pieChartBox(Array.from({ length: n }, () => 1)));
+    expect(colors).toHaveLength(n);
+    colors.forEach((c, i) => expect(c, `${n} wedges, wedge ${i}`).not.toBe(colors[(i + 1) % n]));
+  }
+});
+
+test("a dropped entry leaves no repeated color between the wedges beside it", () => {
+  const colors = wedgeColors(pieChartBox([1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]));
+  expect(colors).toHaveLength(11);
+  colors.forEach((c, i) => expect(c).not.toBe(colors[(i + 1) % colors.length]));
+});
+
+const tickTexts = (box: Box, axis: 0 | 1): string[] =>
+  ((optionsOfBox(node(box)).Ticks as unknown[][][] | undefined)?.[axis] ?? []).map((t) => String(t[1]));
+
+test("a histogram's count axis is labeled with whole counts up to its tallest bar", () => {
+  const box = histogramBox([1, 2, 2, 3, 3, 3, 4, 4, 4, 4], { bins: 4 });
+  expect(tickTexts(box, 1)).toEqual(["0", "1", "2", "3", "4"]);
+  expect(svgOf(box)).toContain(">3<");
+});
+
+test("a histogram's left margin holds its widest count whole", () => {
+  const wide = histogramBox(
+    Array.from({ length: 12000 }, (_, i) => i % 2),
+    { bins: 2 },
+  );
+  expect(tickTexts(wide, 1).length).toBeGreaterThan(1);
+  expect((optionsOfBox(node(wide)).ImagePadding as number[][])[0]![0]).toBeGreaterThan(32);
+});
+
+test("a stem plot of a list labels both axes", () => {
+  const box = discretePlotBox([0, 1, 4, 9, 16, 25]);
+  expect(tickTexts(box, 0)).toEqual(["0", "1", "2", "3", "4", "5"]);
+  expect(tickTexts(box, 1)).toContain("20");
+  expect(svgOf(box)).toContain(">20<");
+});
