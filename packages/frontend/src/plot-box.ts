@@ -29,6 +29,7 @@ import type { Edge } from "./graphics-rules.ts";
 import { categoryColors, COLOR_SCALE, type ColorOptions, onPage, plotPalette, rampColor } from "./plot-color.ts";
 import { type GraphicsLook, pixels } from "./directives.ts";
 import type { Point, Primitive } from "./primitives.ts";
+import { leftMarginFor, logTicks, paddedWindow, sampleWeights, windowValues } from "./plot-range.ts";
 import { isLinear, scale } from "./scales.ts";
 import { svg } from "./svg-draw.ts";
 import type { DisplayList, GraphicsPrimitive, MarkItem } from "./tiles-canvas.ts";
@@ -89,9 +90,6 @@ export type FillTarget = "axis" | "bottom" | "top" | number | { readonly curve: 
 /** One direction's grid lines: where they are, at nice positions (`Automatic`), or none. */
 export type GridSpec = readonly number[] | "Automatic" | null;
 
-/** The share of a plot's y range left clear around it when `PlotRangePadding` gives none. */
-const RANGE_PADDING = 0.06;
-
 export interface PlotOptions extends ColorOptions {
   width?: number;
   height?: number;
@@ -146,8 +144,10 @@ export interface PlotOptions extends ColorOptions {
   axesOrigin?: readonly [number, number];
   /** `GridLines -> [xs, ys]`: the lines of each direction, at the positions listed or at nice ones. */
   gridAt?: readonly [GridSpec, GridSpec];
-  /** `PlotRangePadding -> p`: the share of the y range left clear above and below it. */
+  /** `PlotRangePadding -> p`: the share of the range left clear around it (the y range, and the x range of data). */
   padding?: number;
+  /** `PlotRange -> All`: the window holds every sample, a pole's flanks included. */
+  rangeAll?: boolean;
   /** `PlotStyle`: each series' look in order, cycled; what a look leaves out is the series' own. */
   styles?: readonly GraphicsLook[];
   /**
@@ -218,6 +218,26 @@ export function fieldImageSize(
 
 const isSeriesList = (input: readonly PlotPoint[] | readonly PlotSeries[]): input is readonly PlotSeries[] =>
   input.length > 0 && "points" in input[0]!;
+
+/** The numbers an axis labels: both ends of a linear axis, the round values of a log one (with its minor ticks). */
+function axisTicks(name: string, lo: number, hi: number): AxisTicks {
+  if (name === "log" || name === "log10" || name === "log2") {
+    const log = logTicks(lo, hi);
+    if (log.major.length >= 2) return { ...log, ends: false, text: wholeLabel };
+  }
+  return { major: [lo, hi], minor: [], ends: true, text: label };
+}
+
+interface AxisTicks {
+  major: number[];
+  minor: number[];
+  /** Only the axis' two ends are labeled, at its corners. */
+  ends: boolean;
+  text: (v: number) => string;
+}
+
+/** A round tick value in digits (`1000`, not `1.0e+3`) until it is too long to read. */
+const wholeLabel = (v: number): string => (Number.isInteger(v) && Math.abs(v) < 1e7 ? String(v) : label(v));
 
 /** Format a number for an axis label: compact, at most 3 significant digits. */
 export function label(x: number): string {
@@ -478,12 +498,19 @@ export function plotBox(input: readonly PlotPoint[] | readonly PlotSeries[], opt
   };
   const fillTargets = series.map((_, k) => fillTargetOf(k));
   // Stems stand on the zero axis, so the window holds it.
-  if (series.some((s, k) => s.style === "points" && fillTargets[k] === "axis") && isLinear(opts.yScale)) tys.push(0);
+  const pinned =
+    series.some((s, k) => s.style === "points" && fillTargets[k] === "axis") && isLinear(opts.yScale) ? [0] : [];
+  tys.push(...pinned);
   if (txs.length === 0 || tys.length === 0) return graphics([], options);
 
   let [txmin, txmax] = opts.xRange
     ? [X.fwd(opts.xRange[0]), X.fwd(opts.xRange[1])]
     : [Math.min(...txs), Math.max(...txs)];
+  // `ColorFunction` by x runs over the data's extent, not over the padding around it.
+  const [colorX0, colorX1] = [txmin, txmax];
+  // Data and dots stand clear of the frame so a marker at the end is whole; a curve runs to its domain's ends.
+  if (!opts.xRange && !opts.tight && series.every((s) => s.given === true || s.style === "points"))
+    [txmin, txmax] = paddedWindow(txmin, txmax, opts.padding);
   let tymin: number;
   let tymax: number;
   // An explicit `PlotRange` clips, on every route; `tight` and the automatic window apply without one.
@@ -502,28 +529,20 @@ export function plotBox(input: readonly PlotPoint[] | readonly PlotSeries[], opt
       tymax += 1;
     }
   } else {
-    const sorted = [...tys].toSorted((a, b) => a - b);
-    const quantile = (p: number): number => {
-      const idx = p * (sorted.length - 1);
-      const lo = Math.floor(idx);
-      const hi = Math.ceil(idx);
-      return sorted[lo]! + (sorted[hi]! - sorted[lo]!) * (idx - lo);
-    };
-    // Samples of a curve trim a pole's spike; given data keeps its largest and smallest.
-    const [qLo, qHi] = series.every((s) => s.given || s.style === "points") ? [0, 1] : [0.02, 0.98];
-    tymin = quantile(qLo);
-    tymax = quantile(qHi);
-    if (tymin === tymax) {
-      tymin = Math.min(...tys);
-      tymax = Math.max(...tys);
-    }
-    if (tymin === tymax) {
-      tymin -= 1;
-      tymax += 1;
-    }
-    const pad = (tymax - tymin) * (opts.padding ?? RANGE_PADDING);
-    tymin -= pad;
-    tymax += pad;
+    // `PlotRange -> Automatic` drops a pole's flanks and `All` keeps every sample (`windowValues`);
+    // given data and dots keep every value either way.
+    const ys = [
+      ...windowValues(
+        series.map((s) => ({
+          values: s.points.map((p) => (Number.isFinite(X.fwd(p.x)) ? Y.fwd(p.y) : Number.NaN)),
+          whole: s.given === true || s.style === "points",
+          weights: sampleWeights(s.points.map((p) => X.fwd(p.x))),
+        })),
+        opts.rangeAll,
+      ),
+      ...pinned,
+    ];
+    [tymin, tymax] = paddedWindow(Math.min(...ys), Math.max(...ys), opts.padding);
   }
   // A height a series is filled to is in the window, unless `PlotRange` set it.
   if (!(given && given[0]! < given[1]!))
@@ -579,7 +598,9 @@ export function plotBox(input: readonly PlotPoint[] | readonly PlotSeries[], opt
   const seriesColors = [...categoryColors(palette, series.length)];
   // ColorFunction: a position normalized to the window, on the gradient.
   const rampAt = (p: PlotPoint): number =>
-    opts.colorBy === "x" ? (X.fwd(p.x) - txmin) / (txmax - txmin || 1) : (Y.fwd(p.y) - tymin) / (tymax - tymin || 1);
+    opts.colorBy === "x"
+      ? (X.fwd(p.x) - colorX0) / (colorX1 - colorX0 || 1)
+      : (Y.fwd(p.y) - tymin) / (tymax - tymin || 1);
   const baseline = isLinear(opts.yScale) && tymin <= 0 && 0 <= tymax ? 0 : Y.inv(tymin);
 
   /** The height a fill target stands at; undefined for no fill, or a fill to another series. */
@@ -950,8 +971,13 @@ export function drawPlot(box: BoxNode, hover?: number): PlotDrawing {
   const bar = barLegendOf(o.BarLegend);
   const notes = noteLines(o.Notes);
   const [outsideW, outsideH] = outsideOf(o);
+  const range = Array.isArray(o.PlotRange) ? (o.PlotRange as number[][]) : undefined;
+  const numbered = o.Ticks !== false && (o.Axes !== false || o.Frame === true);
+  const xTicks = range && numbered ? axisTicks(xs, range[0]![0]!, range[0]![1]!) : undefined;
+  const yTicks = range && numbered ? axisTicks(ys, range[1]![0]!, range[1]![1]!) : undefined;
+  // The left margin holds the widest number of the y axis whole.
   const [mL, mR, mB] = [
-    M_LEFT,
+    leftMarginFor(yTicks?.major.map(yTicks.text) ?? [], M_LEFT),
     (bar ? M_RIGHT_BAR : M_RIGHT) + outsideW,
     M_BOTTOM + NOTE_LINE * notes.length + outsideH,
   ];
@@ -985,7 +1011,6 @@ export function drawPlot(box: BoxNode, hover?: number): PlotDrawing {
       ...(frame && { frame }),
     };
   };
-  const range = Array.isArray(o.PlotRange) ? (o.PlotRange as number[][]) : undefined;
   if (!range) {
     if (titled) text(W / 2, 14, "middle", o.PlotLabel as string, 12);
     return done(() => Number.NaN);
@@ -1025,11 +1050,15 @@ export function drawPlot(box: BoxNode, hover?: number): PlotDrawing {
   // `GridLines`: `true` rules both directions at nice positions; a pair says each direction's own.
   const [gridX, gridY] =
     o.GridLines === true ? ["Automatic", "Automatic"] : Array.isArray(o.GridLines) ? o.GridLines : [];
-  const linesOf = (spec: unknown, lo: number, hi: number): number[] =>
-    spec === "Automatic" ? niceTicks(lo, hi) : (numbers(spec) ?? []).filter((v) => v >= lo && v <= hi);
+  // Automatic lines of a log axis stand at its round values, not at equal steps of the number.
+  const linesOf = (spec: unknown, lo: number, hi: number, name: string): number[] => {
+    if (spec !== "Automatic") return (numbers(spec) ?? []).filter((v) => v >= lo && v <= hi);
+    const log = axisTicks(name, lo, hi);
+    return log.ends ? niceTicks(lo, hi) : log.major;
+  };
   const grid = solid(AXIS, 0.5, 0.25);
-  for (const tx of linesOf(gridX, X.inv(txmin), X.inv(txmax))) stripe(sx(tx), mT, sx(tx), H - mB, grid);
-  for (const ty of linesOf(gridY, Y.inv(tymin), Y.inv(tymax))) stripe(mL, sy(ty), W - mR, sy(ty), grid);
+  for (const tx of linesOf(gridX, X.inv(txmin), X.inv(txmax), xs)) stripe(sx(tx), mT, sx(tx), H - mB, grid);
+  for (const ty of linesOf(gridY, Y.inv(tymin), Y.inv(tymax), ys)) stripe(mL, sy(ty), W - mR, sy(ty), grid);
 
   const items = plotItems(box);
   const pointsOf = (prim: BoxNode): number[][] => pointList(optionsOfBox(prim).Points);
@@ -1137,11 +1166,30 @@ export function drawPlot(box: BoxNode, hover?: number): PlotDrawing {
       stripe(xZero, mT, xZero, H - mB, axis);
     }
     const tick = { opacity: 0.6, mono: true };
-    if (o.Ticks !== false) {
-      text(mL, H - mB + 16, "start", label(X.inv(txmin)), 10, tick);
-      text(W - mR, H - mB + 16, "end", label(X.inv(txmax)), 10, tick);
-      text(mL - 4, mT + 6, "end", label(Y.inv(tymax)), 10, tick);
-      text(mL - 4, H - mB, "end", label(Y.inv(tymin)), 10, tick);
+    if (xTicks && yTicks) {
+      const [xl0, xl1] = [X.inv(txmin), X.inv(txmax)];
+      const [yl0, yl1] = [Y.inv(tymin), Y.inv(tymax)];
+      // The ends of a linear axis hang from its corners; a log axis' round values stand at their places.
+      if (xTicks.ends) {
+        text(mL, H - mB + 16, "start", label(xl0), 10, tick);
+        text(W - mR, H - mB + 16, "end", label(xl1), 10, tick);
+      } else {
+        for (const v of xTicks.major) {
+          stripe(sx(v), H - mB, sx(v), H - mB - 4, axis);
+          text(sx(v), H - mB + 16, "middle", xTicks.text(v), 10, tick);
+        }
+        for (const v of xTicks.minor) stripe(sx(v), H - mB, sx(v), H - mB - 2, axis);
+      }
+      if (yTicks.ends) {
+        text(mL - 4, mT + 6, "end", label(yl1), 10, tick);
+        text(mL - 4, H - mB, "end", label(yl0), 10, tick);
+      } else {
+        for (const v of yTicks.major) {
+          stripe(mL, sy(v), mL + 4, sy(v), axis);
+          text(mL - 4, sy(v) + 3.5, "end", yTicks.text(v), 10, tick);
+        }
+        for (const v of yTicks.minor) stripe(mL, sy(v), mL + 2, sy(v), axis);
+      }
     }
     const [xl, yl] = Array.isArray(o.AxesLabel) ? o.AxesLabel : [];
     const caption = { opacity: 0.75, mono: true, italic: true };

@@ -2,6 +2,7 @@ id	in	out	tex.in	tex.out
 labelled	BarChart[List[12, 19, 7, 15, 10], List[Labels, List["Mon", "Tue", "Wed", "Thu", "Fri"]], List[enumeratio`Label, "Daily commits"]]	BarChart[{12, 19, 7, 15, 10}, {Labels, {"Mon", "Tue", "Wed", "Thu", "Fri"}}, {enumeratio`Label, "Daily commits"}]	\text{BarChart}[\{12,19,7,15,10\},\{\text{Labels},\{\text{Mon},\text{Tue},\text{Wed},\text{Thu},\text{Fri}\}\},\{\text{enumeratio$\grave{ }$Label},\text{Daily commits}\}]	\text{BarChart}[\{12,19,7,15,10\},\{\text{Labels},\{\text{Mon},\text{Tue},\text{Wed},\text{Thu},\text{Fri}\}\},\{\text{enumeratio$\grave{ }$Label},\text{Daily commits}\}]
 negative	BarChart[List[3, -2, 5, -1, 4]]			
 squares-small	BarChart[List[1, 4, 9, 16, 25, 36, 49, 64]]			
+catalan	BarChart[List[1, 1, 2, 5, 14, 42, 132, 429, 1430]]			
 binomial-row	BarChart[List[1, 8, 28, 56, 70, 56, 28, 8, 1]]			
 zeros	BarChart[List[0, 3, 0, 5, 0, 2]]			
 two-series	BarChart[List[List[1, 4, 6, 4, 1], List[1, 2, 4, 8, 16]]]			

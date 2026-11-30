@@ -35,6 +35,7 @@ import {
   solidEdge,
 } from "./plot-box.ts";
 import { categoryColors, COLOR_SCALE, type ColorOptions, onPage, plotPalette, rampColor } from "./plot-color.ts";
+import { leftMarginFor, paddedWindow as padded } from "./plot-range.ts";
 import { svg } from "./svg-draw.ts";
 import type { DisplayList, GraphicsPrimitive, MarkItem } from "./tiles-canvas.ts";
 
@@ -132,11 +133,14 @@ const item = (prim: Box, role: string, look: Options): Box => style(tag(prim, ro
 function chartBoxOf(frame: Frame, marks: readonly Box[]): Box {
   const notes = noteLines(frame.notes);
   const space = NOTE_LINE * notes.length;
+  // The left margin holds the widest number of the y axis whole (labels are set at 9 px).
+  const yLabels = frame.ticks?.[1].map(([, text]) => text) ?? [];
+  const left = yLabels.length > 0 ? leftMarginFor(yLabels, frame.pad[0], 9) : frame.pad[0];
   const options: Record<string, OptionValue> = {
     ChartKind: KINDS[frame.kind].option,
     ImageSize: [frame.size[0], frame.size[1] + space],
     ImagePadding: [
-      [frame.pad[0], frame.pad[1]],
+      [left, frame.pad[1]],
       [frame.pad[2] + space, frame.pad[3]],
     ],
     ...(notes.length > 0 && { Notes: notes }),
@@ -155,13 +159,6 @@ function chartBoxOf(frame: Frame, marks: readonly Box[]): Box {
 }
 
 const sizeOf = (opts: ChartOptions): [number, number] => [opts.width ?? WIDTH, opts.height ?? HEIGHT];
-
-/** A window `[lo, hi]` grown by `fraction` of its span each end; a flat one first opens to ±1. */
-function padded(lo: number, hi: number, fraction: number): [number, number] {
-  if (lo === hi) [lo, hi] = [lo - 1, hi + 1];
-  const pad = (hi - lo) * fraction;
-  return [lo - pad, hi + pad];
-}
 
 /** Ticks at `values`, labeled by `label`. */
 const labeled = (values: readonly number[]): Tick[] => values.map((v) => [v, label(v)]);

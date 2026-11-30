@@ -404,6 +404,7 @@ export function plotOptionsOf(
     yScale: settings["y-scale"],
     plotRange: spanOf(settings["plot-range"]),
     xRange: spanOf(settings["plot-x-range"]),
+    rangeAll: settings["plot-range-all"] === "true",
     ...chromeOf(settings),
     ...aspectOf(settings),
     ...curveFillOf(settings),

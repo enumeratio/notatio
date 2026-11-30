@@ -759,13 +759,18 @@ const plotRange = (value: Json): Record<string, string> => {
   // `{{x0, x1}, {y0, y1}}` can't say which window is which, and is left unread (reported by `lowerOptions`).
   const parts = headOf(value) === "Set" ? undefined : tupleOf(value);
   const pair = (node: Json | undefined): string | undefined => rangeEnds(node)?.join(",");
+  // `All` keeps every sample, poles included; `Automatic` is the plot's own window, which drops outliers.
   if (parts === undefined) {
     const y = pair(value);
-    return y === undefined ? {} : { "plot-range": y };
+    return y === undefined ? (symOf(value) === "All" ? { "plot-range-all": "true" } : {}) : { "plot-range": y };
   }
   const both = parts.length === 2 && parts.some((part) => pair(part) !== undefined || leavesWindow(part));
   const [x, y] = both ? [pair(parts[0]), pair(parts[1])] : [undefined, pair(value)];
-  return { ...(x !== undefined && { "plot-x-range": x }), ...(y !== undefined && { "plot-range": y }) };
+  return {
+    ...(x !== undefined && { "plot-x-range": x }),
+    ...(y !== undefined && { "plot-range": y }),
+    ...(both && symOf(parts[1]) === "All" && { "plot-range-all": "true" }),
+  };
 };
 
 /** `AspectRatio -> r`: the plot area's height over its width. `Automatic` is the head's own. */
