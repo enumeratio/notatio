@@ -11,3 +11,4 @@ titled-labels	BarChart[List[4, 7, 3], List[Labels, List["a", "b", "c"]], List[en
 negative-labels	BarChart[List[3, -2, 5, -1], List[Labels, List["a", "b", "c", "d"]]]	BarChart[{3, -2, 5, -1}, {Labels, {"a", "b", "c", "d"}}]	\text{BarChart}[\{3,-2,5,-1\},\{\text{Labels},\{\text{a},\text{b},\text{c},\text{d}\}\}]	\text{BarChart}[\{3,-2,5,-1\},\{\text{Labels},\{\text{a},\text{b},\text{c},\text{d}\}\}]
 grid-none	BarChart[List[1, 4, 6, 4, 1], Rule[GridLines, None]]			
 color-function-name	BarChart[List[1, 4, 6, 4, 1], Rule[ColorFunction, "Magma"]]			
+catalan	BarChart[List[1, 1, 2, 5, 14, 42, 132, 429, 1430]]			
