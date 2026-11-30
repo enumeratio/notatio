@@ -992,14 +992,15 @@ test("Sage: a query that reads vertex numbers is unmapped over a graph Sage numb
   expect(emit(["VertexDegree", ["CycleGraph", 5], 1], "sage").ok).toBe(true);
 });
 
-// GammaLn is the principal log of Gamma; LogGamma is the continuous one. They differ by 2πi
-// multiples off the positive axis, so the lanes' loggamma belongs to LogGamma alone.
+// GammaLn is asked of Wolfram as its own LogGamma (Log[Gamma[x]] overflows past the double range and adds the
+// principal logarithm's πi at a negative Gamma); the other lanes' loggamma is the continuation, which differs from the principal log by 2πi
+// multiples off the positive axis, so it belongs to LogGamma alone.
 test("GammaLn compares against log(gamma(z)), LogGamma against the continuation", () => {
   const source = (head: string, system: Parameters<typeof emit>[1]) => {
     const out = emit([head, 2.5], system);
     return out.ok ? out.source : undefined;
   };
-  expect(source("GammaLn", "wolfram")).toBe("Log[Gamma[2.5]]");
+  expect(source("GammaLn", "wolfram")).toBe("LogGamma[2.5]");
   expect(source("LogGamma", "wolfram")).toBe("LogGamma[2.5]");
   expect(source("GammaLn", "mpmath")).toMatch(/^log\(gamma\(/);
   expect(source("LogGamma", "mpmath")).toMatch(/^loggamma\(/);
@@ -1128,6 +1129,31 @@ test("a statistic is asked of the Sage object its operand's carrier names", () =
   expect(emit(["Descents", ["Permutation", ["List", 2, 1, 3]]], "sage")).toEqual({
     ok: true,
     source: 'enumeratio_stat("Permutation", [2, 1, 3], "Descents")',
+  });
+});
+
+test("Wolfram is asked its own function, with its own argument form, and an option as a rule", () => {
+  expect(emit(["GammaLn", { num: "-0.592" }], "wolfram")).toMatchObject({ source: "LogGamma[-0.592]" });
+  // A distribution is the System symbol, and its bounds are one list.
+  expect(emit(["Mean", ["UniformDistribution", 0, 1]], "wolfram")).toEqual({
+    ok: true,
+    source: "Mean[UniformDistribution[{0, 1}]]",
+  });
+  expect(emit(["Mean", ["ExponentialDistribution", 2]], "wolfram")).toEqual({
+    ok: true,
+    source: "Mean[ExponentialDistribution[2]]",
+  });
+  // `Plot(Label, "t")` is PlotLabel -> "t", not a positional argument the kernel would read as data.
+  expect(emit(["ListPlot", ["List", ["Tuple", 1, 1]], ["Plot", "Label", "'t'"]], "wolfram")).toMatchObject({
+    source: 'ListPlot[List[List[1, 1]], Rule[PlotLabel, "t"]]',
+  });
+  // A permutation's inverse is Ordering, signed; a matrix's stays Wolfram's Inverse.
+  expect(emit(["Inverse", ["Permutation", ["List", 2, 3, 1]]], "wolfram")).toEqual({
+    ok: true,
+    source: "With[{w = List[2, 3, 1]}, With[{p = Ordering[Abs[w]]}, p * Sign[w[[p]]]]]",
+  });
+  expect(emit(["Inverse", ["List", ["List", 1, 2], ["List", 3, 4]]], "wolfram")).toMatchObject({
+    source: "Inverse[List[List[1, 2], List[3, 4]]]",
   });
 });
 

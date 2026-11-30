@@ -93,6 +93,11 @@ const VOCABULARY: ReadonlySet<string> = new Set([
 /** The infinities' own spellings, which `fromWolfram` reads back (`DirectedInfinity[1]`). */
 const INFINITIES: ReadonlySet<string> = new Set(["Infinity", "DirectedInfinity"]);
 
+const OPTION_KEYS: ReadonlySet<string> = new Set(OPTION_NAMES);
+
+/** Whether `name` is an option key of a System function (`PlotLabel`), which an option's value is set with. */
+export const isOptionName = (name: string): boolean => OPTION_KEYS.has(name);
+
 /**
  * Whether a name ours does not define still means Wolfram's own thing, so it is not a free variable
  * that merely shares the spelling (`E`, `K`). The tests are what our own mappings already say, and

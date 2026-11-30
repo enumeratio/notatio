@@ -7,6 +7,7 @@
 import {
   CONTEXT,
   HEADS,
+  isOptionName,
   isSystemName,
   isWolframHead,
   isWolframOwnName,
@@ -1353,6 +1354,10 @@ export function emit(expr: MathJSON, system: System, extra: readonly Mapping[] =
       if (key === "Over") return ringOption(key, valueSource) ?? `Rule[${wolframFree(key)}, ${valueSource}]`;
       return toWolfram([head, key, valueSource]);
     }
+    // An option written as a call of its two halves (`Plot(Label, "title")` for PlotLabel) is a rule: the
+    // kernel reads a positional argument as a plot's data and echoes the call.
+    if (wl && operands.length === 2 && typeof operands[0] === "string" && isOptionName(`${head}${operands[0]}`))
+      return `Rule[${head}${operands[0]}, ${walk(operands[1] as MathJSON)}]`;
     // Wolfram has a whole transpiler behind it; a signature row here only overrides it.
     // The operands are already Wolfram source, and `toWolfram` passes an unknown bare
     // symbol through verbatim, so handing them back as symbols yields the head's shape.

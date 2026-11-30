@@ -7,6 +7,7 @@ export {
   decimalLiteralToWolfram,
   FOREIGN,
   HEADS,
+  isOptionName,
   isWolframHead,
   isWolframOwnName,
   NUMBER_SETS,

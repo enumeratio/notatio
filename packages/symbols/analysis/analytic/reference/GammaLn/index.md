@@ -28,10 +28,10 @@ names:
 bindings:
   - origin: mapped
     form: wolfram
-    template: Log[Gamma[$1]]
+    template: LogGamma[$1]
     arity: 1
     threadArg: 1
-    note: The principal logarithm of Gamma, not LogGamma, which is the continuation.
+    note: Wolfram's own LogGamma, which does not overflow where Gamma does; Log[Gamma[x]] adds the principal logarithm's pi i where Gamma is negative.
   - origin: mapped
     form: sympy
     template: log(gamma($1))
