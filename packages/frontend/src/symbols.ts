@@ -344,6 +344,11 @@ const chart = (head: string, type: string, options?: VisualSymbol["options"]): V
   ...(options && { options }),
 });
 
+/** Whether a `BoxWhiskerChart`'s second argument asks for `"Outliers"`: alone, or in a list of specs. */
+const hasOutliers = (spec: Json | undefined): boolean =>
+  spec !== undefined &&
+  (strOf(spec) === "Outliers" || (entriesOf(spec)?.some((e) => strOf(e) === "Outliers") ?? false));
+
 /** A graph or tree plot: its structure in `data`, drawn as a diagram by `<graphics-box>`. */
 const graph = (head: string, layout: string): VisualSymbol => ({
   head,
@@ -1147,7 +1152,10 @@ export const PLOT_SETTINGS: readonly VisualSymbol[] = [
   chart("BarChart", "bar", { ColorFunction: colorFunction, GridLines: gridLines, PlotLabel: "label" }),
   chart("Histogram", "histogram"),
   chart("PieChart", "pie"),
-  chart("BoxWhiskerChart", "box"),
+  {
+    ...chart("BoxWhiskerChart", "box"),
+    attributes: (ops) => ({ ...dataOnly(ops), ...(hasOutliers(ops[1]) && { outliers: "true" }) }),
+  },
   chart("ArrayPlot", "array", { ColorFunction: colorFunction }),
   {
     head: "DiscretePlot",

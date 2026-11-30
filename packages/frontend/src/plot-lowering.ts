@@ -155,6 +155,7 @@ export function chartBoxOfSettings(settings: PlotSettings): Box | undefined {
     gradient: settings["gradient"],
     discrete: settings["discrete"],
     reverse: on(settings["reverse"]),
+    outliers: on(settings["outliers"]),
     ...(settings["grid"] === "false" && { grid: false }),
   };
   return chartBox(kind, data, options);

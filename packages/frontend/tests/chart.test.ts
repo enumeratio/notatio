@@ -142,7 +142,7 @@ test("a wedge is a circle on the page: both axes take the same pixels to the uni
 
 test("fiveNumberSummary reports min/Q1/median/Q3/max", () => {
   const s = fiveNumberSummary([1, 2, 3, 4, 5]);
-  expect(s).toEqual({ min: 1, q1: 2, median: 3, q3: 4, max: 5 });
+  expect(s).toEqual({ min: 1, q1: 7 / 4, median: 3, q3: 17 / 4, max: 5 });
 });
 
 test("fiveNumberSummary ignores non-finite entries", () => {
@@ -163,6 +163,53 @@ test("box-whisker chart draws one box per series", () => {
   expect(count(box, "RectangleBox")).toBe(2);
   // A whisker, two caps and a median line each.
   expect(count(box, "LineBox")).toBe(8);
+});
+
+/** The points of the primitives a box holds under `role`. */
+const pointsOfRole = (box: Box, role: string): number[][] =>
+  plotItems(node(box))
+    .filter((i) => i.role === role)
+    .flatMap((i) => optionsOfBox(i.prim).Points as number[][]);
+
+const SKEWED = [1, 2, 3, 4, 5, 6, 7, 8, 30];
+
+test("the quartiles are Wolfram's Quartiles: {11/4, 5, 29/4} of 1..8 and 30", () => {
+  const s = fiveNumberSummary(SKEWED)!;
+  expect([s.q1, s.median, s.q3]).toEqual([11 / 4, 5, 29 / 4]);
+  expect(fiveNumberSummary([1, 2, 3, 4, 5])).toEqual({ min: 1, q1: 7 / 4, median: 3, q3: 17 / 4, max: 5 });
+});
+
+test("without the Outliers spec the whiskers run to the minimum and maximum", () => {
+  const box = boxWhiskerChartBox([SKEWED]);
+  expect(pointsOfRole(box, "Whisker")).toEqual([
+    [0.5, 1],
+    [0.5, 30],
+  ]);
+  expect(pointsOfRole(box, "Outliers")).toEqual([]);
+});
+
+test('"Outliers" ends the whisker at the last point inside the fence and marks the points beyond it', () => {
+  const s = fiveNumberSummary(SKEWED, true)!;
+  expect(s.whiskers).toEqual([1, 8]);
+  expect(s.outliers).toEqual([30]);
+  const box = boxWhiskerChartBox([SKEWED], { outliers: true });
+  expect(pointsOfRole(box, "Whisker")).toEqual([
+    [0.5, 1],
+    [0.5, 8],
+  ]);
+  expect(pointsOfRole(box, "Outliers")).toEqual([[0.5, 30]]);
+  // Both ends of the data are in the window, the outlier too.
+  expect(optionsOfBox(node(box)).PlotRange).toBeDefined();
+});
+
+test('BoxWhiskerChart(data, "Outliers") asks for it, and a list of specs may hold it', () => {
+  expect(pointsOfRole(boxOf('BoxWhiskerChart([1, 2, 3, 4, 5, 6, 7, 8, 30], "Outliers")'), "Outliers")).toEqual([
+    [0.5, 30],
+  ]);
+  expect(
+    pointsOfRole(boxOf('BoxWhiskerChart([1, 2, 3, 4, 5, 6, 7, 8, 30], ["Notched", "Outliers"])'), "Outliers"),
+  ).toEqual([[0.5, 30]]);
+  expect(pointsOfRole(boxOf("BoxWhiskerChart([1, 2, 3, 4, 5, 6, 7, 8, 30])"), "Outliers")).toEqual([]);
 });
 
 test("box-whisker chart labels render under each box", () => {
