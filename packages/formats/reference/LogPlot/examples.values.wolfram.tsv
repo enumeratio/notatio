@@ -1,0 +1,4 @@
+id	in
+exp-straight	LogPlot[Exp[x], List[x, 0, 10]]
+two-exponentials	LogPlot[List[Power[2, x], Power[3, x]], List[x, 0, 8]]
+window-and-style	LogPlot[Power[2, x], List[x, 0, 10], Rule[PlotRange, List[List[0, 10], List[1, 1000]]], Rule[PlotStyle, Red]]

@@ -24,7 +24,18 @@ export const FAMILIES = [
   {
     id: "curves",
     title: "Curves",
-    heads: ["Plot", "ParametricPlot", "PolarPlot", "ListPlot", "ListLinePlot", "ListPolarPlot", "DiscretePlot"],
+    heads: [
+      "Plot",
+      "ParametricPlot",
+      "PolarPlot",
+      "ListPlot",
+      "ListLinePlot",
+      "ListPolarPlot",
+      "DiscretePlot",
+      "LogPlot",
+      "ListLogPlot",
+      "ListLogLogPlot",
+    ],
   },
   {
     id: "fields",

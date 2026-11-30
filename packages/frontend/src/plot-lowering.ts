@@ -66,6 +66,9 @@ export const PLOT_HEADS: readonly string[] = [
   "ListPolarPlot",
   "ListPlot",
   "ListLinePlot",
+  "LogPlot",
+  "ListLogPlot",
+  "ListLogLogPlot",
   "VectorPlot",
   "StreamPlot",
   "ListVectorPlot",
@@ -113,6 +116,9 @@ export const PLANE_LAYER_HEADS: readonly string[] = [
   "ListPlot",
   "ListLinePlot",
   "DiscretePlot",
+  "LogPlot",
+  "ListLogPlot",
+  "ListLogLogPlot",
 ];
 // A `Show` is of the plane when its first layer is; its other layers are a figure's (tiles, diagrams).
 const PLANE_SHOW = new RegExp(`^\\s*Show\\s*\\(\\s*(?:${PLANE_LAYER_HEADS.join("|")})\\s*\\(`);

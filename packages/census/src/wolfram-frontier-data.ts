@@ -569,10 +569,6 @@ export const FRONTIER: readonly FrontierEntry[] = [
     uses: 14,
   },
   {
-    head: "ListLogPlot",
-    uses: 14,
-  },
-  {
     head: "PolygonalNumber",
     uses: 14,
   },
@@ -674,10 +670,6 @@ export const FRONTIER: readonly FrontierEntry[] = [
   },
   {
     head: "GompertzMakehamDistribution",
-    uses: 11,
-  },
-  {
-    head: "LogPlot",
     uses: 11,
   },
   {
@@ -1326,10 +1318,6 @@ export const FRONTIER: readonly FrontierEntry[] = [
   },
   {
     head: "ListAnimate",
-    uses: 5,
-  },
-  {
-    head: "ListLogLogPlot",
     uses: 5,
   },
   {
