@@ -33,6 +33,8 @@ export const FAMILIES = [
       "ListPolarPlot",
       "DiscretePlot",
       "LogPlot",
+      "LogLinearPlot",
+      "LogLogPlot",
       "ListLogPlot",
       "ListLogLogPlot",
     ],

@@ -805,10 +805,6 @@ export const FRONTIER: readonly FrontierEntry[] = [
     uses: 9,
   },
   {
-    head: "LogLogPlot",
-    uses: 9,
-  },
-  {
     head: "MathieuS",
     uses: 9,
   },

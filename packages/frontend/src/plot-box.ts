@@ -607,9 +607,16 @@ export function plotBox(input: readonly PlotPoint[] | readonly PlotSeries[], opt
     options["ImageSize"] = sizeFor((tymax - tymin) / (txmax - txmin));
   }
   const span = tymax - tymin;
+  // A bound the reader or the samples gave is stated as it was: `exp(log(1000))` is 999.9999999999998.
+  const asGiven = (name: string | undefined, t: number, known: readonly number[]): number => {
+    const S = scale(name);
+    return isLinear(name) ? t : (known.find((v) => S.fwd(v) === t) ?? S.inv(t));
+  };
+  const xKnown = [...(opts.xRange ?? []), ...points.map((p) => p.x)];
+  const yKnown = [...(opts.plotRange ?? []), ...points.map((p) => p.y)];
   options["PlotRange"] = [
-    [X.inv(txmin), X.inv(txmax)],
-    [Y.inv(tymin), Y.inv(tymax)],
+    [asGiven(opts.xScale, txmin, xKnown), asGiven(opts.xScale, txmax, xKnown)],
+    [asGiven(opts.yScale, tymin, yKnown), asGiven(opts.yScale, tymax, yKnown)],
   ];
 
   const visible = (p: PlotPoint): boolean => {

@@ -48,8 +48,7 @@ test("the options of the plain head pass through", () => {
   expect(JSON.stringify(curve)).toContain("growth");
   const [x, y] = optionsOfBox(curve).PlotRange as number[][];
   expect(x).toEqual([0, 10]);
-  expect(y![0]).toBeCloseTo(1, 9);
-  expect(y![1]).toBeCloseTo(1000, 9);
+  expect(y).toEqual([1, 1000]);
   const dots = lower(`ListLogLogPlot(${PAIRS}, PlotStyle -> Red, PlotRange -> ((1, 5), (1, 100)))`);
   expect(dots).toEqual(
     lower(`ListPlot(${PAIRS}, ScalingFunctions -> ("Log", "Log"), PlotStyle -> Red, PlotRange -> ((1, 5), (1, 100)))`),

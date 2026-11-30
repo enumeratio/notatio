@@ -1194,6 +1194,8 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
  */
 const LOG_HEADS = {
   LogPlot: { plain: "Plot", scales: { "y-scale": "log" } },
+  LogLinearPlot: { plain: "Plot", scales: { "x-scale": "log" } },
+  LogLogPlot: { plain: "Plot", scales: { "x-scale": "log", "y-scale": "log" } },
   ListLogPlot: { plain: "ListPlot", scales: { "y-scale": "log" } },
   ListLogLogPlot: { plain: "ListPlot", scales: { "x-scale": "log", "y-scale": "log" } },
 } as const;

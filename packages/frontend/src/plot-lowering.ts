@@ -67,6 +67,8 @@ export const PLOT_HEADS: readonly string[] = [
   "ListPlot",
   "ListLinePlot",
   "LogPlot",
+  "LogLinearPlot",
+  "LogLogPlot",
   "ListLogPlot",
   "ListLogLogPlot",
   "VectorPlot",
@@ -117,6 +119,8 @@ export const PLANE_LAYER_HEADS: readonly string[] = [
   "ListLinePlot",
   "DiscretePlot",
   "LogPlot",
+  "LogLinearPlot",
+  "LogLogPlot",
   "ListLogPlot",
   "ListLogLogPlot",
 ];

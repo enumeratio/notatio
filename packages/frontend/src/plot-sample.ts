@@ -192,6 +192,8 @@ export function curvesOf(
     adaptive: settings["adaptive"] !== "false",
     parametric: settings["parametric"] !== undefined && settings["parametric"] !== "false",
     ...exclusionsOf(settings["exclusions"]),
+    ...(settings["x-scale"] && { xScale: settings["x-scale"] }),
+    ...(settings["y-scale"] && { yScale: settings["y-scale"] }),
     ...(Number.isInteger(Number(settings["max-recursion"])) &&
       settings["max-recursion"] !== "" && { maxRecursion: Number(settings["max-recursion"]) }),
   };
