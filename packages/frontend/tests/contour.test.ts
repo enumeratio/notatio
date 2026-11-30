@@ -103,8 +103,9 @@ test("saddle cells (case 5 / 10) still close off a consistent contour", () => {
   const xs = [0, 1];
   const ys = [0, 1];
   const segs = marchingSquares(grid, xs, ys, 0.5);
-  // Either resolution draws exactly two segments (both diagonals cross).
-  expect(segs.length).toBe(2);
+  // The center is on the level: the four edge points join through it, so the two branches cross.
+  expect(segs.length).toBe(4);
+  for (const [a, b] of segs) expect([a, b].some((p) => p.x === 0.5 && p.y === 0.5)).toBe(true);
 });
 
 test("marchingSquares is deterministic: identical input yields identical output", () => {
@@ -257,4 +258,87 @@ test("determinism holds for filled bands too", () => {
   const a = contourSvg(grid, xs, ys, opts);
   const b = contourSvg(grid, xs, ys, opts);
   expect(a).toBe(b);
+});
+
+// ---------------------------------------------------------------------------
+// A saddle at a cell's center: two branches that cross
+// ---------------------------------------------------------------------------
+
+/** `f` on an `n`-sample grid over `[-3, 3]` on both axes, as a plot samples it. */
+function sampled(f: (x: number, y: number) => number, n: number): { grid: number[][]; xs: number[]; ys: number[] } {
+  const xs = Array.from({ length: n }, (_, i) => -3 + (6 * i) / (n - 1));
+  return { grid: xs.map((y) => xs.map((x) => f(x, y))), xs, ys: xs };
+}
+
+/** How many connected pieces `segments` make (endpoints the same to 1e-9 are one), and the least distance of one to `at`. */
+function pieces(
+  segments: readonly ContourSegment[],
+  at: readonly [number, number],
+): { count: number; nearest: number } {
+  const key = (p: { x: number; y: number }): string => `${Math.round(p.x * 1e9)},${Math.round(p.y * 1e9)}`;
+  const parent = new Map<string, string>();
+  const find = (k: string): string => {
+    parent.set(k, parent.get(k) ?? k);
+    const up = parent.get(k)!;
+    if (up === k) return k;
+    const root = find(up);
+    parent.set(k, root);
+    return root;
+  };
+  let nearest = Infinity;
+  for (const [a, b] of segments) {
+    parent.set(find(key(a)), find(key(b)));
+    // The distance from `at` to the segment.
+    const [dx, dy] = [b.x - a.x, b.y - a.y];
+    const t = Math.max(0, Math.min(1, ((at[0] - a.x) * dx + (at[1] - a.y) * dy) / (dx * dx + dy * dy || 1)));
+    nearest = Math.min(nearest, Math.hypot(a.x + t * dx - at[0], a.y + t * dy - at[1]));
+  }
+  return { count: new Set([...parent.keys()].map(find)).size, nearest };
+}
+
+test.each([
+  ["x^2 - y^2", (x: number, y: number) => x * x - y * y],
+  ["x y", (x: number, y: number) => x * y],
+])("%s at level 0 is one level set through the origin, on grids of either parity", (_, f) => {
+  for (const n of [20, 21, 40, 41, 48, 49, 100, 101]) {
+    const { grid, xs, ys } = sampled(f, n);
+    const { count, nearest } = pieces(marchingSquares(grid, xs, ys, 0), [0, 0]);
+    expect(count, `${n} samples`).toBe(1);
+    expect(nearest, `${n} samples`).toBeLessThanOrEqual(6 / (n - 1) / 2);
+  }
+});
+
+test("a saddle off the level still resolves by its center value", () => {
+  // Corners 1, 0, 1, 0 (TL, TR, BR, BL): a center of 0.5 is above level 0.4 and below level 0.6.
+  const grid = [
+    [1, 0],
+    [0, 1],
+  ];
+  const [high, low] = [marchingSquares(grid, [0, 1], [0, 1], 0.4), marchingSquares(grid, [0, 1], [0, 1], 0.6)];
+  expect(high.length).toBe(2);
+  expect(low.length).toBe(2);
+  expect(high).not.toEqual(low);
+});
+
+test("the folium's node is one curve through the origin where it sits at a cell's center", () => {
+  const folium = (x: number, y: number): number => x ** 3 + y ** 3 - 3 * x * y;
+  for (const n of [40, 48, 120]) {
+    const a = sampled(folium, n);
+    const { count, nearest } = pieces(marchingSquares(a.grid, a.xs, a.ys, 0), [0, 0]);
+    expect(count, `folium ${n}`).toBe(1);
+    expect(nearest, `folium ${n}`).toBeLessThanOrEqual(6 / (n - 1));
+  }
+  // On a grid with a vertex at the node the curve still passes within a cell of it.
+  for (const n of [41, 49, 121]) {
+    const a = sampled(folium, n);
+    expect(pieces(marchingSquares(a.grid, a.xs, a.ys, 0), [0, 0]).nearest, `folium ${n}`).toBeLessThanOrEqual(
+      6 / (n - 1),
+    );
+  }
+});
+
+test("a field flat at the level draws nothing, not a diagonal in every cell", () => {
+  const flat = Array.from({ length: 8 }, () => Array.from({ length: 8 }, () => 0));
+  const xs = Array.from({ length: 8 }, (_, i) => i);
+  expect(marchingSquares(flat, xs, xs, 0)).toEqual([]);
 });

@@ -824,6 +824,40 @@ const rangePadding = (value: Json): Record<string, string> => {
   return text !== undefined && Number(text) >= 0 ? { "range-padding": text } : {};
 };
 
+/** The x an exclusion names: a number, or `x == a` (either way round) for a symbol `x`. */
+const excludedAt = (node: Json): number | undefined => {
+  if (headOf(node) !== "Equal") return realOf(node);
+  const [lhs, rhs] = opsOf(node);
+  if (lhs === undefined || rhs === undefined) return undefined;
+  return symOf(lhs) !== undefined ? realOf(rhs) : symOf(rhs) !== undefined ? realOf(lhs) : undefined;
+};
+
+/**
+ * `Exclusions -> Automatic | None | places`: where a curve is cut. `Automatic` is the jumps the
+ * samples show, `None` and `{}` join everything, and a place is `a` or `x == a`, alone or in a list.
+ * An exclusion that is not a place of x (`Sin(x) == 0`) is said, not cut at.
+ */
+const exclusionsOption = (value: Json): Record<string, string> => {
+  const word = symOf(value);
+  if (word === "Automatic") return {};
+  if (word === "None") return { exclusions: "none" };
+  const listed = headOf(value) === "Set" ? opsOf(value) : entriesOf(value);
+  const places = listed ?? [value];
+  const at = places?.map(excludedAt);
+  if (at === undefined || at.some((c) => c === undefined))
+    return unread("Exclusions", value, "not Automatic, None, or places: a number or x == a");
+  return at.length === 0 ? { exclusions: "none" } : { exclusions: JSON.stringify(at) };
+};
+
+/** `MaxRecursion -> n`: how many times a step of the samples may be halved where the curve bends. */
+const maxRecursion = (value: Json): Record<string, string> => {
+  if (symOf(value) === "Automatic") return {};
+  const n = realOf(value);
+  return n !== undefined && Number.isInteger(n) && n >= 0
+    ? { "max-recursion": String(n) }
+    : unread("MaxRecursion", value, "not Automatic or a non-negative integer");
+};
+
 /** One curve's fill target as setting text: `axis`, `bottom`, `top`, a height, `#k` for curve `k`, or `none`. */
 const fillTarget = (node: Json): string | undefined => {
   const word = symOf(node);
@@ -953,6 +987,8 @@ export const PLOT_SETTINGS: readonly VisualSymbol[] = [
       // `PlotPoints -> 240`: Wolfram's name for the initial sample count before adaptive
       // refinement -- the component calls the same thing `samples`.
       PlotPoints: "samples",
+      Exclusions: exclusionsOption,
+      MaxRecursion: maxRecursion,
       AxesLabel: axesLabel,
       ScalingFunctions: scalingFunctionsOption,
     },

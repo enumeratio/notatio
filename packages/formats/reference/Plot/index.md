@@ -12,10 +12,12 @@ options:
   - AxesOrigin
   - ColorFunction
   - Epilog
+  - Exclusions
   - Filling
   - FillingStyle
   - Frame
   - GridLines
+  - MaxRecursion
   - PlotLabel
   - PlotLabels
   - PlotLegends

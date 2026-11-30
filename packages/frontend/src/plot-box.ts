@@ -43,6 +43,8 @@ export interface PlotPoint {
   y: number;
   /** The point's own color, where a curve is colored along its length (`AbsArgPlot`'s by argument). */
   color?: string;
+  /** The curve is cut before this point (a jump or an excluded place): no line joins it to the one before. */
+  cut?: boolean;
 }
 
 export interface PlotSeries {
@@ -580,6 +582,10 @@ export function plotBox(input: readonly PlotPoint[] | readonly PlotSeries[], opt
       current = [];
     };
     for (const p of pts) {
+      if (p.cut) {
+        flush();
+        prevTy = Number.NaN;
+      }
       const ty = Y.fwd(p.y);
       const jump = Number.isFinite(prevTy) && Math.abs(ty - prevTy) > span;
       if (!visible(p) || jump) {
