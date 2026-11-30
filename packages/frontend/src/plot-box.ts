@@ -93,13 +93,13 @@ export type FillTarget = "axis" | "bottom" | "top" | number | { readonly curve: 
 export type GridSpec = readonly number[] | "Automatic" | null;
 
 /** One tick: a position, and the text it is labeled with where that is not the number. */
-export type Tick = readonly [number] | readonly [number, string];
+export type TickMark = readonly [number] | readonly [number, string];
 
 /**
  * One axis' `Ticks`: `Automatic` (the ends of a linear axis), `None`, `Integers` (a dot plot's: the integers in
  * the window), or the ticks listed.
  */
-export type TickSpec = "Automatic" | "None" | "Integers" | readonly Tick[];
+export type TickSpec = "Automatic" | "None" | "Integers" | readonly TickMark[];
 
 export interface PlotOptions extends ColorOptions {
   width?: number;
@@ -255,7 +255,7 @@ function axisTicksFor(spec: unknown, name: string, lo: number, hi: number): Axis
   }
   if (Array.isArray(spec)) {
     const ticks = (spec as readonly unknown[]).filter(
-      (t): t is Tick => Array.isArray(t) && typeof t[0] === "number" && t[0] >= lo && t[0] <= hi,
+      (t): t is TickMark => Array.isArray(t) && typeof t[0] === "number" && t[0] >= lo && t[0] <= hi,
     );
     const names = new Map(ticks.map((t) => [t[0], t[1] === undefined ? undefined : String(t[1])]));
     return { major: ticks.map((t) => t[0]), minor: [], ends: false, text: (v) => names.get(v) ?? label(v) };
