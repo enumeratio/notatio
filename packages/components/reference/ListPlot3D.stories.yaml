@@ -54,7 +54,7 @@
   notes: Markers are drawn back-to-front, shrinking and fading with distance -- the only depth cue an orthographic view has.
   expr:
     [
-      ListPlot3D,
+      ListPointPlot3D,
       [
         List,
         [List, 0, 0, 0],
@@ -65,7 +65,6 @@
         [List, 0.2, 0.8, 0.4],
         [List, 0.8, 0.2, 1.6],
       ],
-      [Tuple, Type, "'points'"],
     ]
 - id: scatter-no-depth-cue
   caption: Without depth cueing
@@ -73,7 +72,7 @@
   notes: '`depth-cue="0"` draws every marker at the same size and opacity; `size` sets the near-marker radius.'
   expr:
     [
-      ListPlot3D,
+      ListPointPlot3D,
       [
         List,
         [List, 0, 0, 0],
@@ -84,7 +83,6 @@
         [List, 0.2, 0.8, 0.4],
         [List, 0.8, 0.2, 1.6],
       ],
-      [Tuple, Type, "'points'"],
       [Tuple, DepthCue, 0],
       [Tuple, Size, 5],
     ]

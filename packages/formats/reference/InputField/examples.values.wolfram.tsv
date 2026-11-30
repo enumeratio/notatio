@@ -1,2 +1,2 @@
-id	in
-text	InputField[s]
+id	in	out	tex.in	tex.out
+text	InputField[s]	InputField[s]	""	""

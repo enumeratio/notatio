@@ -8,8 +8,11 @@ import {
   evalGridGPU,
   listBoxOfSettings,
   Orbit,
+  PARAMETRIC_3D_HEADS,
+  pointBoxOfSettings,
   ORBIT_HINT,
   pageClock,
+  primitivesBoxOfSettings,
   graphics3dHome,
   graphics3dOptionsOf,
   graphics3dSvg,
@@ -18,6 +21,7 @@ import {
   sampleGrids,
   surfaceDomains,
   surfaceBox,
+  surfacePlanOf,
   type Triple,
 } from "@notatio/frontend/core";
 import { html, LitElement, nothing, type PropertyValues } from "lit";
@@ -177,12 +181,16 @@ export class Graphics3DBoxElement extends LitElement {
     switch (head) {
       case "ListPlot3D":
         return listBoxOfSettings(figure.settings);
+      case "ListPointPlot3D":
+        return pointBoxOfSettings(figure.settings);
       case "BarChart3D":
         return barBoxOfSettings(figure.settings);
       case "Graphics3D":
-        return this.#evaluateCurve(figure.settings, generation);
+        return primitivesBoxOfSettings(figure.settings) ?? this.#evaluateCurve(figure.settings, generation);
       default:
-        return this.#sample(figure.settings, generation);
+        return PARAMETRIC_3D_HEADS.includes(head)
+          ? this.#parametric(head, figure.settings, generation)
+          : this.#sample(figure.settings, generation);
     }
   }
 
@@ -212,6 +220,45 @@ export class Graphics3DBoxElement extends LitElement {
       this._svg = "";
       this._error = error instanceof Error ? error.message : String(error);
     }
+  }
+
+  /**
+   * A parametric surface or space curve: the surface plan's components compiled and sampled as `Plot3D`'s
+   * are, on the CPU or, with `Gpu -> n`, on the GPU; the plan draws them (`surfacePlanOf`).
+   */
+  async #parametric(head: string, settings: Settings, generation: number): Promise<Box | undefined> {
+    const plan = surfacePlanOf(head, settings);
+    const raw = plan.sources[0]?.trim();
+    if (!raw) return undefined;
+    const loaded = await plotFunctions(raw, { each: true });
+    if (generation !== this.#generation) return undefined;
+    const bindings = this.bindings;
+    let sampled: { us: number[]; vs: number[]; grids: number[][][] } | undefined;
+    if (plan.gpu !== undefined) {
+      const [u, v] = plan.variables(loaded);
+      const [us, vs] = [
+        gridAxis(plan.domains[0][0], plan.domains[0][1], plan.gpu),
+        gridAxis(plan.domains[1][0], plan.domains[1][1], plan.gpu),
+      ];
+      const scope = loaded.scope();
+      Object.assign(scope, bindings);
+      const bound: Record<string, number> = {};
+      for (const name of loaded.plot.unknowns)
+        if (name.startsWith("_") && typeof scope[name] === "number") bound[name] = scope[name];
+      const glsl = await compilePlotText(raw, { target: "glsl", vars: [u, v], each: true, bindings: bound });
+      if (generation !== this.#generation) return undefined;
+      const results = await Promise.all(
+        glsl.items.map((item) => (item.code ? evalGridGPU(item.code, us, vs) : Promise.resolve(undefined))),
+      );
+      if (results.length === 3 && results.every((g): g is number[][] => g !== undefined))
+        sampled = { us, vs, grids: results };
+    }
+    this.#usedGpu = sampled !== undefined;
+    const drawn = plan.draw([loaded], { ...(bindings && { bindings }), ...(sampled && { sampled }) });
+    if ("unbound" in drawn) throw new Error(`no value for ${drawn.unbound.join(", ")}`);
+    if ("failed" in drawn) throw new Error(drawn.failed);
+    if ("empty" in drawn) throw new Error(drawn.empty);
+    return drawn.box;
   }
 
   /** A surface: the grid sampled on the CPU by compiled code, or on the GPU where asked and available. */
@@ -350,7 +397,7 @@ export class Graphics3DBoxElement extends LitElement {
   };
 
   #toolbar(): unknown {
-    if (this.#head !== "Plot3D") return nothing;
+    if (this.#head !== "Plot3D" && !PARAMETRIC_3D_HEADS.includes(this.#head)) return nothing;
     return html`<div class="notatio-toolbar">
       <button
         type="button"

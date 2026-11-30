@@ -1,2 +1,2 @@
-id	section	role	expr	expected	caption
-the-one-line-word-231			[ConjugateAfterCycleType, [Permutation, [List, 2, 3, 1]]]	[IntegerPartition, [List, 1, 1, 1]]	the one-line word $231$
+id	section	role	expr	expected	caption	wolfram.note	wolfram.skip
+the-one-line-word-231			[ConjugateAfterCycleType, [Permutation, [List, 2, 3, 1]]]	[IntegerPartition, [List, 1, 1, 1]]	the one-line word $231$	ConjugateAfterCycleType has no Wolfram counterpart; the call stays inert in the kernel.	true

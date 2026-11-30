@@ -1,5 +1,5 @@
-id	in
-product-pdf	PDF[ProductDistribution[NormalDistribution[0, 1], NormalDistribution[5, 2]], List[0, 5]]
-product-mean	Mean[ProductDistribution[NormalDistribution[0, 1], NormalDistribution[5, 2]]]
-product-variance	Variance[ProductDistribution[NormalDistribution[0, 1], NormalDistribution[5, 2]]]
-product-repeated-form-mean	Mean[ProductDistribution[List[NormalDistribution[0, 1], 3]]]
+id	in	out	tex.in	tex.out
+product-pdf	PDF[ProductDistribution[NormalDistribution[0, 1], NormalDistribution[5, 2]], List[0, 5]]	1/(4*Pi)	\text{PDF}[\text{ProductDistribution}[\text{NormalDistribution}[0,1],\text{NormalDistribution}[5,2]],\{0,5\}]	\frac{1}{4 \pi }
+product-mean	Mean[ProductDistribution[NormalDistribution[0, 1], NormalDistribution[5, 2]]]	{0, 5}	\text{Mean}[\text{ProductDistribution}[\text{NormalDistribution}[0,1],\text{NormalDistribution}[5,2]]]	\{0,5\}
+product-variance	Variance[ProductDistribution[NormalDistribution[0, 1], NormalDistribution[5, 2]]]	{1, 4}	\text{Variance}[\text{ProductDistribution}[\text{NormalDistribution}[0,1],\text{NormalDistribution}[5,2]]]	\{1,4\}
+product-repeated-form-mean	Mean[ProductDistribution[List[NormalDistribution[0, 1], 3]]]	{0, 0, 0}	\text{Mean}[\text{ProductDistribution}[\{\text{NormalDistribution}[0,1],3\}]]	\{0,0,0\}

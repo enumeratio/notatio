@@ -1,5 +1,4 @@
 import type { EnhanceAppContext } from "vitepress";
-import { defineAsyncComponent } from "vue";
 import DefaultTheme from "vitepress/theme";
 import "katex/dist/katex.min.css";
 import "./prerendered.css";
@@ -11,7 +10,7 @@ import type { Resolver } from "@notatio/manifest";
 import Layout from "./Layout.vue";
 import NotatioPrerendered from "./components/NotatioPrerendered.vue";
 import SiteFooter from "./components/SiteFooter.vue";
-import { hydrated } from "./hydration.ts";
+import { hydrated, lazy } from "./hydration.ts";
 import { createSessionSharedWorker, createSessionWorker } from "./worker-factories.ts";
 
 // Every custom theme component is loaded lazily. They pull the heavy graphs —
@@ -20,22 +19,23 @@ import { createSessionSharedWorker, createSessionWorker } from "./worker-factori
 // resolved from source, is ~all of the monorepo. Keeping them out of the initial theme
 // bundle lets a page's shell paint immediately; each page pulls only the components it
 // actually uses, on demand.
-const SourceOutput = defineAsyncComponent(() => import("./components/SourceOutput.vue"));
-const ElementsDemo = defineAsyncComponent(() => import("./components/ElementsDemo.vue"));
-const GlyphGallery = defineAsyncComponent(() => import("./components/GlyphGallery.vue"));
-const LiveInput = defineAsyncComponent(() => import("./components/LiveInput.vue"));
-const Playground = defineAsyncComponent(() => import("./components/Playground.vue"));
-const ReferenceIndex = defineAsyncComponent(() => import("./components/ReferenceIndex.vue"));
-const ReferenceCatalog = defineAsyncComponent(() => import("./components/ReferenceCatalog.vue"));
-const FieldPage = defineAsyncComponent(() => import("./components/FieldPage.vue"));
-const ReferencePage = defineAsyncComponent(() => import("./components/ReferencePage.vue"));
-const Story = defineAsyncComponent(() => import("./components/Story.vue"));
-const CliReference = defineAsyncComponent(() => import("./components/CliReference.vue"));
-const SymbolRef = defineAsyncComponent(() => import("./components/Symbol.vue"));
-const ComponentIndex = defineAsyncComponent(() => import("./components/ComponentIndex.vue"));
-const ComponentPage = defineAsyncComponent(() => import("./components/ComponentPage.vue"));
-const BenchViewer = defineAsyncComponent(() => import("./components/bench/BenchViewer.vue"));
-const EnvironmentPreview = defineAsyncComponent(() => import("./components/EnvironmentPreview.vue"));
+const SourceOutput = lazy(() => import("./components/SourceOutput.vue"));
+const ElementsDemo = lazy(() => import("./components/ElementsDemo.vue"));
+const GlyphGallery = lazy(() => import("./components/GlyphGallery.vue"));
+const LiveInput = lazy(() => import("./components/LiveInput.vue"));
+const Playground = lazy(() => import("./components/Playground.vue"));
+const ReferenceIndex = lazy(() => import("./components/ReferenceIndex.vue"));
+const ReferenceCatalog = lazy(() => import("./components/ReferenceCatalog.vue"));
+const FieldPage = lazy(() => import("./components/FieldPage.vue"));
+const ReferencePage = lazy(() => import("./components/ReferencePage.vue"));
+const PlotGallery = lazy(() => import("./components/PlotGallery.vue"));
+const Story = lazy(() => import("./components/Story.vue"));
+const CliReference = lazy(() => import("./components/CliReference.vue"));
+const SymbolRef = lazy(() => import("./components/Symbol.vue"));
+const ComponentIndex = lazy(() => import("./components/ComponentIndex.vue"));
+const ComponentPage = lazy(() => import("./components/ComponentPage.vue"));
+const BenchViewer = lazy(() => import("./components/bench/BenchViewer.vue"));
+const EnvironmentPreview = lazy(() => import("./components/EnvironmentPreview.vue"));
 
 export default {
   extends: DefaultTheme,
@@ -49,6 +49,7 @@ export default {
     app.component("FieldPage", FieldPage);
     app.component("ReferenceIndex", ReferenceIndex);
     app.component("ReferenceCatalog", ReferenceCatalog);
+    app.component("PlotGallery", PlotGallery);
     app.component("Story", Story);
     app.component("GlyphGallery", GlyphGallery);
     app.component("LiveInput", LiveInput);

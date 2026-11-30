@@ -40,7 +40,7 @@ reducing-a-large-norm-gaussian-by-a-small-unit	enumeratio_mod((1000 + 1*I), (1 +
 reducing-by-1-a-unit-is-always-0	enumeratio_mod((2 + 1*I), -1)	0	
 reducing-by-i-a-unit-is-always-0	enumeratio_mod((5 + 5*I), (0 + -1*I))	0	
 a-negative-real-dividend-gaussian-modulus	enumeratio_mod((-5 + -5*I), (2 + 1*I))	0	
-reducing-0-by-0-is-undefined-like-the-rational	enumeratio_mod(0, 0)	ZeroDivisionError: Integer modulo by zero	error
+reducing-0-by-0-is-undefined-like-the-rational	enumeratio_mod(0, 0)	ZeroDivisionError: Integer modulo by zero	
 reducing-by-an-associate-times-1	enumeratio_mod((8 + 2*I), (-3 + -4*I))	I + 1	
 reducing-by-an-associate-times-i	enumeratio_mod((8 + 2*I), (4 + -3*I))	I + 1	
 reducing-by-the-other-prime-above-13	enumeratio_mod((6 + 8*I), (2 + 3*I))	-I	
@@ -56,7 +56,7 @@ generatingfunction-n-mod-4-n-x
 list-a-b-c-list-1-plus-neg-1-plus-range-1-10-mod			
 periodicity-a-bmod-n-a-kn-bmod-n-for-any-integer	enumeratio_equal(enumeratio_mod(17, 5), enumeratio_mod((17 + (3 * 5)), 5))	True	
 a-negative-modulus-gives-a-result-in-n-0	enumeratio_mod(-5, -3)	-2	
-the-remainder-of-quotient	enumeratio_equal(enumeratio_mod((7 + 5*I), (2 + 1*I)), ((7 + 5*I) - ((2 + 1*I) * floor(((7 + 5*I)) / ((2 + 1*I))))))	ValueError: floor is not defined for complex quadratic number field	error
+the-remainder-of-quotient	enumeratio_equal(enumeratio_mod((7 + 5*I), (2 + 1*I)), ((7 + 5*I) - ((2 + 1*I) * enumeratio_quotient((7 + 5*I), (2 + 1*I)))))	True	
 5-mod-3-eq-2-mod-3	enumeratio_equal(enumeratio_mod(5, 3), enumeratio_mod(2, 3))	True	
 2-mod-3-eq-8-mod-3	enumeratio_equal(enumeratio_mod(2, 3), enumeratio_mod(8, 3))	True	
 0-mod-1	enumeratio_mod(0, 1)	0	
@@ -81,10 +81,10 @@ pi-mod-exponentiale	enumeratio_mod(pi, e)	pi - e
 1-plus-neg-1-plus-nthprime-3-factorial-mod	enumeratio_mod((1 + enumeratio_factorial((-1 + nth_prime(3)))), nth_prime(3))	0	
 2pi-mod-exponentiale	enumeratio_mod((2 * pi), e)	2*pi - 2*e	
 neg-pi-mod-2	enumeratio_mod((-pi), 2)	-pi + 4	
-division-by-a-0-modulus-yields-nan-rather-than	enumeratio_mod(5, 0)	ZeroDivisionError: Integer modulo by zero	error
+division-by-a-0-modulus-yields-nan-rather-than	enumeratio_mod(5, 0)	ZeroDivisionError: Integer modulo by zero	
 periodicity-with-a-zero-modulus-on-one-side	enumeratio_equal(enumeratio_mod(35, 13), enumeratio_mod((17 + (3 * 5)), 0))	ZeroDivisionError: Integer modulo by zero	error
 rounding-ties-to-even-means-1-and-1-both-appear	[enumeratio_mod((1 + 2*I), 2), enumeratio_mod((3 + 2*I), 2)]	[1, -1]	
 a-free-symbol-is-untouched	enumeratio_mod(SR.var("x"), 2)	TypeError: unsupported operand parent(s) for %: 'Symbolic Ring' and 'Symbolic Ring'	error
 an-infinite-dividend-has-no-remainder	enumeratio_mod(oo, 3)	ValueError: Calling floor() on infinity or NaN	error
-an-infinite-modulus-leaves-the-dividend-whole	enumeratio_mod(5, oo)	SignError: cannot multiply infinity by zero	error
-mod-with-complexinfinity-stays-unevaluated	enumeratio_mod(unsigned_infinity, 3)	ValueError: quotient of number < oo by number < oo not defined	error
+an-infinite-modulus-leaves-the-dividend-whole	enumeratio_mod(5, oo)	SignError: cannot multiply infinity by zero	
+mod-with-complexinfinity-stays-unevaluated	enumeratio_mod(unsigned_infinity, 3)	ValueError: quotient of number < oo by number < oo not defined	

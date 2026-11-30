@@ -8,7 +8,16 @@
 import { type Box, type BoxNode, graphics, line, type OptionValue, raster, style, tag } from "@notatio/boxes";
 import { niceTicks } from "./plot.ts";
 import { fieldImageSize, renderPlot } from "./plot-box.ts";
-import { categoryColors, type ColorOptions, plotPalette, rampColor } from "./plot-color.ts";
+import {
+  barLegend,
+  categoryColors,
+  COLOR_SCALE,
+  type ColorOptions,
+  gradientBar,
+  plotPalette,
+  rampColor,
+} from "./plot-color.ts";
+import { minMax } from "./extent.ts";
 
 export interface ContourPoint {
   x: number;
@@ -18,6 +27,13 @@ export interface ContourPoint {
 export type ContourSegment = readonly [ContourPoint, ContourPoint];
 
 type Grid = readonly (readonly number[])[];
+
+/**
+ * How near a saddle cell's center value must be to the level, as a share of the grid's range about the
+ * level, to count as on it: `x y` on an even grid has a corner value of ±d^2 at the origin's cell and a
+ * center of exactly 0, and `x^2 - y^2` there has corners of rounding noise.
+ */
+const LEVEL_TOLERANCE = 1e-9;
 
 /** Linear interpolation of the level crossing between two corner samples. */
 function crossing(level: number, pa: ContourPoint, va: number, pb: ContourPoint, vb: number): ContourPoint {
@@ -30,8 +46,14 @@ function crossing(level: number, pa: ContourPoint, va: number, pb: ContourPoint,
  * `xs` / `ys` give each column/row's data-space coordinate (length must match
  * the grid's column/row count). A cell touching a non-finite sample is
  * skipped. The classic 16-case table, with the two saddle cases (5 and 10)
- * resolved by comparing the cell's mean value to `level` -- deterministic and
- * side-effect-free, so the same grid always yields the same segments.
+ * resolved by the cell's center value (the mean of its corners) against `level`
+ * -- deterministic and side-effect-free, so the same grid always yields the
+ * same segments. A center on the level (within `LEVEL_TOLERANCE` of the grid's
+ * range) is a crossing of two branches, as `x y` at 0 and `x^2 - y^2` at 0 are
+ * at a cell center: the four edge points join through it, and neither pairing
+ * is picked, which would draw the branches as two curves that avoid each other.
+ * A sample on the level to within the same tolerance is on it: rounding noise
+ * (`x^2 - y^2` on a grid symmetric about 0) is not a side to pair around.
  */
 export function marchingSquares(
   grid: Grid,
@@ -43,19 +65,51 @@ export function marchingSquares(
   const nx = ny > 0 ? grid[0].length : 0;
   if (nx < 2 || ny < 2 || xs.length < nx || ys.length < ny) return [];
 
+  const [lowest, highest] = minMax(grid.flat().filter(Number.isFinite));
+  const onLevel = LEVEL_TOLERANCE * Math.max(Math.abs(lowest - level), Math.abs(highest - level), 0);
+  /** A sample on the level, to within `onLevel`, is on it exactly: rounding noise is not a side. */
+  const snapped = (v: number): number => (Math.abs(v - level) <= onLevel ? level : v);
+  /** Whether a sample in the ring of vertices around the cell at `(i, j)` is off the level. */
+  const offLevelAround = (i: number, j: number): boolean => {
+    for (let r = j - 1; r <= j + 2; r++)
+      for (let c = i - 1; c <= i + 2; c++) {
+        if (r >= j && r <= j + 1 && c >= i && c <= i + 1) continue;
+        const v = grid[r]?.[c];
+        if (v !== undefined && Number.isFinite(v) && snapped(v) !== level) return true;
+      }
+    return false;
+  };
+
   const segments: ContourSegment[] = [];
   for (let j = 0; j < ny - 1; j++) {
     for (let i = 0; i < nx - 1; i++) {
-      const vTL = grid[j][i];
-      const vTR = grid[j][i + 1];
-      const vBR = grid[j + 1][i + 1];
-      const vBL = grid[j + 1][i];
+      const vTL = snapped(grid[j][i]);
+      const vTR = snapped(grid[j][i + 1]);
+      const vBR = snapped(grid[j + 1][i + 1]);
+      const vBL = snapped(grid[j + 1][i]);
       if (![vTL, vTR, vBR, vBL].every(Number.isFinite)) continue;
 
       const pTL: ContourPoint = { x: xs[i], y: ys[j] };
       const pTR: ContourPoint = { x: xs[i + 1], y: ys[j] };
       const pBR: ContourPoint = { x: xs[i + 1], y: ys[j + 1] };
       const pBL: ContourPoint = { x: xs[i], y: ys[j + 1] };
+
+      // Corners on the level: three are an L, whose two edges the level runs along (`x y` at 0 on an odd
+      // grid, where the branches are grid lines); four are two diagonals crossing, if the cell is not
+      // inside a patch that lies on the level all round.
+      const corners = [pTL, pTR, pBR, pBL];
+      const onCorners = [vTL, vTR, vBR, vBL].map((v) => v === level);
+      const on = onCorners.filter(Boolean).length;
+      if (on === 3) {
+        const off = onCorners.indexOf(false);
+        const [a, middle, c] = [corners[(off + 1) % 4]!, corners[(off + 2) % 4]!, corners[(off + 3) % 4]!];
+        segments.push([a, middle], [middle, c]);
+        continue;
+      }
+      if (on === 4) {
+        if (offLevelAround(i, j)) segments.push([pTL, pBR], [pTR, pBL]);
+        continue;
+      }
 
       const bTL = vTL >= level ? 8 : 0;
       const bTR = vTR >= level ? 4 : 0;
@@ -72,6 +126,11 @@ export function marchingSquares(
 
       const push = (a: ContourPoint, b: ContourPoint): void => {
         segments.push([a, b]);
+      };
+      // The four edge points joined through the cell's center.
+      const through = (n: ContourPoint, s: ContourPoint, w: ContourPoint, e: ContourPoint): void => {
+        const center = { x: (pTL.x + pBR.x) / 2, y: (pTL.y + pBR.y) / 2 };
+        for (const edge of [n, e, s, w]) push(edge, center);
       };
 
       switch (idx) {
@@ -114,7 +173,9 @@ export function marchingSquares(
         case 5: {
           // Saddle: TR & BL above, TL & BR below. Resolve via the cell mean.
           const mean = (vTL + vTR + vBR + vBL) / 4;
-          if (mean >= level) {
+          if (Math.abs(mean - level) <= onLevel) {
+            through(N(), S(), W(), E());
+          } else if (mean >= level) {
             push(N(), E());
             push(W(), S());
           } else {
@@ -126,7 +187,9 @@ export function marchingSquares(
         case 10: {
           // Saddle: TL & BR above, TR & BL below.
           const mean = (vTL + vTR + vBR + vBL) / 4;
-          if (mean >= level) {
+          if (Math.abs(mean - level) <= onLevel) {
+            through(N(), S(), W(), E());
+          } else if (mean >= level) {
             push(N(), W());
             push(S(), E());
           } else {
@@ -170,10 +233,15 @@ export interface ContourOptions extends ColorOptions {
   count?: number;
   /** Shade the bands between levels along the gradient (default: line contours). */
   filled?: boolean;
+  /** Draw a color bar for the levels (`PlotLegends`; default false). */
+  legend?: boolean;
   xLabel?: string;
   yLabel?: string;
   title?: string;
 }
+
+/** The rows of a filled contour's color bar: enough that a band's edge lands within a px of its level. */
+const BAR_ROWS = 96;
 
 /** A contour's or an implicit curve's width, in px. */
 export const LINE_WIDTH = 1.3;
@@ -233,28 +301,37 @@ export function contourPlotBox(
   const options = fieldFrame(grid, xs, ys, opts, ready);
   if (!ready) return graphics([], options);
 
-  const zmin = Math.min(...flat);
-  const zmax = Math.max(...flat);
+  const [zmin, zmax] = minMax(flat);
   const levels =
     opts.levels && opts.levels.length > 0
       ? [...opts.levels].toSorted((a, b) => a - b)
       : autoLevels(zmin, zmax, opts.count ?? 8);
   const palette = plotPalette(opts);
+  // A band's color, by how many levels lie at or under a value.
+  const bands = levels.length + 1;
+  const bandColor = (value: number): string =>
+    rampColor(palette, bands > 1 ? levels.reduce((k, level) => (value >= level ? k + 1 : k), 0) / (bands - 1) : 0.5);
+  if (opts.legend && zmax > zmin)
+    options["BarLegend"] = opts.filled
+      ? // Rows fine enough that each band shows at its own height.
+        barLegend(
+          Array.from({ length: BAR_ROWS }, (_, k) => bandColor(zmin + ((k + 0.5) / BAR_ROWS) * (zmax - zmin))),
+          [zmin, zmax],
+        )
+      : gradientBar(palette, [zmin, zmax], true);
   const [xlo, xhi] = [Math.min(...xs.slice(0, nx)), Math.max(...xs.slice(0, nx))];
   const [ylo, yhi] = [Math.min(...ys.slice(0, ny)), Math.max(...ys.slice(0, ny))];
   const marks: Box[] = [];
 
   if (opts.filled) {
     if (zmax > zmin) {
-      const bands = levels.length + 1;
       // Rows run from the least y up, columns from the least x: a descending axis is turned round.
       let cells = Array.from({ length: ny - 1 }, (_, j) =>
         Array.from({ length: nx - 1 }, (_, i) => {
           const corners = [grid[j]![i]!, grid[j]![i + 1]!, grid[j + 1]![i + 1]!, grid[j + 1]![i]!];
           if (!corners.every(Number.isFinite)) return "";
           const mean = corners.reduce((a, b) => a + b, 0) / 4;
-          const band = levels.reduce((k, level) => (mean >= level ? k + 1 : k), 0);
-          return rampColor(palette, bands > 1 ? band / (bands - 1) : 0.5);
+          return bandColor(mean);
         }),
       );
       if (ys[ny - 1]! < ys[0]!) cells = cells.toReversed();
@@ -290,7 +367,7 @@ export function contourPlotBox(
             }),
             "Series",
           ),
-          { EdgeForm: [[color, LINE_WIDTH, LINE_OPACITY, []]] },
+          { EdgeForm: [[color, LINE_WIDTH, LINE_OPACITY, []]], [COLOR_SCALE]: true },
         ),
       );
     }
@@ -352,6 +429,32 @@ export function implicitPlotBox(
     return curve === undefined ? [] : [curve];
   });
   return graphics(marks, options);
+}
+
+/**
+ * The level curves of two grids on the same axes, each family in its own category color: the real
+ * and the imaginary part of a complex function (`ComplexContourPlot`). `levels` are each family's.
+ */
+export function complexContourBox(
+  re: Grid,
+  im: Grid,
+  xs: readonly number[],
+  ys: readonly number[],
+  levels: { readonly re: readonly number[]; readonly im: readonly number[] },
+  opts: ContourOptions = {},
+): Box {
+  const ny = re.length;
+  const nx = ny > 0 ? re[0]!.length : 0;
+  const ready = nx >= 2 && ny >= 2 && xs.length >= nx && ys.length >= ny && im.length === ny;
+  const options = fieldFrame(re, xs, ys, opts, ready);
+  if (!ready) return graphics([], options);
+  const [first, second] = categoryColors(plotPalette(opts), 2);
+  const family = (grid: Grid, at: readonly number[], color: string): Box[] =>
+    at.flatMap((level) => {
+      const curve = levelLine(grid, xs.slice(0, nx), ys.slice(0, ny), level, color);
+      return curve === undefined ? [] : [curve];
+    });
+  return graphics([...family(re, levels.re, first!), ...family(im, levels.im, second!)], options);
 }
 
 /** `contourPlotBox` drawn: the SVG a page, a build or an export shows. */

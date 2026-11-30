@@ -11,9 +11,11 @@ import {
   optionName,
   optionsOf,
   takeOptionsAsRules,
+  widenSignature,
   widenSignatureKeepingNative,
   wrapOperator,
 } from "@notatio/engine";
+import { EXTENDED_GCD_RESULT, extendedGcdResult } from "./extended-gcd.ts";
 import { factorInteger, gcd as bigGcd } from "@notatio/residues";
 import { gaussianAt, gaussianExpression, isComplexGaussian } from "./boxed-gaussian.ts";
 import {
@@ -194,7 +196,7 @@ export function declareGaussian(ce: Engine): void {
     );
   }
 
-  widenSignatureKeepingNative(ce, "ExtendedGCD", "(number, number) -> tuple<number, number, number>", mayBeInteger);
+  widenSignature(ce, "ExtendedGCD", `(number, number) -> ${EXTENDED_GCD_RESULT}`, mayBeInteger);
   // compile builtin: a Gaussian integer or rational operand: the built-in lowering handles complex operands
   wrapOperator(
     ce,
@@ -205,10 +207,8 @@ export function declareGaussian(ce: Engine): void {
     (ops) => gaussianCall(ops) !== undefined,
     () => (ops) => {
       const [a, b] = gaussianCall(ops)!;
-      return ce.function(
-        "Tuple",
-        extendedGcd(a!, b!).map((z) => gaussianExpression(ce, z)),
-      );
+      const [common, ...coefficients] = extendedGcd(a!, b!).map((z) => gaussianExpression(ce, z));
+      return extendedGcdResult(ce, common!, coefficients);
     },
     { arity: 2, compile: "builtin" },
   );

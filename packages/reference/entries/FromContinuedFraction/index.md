@@ -29,7 +29,7 @@ bindings:
     note: A periodic tail `[a0, [period]]` is SymPy's own nested-list form. The empty list is 0 there, where ours stays unevaluated and Wolfram answers Infinity.
   - origin: mapped
     form: sage
-    template: continued_fraction($1).value()
+    template: enumeratio_continued_fraction_value($1)
     arity: 1
     checked:
       version: "10.9"

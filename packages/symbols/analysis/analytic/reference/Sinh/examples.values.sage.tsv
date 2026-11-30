@@ -3,7 +3,7 @@ n-sinh-0	enumeratio_n(sinh(0))	0.000000000000000
 n-sinh-1	enumeratio_n(sinh(1))	1.17520119364380
 sinh-0	sinh(0)	0
 a-float-argument-evaluates-directly-no-n-needed	sinh(1.4)	1.90430150145153
-series-sinh-x-x-0-10	SR(sinh(SR.var("x"))).series(SR.var("x") == 0, 10 + 1)	1*x + 1/6*x^3 + 1/120*x^5 + 1/5040*x^7 + 1/362880*x^9 + Order(x^11)
+series-sinh-x-x-0-10	enumeratio_series(sinh(SR.var("x")), SR.var("x"), 0, 10)	1*x + 1/6*x^3 + 1/120*x^5 + 1/5040*x^7 + 1/362880*x^9 + Order(x^11)
 arbitrary-precision-via-n	enumeratio_n(sinh((7/5)))	1.90430150145153
 evaluates-at-a-complex-argument	sinh((2.5 + 1*I))	3.26893943207955 + 5.16014366757971*I
 sinh-i-pi-2-i-sin-pi-2-i	sinh((I * (pi / 2)))	I
@@ -18,7 +18,7 @@ sinh-arsinh-x-x-for-every-x	sinh(arcsinh(SR.var("x")))	x
 sinh-arsinh-2-2-for-every-x	sinh(arcsinh(2))	2
 derivative-cosh-x	diff(sinh(SR.var("x")), SR.var("x"))	cosh(x)
 antiderivative	integrate(sinh(SR.var("x")), SR.var("x"))	cosh(x)
-taylor-series-about-0	SR(sinh(SR.var("x"))).series(SR.var("x") == 0, 5 + 1)	1*x + 1/6*x^3 + 1/120*x^5 + Order(x^6)
+taylor-series-about-0	enumeratio_series(sinh(SR.var("x")), SR.var("x"), 0, 5)	1*x + 1/6*x^3 + 1/120*x^5 + Order(x^6)
 to-30-significant-digits-correctly-rounded	enumeratio_n(sinh(1), 30)	1.17520119364380
 n-decimalizes-sinh-i-pi-2-not-just-the-exact	enumeratio_n(sinh((I * (pi / 2))))	1.00000000000000*I
 n-sinh-7-over-5-50	enumeratio_n(sinh((7/5)), 50)	1.90430150145153

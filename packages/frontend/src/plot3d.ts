@@ -5,6 +5,7 @@
 // Axes (a boxed frame with range labels) follow Wolfram's Axes; each axis can
 // carry a scaling function (ScalingFunctions).
 
+import { minMax } from "./extent.ts";
 import { categoryColors, type ColorOptions, plotPalette, rampColor } from "./plot-color.ts";
 import { scale } from "./scales.ts";
 
@@ -153,8 +154,7 @@ export function surfaceScene(grids: readonly Grid[], opts: Surface3dOptions = {}
   const axisPos = (coords: readonly number[] | undefined, count: number, s: typeof X): ((k: number) => number) => {
     const t = Array.from({ length: count }, (_, k) => s.fwd(coords ? coords[k] : k / (count - 1)));
     const finite = t.filter(Number.isFinite);
-    const lo = Math.min(...finite);
-    const hi = Math.max(...finite);
+    const [lo, hi] = minMax(finite);
     return (k) => (t[k] - lo) / (hi - lo || 1);
   };
   const pxOf = axisPos(opts.xs, nx, X);
@@ -166,8 +166,7 @@ export function surfaceScene(grids: readonly Grid[], opts: Surface3dOptions = {}
     .map((z) => Z.fwd(z))
     .filter(Number.isFinite);
   if (finiteZ.length === 0) return EMPTY(W, H);
-  let zmin = Math.min(...finiteZ);
-  let zmax = Math.max(...finiteZ);
+  let [zmin, zmax] = minMax(finiteZ);
   if (zmin === zmax) {
     zmin -= 1;
     zmax += 1;

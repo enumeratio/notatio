@@ -45,7 +45,7 @@ bindings:
     note: "SymPy has no Quotient: `//` on SymPy numbers is the floor of the exact quotient, so a Gaussian integer is floored part by part where ours rounds each part to the nearest."
   - origin: mapped
     form: sage
-    template: floor(($1) / ($2))
+    template: enumeratio_quotient($1, $2)
     arity: 2
     threadArgOnly:
       - 1

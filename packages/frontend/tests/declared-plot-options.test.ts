@@ -1,0 +1,168 @@
+// A plotting head's declared options (`options:` in its record) each do something: for every one, a
+// call that sets it lowers to another box than the call without it, or the head reports the option
+// (`optionIssuesOf`) because it does not read it there. A declared option that does neither is a
+// promise the head does not keep, and fails here. `graphics.test.ts` holds the readers of each option;
+// `formats/tests/declared-options.test.ts` holds the record's list to what `rulesInCalls` knows.
+
+import { readEntries } from "@notatio/entry/node";
+import { parseExpression } from "@notatio/formats/expression";
+import { expect, test } from "vite-plus/test";
+import { declaredEngine } from "../../reference/scripts/engines.ts";
+import { boxOfExample } from "../scripts/example-boxes.ts";
+import { plainJson } from "../src/graphics-rules.ts";
+import { optionIssuesOf } from "../src/symbols.ts";
+
+/** A head's call without the option, and for each declared option a value that makes a difference. */
+interface Probe {
+  readonly call: string;
+  readonly options: Readonly<Record<string, string>>;
+}
+
+/** What the frame's options of every curve head are set to. */
+const FRAME = {
+  AspectRatio: "0.5",
+  Axes: "False",
+  AxesLabel: '("x", "y")',
+  AxesOrigin: "(1, 1)",
+  Epilog: "Point((1, 1))",
+  Frame: "True",
+  GridLines: "True",
+  PlotLabel: '"title"',
+  PlotRange: "(-0.5, 0.5)",
+  PlotRangePadding: "0.5",
+  PlotStyle: "Red",
+  Prolog: "Point((1, 1))",
+  Ticks: "None",
+};
+
+const NAMED = { Filling: "Top", FillingStyle: "Red", PlotLabels: '["a", "b"]', PlotLegends: '["a", "b"]' };
+
+/** An option that only shows beside another: what both calls of its probe are given. */
+const BESIDE: Readonly<Record<string, string>> = { FillingStyle: "Filling -> Axis" };
+
+const LIST_OPTIONS = { ...FRAME, ...NAMED, ScalingFunctions: '"Log"' };
+
+/** What the three parametric surface heads read: the grid (`Gpu -> n` is a denser one), the lines, the color and the box. */
+const SURFACE = {
+  Axes: "False",
+  BoxRatios: "(1, 1, 3)",
+  ColorFunction: '"Magma"',
+  Gpu: "20",
+  Mesh: "None",
+  PlotLabel: '"title"',
+  PlotPoints: "(5, 6)",
+  PlotStyle: "Red",
+};
+
+const PROBES: Readonly<Record<string, Probe>> = {
+  Plot: {
+    call: "Plot([Sin(x) + 2, Cos(x) + 2], (x, 0, 3))",
+    options: {
+      ...FRAME,
+      ...NAMED,
+      ColorFunction: '"Magma"',
+      Exclusions: "[1]",
+      MaxRecursion: "0",
+      PlotPoints: "10",
+      ScalingFunctions: '"Log"',
+    },
+  },
+  ParametricPlot: {
+    call: "ParametricPlot((Cos(t), Sin(t)), (t, 0, 5))",
+    options: { ...FRAME, PlotPoints: "10" },
+  },
+  PolarPlot: {
+    call: "PolarPlot(1 + Sin(t), (t, 0, 6))",
+    options: { Filled: "True", PlotLabel: '"title"', PlotPoints: "10", PlotStyle: "Red" },
+  },
+  VectorPlot: {
+    call: "VectorPlot((x, -y), (x, -2, 2), (y, -2, 2))",
+    options: {
+      ColorFunction: '"Magma"',
+      PlotLabel: '"title"',
+      PlotLegends: "Automatic",
+      VectorColorFunction: "None",
+      VectorPoints: "5",
+      VectorScaling: "Automatic",
+      XLabel: '"x"',
+      YLabel: '"y"',
+    },
+  },
+  StreamPlot: {
+    call: "StreamPlot((x, -y), (x, -2, 2), (y, -2, 2))",
+    options: {
+      ColorFunction: '"Magma"',
+      PlotLabel: '"title"',
+      PlotLegends: "Automatic",
+      StreamPoints: "5",
+      VectorColorFunction: "None",
+      XLabel: '"x"',
+      YLabel: '"y"',
+    },
+  },
+  ListPlot: { call: "ListPlot([1, 3, 2, 5])", options: LIST_OPTIONS },
+  ListLinePlot: { call: "ListLinePlot([1, 3, 2, 5])", options: LIST_OPTIONS },
+  ListPolarPlot: { call: "ListPolarPlot([[0, 1], [1, 2], [2, 1]])", options: { Closed: "True" } },
+  BarChart: {
+    call: "BarChart([1, 3, 2])",
+    options: { ColorFunction: '"Magma"', GridLines: "None", PlotLabel: '"title"' },
+  },
+  ArrayPlot: {
+    call: "ArrayPlot([[1, 2], [3, 4]])",
+    // A matrix has no tiles to rule, mix or bound: those three are said, not drawn.
+    options: {
+      BoundaryStyle: "Red",
+      ColorFunction: '"Magma"',
+      ColorMixing: '"Additive"',
+      ColorRules: "[IsUnit -> Red]",
+    },
+  },
+  DiscretePlot: {
+    call: "DiscretePlot(n^2, (n, 1, 5))",
+    options: { PlotLabel: '"title"', PlotStyle: "Red" },
+  },
+  Chart: { call: "Chart([1, 3, 2])", options: { ColorFunction: '"Magma"' } },
+  ParametricPlot3D: { call: "ParametricPlot3D((Cos(u), Sin(u), v), (u, 0, 1), (v, 0, 1))", options: SURFACE },
+  RevolutionPlot3D: { call: "RevolutionPlot3D(t^2, (t, 0, 1))", options: SURFACE },
+  SphericalPlot3D: { call: "SphericalPlot3D(1, (t, 0, Pi), (p, 0, 2*Pi))", options: SURFACE },
+  ListPointPlot3D: {
+    call: "ListPointPlot3D([[1, 1, 1], [2, 2, 2], [3, 1, 2]])",
+    options: {
+      Axes: "False",
+      ColorFunction: '"Magma"',
+      PlotLabel: '"title"',
+      PlotStyle: "Red",
+      ScalingFunctions: '"Log"',
+    },
+  },
+};
+
+const entries = readEntries(new URL("../../formats/reference", import.meta.url));
+const declared = (head: string): string[] => [...(entries.find((e) => e.name === head)?.options ?? [])];
+
+const ce = declaredEngine();
+const callWith = (call: string, option?: string, value?: string): string =>
+  option === undefined ? call : `${call.slice(0, -1)}, ${option} -> ${value})`;
+const lowered = (text: string): { box: string; issues: string[] } => {
+  const { json } = parseExpression(text, { ce });
+  return {
+    box: JSON.stringify(boxOfExample(ce, json as never)),
+    issues: optionIssuesOf(plainJson(json as never) as never),
+  };
+};
+
+test.each(Object.keys(PROBES))("%s: every declared option has a probe, and every probe is declared", (head) => {
+  expect(Object.keys(PROBES[head]!.options).toSorted(), head).toEqual(declared(head).toSorted());
+});
+
+test.each(
+  Object.entries(PROBES).flatMap(([head, probe]) =>
+    Object.entries(probe.options).map(([o, v]) => [head, o, v, probe.call] as const),
+  ),
+)("%s: %s changes the box or is reported", (head, option, value, call) => {
+  const base = BESIDE[option] === undefined ? call : `${call.slice(0, -1)}, ${BESIDE[option]})`;
+  const without = lowered(base);
+  const set = lowered(callWith(base, option, value));
+  const reported = set.issues.some((issue) => issue.startsWith(`${option} ->`));
+  expect(reported || set.box !== without.box, `${head}: ${option} -> ${value} does nothing`).toBe(true);
+});

@@ -7,7 +7,14 @@
 import type { ComputeEngine } from "@cortex-js/compute-engine";
 import { type Box, type BoxNode, graphics3dOf, graphicsOf, makeBoxes, notationOf } from "@notatio/boxes";
 import type { BoxShape, MathJSON } from "@notatio/entry";
-import { graphics3dOptionsOf, gridAxis, gridSide, sampleGrids, surfaceDomains } from "../src/graphics-3d-lowering.ts";
+import {
+  graphics3dOptionsOf,
+  gridAxis,
+  gridSide,
+  PARAMETRIC_3D_HEADS,
+  sampleGrids,
+  surfaceDomains,
+} from "../src/graphics-3d-lowering.ts";
 import { surfaceBox } from "../src/graphics-3d-box.ts";
 import { unsampledGraphics3d } from "../src/graphics-3d-draw.ts";
 import { optionsOf } from "@notatio/formats";
@@ -18,8 +25,8 @@ import {
   FIELD_PLOT_HEADS,
   fieldAxes,
   fieldBoxOfGrids,
+  plotBoxOfSamples,
   regionFunctionVars,
-  spanOf,
   unsampledPlot,
   vectorOptionsOf,
 } from "../src/plot-lowering.ts";
@@ -32,12 +39,15 @@ import {
   loadCompiled,
   lonePlotOf,
   type PlotRuntime,
+  polarBoxOfCurves,
+  polarCurvesOf,
+  surfacePlanOf,
 } from "../src/plot-sample.ts";
 import { type Primitive, primitivesOf } from "../src/primitives.ts";
 import { parseExpression } from "@notatio/formats/expression";
-import { polarPlotBox, samplePolar } from "../src/polarplot.ts";
 import { FIGURE_NOTATION } from "../src/show-box.ts";
 import { complexFunction } from "../src/complex-eval.ts";
+import { COMPLEX_PART_HEADS, complexContourBoxOf, complexPartSeries } from "../src/complex-parts.ts";
 import { complexPlotBox, complexPlotOptionsOf } from "../src/complex-plot-box.ts";
 import {
   complexPlot3dSettingsOf,
@@ -79,7 +89,9 @@ function samplers(
 /** The plots of an expression: a `Show`'s producers wait on a view, which a page gives them. */
 const SAMPLED: ReadonlySet<string> = new Set([
   "Plot",
+  "LogPlot",
   "ParametricPlot",
+  "DiscretePlot",
   "PolarPlot",
   "VectorPlot",
   "StreamPlot",
@@ -99,6 +111,23 @@ function sampledSurface(ce: ComputeEngine, held: readonly unknown[]): Box {
   const [xs, ys] = [gridAxis(xlo, xhi, side), gridAxis(ylo, yhi, side)];
   const grids = sampleGrids(compiled.length, xs, ys, (k, x, y) => items[k]!({ [vx]: x, [vy]: y }));
   return surfaceBox(grids, xs, ys, graphics3dOptionsOf(settings));
+}
+
+/**
+ * A parametric surface or space curve, drawn by the surface plan every host shares (`surfacePlanOf`): the
+ * components compiled by `ce` and sampled on the CPU, as the page does without `Gpu`.
+ */
+export function sampledParametric(ce: ComputeEngine, held: readonly unknown[]): Box {
+  const settings = graphics3dSettingsOf(held as never)!;
+  const plan = surfacePlanOf(String(held[0]), settings);
+  const loaded = plan.sources.map((text) =>
+    loadCompiled(compilePlot(ce, parseExpression(text, { ce }).json, CURVE_SPEC), runtimeOf(ce)),
+  );
+  const drawn = plan.draw(loaded);
+  if ("unbound" in drawn) throw new Error(`no value for ${drawn.unbound.join(", ")}`);
+  if ("failed" in drawn) throw new Error(drawn.failed);
+  if ("empty" in drawn) throw new Error(drawn.empty);
+  return drawn.box;
 }
 
 /** A portrait, evaluated pixel by pixel on the CPU: the raster the page's shader would paint. */
@@ -175,21 +204,11 @@ function sampled(ce: ComputeEngine, held: readonly unknown[]): Box {
     if (figure === undefined) throw new Error(`nothing to draw of ${String(held[0])}`);
     return figure;
   }
-  const { free, items } = samplers(ce, body);
-  const variable = settings["var"] || settings["tvar"] || free[0] || "theta";
-  const [t0, t1] = spanOf(settings["trange"]) ?? [0, 2 * Math.PI];
-  const n = Math.max(2, Math.min(2000, Number(settings["n"]) || 240));
-  return polarPlotBox(
-    samplePolar((t) => items[0]!({ [variable]: t }), t0, t1, n),
-    {
-      axes: settings["axes"] !== "false",
-      closed: on(settings["closed"]),
-      filled: on(settings["filled"]),
-      markers: on(settings["markers"]),
-      max: Number(settings["max"]) > 0 ? Number(settings["max"]) : undefined,
-      title: settings["label"] || undefined,
-    },
-  );
+  const loaded = loadCompiled(compilePlot(ce, plainJson(body as never), CURVE_SPEC), runtimeOf(ce));
+  const curves = polarCurvesOf(settings, loaded);
+  if ("unbound" in curves) throw new Error(`no value for ${curves.unbound.join(", ")}`);
+  if ("failed" in curves) throw new Error(curves.failed);
+  return polarBoxOfCurves(settings, curves);
 }
 
 /** What compiled code calls, from an engine in this process. */
@@ -226,6 +245,16 @@ function sampledFigure(ce: ComputeEngine, held: readonly unknown[]): Box | undef
  * expression sampled. A value that doesn't draw lowers to `makeBoxes`' text boxes, which a caller
  * tells by the head.
  */
+/** A plot of a complex function by its parts, sampled by the evaluator the page uses. */
+function sampledParts(ce: ComputeEngine, held: readonly unknown[]): Box {
+  const settings = plotSettingsOf(held as never)!;
+  const kind = settings["parts"];
+  const f = complexFunction(ce.box(held[1] as never).json, settings["var"] || (kind === "contours" ? "z" : "x"));
+  if (f === undefined) throw new Error(`no complex evaluator for ${String(held[0])}`);
+  if (kind === "contours") return complexContourBoxOf(f, settings).box;
+  return plotBoxOfSamples(settings, complexPartSeries(kind === "absarg" ? "absarg" : "reim", f, settings));
+}
+
 export function boxOfExample(ce: ComputeEngine, expr: MathJSON): Box {
   const value = plainJson(ce.box(expr as never).evaluate().json as Json);
   const shown = Array.isArray(value) && value[0] === "Show" ? sampledFigure(ce, value) : undefined;
@@ -234,9 +263,11 @@ export function boxOfExample(ce: ComputeEngine, expr: MathJSON): Box {
   const box = makeBoxes(value as never, notation);
   const held = unsampledPlot(box) as readonly unknown[] | undefined;
   if (held !== undefined && held[0] === "ComplexPlot") return sampledPortrait(ce, held);
+  if (held !== undefined && String(held[0]) in COMPLEX_PART_HEADS) return sampledParts(ce, held);
   if (held !== undefined && SAMPLED.has(String(held[0]))) return sampled(ce, held);
   const surface = unsampledGraphics3d(box) as readonly unknown[] | undefined;
   if (surface !== undefined && surface[0] === "ComplexPlot3D") return sampledComplexSurface(ce, surface);
+  if (surface !== undefined && PARAMETRIC_3D_HEADS.includes(String(surface[0]))) return sampledParametric(ce, surface);
   return surface !== undefined && surface[0] === "Plot3D" ? sampledSurface(ce, surface) : box;
 }
 

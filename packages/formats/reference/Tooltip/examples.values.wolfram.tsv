@@ -1,2 +1,2 @@
-id	in
-label	Tooltip[x, "the unknown"]
+id	in	out	tex.in	tex.out
+label	Tooltip[x, "the unknown"]	Tooltip[x, "the unknown"]	x	x

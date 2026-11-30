@@ -18,7 +18,7 @@ min-a-b-max-a-b-a-b-see-max	enumeratio_equal((enumeratio_min(4, 9) + enumeratio_
 idempotent-min-x-x-x	enumeratio_min(SR.var("x"), SR.var("x"))	x	
 infinities-participate-directly-in-the	enumeratio_min(-oo, 3)	-Infinity	
 multiple-arguments-lists-included-are-flattened	enumeratio_min([3, 1], 0)	0	
-with-no-arguments-it-is-an-error	enumeratio_min()	ValueError: min() iterable argument is empty	error
-the-min-of-an-empty-list-is-nan	enumeratio_min([])	ValueError: min() iterable argument is empty	error
+with-no-arguments-it-is-an-error	enumeratio_min()	ValueError: min() iterable argument is empty	
+the-min-of-an-empty-list-is-nan	enumeratio_min([])	ValueError: min() iterable argument is empty	
 min-with-complexinfinity-stays-unevaluated	enumeratio_min(unsigned_infinity, 1)	1	inconclusive
-the-smallest-member-of-the-empty-finset	enumeratio_min([])	ValueError: min() iterable argument is empty	error
+the-smallest-member-of-the-empty-finset	enumeratio_min([])	ValueError: min() iterable argument is empty	

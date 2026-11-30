@@ -1,6 +1,6 @@
-id	in
-beta-pdf-exact	PDF[BetaDistribution[2, 3], Rational[1, 2]]
-beta-cdf-exact	CDF[BetaDistribution[2, 3], Rational[1, 2]]
-beta-mean-exact	Mean[BetaDistribution[2, 3]]
-beta-variance-exact	Variance[BetaDistribution[2, 3]]
-beta-cdf-clamps-below-support	N[CDF[BetaDistribution[2, 3], -1]]
+id	in	out	tex.in	tex.out
+beta-pdf-exact	PDF[BetaDistribution[2, 3], Rational[1, 2]]	3/2	\text{PDF}\left[\text{BetaDistribution}[2,3],\frac{1}{2}\right]	\frac{3}{2}
+beta-cdf-exact	CDF[BetaDistribution[2, 3], Rational[1, 2]]	11/16	\text{CDF}\left[\text{BetaDistribution}[2,3],\frac{1}{2}\right]	\frac{11}{16}
+beta-mean-exact	Mean[BetaDistribution[2, 3]]	2/5	\text{Mean}[\text{BetaDistribution}[2,3]]	\frac{2}{5}
+beta-variance-exact	Variance[BetaDistribution[2, 3]]	1/25	\text{Variance}[\text{BetaDistribution}[2,3]]	\frac{1}{25}
+beta-cdf-clamps-below-support	N[CDF[BetaDistribution[2, 3], -1]]	0.	N[\text{CDF}[\text{BetaDistribution}[2,3],-1]]	0.

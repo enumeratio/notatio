@@ -59,7 +59,7 @@ import { mapEntries, ownEngineEntries, ownEngineOf, referenceData, referenceEntr
 import { libraryRecords } from "./library-records.ts";
 import { evaluateOwn } from "./own-engines.ts";
 import { showsPicture } from "./wolfram-examples.ts";
-import { asksForDigits, show } from "./oracle-verdict.ts";
+import { asksForDigits, refusalVerdict, show } from "./oracle-verdict.ts";
 import { cappedVerdicts } from "./oracle-verdict-capped.ts";
 
 const data = referenceData();
@@ -337,6 +337,12 @@ for (const system of systems) {
       ...(answered.display === undefined ? {} : { display: restoreNames(answered.display, renamed) }),
     };
     if (result.error !== undefined) {
+      // An error that says the input has no value, against ours declining it too, is agreement; `out` keeps its text.
+      const refused = refusalVerdict(system, row.item.expected, row.item.expr, result.error);
+      if (refused !== undefined) {
+        outcomes.push({ id: row.item.id, source, verdict: refused, theirs: result.error, display: result.error });
+        continue;
+      }
       outcomes.push({
         id: row.item.id,
         source,

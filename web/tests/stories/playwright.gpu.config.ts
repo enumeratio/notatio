@@ -9,12 +9,13 @@
 // `xvfb-run -a` picks its own free display; never point this at a real one.
 
 import { defineConfig, devices } from "@playwright/test";
+import { GPU_BROWSER_ARGS } from "../../../tools/ci/contact-sheets/launch.ts";
 
 const PORT = Number(process.env.STORIES_PORT ?? 5614);
 
 export default defineConfig({
   testDir: ".",
-  testMatch: "gpu.spec.ts",
+  testMatch: ["gpu.spec.ts", "plot-canvases.spec.ts", "plot-sheet-capture.spec.ts"],
   timeout: 180_000,
   expect: { timeout: 120_000 },
   // Test-level, so the nightly job can `--shard` the one spec file across runners.
@@ -28,7 +29,7 @@ export default defineConfig({
     navigationTimeout: 120_000,
     headless: false,
     launchOptions: {
-      args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
+      args: GPU_BROWSER_ARGS,
     },
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],

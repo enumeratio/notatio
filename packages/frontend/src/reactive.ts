@@ -1,4 +1,5 @@
 import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
+import { symOf } from "./sym-of.ts";
 import {
   type ControlRange,
   DEFAULT_BOUND,
@@ -94,9 +95,9 @@ export const INTEGER_TYPES = new Set([
   "non_positive_integer",
 ]);
 
-/** The symbol a cell binds, if it is an assignment. */
+/** The symbol a cell binds, if it is an assignment: its name as a string or a `{ sym }` node. */
 export function boundName(json: unknown): string | undefined {
-  return Array.isArray(json) && json[0] === "Assign" && typeof json[1] === "string" ? json[1] : undefined;
+  return Array.isArray(json) && json[0] === "Assign" ? symOf(json[1]) : undefined;
 }
 
 // --- controls ----------------------------------------------------------------------

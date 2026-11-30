@@ -1,5 +1,5 @@
-id	in
-logistic-pdf-exact	PDF[LogisticDistribution[0, 1], 0]
-logistic-cdf-exact	CDF[LogisticDistribution[0, 1], 0]
-logistic-mean-exact	Mean[LogisticDistribution[0, 1]]
-logistic-variance-exact	Variance[LogisticDistribution[0, 1]]
+id	in	out	tex.in	tex.out
+logistic-pdf-exact	PDF[LogisticDistribution[0, 1], 0]	1/4	\text{PDF}[\text{LogisticDistribution}[0,1],0]	\frac{1}{4}
+logistic-cdf-exact	CDF[LogisticDistribution[0, 1], 0]	1/2	\text{CDF}[\text{LogisticDistribution}[0,1],0]	\frac{1}{2}
+logistic-mean-exact	Mean[LogisticDistribution[0, 1]]	0	\text{Mean}[\text{LogisticDistribution}[0,1]]	0
+logistic-variance-exact	Variance[LogisticDistribution[0, 1]]	Pi^2/3	\text{Variance}[\text{LogisticDistribution}[0,1]]	\frac{\pi ^2}{3}

@@ -4,7 +4,7 @@ primitiverootlist-9			[PrimitiveRootList, 9]	[List, 2, 5]	All generators of $(\m
 10-2-cdot-5-is-of-the-form-2p	Scope		[PrimitiveRootList, 10]	[List, 3, 7]	$10 = 2 \cdot 5$ is of the form $2p$				
 an-odd-prime-power-varphi-varphi-25-8-generators	Scope		[PrimitiveRootList, 25]	[List, 2, 3, 8, 12, 13, 17, 22, 23]	an odd prime power: $\varphi(\varphi(25)) = 8$ generators				
 n-4-is-one-of-the-small-cyclic-cases	Scope		[PrimitiveRootList, 4]	[List, 3]	$n = 4$ is one of the small cyclic cases				
-threads-over-a-list	Scope		[PrimitiveRootList, [List, 9, 11]]	[List, [List, 2, 5], [List, 2, 6, 7, 8]]	threads over a list			threading	compute-engine's PrimitiveRootList is Listable and threads over the list; Sage's implementation takes a scalar only and raises a TypeError trying to coerce the list.
+threads-over-a-list	Scope		[PrimitiveRootList, [List, 9, 11]]	[List, [List, 2, 5], [List, 2, 6, 7, 8]]	threads over a list				compute-engine's PrimitiveRootList is Listable and threads over the list; Sage's implementation takes a scalar only and raises a TypeError trying to coerce the list.
 18-2-cdot-3-2-is-of-the-form-2p-k	Scope		[PrimitiveRootList, 18]	[List, 5, 11]	$18 = 2 \cdot 3^2$ is of the form $2p^k$				
 length-primitiverootlist-1-009	Scope		[Length, [PrimitiveRootList, 1009]]	288					
 there-are-varphi-varphi-n-of-them	Properties		[Equal, [Length, [PrimitiveRootList, 1009]], [Totient, [Totient, 1009]]]	True	there are $\varphi(\varphi(n))$ of them				

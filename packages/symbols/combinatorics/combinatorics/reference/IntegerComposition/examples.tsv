@@ -1,2 +1,2 @@
-id	section	role	expr	expected	caption
-from-its-cut-word	Basic		[IntegerComposition, [BinaryWord, [List, 0, 1, 1, 0, 0]]]	[IntegerComposition, [List, 3, 1, 2]]	From its cut word, the inverse of [[CutWord]]
+id	section	role	expr	expected	caption	wolfram.kind	wolfram.note	sage.kind	sage.note
+from-its-cut-word	Basic		[IntegerComposition, [BinaryWord, [List, 0, 1, 1, 0, 0]]]	[IntegerComposition, [List, 3, 1, 2]]	From its cut word, the inverse of [[CutWord]]	domain	IntegerComposition has no Wolfram counterpart; the source unwraps the carriers to their contents, so Wolfram only echoes {0, 1, 1, 0, 0} and ours converts it.	emit	Ours gives the composition [3,1,2]; the emitted Sage program echoes the binary word [0,1,1,0,0] unconverted, so the conversion is never asked of Sage.

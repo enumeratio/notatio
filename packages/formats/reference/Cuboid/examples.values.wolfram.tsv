@@ -1,0 +1,2 @@
+id	in	out	tex.in	tex.out
+one	Cuboid[List[0, 0, 0], List[2, 1, 1]]	Cuboid[{0, 0, 0}, {2, 1, 1}]	\text{Cuboid}[\{0,0,0\},\{2,1,1\}]	\text{Cuboid}[\{0,0,0\},\{2,1,1\}]

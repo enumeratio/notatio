@@ -13,12 +13,15 @@ import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import { type Box, type BoxNode, optionsOfBox } from "@notatio/boxes";
 import {
   chartBoxOfSettings,
+  complexContourBoxOf,
+  complexPartSeries,
   curvesOf,
   debug,
   type Field2d,
   FIELD_PLOT_HEADS,
   fieldAxes,
   fieldBoxOfData,
+  LIST_VECTOR_HEADS,
   fieldBoxOfGrids,
   type FieldPaints,
   fieldPaintsOf,
@@ -38,12 +41,14 @@ import {
   plotDataSeries,
   type PlotSeries,
   type PlotWindow,
-  type PolarPlotOptions,
+  type PolarCurves,
+  type PolarPoint,
   slideInterval,
   polarFrameOf,
-  polarPlotBox,
+  polarBoxOfSettings,
+  polarCurvesOf,
+  polarListOf,
   polarPlotBoxSvg,
-  polarPointsOf,
   primitivesOf,
   regionFunctionVars,
   type Primitive,
@@ -53,12 +58,13 @@ import {
   samplePolar,
   samplePolarIn,
   spanOf,
+  vectorBoxOfData,
   vectorOptionsOf,
   vectorPlotBox,
   wheelZooms,
 } from "@notatio/frontend/core";
 import type { PlaneLayer } from "@notatio/frontend/symbols";
-import { compilePlotText, type LoadedPlot, plotFunctions, readEpsil } from "./plot-kernel.ts";
+import { canonicalOf, compilePlotText, type LoadedPlot, plotFunctions, readEpsil } from "./plot-kernel.ts";
 
 const log = debug("plot");
 
@@ -216,7 +222,9 @@ export class PlotView {
     const show = planeShowOf(plain);
     try {
       if (show !== undefined) await this.#layers(show, generation);
+      else if (settings["parts"] !== undefined) await this.#complexParts(settings, generation);
       else if (typeof head === "string" && POLAR.has(head)) await this.#polarize(head, settings, generation);
+      else if (typeof head === "string" && LIST_VECTOR_HEADS.includes(head)) this.#listed(vectorBoxOfData(settings));
       else if (typeof head === "string" && FIELD.has(head)) await this.#vectorize(settings, generation);
       else if (typeof head === "string" && FIELD_PLOT_HEADS.includes(head))
         await this.#rasterize(head, settings, generation);
@@ -237,6 +245,63 @@ export class PlotView {
     this.#xAt = () => Number.NaN;
     this.#svg = renderChart(box);
     this.#finish();
+  }
+
+  /**
+   * A complex-valued function drawn by its parts (`ReImPlot`, `AbsArgPlot`, `ComplexContourPlot`):
+   * its canonical form from the kernel, sampled by the engine-free complex evaluator.
+   */
+  async #complexParts(settings: Readonly<Record<string, string>>, generation: number): Promise<void> {
+    const raw = settings["value"]?.trim();
+    const kind = settings["parts"];
+    if (!raw) return this.#clear();
+    // The evaluator comes with the analytic kernels, so it is loaded only for these plots.
+    const [json, { complexFunction }] = await Promise.all([canonicalOf(raw), import("@notatio/frontend")]);
+    if (generation !== this.#generation) return;
+    const f = complexFunction(json, settings["var"] || (kind === "contours" ? "z" : "x"));
+    this.#unzoomable();
+    this.#polar = undefined;
+    if (f === undefined) {
+      // The evaluator reads a fixed set of heads; anything else has no figure here.
+      this.#clear();
+      this.#svg = `<span class="graphics-box-unbound" role="status">Nothing to plot: this function is outside what a complex plot evaluates.</span>`;
+      this.host.requestUpdate();
+      return;
+    }
+    if (kind === "contours") {
+      const whole = complexContourBoxOf(f, settings);
+      // A zoomed view keeps the whole plot's levels.
+      const drawIn = (window: PlotWindow | undefined): void => {
+        this.#box = (
+          window === undefined
+            ? whole.box
+            : complexContourBoxOf(
+                f,
+                { ...settings, xrange: window.x.join(","), ...(window.y && { yrange: window.y.join(",") }) },
+                whole.levels,
+              ).box
+        ) as BoxNode;
+        this.#draw();
+      };
+      this.#series = [];
+      this.#field = true;
+      this.#plane = true;
+      this.#home = this.#windowOf(whole.box as BoxNode);
+      this.#redo = drawIn;
+      return drawIn(this.#window);
+    }
+    const seriesIn = (window: PlotWindow | undefined): PlotSeries[] =>
+      complexPartSeries(kind === "absarg" ? "absarg" : "reim", f, settings, window, this.#pixels());
+    this.#series = seriesIn(undefined);
+    this.#redo = (window) => {
+      this.#series = seriesIn(window);
+      this.#rebuild();
+    };
+    this.#marked = await this.#readMarks(settings);
+    this.#styles = undefined;
+    this.#field = false;
+    this.#rebuild(true);
+    if (this.#window !== undefined) this.#redo(this.#window);
   }
 
   /** A `Graphics`: its primitives in a frame of their own, which the reader can zoom and pan. */
@@ -321,6 +386,21 @@ export class PlotView {
   }
 
   /**
+   * Say why nothing is drawn: a symbol that is neither the plot variable nor bound would sample to
+   * nothing, and an item neither compiled nor interpreted has no samples.
+   */
+  #say(why: { readonly unbound: string[] } | { readonly failed: string }): void {
+    this.#clear();
+    const escape = (text: string): string =>
+      text.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!);
+    this.#svg =
+      "unbound" in why
+        ? `<span class="graphics-box-unbound" role="status">Nothing to plot: ${why.unbound.map((u) => `<code>${u.replace(/[^\w$]/g, "")}</code>`).join(", ")} ${why.unbound.length > 1 ? "have" : "has"} no value.</span>`
+        : `<span class="graphics-box-unbound" role="status">Could not draw this plot: ${escape(why.failed)}</span>`;
+    this.host.requestUpdate();
+  }
+
+  /**
    * A curve plot's series over its whole domain, and over a window when they are sampled from an
    * expression. Undefined when there is nothing to draw, or a newer plot has taken over; the view
    * then says why, or is left to the newer one.
@@ -336,20 +416,8 @@ export class PlotView {
     const loaded = await plotFunctions(raw, { each: true });
     if (generation !== this.#generation) return undefined;
     const curves = curvesOf(settings, loaded, this.host.bindings);
-    // A symbol that is neither the plot variable nor bound would sample to nothing: say so.
-    if ("unbound" in curves) {
-      this.#clear();
-      const names = curves.unbound.map((u) => `<code>${u.replace(/[^\w$]/g, "")}</code>`).join(", ");
-      this.#svg = `<span class="graphics-box-unbound" role="status">Nothing to plot: ${names} ${curves.unbound.length > 1 ? "have" : "has"} no value.</span>`;
-      this.host.requestUpdate();
-      return undefined;
-    }
-    // An item neither compiled nor interpreted would draw nothing: say why.
-    if ("failed" in curves) {
-      this.#clear();
-      const reason = curves.failed.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!);
-      this.#svg = `<span class="graphics-box-unbound" role="status">Could not draw this plot: ${reason}</span>`;
-      this.host.requestUpdate();
+    if ("unbound" in curves || "failed" in curves) {
+      this.#say(curves);
       return undefined;
     }
     const { inWindow } = curves;
@@ -448,57 +516,49 @@ export class PlotView {
   }
 
   async #polarize(head: string, settings: Readonly<Record<string, string>>, generation: number): Promise<void> {
-    const [t0, t1] = spanOf(settings["trange"]) ?? [0, 2 * Math.PI];
-    const view: PolarPlotOptions = {
-      axes: settings["axes"] !== "false",
-      closed: on(settings["closed"]),
-      filled: on(settings["filled"]),
-      markers: on(settings["markers"]),
-      max: Number(settings["max"]) > 0 ? Number(settings["max"]) : undefined,
-      title: settings["label"] || undefined,
-    };
-    let points;
-    let sample: ((t: number) => number) | undefined;
+    let whole: PolarPoint[][];
+    let notes: readonly string[] = [];
+    let radii: PolarCurves["radii"] | undefined;
+    let range: readonly [number, number] = spanOf(settings["trange"]) ?? [0, 2 * Math.PI];
     if (head === "ListPolarPlot") {
       this.#unzoomable();
-      let data: unknown;
-      try {
-        data = JSON.parse(settings["data"] ?? "null");
-      } catch {
-        data = undefined;
-      }
-      points = polarPointsOf(data, t0, t1) ?? [];
-      view.markers = settings["markers"] !== "false";
+      const listed = polarListOf(settings);
+      whole = listed.curves;
+      notes = listed.notes;
     } else {
       const raw = settings["expr"]?.trim();
       if (!raw) return this.#clear();
-      const loaded = await plotFunctions(raw);
+      const loaded = await plotFunctions(raw, { each: true });
       if (generation !== this.#generation) return;
-      const scope = loaded.scope();
-      Object.assign(scope, this.host.bindings);
-      const variable = settings["tvar"] || loaded.plot.unknowns.find((u) => !u.startsWith("_")) || "theta";
-      sample = (t: number): number => {
-        scope[variable] = t;
-        return loaded.samplers[0]!(scope);
-      };
-      points = samplePolar(sample, t0, t1, Math.max(2, Math.min(2000, Number(settings["n"]) || 240)));
+      const curves = polarCurvesOf(settings, loaded, this.host.bindings);
+      if ("unbound" in curves || "failed" in curves) return this.#say(curves);
+      radii = curves.radii;
+      range = curves.range;
+      whole = radii.map((radius) => samplePolar(radius, range[0], range[1], curves.count));
     }
+    const markers = head === "ListPolarPlot" ? { markers: settings["markers"] !== "false" } : {};
     this.#field = false;
     this.#box = undefined;
     this.#frame = undefined;
-    const whole = points;
     const drawPolar = (window: PlotWindow | undefined): void => {
       const zoomed = window && {
         center: [(window.x[0] + window.x[1]) / 2, (window.y![0] + window.y![1]) / 2] as const,
         half: (window.x[1] - window.x[0]) / 2,
       };
-      const shown = zoomed && sample ? samplePolarIn(sample, t0, t1, zoomed, this.#pixels()) : whole;
-      this.#polar = polarPlotBox(shown, { ...view, ...(zoomed && { window: zoomed }) }) as BoxNode;
+      const shown =
+        zoomed && radii
+          ? radii.map((radius) => samplePolarIn(radius, range[0], range[1], zoomed, this.#pixels()))
+          : whole;
+      this.#polar = polarBoxOfSettings(settings, shown, {
+        ...markers,
+        notes,
+        ...(zoomed && { window: zoomed }),
+      }) as BoxNode;
       this.#svg = polarPlotBoxSvg(this.#polar);
     };
     drawPolar(undefined);
     this.#home = this.#windowOf(this.#polar);
-    if (sample) {
+    if (radii) {
       this.#redo = (window) => {
         drawPolar(window);
         this.#finish();
@@ -551,6 +611,17 @@ export class PlotView {
     const { x, y, options } = vectorOptionsOf(settings);
     this.#box = vectorPlotBox(field, x[0], x[1], y[0], y[1], options) as BoxNode;
     this.#polar = undefined;
+    this.#field = true;
+    this.#draw();
+  }
+
+  /** A field plot of data, lowered whole: nothing is sampled, and there is no curve to zoom or read out. */
+  #listed(box: unknown): void {
+    this.#unzoomable();
+    this.#series = [];
+    this.#polar = undefined;
+    this.#frame = undefined;
+    this.#box = box as BoxNode;
     this.#field = true;
     this.#draw();
   }

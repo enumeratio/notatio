@@ -348,16 +348,20 @@ function qualifyHeads(json: unknown, path: SearchPath): unknown {
   return ["MemberCall", qualified.slice(0, dot), `'${qualified.slice(dot + 1)}'`, ...ops];
 }
 
+const BARE_SYMBOL = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
+
 /**
  * MathJSON in its short form: `{ fn }` as its array, `{ sym }` a string, `{ str }` quoted, `{ num }`
  * a number where it reads back exactly. Epsil's parser gives the long form, with source offsets.
+ * A symbol whose name is not an ASCII identifier (`θ`, `é`) keeps its `{ sym }` node: a bare string
+ * outside `[a-zA-Z_][a-zA-Z0-9_]*` is a string to compute-engine, and `Sin("θ")` is a type error.
  */
 export function shortForm(json: unknown): unknown {
   if (Array.isArray(json)) return json.map(shortForm);
   if (json === null || typeof json !== "object") return json;
   const { fn, sym, str, num } = json as { fn?: unknown; sym?: unknown; str?: unknown; num?: unknown };
   if (Array.isArray(fn)) return fn.map(shortForm);
-  if (typeof sym === "string") return sym;
+  if (typeof sym === "string") return BARE_SYMBOL.test(sym) ? sym : { sym };
   if (typeof str === "string") return `'${str}'`;
   if (typeof num === "string") return String(Number(num)) === num ? Number(num) : { num };
   return json;

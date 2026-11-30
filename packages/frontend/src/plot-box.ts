@@ -26,9 +26,10 @@ import {
   tag,
 } from "@notatio/boxes";
 import type { Edge } from "./graphics-rules.ts";
-import { categoryColors, type ColorOptions, plotPalette, rampColor } from "./plot-color.ts";
+import { categoryColors, COLOR_SCALE, type ColorOptions, onPage, plotPalette, rampColor } from "./plot-color.ts";
 import { type GraphicsLook, pixels } from "./directives.ts";
 import type { Point, Primitive } from "./primitives.ts";
+import { leftMarginFor, logTicks, paddedWindow, sampleWeights, windowValues } from "./plot-range.ts";
 import { isLinear, scale } from "./scales.ts";
 import { svg } from "./svg-draw.ts";
 import type { DisplayList, GraphicsPrimitive, MarkItem } from "./tiles-canvas.ts";
@@ -40,6 +41,10 @@ const BG = "var(--notatio-bg, var(--vp-c-bg, #ffffff))";
 export interface PlotPoint {
   x: number;
   y: number;
+  /** The point's own color, where a curve is colored along its length (`AbsArgPlot`'s by argument). */
+  color?: string;
+  /** The curve is cut before this point (a jump or an excluded place): no line joins it to the one before. */
+  cut?: boolean;
 }
 
 export interface PlotSeries {
@@ -48,13 +53,53 @@ export interface PlotSeries {
   style?: "line" | "points";
   /** Optional name shown in the hover readout. */
   label?: string;
+  /** What the series is of, as written: its name where `PlotLabels` asks for one and lists none. */
+  name?: string;
+  /** `Callout`: a label with a leader to the curve, at `at` (an x) or where the curve has room. */
+  callout?: { readonly text: string; readonly at?: number };
+  /** What the series' source held that it did not draw, one sentence each; the plot says so under itself. */
+  notes?: readonly string[];
+  /** The points are given data, not samples of a curve: the window holds every one (no pole to trim). */
+  given?: boolean;
 }
+
+/** The height one line of a `Notes` caption takes under a plot, in px. */
+export const NOTE_LINE = 11;
+
+/** The most characters a caption line holds at 9 px in the narrowest figure (a 260 px polar plot). */
+const NOTE_WIDTH = 42;
+
+/** `notes` as the lines a drawer writes under a figure: each wrapped at word breaks, at most three lines in all. */
+export const noteLines = (value: unknown): string[] => {
+  const lines: string[] = [];
+  for (const note of Array.isArray(value) ? value : []) {
+    if (typeof note !== "string") continue;
+    let line = "";
+    for (const word of note.split(/\s+/).filter(Boolean)) {
+      if (line !== "" && line.length + 1 + word.length > NOTE_WIDTH) {
+        lines.push(line);
+        line = word;
+      } else line = line === "" ? word : `${line} ${word}`;
+    }
+    if (line !== "") lines.push(line);
+  }
+  return lines.slice(0, 3);
+};
+
+/** What a series is filled to: the zero axis, the window's edge, a height, or another series (by index). */
+export type FillTarget = "axis" | "bottom" | "top" | number | { readonly curve: number };
 
 /** One direction's grid lines: where they are, at nice positions (`Automatic`), or none. */
 export type GridSpec = readonly number[] | "Automatic" | null;
 
-/** The share of a plot's y range left clear around it when `PlotRangePadding` gives none. */
-const RANGE_PADDING = 0.06;
+/** One tick: a position, and the text it is labeled with where that is not the number. */
+export type TickMark = readonly [number] | readonly [number, string];
+
+/**
+ * One axis' `Ticks`: `Automatic` (the ends of a linear axis), `None`, `Integers` (a dot plot's: the integers in
+ * the window), or the ticks listed.
+ */
+export type TickSpec = "Automatic" | "None" | "Integers" | readonly TickMark[];
 
 export interface PlotOptions extends ColorOptions {
   width?: number;
@@ -76,10 +121,23 @@ export interface PlotOptions extends ColorOptions {
   xRange?: readonly [number, number];
   /** Draw light gridlines at nice tick positions (GridLines). */
   gridLines?: boolean;
-  /** Fill each line series down to the zero axis (Filling -> Axis). */
-  fill?: boolean;
-  /** Draw a legend box for the labelled series (PlotLegends). */
+  /**
+   * `Filling`: every series filled to one target (`true` is the zero axis), or series by series; a
+   * series with no target is not filled.
+   */
+  fill?: boolean | FillTarget | readonly (FillTarget | undefined)[];
+  /** `FillingStyle`: the fill's color and opacity; what it leaves out is the series' color, faint. */
+  fillStyle?: GraphicsLook;
+  /** Draw a legend for the named series (PlotLegends). */
   legend?: boolean;
+  /** The legend's names in series order, where `PlotLegends` lists them; else each series' own label. */
+  legendNames?: readonly string[];
+  /** Where the legend stands: outside to the right, under the plot, or at a scaled point of the plot area. */
+  legendAt?: "right" | "below" | readonly [number, number];
+  /** `PlotLabels`: each series named at its right end. */
+  curveLabels?: boolean;
+  /** The names `PlotLabels` lists, in series order. */
+  curveLabelNames?: readonly string[];
   /** Axis labels (AxesLabel): x below-right, y above-left. */
   xLabel?: string;
   yLabel?: string;
@@ -93,14 +151,24 @@ export interface PlotOptions extends ColorOptions {
   frame?: boolean;
   /** `Ticks -> None`: the axes carry no numbers. */
   ticks?: boolean;
+  /** `Ticks -> {xticks, yticks}`: where each axis is labeled. */
+  ticksAt?: readonly [TickSpec, TickSpec];
   /** `AxesOrigin -> (x, y)`: where the axes cross; where zero is, or the frame's corner, when left out. */
   axesOrigin?: readonly [number, number];
   /** `GridLines -> [xs, ys]`: the lines of each direction, at the positions listed or at nice ones. */
   gridAt?: readonly [GridSpec, GridSpec];
-  /** `PlotRangePadding -> p`: the share of the y range left clear above and below it. */
+  /** `PlotRangePadding -> p`: the share of the range left clear around it (the y range, and the x range of data). */
   padding?: number;
+  /** `PlotRange -> All`: the window holds every sample, a pole's flanks included. */
+  rangeAll?: boolean;
   /** `PlotStyle`: each series' look in order, cycled; what a look leaves out is the series' own. */
   styles?: readonly GraphicsLook[];
+  /**
+   * `AspectRatio`: the plot area's height over its width, or `equal` for one unit of x as long as one
+   * of y (Wolfram's `Automatic`; a `ParametricPlot`'s default). The window widens to keep the shape in
+   * `ASPECT_MIN`..`ASPECT_MAX`.
+   */
+  aspect?: number | "equal";
 }
 
 /**
@@ -142,8 +210,13 @@ const [BAR_WIDTH, BAR_GAP] = [10, 8];
 const marginTop = (titled: boolean): number => (titled ? 26 : 12);
 
 /** The plot area's size in px inside an `ImageSize` of `width` × `height`. */
-export const plotArea = (width: number, height: number, titled: boolean): { plotW: number; plotH: number } => ({
-  plotW: width - M_LEFT - M_RIGHT,
+export const plotArea = (
+  width: number,
+  height: number,
+  titled: boolean,
+  bar = false,
+): { plotW: number; plotH: number } => ({
+  plotW: width - M_LEFT - (bar ? M_RIGHT_BAR : M_RIGHT),
   plotH: height - marginTop(titled) - M_BOTTOM,
 });
 
@@ -163,6 +236,48 @@ export function fieldImageSize(
 
 const isSeriesList = (input: readonly PlotPoint[] | readonly PlotSeries[]): input is readonly PlotSeries[] =>
   input.length > 0 && "points" in input[0]!;
+
+/** The numbers an axis labels: both ends of a linear axis, the round values of a log one (with its minor ticks). */
+function axisTicks(name: string, lo: number, hi: number): AxisTicks {
+  if (name === "log" || name === "log10" || name === "log2") {
+    const log = logTicks(lo, hi);
+    if (log.major.length >= 2) return { ...log, ends: false, text: wholeLabel };
+  }
+  return { major: [lo, hi], minor: [], ends: true, text: label };
+}
+
+/** The most integers a dot plot labels one by one; a longer axis labels the round ones. */
+const INTEGER_TICKS_MAX = 12;
+
+/** One axis' ticks as its `Ticks` option reads: undefined for `None`, a list's own positions and labels, else the default. */
+function axisTicksFor(spec: unknown, name: string, lo: number, hi: number): AxisTicks | undefined {
+  if (spec === "None") return undefined;
+  if (spec === "Integers") {
+    const [first, last] = [Math.ceil(lo), Math.floor(hi)];
+    const all = Array.from({ length: Math.max(0, last - first + 1) }, (_, k) => first + k);
+    const major = all.length <= INTEGER_TICKS_MAX ? all : niceTicks(lo, hi).filter(Number.isInteger);
+    return { major, minor: [], ends: false, text: wholeLabel };
+  }
+  if (Array.isArray(spec)) {
+    const ticks = (spec as readonly unknown[]).filter(
+      (t): t is TickMark => Array.isArray(t) && typeof t[0] === "number" && t[0] >= lo && t[0] <= hi,
+    );
+    const names = new Map(ticks.map((t) => [t[0], t[1] === undefined ? undefined : String(t[1])]));
+    return { major: ticks.map((t) => t[0]), minor: [], ends: false, text: (v) => names.get(v) ?? label(v) };
+  }
+  return axisTicks(name, lo, hi);
+}
+
+interface AxisTicks {
+  major: number[];
+  minor: number[];
+  /** Only the axis' two ends are labeled, at its corners. */
+  ends: boolean;
+  text: (v: number) => string;
+}
+
+/** A round tick value in digits (`1000`, not `1.0e+3`) until it is too long to read. */
+const wholeLabel = (v: number): string => (Number.isInteger(v) && Math.abs(v) < 1e7 ? String(v) : label(v));
 
 /** Format a number for an axis label: compact, at most 3 significant digits. */
 export function label(x: number): string {
@@ -309,14 +424,79 @@ const chromeOptions = (opts: {
   gridLines?: boolean;
   gridAt?: readonly [GridSpec, GridSpec];
   ticks?: boolean;
+  ticksAt?: readonly [TickSpec, TickSpec];
   axesOrigin?: readonly [number, number];
 }): Record<string, OptionValue> => ({
   ...(opts.gridAt
     ? { GridLines: opts.gridAt.map((spec): OptionValue => (Array.isArray(spec) ? [...spec] : spec)) }
     : opts.gridLines && { GridLines: true }),
-  ...(opts.ticks === false && { Ticks: false }),
+  ...(opts.ticks === false
+    ? { Ticks: false }
+    : opts.ticksAt && {
+        Ticks: opts.ticksAt.map((spec): OptionValue => (typeof spec === "string" ? spec : spec.map((t) => [...t]))),
+      }),
   ...(opts.axesOrigin && { AxesOrigin: [opts.axesOrigin[0], opts.axesOrigin[1]] }),
 });
+
+/** `seg` over x in [lo, hi], its ends interpolated; a segment is in order of x. */
+function clippedTo(seg: readonly PlotPoint[], lo: number, hi: number): [number, number][] {
+  const at = (x: number): number | undefined => {
+    for (let i = 1; i < seg.length; i++) {
+      const [p, q] = [seg[i - 1]!, seg[i]!];
+      if (p.x <= x && x <= q.x) return q.x === p.x ? p.y : p.y + ((q.y - p.y) * (x - p.x)) / (q.x - p.x);
+    }
+    return undefined;
+  };
+  const inside = seg.filter((p) => lo < p.x && p.x < hi).map((p): [number, number] => [p.x, p.y]);
+  const [first, last] = [at(lo), at(hi)];
+  if (first === undefined || last === undefined) return [];
+  return [[lo, first], ...inside, [hi, last]];
+}
+
+/** The band between two stretches of curve over the x they share, as a polygon; undefined where they share none. */
+function bandBetween(a: readonly PlotPoint[], b: readonly PlotPoint[]): [number, number][] | undefined {
+  const ordered = (seg: readonly PlotPoint[]): boolean => seg.every((p, i) => i === 0 || seg[i - 1]!.x <= p.x);
+  if (a.length < 2 || b.length < 2 || !ordered(a) || !ordered(b)) return undefined;
+  const lo = Math.max(a[0]!.x, b[0]!.x);
+  const hi = Math.min(a.at(-1)!.x, b.at(-1)!.x);
+  if (!(lo < hi)) return undefined;
+  const [over, under] = [clippedTo(a, lo, hi), clippedTo(b, lo, hi)];
+  return over.length > 1 && under.length > 1 ? [...over, ...under.toReversed()] : undefined;
+}
+
+/** Where along the window's x a callout points when it names no x. */
+const CALLOUT_AT = 0.62;
+/** Room past which a callout gains nothing from more: a share of the window's height. */
+const CALLOUT_ROOM = 0.35;
+/** How much a callout gives up in room to stand nearer `CALLOUT_AT`, per share of the window's width. */
+const CALLOUT_PULL = 0.1;
+/** A callout's leader: how far its label stands from the point, in px. */
+const CALLOUT_REACH = 16;
+
+/** A name's width in px at the small monospace size legends and labels are set in. */
+const nameWidth = (name: string): number => Math.ceil(name.length * 5.6);
+/** The widest a column of names outside the plot may be, in px. */
+const OUTSIDE_MAX = 130;
+/** A legend row's height, and a swatch's length with its gap, in px. */
+const [LEGEND_ROW, LEGEND_SWATCH] = [13, 18];
+
+/**
+ * The room a box's legend and curve labels take outside the plot area: px added on the right and
+ * under it. `plotBox` widens `ImageSize` by it and `drawPlot` keeps the margins, so the plot area
+ * is the size it would be without them.
+ */
+function outsideOf(o: Record<string, unknown>): [number, number] {
+  const names = (key: string): string[] =>
+    Array.isArray(o[key]) ? (o[key] as unknown[][]).map((entry) => String(entry[0])) : [];
+  const widest = (list: readonly string[]): number => Math.max(0, ...list.map(nameWidth));
+  const labels = names("PlotLabels");
+  const legend = names("PlotLegends");
+  const right = Math.max(
+    labels.length > 0 ? widest(labels) + 6 : 0,
+    o["LegendPlacement"] === "right" ? widest(legend) + LEGEND_SWATCH + 8 : 0,
+  );
+  return [Math.min(OUTSIDE_MAX, right), o["LegendPlacement"] === "below" && legend.length > 0 ? LEGEND_ROW + 2 : 0];
+}
 
 /**
  * Sampled data as a `GraphicsBox`. Curves break at poles, at samples far outside the window and
@@ -328,10 +508,20 @@ export function plotBox(input: readonly PlotPoint[] | readonly PlotSeries[], opt
   const points = series.flatMap((s) => s.points);
   const X = scale(opts.xScale);
   const Y = scale(opts.yScale);
+  const notes = noteLines(series.flatMap((s) => s.notes ?? []));
+  const noteSpace = NOTE_LINE * notes.length;
+  const sizeFor = (aspect?: number): [number, number] => {
+    const width = opts.width ?? WIDTH;
+    const height =
+      opts.height ??
+      (aspect === undefined ? HEIGHT : fieldImageSize({ width, titled: Boolean(opts.title) }, aspect)[1]);
+    return [width, height + noteSpace];
+  };
   const options: Record<string, OptionValue> = {
-    ImageSize: [opts.width ?? WIDTH, opts.height ?? HEIGHT],
+    ImageSize: sizeFor(typeof opts.aspect === "number" && opts.aspect > 0 ? opts.aspect : undefined),
     Axes: opts.axes !== false,
     ...(opts.frame && { Frame: true }),
+    ...(notes.length > 0 && { Notes: notes }),
     ScalingFunctions: [opts.xScale ?? "linear", opts.yScale ?? "linear"],
     ViewKind: "fixed",
     ...chromeOptions(opts),
@@ -347,11 +537,25 @@ export function plotBox(input: readonly PlotPoint[] | readonly PlotSeries[], opt
     .filter((p) => Number.isFinite(X.fwd(p.x)))
     .map((p) => Y.fwd(p.y))
     .filter(Number.isFinite);
+  const fillTargetOf = (k: number): FillTarget | undefined => {
+    const target = Array.isArray(opts.fill) ? opts.fill[k] : (opts.fill as boolean | FillTarget | undefined);
+    return target === true ? "axis" : target === false ? undefined : target;
+  };
+  const fillTargets = series.map((_, k) => fillTargetOf(k));
+  // Stems stand on the zero axis, so the window holds it.
+  const pinned =
+    series.some((s, k) => s.style === "points" && fillTargets[k] === "axis") && isLinear(opts.yScale) ? [0] : [];
+  tys.push(...pinned);
   if (txs.length === 0 || tys.length === 0) return graphics([], options);
 
-  const [txmin, txmax] = opts.xRange
+  let [txmin, txmax] = opts.xRange
     ? [X.fwd(opts.xRange[0]), X.fwd(opts.xRange[1])]
     : [Math.min(...txs), Math.max(...txs)];
+  // `ColorFunction` by x runs over the data's extent, not over the padding around it.
+  const [colorX0, colorX1] = [txmin, txmax];
+  // Data and dots stand clear of the frame so a marker at the end is whole; a curve runs to its domain's ends.
+  if (!opts.xRange && !opts.tight && series.every((s) => s.given === true || s.style === "points"))
+    [txmin, txmax] = paddedWindow(txmin, txmax, opts.padding);
   let tymin: number;
   let tymax: number;
   // An explicit `PlotRange` clips, on every route; `tight` and the automatic window apply without one.
@@ -370,26 +574,37 @@ export function plotBox(input: readonly PlotPoint[] | readonly PlotSeries[], opt
       tymax += 1;
     }
   } else {
-    const sorted = [...tys].toSorted((a, b) => a - b);
-    const quantile = (p: number): number => {
-      const idx = p * (sorted.length - 1);
-      const lo = Math.floor(idx);
-      const hi = Math.ceil(idx);
-      return sorted[lo]! + (sorted[hi]! - sorted[lo]!) * (idx - lo);
-    };
-    tymin = quantile(0.02);
-    tymax = quantile(0.98);
-    if (tymin === tymax) {
-      tymin = Math.min(...tys);
-      tymax = Math.max(...tys);
+    // `PlotRange -> Automatic` drops a pole's flanks and `All` keeps every sample (`windowValues`);
+    // given data and dots keep every value either way.
+    const ys = [
+      ...windowValues(
+        series.map((s) => ({
+          values: s.points.map((p) => (Number.isFinite(X.fwd(p.x)) ? Y.fwd(p.y) : Number.NaN)),
+          whole: s.given === true || s.style === "points",
+          weights: sampleWeights(s.points.map((p) => X.fwd(p.x))),
+        })),
+        opts.rangeAll,
+      ),
+      ...pinned,
+    ];
+    [tymin, tymax] = paddedWindow(Math.min(...ys), Math.max(...ys), opts.padding);
+  }
+  // A height a series is filled to is in the window, unless `PlotRange` set it.
+  if (!(given && given[0]! < given[1]!))
+    for (const target of fillTargets) {
+      const ty = typeof target === "number" ? Y.fwd(target) : Number.NaN;
+      if (Number.isFinite(ty)) [tymin, tymax] = [Math.min(tymin, ty), Math.max(tymax, ty)];
     }
-    if (tymin === tymax) {
-      tymin -= 1;
-      tymax += 1;
-    }
-    const pad = (tymax - tymin) * (opts.padding ?? RANGE_PADDING);
-    tymin -= pad;
-    tymax += pad;
+  if (opts.aspect === "equal" && isLinear(opts.xScale) && isLinear(opts.yScale)) {
+    // True scale: the shorter axis widens where the figure's shape is past what a plot is drawn at.
+    const widen = (lo: number, hi: number, to: number): [number, number] => [
+      (lo + hi) / 2 - to / 2,
+      (lo + hi) / 2 + to / 2,
+    ];
+    const [dx, dy] = [txmax - txmin || 1, tymax - tymin || 1];
+    if (dy / dx < ASPECT_MIN) [tymin, tymax] = widen(tymin, tymax, dx * ASPECT_MIN);
+    else if (dy / dx > ASPECT_MAX) [txmin, txmax] = widen(txmin, txmax, dy / ASPECT_MAX);
+    options["ImageSize"] = sizeFor((tymax - tymin) / (txmax - txmin));
   }
   const span = tymax - tymin;
   options["PlotRange"] = [
@@ -410,6 +625,10 @@ export function plotBox(input: readonly PlotPoint[] | readonly PlotSeries[], opt
       current = [];
     };
     for (const p of pts) {
+      if (p.cut) {
+        flush();
+        prevTy = Number.NaN;
+      }
       const ty = Y.fwd(p.y);
       const jump = Number.isFinite(prevTy) && Math.abs(ty - prevTy) > span;
       if (!visible(p) || jump) {
@@ -428,17 +647,53 @@ export function plotBox(input: readonly PlotPoint[] | readonly PlotSeries[], opt
   const seriesColors = [...categoryColors(palette, series.length)];
   // ColorFunction: a position normalized to the window, on the gradient.
   const rampAt = (p: PlotPoint): number =>
-    opts.colorBy === "x" ? (X.fwd(p.x) - txmin) / (txmax - txmin || 1) : (Y.fwd(p.y) - tymin) / (tymax - tymin || 1);
+    opts.colorBy === "x"
+      ? (X.fwd(p.x) - colorX0) / (colorX1 - colorX0 || 1)
+      : (Y.fwd(p.y) - tymin) / (tymax - tymin || 1);
   const baseline = isLinear(opts.yScale) && tymin <= 0 && 0 <= tymax ? 0 : Y.inv(tymin);
+
+  /** The height a fill target stands at; undefined for no fill, or a fill to another series. */
+  const baseOf = (target: FillTarget | undefined): number | undefined =>
+    target === "axis"
+      ? baseline
+      : target === "bottom"
+        ? Y.inv(tymin)
+        : target === "top"
+          ? Y.inv(tymax)
+          : typeof target === "number"
+            ? target
+            : undefined;
+  const fillLook = (color: string): Record<string, OptionValue> => ({
+    FaceForm: opts.fillStyle?.color ?? color,
+    Opacity: opts.fillStyle?.opacity ?? FILL_OPACITY,
+  });
 
   const fills: Box[] = [];
   const curves: Box[] = [];
+  const drawn: PlotPoint[][][] = [];
   series.forEach((s, k) => {
     const styled = opts.styles?.length ? opts.styles[k % opts.styles.length]! : {};
     const color = styled.color ?? seriesColors[k]!;
     seriesColors[k] = color;
+    const base = baseOf(fillTargets[k]);
     if (s.style === "points") {
       const dots = s.points.filter(visible);
+      // `Filling` on dots: a stem from each down to the baseline.
+      drawn[k] = [];
+      if (base !== undefined && dots.length > 0)
+        fills.push(
+          item(
+            line({
+              Points: dots.flatMap((p) => [
+                [p.x, base],
+                [p.x, p.y],
+              ]),
+              Breaks: dots.slice(1).map((_, i) => 2 * (i + 1)),
+            }),
+            "Fill",
+            { EdgeForm: stroke(opts.fillStyle?.color ?? color, 1, opts.fillStyle?.opacity ?? 0.45) },
+          ),
+        );
       curves.push(
         item(
           point({
@@ -448,6 +703,7 @@ export function plotBox(input: readonly PlotPoint[] | readonly PlotSeries[], opt
           "Series",
           {
             FaceForm: color,
+            ...(opts.colorBy && { [COLOR_SCALE]: true }),
             ...(styled.opacity !== undefined && { Opacity: styled.opacity }),
             ...(styled.pointSize && { PointSize: pixels(styled.pointSize) }),
           },
@@ -455,16 +711,20 @@ export function plotBox(input: readonly PlotPoint[] | readonly PlotSeries[], opt
       );
       return;
     }
-    const segs = segmentsOf(s.points);
-    if (opts.fill)
+    // A curve has no isolated sample (a piece that is one point, or the same point twice); given data keeps its own.
+    const segs = segmentsOf(s.points).filter(
+      (g) => s.given === true || g.some((p) => p.x !== g[0]!.x || p.y !== g[0]!.y),
+    );
+    drawn[k] = segs;
+    if (base !== undefined)
       for (const seg of segs.filter((g) => g.length > 1))
         fills.push(
           item(
             polygon({
-              Points: [[seg[0]!.x, baseline], ...seg.map((p) => [p.x, p.y]), [seg.at(-1)!.x, baseline]],
+              Points: [[seg[0]!.x, base], ...seg.map((p) => [p.x, p.y]), [seg.at(-1)!.x, base]],
             }),
             "Fill",
-            { FaceForm: color, Opacity: FILL_OPACITY },
+            fillLook(color),
           ),
         );
     const breaks: number[] = [];
@@ -473,7 +733,10 @@ export function plotBox(input: readonly PlotPoint[] | readonly PlotSeries[], opt
       return at + seg.length;
     }, 0);
     const pairColors: OptionValue[] = [];
-    if (opts.colorBy)
+    // A curve whose points carry colors is drawn in them, segment by segment.
+    const own = s.points.some((p) => p.color !== undefined);
+    if (own) for (const seg of segs) for (let i = 1; i < seg.length; i++) pairColors.push(seg[i]!.color ?? color);
+    else if (opts.colorBy)
       for (const seg of segs)
         for (let i = 1; i < seg.length; i++)
           pairColors.push(rampColor(palette, (rampAt(seg[i - 1]!) + rampAt(seg[i]!)) / 2));
@@ -482,16 +745,91 @@ export function plotBox(input: readonly PlotPoint[] | readonly PlotSeries[], opt
         line({
           Points: segs.flat().map((p) => [p.x, p.y]),
           ...(breaks.length > 0 && { Breaks: breaks }),
-          ...(opts.colorBy && { SegmentColors: pairColors }),
+          ...((own || opts.colorBy) && { SegmentColors: pairColors }),
         }),
         "Series",
-        { EdgeForm: strokeOf(styled, color, CURVE_WIDTH) },
+        { EdgeForm: strokeOf(styled, color, CURVE_WIDTH), ...(opts.colorBy && !own && { [COLOR_SCALE]: true }) },
       ),
     );
   });
+  // A fill between two series: over each stretch of x both are drawn on, the band between them.
+  series.forEach((_, k) => {
+    const target = fillTargets[k];
+    const other = typeof target === "object" ? drawn[target.curve] : undefined;
+    if (other === undefined) return;
+    for (const a of drawn[k]!)
+      for (const b of other) {
+        const band = bandBetween(a, b);
+        if (band) fills.push(item(polygon({ Points: band }), "Fill", fillLook(seriesColors[k]!)));
+      }
+  });
+  const nameOf = (names: readonly string[] | undefined, s: PlotSeries, k: number): string | undefined =>
+    names ? names[k] : s.label;
   if (opts.legend) {
-    const named = series.flatMap((s, k) => (s.label ? [[s.label, seriesColors[k]!] as OptionValue] : []));
-    if (named.length > 0) options["PlotLegends"] = named;
+    const named = series.flatMap((s, k) => {
+      const name = nameOf(opts.legendNames, s, k);
+      return name ? [[name, seriesColors[k]!] as OptionValue] : [];
+    });
+    if (named.length > 0) {
+      options["PlotLegends"] = named;
+      if (opts.legendAt)
+        options["LegendPlacement"] = typeof opts.legendAt === "string" ? opts.legendAt : [...opts.legendAt];
+    }
+  }
+  if (opts.curveLabels) {
+    // Each series named at its last point in view.
+    const ends = series.flatMap((s, k) => {
+      const name = nameOf(opts.curveLabelNames, s, k) ?? s.name;
+      const last = (s.style === "points" ? s.points.filter(visible) : (drawn[k]!.at(-1) ?? [])).at(-1);
+      return name && last ? [[name, seriesColors[k]!, last.x, last.y] as OptionValue] : [];
+    });
+    if (ends.length > 0) options["PlotLabels"] = ends;
+  }
+  // A callout points at its curve's sample nearest the x it names. With none named, at the sample
+  // with the most room: the farthest from every other curve, and near `CALLOUT_AT` of the window
+  // among equals. Its label goes to the side away from the nearest other curve.
+  const heightAt = (k: number, x: number): number | undefined => {
+    for (const seg of drawn[k] ?? [])
+      for (let i = 1; i < seg.length; i++) {
+        const [p, q] = [seg[i - 1]!, seg[i]!];
+        if (p.x <= x && x <= q.x) return q.x === p.x ? p.y : p.y + ((q.y - p.y) * (x - p.x)) / (q.x - p.x);
+      }
+    return undefined;
+  };
+  const callouts = series.flatMap((s, k) => {
+    if (!s.callout) return [];
+    const inView = (s.style === "points" ? s.points.filter(visible) : (drawn[k] ?? []).flat()).filter(
+      (p) => X.fwd(p.x) >= txmin && X.fwd(p.x) <= txmax && Y.fwd(p.y) >= tymin && Y.fwd(p.y) <= tymax,
+    );
+    // The nearest other curve at `p`, as a signed share of the window's height: positive is above.
+    const nearestOther = (p: PlotPoint): number => {
+      let nearest = Number.POSITIVE_INFINITY;
+      series.forEach((_, j) => {
+        const y = j === k ? undefined : heightAt(j, p.x);
+        const gap = y === undefined ? Number.NaN : (Y.fwd(y) - Y.fwd(p.y)) / (span || 1);
+        if (Number.isFinite(gap) && Math.abs(gap) < Math.abs(nearest)) nearest = gap;
+      });
+      return nearest;
+    };
+    const preferred = X.inv(txmin + (txmax - txmin) * CALLOUT_AT);
+    const off = (p: PlotPoint, x: number): number => Math.abs(X.fwd(p.x) - X.fwd(x)) / (txmax - txmin || 1);
+    const named = s.callout.at;
+    const score = (p: PlotPoint): number =>
+      named !== undefined
+        ? -off(p, named)
+        : Math.min(Math.abs(nearestOther(p)), CALLOUT_ROOM) - CALLOUT_PULL * off(p, preferred);
+    const hit = inView.reduce<PlotPoint | undefined>(
+      (best, p) => (best === undefined || score(p) > score(best) ? p : best),
+      undefined,
+    );
+    if (!hit) return [];
+    return [[s.callout.text, seriesColors[k]!, hit.x, hit.y, nearestOther(hit) > 0 ? -1 : 1] as OptionValue];
+  });
+  if (callouts.length > 0) options["Callouts"] = callouts;
+  const [extraW, extraH] = outsideOf(options);
+  if (extraW > 0 || extraH > 0) {
+    const [w, h] = options["ImageSize"] as [number, number];
+    options["ImageSize"] = [w + extraW, h + extraH];
   }
   return graphics(
     [
@@ -515,6 +853,7 @@ export interface GraphicsOptions {
   frame?: boolean;
   gridLines?: boolean;
   ticks?: boolean;
+  ticksAt?: readonly [TickSpec, TickSpec];
   axesOrigin?: readonly [number, number];
   gridAt?: readonly [GridSpec, GridSpec];
   /** `PlotRangePadding -> p`: the share of the primitives' extent left clear around it. */
@@ -624,13 +963,13 @@ const rangeOf = (value: unknown): [[number, number], [number, number]] | undefin
     : undefined;
 };
 
-/** A color bar's option: `(colors from the least value up, (least, greatest))`. */
-const barLegendOf = (value: unknown): { colors: string[]; range: [number, number] } | undefined => {
+/** A color bar's option (`barLegend`): `(colors from the least value up, (least, greatest), whether it keys marks)`. */
+const barLegendOf = (value: unknown): { colors: string[]; range: [number, number]; marks: boolean } | undefined => {
   if (!Array.isArray(value)) return undefined;
   const colors = value[0];
   const range = numbers(value[1]);
   return Array.isArray(colors) && colors.length > 0 && colors.every((c) => typeof c === "string") && range?.length === 2
-    ? { colors: colors as string[], range: [range[0]!, range[1]!] }
+    ? { colors: colors as string[], range: [range[0]!, range[1]!], marks: value[2] === true }
     : undefined;
 };
 
@@ -683,7 +1022,19 @@ export function drawPlot(box: BoxNode, hover?: number): PlotDrawing {
   const titled = typeof o.PlotLabel === "string";
   const mT = marginTop(titled);
   const bar = barLegendOf(o.BarLegend);
-  const [mL, mR, mB] = [M_LEFT, bar ? M_RIGHT_BAR : M_RIGHT, M_BOTTOM];
+  const notes = noteLines(o.Notes);
+  const [outsideW, outsideH] = outsideOf(o);
+  const range = Array.isArray(o.PlotRange) ? (o.PlotRange as number[][]) : undefined;
+  const numbered = o.Ticks !== false && (o.Axes !== false || o.Frame === true);
+  const [xSpec, ySpec] = Array.isArray(o.Ticks) ? (o.Ticks as unknown[]) : [];
+  const xTicks = range && numbered ? axisTicksFor(xSpec, xs, range[0]![0]!, range[0]![1]!) : undefined;
+  const yTicks = range && numbered ? axisTicksFor(ySpec, ys, range[1]![0]!, range[1]![1]!) : undefined;
+  // The left margin holds the widest number of the y axis whole.
+  const [mL, mR, mB] = [
+    leftMarginFor(yTicks?.major.map(yTicks.text) ?? [], M_LEFT),
+    (bar ? M_RIGHT_BAR : M_RIGHT) + outsideW,
+    M_BOTTOM + NOTE_LINE * notes.length + outsideH,
+  ];
   const plotW = W - mL - mR;
   const plotH = H - mT - mB;
   const clip = [mL - 3, mT, plotW + 6, plotH] as const;
@@ -701,14 +1052,19 @@ export function drawPlot(box: BoxNode, hover?: number): PlotDrawing {
     size = 10,
     extra: object = {},
   ): void => push({ head: "Text", text: s, size, at: at(x, y), look: { anchor, ...extra } }, { color: FG, edges: [] });
-  const done = (xAt: (px: number) => number, frame?: PlotFrame): PlotDrawing => ({
-    list: { kind: "marks", view: "fixed", marks, links: [], complete: true },
-    size: [W, H],
-    clip,
-    xAt,
-    ...(frame && { frame }),
-  });
-  const range = Array.isArray(o.PlotRange) ? (o.PlotRange as number[][]) : undefined;
+  // What the plot did not draw, said in small type under it.
+  const done = (xAt: (px: number) => number, frame?: PlotFrame): PlotDrawing => {
+    notes.forEach((note, k) =>
+      text(6, H - 3 - NOTE_LINE * (notes.length - 1 - k), "start", note, 9, { opacity: 0.75 }),
+    );
+    return {
+      list: { kind: "marks", view: "fixed", marks, links: [], complete: true },
+      size: [W, H],
+      clip,
+      xAt,
+      ...(frame && { frame }),
+    };
+  };
   if (!range) {
     if (titled) text(W / 2, 14, "middle", o.PlotLabel as string, 12);
     return done(() => Number.NaN);
@@ -748,24 +1104,30 @@ export function drawPlot(box: BoxNode, hover?: number): PlotDrawing {
   // `GridLines`: `true` rules both directions at nice positions; a pair says each direction's own.
   const [gridX, gridY] =
     o.GridLines === true ? ["Automatic", "Automatic"] : Array.isArray(o.GridLines) ? o.GridLines : [];
-  const linesOf = (spec: unknown, lo: number, hi: number): number[] =>
-    spec === "Automatic" ? niceTicks(lo, hi) : (numbers(spec) ?? []).filter((v) => v >= lo && v <= hi);
+  // Automatic lines of a log axis stand at its round values, not at equal steps of the number.
+  const linesOf = (spec: unknown, lo: number, hi: number, name: string): number[] => {
+    if (spec !== "Automatic") return (numbers(spec) ?? []).filter((v) => v >= lo && v <= hi);
+    const log = axisTicks(name, lo, hi);
+    return log.ends ? niceTicks(lo, hi) : log.major;
+  };
   const grid = solid(AXIS, 0.5, 0.25);
-  for (const tx of linesOf(gridX, X.inv(txmin), X.inv(txmax))) stripe(sx(tx), mT, sx(tx), H - mB, grid);
-  for (const ty of linesOf(gridY, Y.inv(tymin), Y.inv(tymax))) stripe(mL, sy(ty), W - mR, sy(ty), grid);
+  for (const tx of linesOf(gridX, X.inv(txmin), X.inv(txmax), xs)) stripe(sx(tx), mT, sx(tx), H - mB, grid);
+  for (const ty of linesOf(gridY, Y.inv(tymin), Y.inv(tymax), ys)) stripe(mL, sy(ty), W - mR, sy(ty), grid);
 
   const items = plotItems(box);
   const pointsOf = (prim: BoxNode): number[][] => pointList(optionsOfBox(prim).Points);
   const mark = (prim: BoxNode, look: Options, clipped: boolean): void => {
     const p = optionsOfBox(prim);
-    const edges = edgesOf(look.EdgeForm);
-    const color = typeof look.FaceForm === "string" ? look.FaceForm : undefined;
+    // A color that is a value on the gradient is drawn mixed toward the page's foreground.
+    const paint = look[COLOR_SCALE] === true ? onPage : (c: string): string => c;
+    const edges = edgesOf(look.EdgeForm).map((e) => ({ ...e, color: paint(e.color) }));
+    const color = typeof look.FaceForm === "string" ? paint(look.FaceForm) : undefined;
     const opacity = typeof look.Opacity === "number" ? look.Opacity : undefined;
     switch (prim[0]) {
       case "LineBox": {
         const breaks = numbers(p.Breaks);
         const points = pointsOf(prim).map(px);
-        const colors = Array.isArray(p.SegmentColors) ? (p.SegmentColors as string[]) : undefined;
+        const colors = Array.isArray(p.SegmentColors) ? (p.SegmentColors as string[]).map(paint) : undefined;
         if (!colors) return push({ head: "Line", points, ...(breaks && { breaks }) }, { edges }, clipped);
         // One colored segment per adjacent pair that the pen does not lift between.
         let k = 0;
@@ -780,7 +1142,7 @@ export function drawPlot(box: BoxNode, hover?: number): PlotDrawing {
         return;
       }
       case "PointBox": {
-        const colors = Array.isArray(p.PointColors) ? (p.PointColors as string[]) : undefined;
+        const colors = Array.isArray(p.PointColors) ? (p.PointColors as string[]).map(paint) : undefined;
         // `PointSize` is a point's diameter in px.
         const size = typeof look.PointSize === "number" ? look.PointSize / 2 : undefined;
         pointsOf(prim).forEach((q, i) =>
@@ -858,11 +1220,30 @@ export function drawPlot(box: BoxNode, hover?: number): PlotDrawing {
       stripe(xZero, mT, xZero, H - mB, axis);
     }
     const tick = { opacity: 0.6, mono: true };
-    if (o.Ticks !== false) {
-      text(mL, H - 6, "start", label(X.inv(txmin)), 10, tick);
-      text(W - mR, H - 6, "end", label(X.inv(txmax)), 10, tick);
-      text(mL - 4, mT + 6, "end", label(Y.inv(tymax)), 10, tick);
-      text(mL - 4, H - mB, "end", label(Y.inv(tymin)), 10, tick);
+    if (xTicks || yTicks) {
+      const [xl0, xl1] = [X.inv(txmin), X.inv(txmax)];
+      const [yl0, yl1] = [Y.inv(tymin), Y.inv(tymax)];
+      // The ends of a linear axis hang from its corners; a log axis' round values stand at their places.
+      if (xTicks?.ends) {
+        text(mL, H - mB + 16, "start", label(xl0), 10, tick);
+        text(W - mR, H - mB + 16, "end", label(xl1), 10, tick);
+      } else if (xTicks) {
+        for (const v of xTicks.major) {
+          stripe(sx(v), H - mB, sx(v), H - mB - 4, axis);
+          text(sx(v), H - mB + 16, "middle", xTicks.text(v), 10, tick);
+        }
+        for (const v of xTicks.minor) stripe(sx(v), H - mB, sx(v), H - mB - 2, axis);
+      }
+      if (yTicks?.ends) {
+        text(mL - 4, mT + 6, "end", label(yl1), 10, tick);
+        text(mL - 4, H - mB, "end", label(yl0), 10, tick);
+      } else if (yTicks) {
+        for (const v of yTicks.major) {
+          stripe(mL, sy(v), mL + 4, sy(v), axis);
+          text(mL - 4, sy(v) + 3.5, "end", yTicks.text(v), 10, tick);
+        }
+        for (const v of yTicks.minor) stripe(mL, sy(v), mL + 2, sy(v), axis);
+      }
     }
     const [xl, yl] = Array.isArray(o.AxesLabel) ? o.AxesLabel : [];
     const caption = { opacity: 0.75, mono: true, italic: true };
@@ -877,10 +1258,22 @@ export function drawPlot(box: BoxNode, hover?: number): PlotDrawing {
 
   if (bar) {
     const bx = W - mR + BAR_GAP;
-    push(
-      { head: "Raster", from: at(bx, H - mB), to: at(bx + BAR_WIDTH, mT), colors: bar.colors.map((c) => [c]) },
-      { edges: [] },
-    );
+    if (bar.marks) {
+      // A bar that keys marks is drawn in their colors as the page shows them, a band each.
+      const step = (H - mB - mT) / bar.colors.length;
+      for (const [k, color] of bar.colors.entries()) {
+        // Each band but the top runs half a px under the next, so no seam shows between them.
+        const [y0, y1] = [H - mB - k * step, H - mB - (k + 1) * step - (k < bar.colors.length - 1 ? 0.5 : 0)];
+        push(
+          { head: "Polygon", points: [at(bx, y0), at(bx + BAR_WIDTH, y0), at(bx + BAR_WIDTH, y1), at(bx, y1)] },
+          { color: onPage(color), edges: [] },
+        );
+      }
+    } else
+      push(
+        { head: "Raster", from: at(bx, H - mB), to: at(bx + BAR_WIDTH, mT), colors: bar.colors.map((c) => [c]) },
+        { edges: [] },
+      );
     push(
       {
         head: "Polygon",
@@ -894,10 +1287,74 @@ export function drawPlot(box: BoxNode, hover?: number): PlotDrawing {
   }
 
   const legend = Array.isArray(o.PlotLegends) ? (o.PlotLegends as [string, string][]) : [];
-  legend.forEach(([name, color], k) => {
-    const y = mT + 6 + 13 * k;
-    stripe(W - mR - 60, y, W - mR - 46, y, solid(color, 2));
-    text(W - mR - 42, y + 3, "start", name, 9, { mono: true, halo: BG });
+  const placed = o.LegendPlacement;
+  const entry = (x: number, y: number, name: string, color: string): void => {
+    stripe(x, y, x + 14, y, solid(color, 2));
+    text(x + LEGEND_SWATCH, y + 3, "start", name, 9, { mono: true, halo: BG });
+  };
+  if (placed === "below") {
+    // One row under the axis' numbers, from the plot area's left edge.
+    let x = mL;
+    for (const [name, color] of legend) {
+      entry(x, H - mB + M_BOTTOM + LEGEND_ROW / 2, name, color);
+      x += LEGEND_SWATCH + nameWidth(name) + 12;
+    }
+  } else {
+    const wide = Math.max(0, ...legend.map(([name]) => nameWidth(name))) + LEGEND_SWATCH;
+    const point = numbers(placed);
+    // Inside the plot area: its top right corner, or the scaled point the column is centered on.
+    const [x0, y0] =
+      placed === "right"
+        ? [W - mR + 8, mT + 6]
+        : point?.length === 2
+          ? [
+              Math.min(Math.max(mL + point[0]! * plotW - wide / 2, mL + 2), W - mR - wide - 2),
+              Math.min(
+                Math.max(mT + (1 - point[1]!) * plotH - (LEGEND_ROW * (legend.length - 1)) / 2, mT + 6),
+                H - mB - LEGEND_ROW * (legend.length - 1) - 4,
+              ),
+            ]
+          : [W - mR - 60, mT + 6];
+    legend.forEach(([name, color], k) => entry(x0, y0 + LEGEND_ROW * k, name, color));
+  }
+  // `Callout`: a label off its point, on the side its box names, and a thin leader.
+  const called = Array.isArray(o.Callouts) ? (o.Callouts as [string, string, number, number, number?][]) : [];
+  for (const [name, color, x, y, side = 1] of called) {
+    const [cx, cy] = [sx(x), sy(y)];
+    // The side the box names, unless the label would leave the plot area there.
+    const [roomUp, roomDown] = [cy - mT > CALLOUT_REACH + 10, H - mB - cy > CALLOUT_REACH + 10];
+    const up = side > 0 ? roomUp || !roomDown : !roomDown && roomUp;
+    const left = cx + CALLOUT_REACH + nameWidth(name) > W - mR;
+    const [lx, ly] = [cx + (left ? -CALLOUT_REACH : CALLOUT_REACH), cy + (up ? -CALLOUT_REACH : CALLOUT_REACH)];
+    stripe(cx, cy, lx, ly, solid(color, 0.75));
+    push(
+      {
+        head: "Text",
+        text: name,
+        size: 9,
+        at: at(lx + (left ? -2 : 2), ly + (up ? -1 : 8)),
+        look: { anchor: left ? "end" : "start", mono: true, halo: BG },
+      },
+      { color, edges: [] },
+    );
+  }
+  // `PlotLabels`: each name right of its curve's end, moved apart where two ends are close.
+  const ends = Array.isArray(o.PlotLabels) ? (o.PlotLabels as [string, string, number, number][]) : [];
+  const rows = ends
+    .map(([name, color, x, y]) => ({ name, color, x: sx(x), y: Math.min(Math.max(sy(y), mT + 4), H - mB - 2) }))
+    .toSorted((a, b) => a.y - b.y);
+  rows.forEach((row, k) => {
+    if (k > 0 && row.y - rows[k - 1]!.y < 10) row.y = rows[k - 1]!.y + 10;
+    push(
+      {
+        head: "Text",
+        text: row.name,
+        size: 9,
+        at: at(Math.min(row.x, W - mR) + 4, row.y + 3),
+        look: { anchor: "start", mono: true },
+      },
+      { color: row.color, edges: [] },
+    );
   });
   if (titled) text(W / 2, 14, "middle", o.PlotLabel as string, 12);
 
@@ -960,4 +1417,10 @@ export function linePlotSvg(input: readonly PlotPoint[] | readonly PlotSeries[],
 }
 
 // What a chart's drawer reads from its boxes the same way.
-export { edgesOf as optionEdges, numbers as optionNumbers, pointList as optionPoints, solid as solidEdge };
+export {
+  edgesOf as optionEdges,
+  strokeOf as lookStroke,
+  numbers as optionNumbers,
+  pointList as optionPoints,
+  solid as solidEdge,
+};

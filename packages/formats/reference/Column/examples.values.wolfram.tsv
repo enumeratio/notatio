@@ -1,2 +1,2 @@
-id	in
-items	Column[List[1, 2, 3]]
+id	in	out	tex.in	tex.out
+items	Column[List[1, 2, 3]]	Column[{1, 2, 3}]	\begin{array}{l}  1 \\  2 \\  3 \\ \end{array}	\begin{array}{l}  1 \\  2 \\  3 \\ \end{array}

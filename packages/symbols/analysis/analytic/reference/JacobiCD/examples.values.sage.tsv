@@ -3,8 +3,8 @@ a-floating-point-argument-evaluates-directly-to	enumeratio_n(jacobi_cd(RealField
 jacobicd-0-4-0-5i-0-3	enumeratio_n(jacobi_cd((RealField(200)("0.4") + 0.5*I), RealField(200)("0.3")))	1.03401719000534 - 0.139337967212635*I	
 m-greater-than-1-via-the-reciprocal-modulus	enumeratio_n(jacobi_cd(RealField(200)("0.3"), 1.5))	1.02363310657873 + 4.54747294226976e-20*I	
 d-jacobicd-u-m-m	diff(jacobi_cd(SR.var("u"), SR.var("m")), SR.var("m"))	1/2*((u + elliptic_e(arcsin(jacobi_sn(u, m)), m)/(m - 1))*jacobi_cn(u, m)*jacobi_sn(u, m) - jacobi_dn(u, m)*jacobi_sn(u, m)^2/(m - 1))*jacobi_cn(u, m)/jacobi_dn(u, m)^2 - 1/2*((u + elliptic_e(arcsin(jacobi_sn(u, m)), m)/(m - 1))*jacobi_dn(u, m)*jacobi_sn(u, m)/m - jacobi_cn(u, m)*jacobi_sn(u, m)^2/(m - 1))/jacobi_dn(u, m)	disagree
-series-jacobicd-u-m-u-0-5	SR(jacobi_cd(SR.var("u"), SR.var("m"))).series(SR.var("u") == 0, 5 + 1)	1 + (1/2*m - 1/2)*u^2 + (5/24*m^2 - 1/4*m + 1/24)*u^4 + Order(u^6)	
-series-jacobicd-z-m-m-0-2	SR(jacobi_cd(SR.var("z"), SR.var("m"))).series(SR.var("m") == 0, 2 + 1)	ValueError: power::eval(): division by zero	error
+series-jacobicd-u-m-u-0-5	enumeratio_series(jacobi_cd(SR.var("u"), SR.var("m")), SR.var("u"), 0, 5)	1 + (1/2*m - 1/2)*u^2 + (5/24*m^2 - 1/4*m + 1/24)*u^4 + Order(u^6)	
+series-jacobicd-z-m-m-0-2	enumeratio_series(jacobi_cd(SR.var("z"), SR.var("m")), SR.var("m"), 0, 2)	ValueError: power::eval(): division by zero	error
 u-0-is-1-for-any-m	jacobi_cd(0, SR.var("m"))	1	
 n-jacobicd-sqrt-2-over-4-times-i-2	enumeratio_n(jacobi_cd((0 + (sqrt(2) / 4)*I), 2))	0.942972425777386 - 4.88311247368763e-132*I	
 n-jacobicd-1-over-2-times-1-plus-sqrt-2-over-2-1	enumeratio_n(jacobi_cd(((1/2) * (1 + (sqrt(2) / 2))), ((((1 + (-(sqrt(2) / 2))))^2) * (((1 + (sqrt(2) / 2)))^-2))))	0.664848107974774	

@@ -23,8 +23,27 @@ import {
   style,
   tag,
 } from "@notatio/boxes";
-import { label, niceTicks, optionEdges, optionNumbers, optionPoints, plotItems, solidEdge } from "./plot-box.ts";
-import { categoryColors, type ColorOptions, plotPalette, rampColor } from "./plot-color.ts";
+import {
+  label,
+  niceTicks,
+  NOTE_LINE,
+  noteLines,
+  optionEdges,
+  optionNumbers,
+  optionPoints,
+  plotItems,
+  solidEdge,
+} from "./plot-box.ts";
+import {
+  categoryColors,
+  COLOR_SCALE,
+  type ColorOptions,
+  onPage,
+  plotPalette,
+  rampColor,
+  ringColors,
+} from "./plot-color.ts";
+import { leftMarginFor, paddedWindow as padded } from "./plot-range.ts";
 import { svg } from "./svg-draw.ts";
 import type { DisplayList, GraphicsPrimitive, MarkItem } from "./tiles-canvas.ts";
 
@@ -43,6 +62,8 @@ export const isNumber = (v: unknown): v is number => typeof v === "number" && Nu
 
 const AXIS = "var(--notatio-border, var(--vp-c-divider, currentColor))";
 const FG = "var(--notatio-fg, currentColor)";
+/** The outline of a bar colored from a gradient: its width in px and its opacity. */
+const [SCALE_EDGE_WIDTH, SCALE_EDGE_OPACITY] = [0.75, 0.4];
 const BG = "var(--notatio-bg, var(--vp-c-bg, #ffffff))";
 
 /** A box's `ChartKind` option, and the name its picture takes (`role="img"`). */
@@ -67,6 +88,10 @@ export interface ChartOptions extends ColorOptions {
   title?: string;
   /** Category labels where the chart shows them (ChartLabels). */
   labels?: readonly string[];
+  /** `GridLines -> None` is `false`: a bar chart's faint rules at its y ticks are drawn unless it says no. */
+  grid?: boolean | undefined;
+  /** What the chart's data held that it did not draw, said under it (`chartNotes`). */
+  notes?: readonly string[];
 }
 
 const WIDTH = 340;
@@ -99,6 +124,8 @@ interface Frame {
   readonly axis?: readonly [number, number];
   /** `Frame`: a border round the plot area. */
   readonly frame?: boolean;
+  /** What was not drawn, one line each under the figure. */
+  readonly notes?: readonly string[];
   /** `PlotLegends` and `LegendPosition`: a swatch and a name each, from a data point down. */
   readonly legend?: {
     readonly at: readonly [number, number];
@@ -112,13 +139,19 @@ const stroke = (color: string, width: number, opacity = 1): OptionValue => [[col
 const item = (prim: Box, role: string, look: Options): Box => style(tag(prim, role), look);
 
 function chartBoxOf(frame: Frame, marks: readonly Box[]): Box {
+  const notes = noteLines(frame.notes);
+  const space = NOTE_LINE * notes.length;
+  // The left margin holds the widest number of the y axis whole (labels are set at 9 px).
+  const yLabels = frame.ticks?.[1].map(([, text]) => text) ?? [];
+  const left = yLabels.length > 0 ? leftMarginFor(yLabels, frame.pad[0], 9) : frame.pad[0];
   const options: Record<string, OptionValue> = {
     ChartKind: KINDS[frame.kind].option,
-    ImageSize: [...frame.size],
+    ImageSize: [frame.size[0], frame.size[1] + space],
     ImagePadding: [
-      [frame.pad[0], frame.pad[1]],
-      [frame.pad[2], frame.pad[3]],
+      [left, frame.pad[1]],
+      [frame.pad[2] + space, frame.pad[3]],
     ],
+    ...(notes.length > 0 && { Notes: notes }),
     ...(frame.range && { PlotRange: frame.range.map((r) => [...r]) }),
     ...(frame.title && { PlotLabel: frame.title }),
     ...(frame.ticks && { Ticks: frame.ticks.map((ts) => ts.map((t): OptionValue => [...t])) }),
@@ -135,13 +168,6 @@ function chartBoxOf(frame: Frame, marks: readonly Box[]): Box {
 
 const sizeOf = (opts: ChartOptions): [number, number] => [opts.width ?? WIDTH, opts.height ?? HEIGHT];
 
-/** A window `[lo, hi]` grown by `fraction` of its span each end; a flat one first opens to ±1. */
-function padded(lo: number, hi: number, fraction: number): [number, number] {
-  if (lo === hi) [lo, hi] = [lo - 1, hi + 1];
-  const pad = (hi - lo) * fraction;
-  return [lo - pad, hi + pad];
-}
-
 /** Ticks at `values`, labeled by `label`. */
 const labeled = (values: readonly number[]): Tick[] => values.map((v) => [v, label(v)]);
 
@@ -152,35 +178,60 @@ const slotTicks = (labels: readonly string[] | undefined, n: number): Tick[] =>
 export interface BarChartOptions extends ChartOptions {}
 
 /** Vertical bars for a value list, from a zero baseline (negative values dip below it). */
-export function barChartBox(values: readonly number[], opts: BarChartOptions = {}): Box {
+export function barChartBox(
+  values: readonly number[] | readonly (readonly number[])[],
+  opts: BarChartOptions = {},
+): Box {
   const mT = marginTop(Boolean(opts.title));
   const mB = opts.labels?.length ? 28 : 18;
-  const frame = { kind: "bar", size: sizeOf(opts), pad: [M_LEFT, M_RIGHT, mB, mT], title: opts.title } as const;
-  const finite = values.filter(Number.isFinite);
+  const frame = {
+    kind: "bar",
+    size: sizeOf(opts),
+    pad: [M_LEFT, M_RIGHT, mB, mT],
+    title: opts.title,
+    ...(opts.notes && { notes: opts.notes }),
+  } as const;
+  // A list of lists is a group of bars for each list (Wolfram's grouped layout); a flat list is a bar per slot.
+  const groups: readonly (readonly number[])[] = values.every(Array.isArray)
+    ? (values as readonly (readonly number[])[])
+    : (values as readonly number[]).map((v) => [v]);
+  const finite = groups.flat().filter(Number.isFinite);
   if (finite.length === 0) return chartBoxOf(frame, []);
   const [lo, hi] = padded(Math.min(0, ...finite), Math.max(0, ...finite), 0.06);
-  const [color] = categoryColors(plotPalette(opts), 1);
-  const bars = values.flatMap((v, i) =>
-    Number.isFinite(v)
-      ? [
-          item(
-            rectangle({ Min: [i + BAR_GAP / 2, Math.min(0, v)], Max: [i + 1 - BAR_GAP / 2, Math.max(0, v)] }),
-            "Bar",
-            { FaceForm: color! },
-          ),
-        ]
-      : [],
+  const palette = plotPalette(opts);
+  const size = Math.max(...groups.map((g) => g.length));
+  const colors = categoryColors(palette, size);
+  const [dataLo, dataHi] = [Math.min(...finite), Math.max(...finite)];
+  // A named `ColorFunction` colors each bar by its value along the gradient; otherwise a bar takes its place's color.
+  const colorOf = (v: number, j: number): string =>
+    opts.gradient !== undefined ? rampColor(palette, (v - dataLo) / (dataHi - dataLo || 1)) : colors[j]!;
+  const width = (1 - BAR_GAP) / size;
+  const bars = groups.flatMap((group, g) =>
+    group.flatMap((v, j) =>
+      Number.isFinite(v)
+        ? [
+            item(
+              rectangle({
+                Min: [g + BAR_GAP / 2 + j * width, Math.min(0, v)],
+                Max: [g + 1 - BAR_GAP / 2 - (size - 1 - j) * width, Math.max(0, v)],
+              }),
+              "Bar",
+              { FaceForm: colorOf(v, j), ...(opts.gradient !== undefined && { [COLOR_SCALE]: true }) },
+            ),
+          ]
+        : [],
+    ),
   );
   const yTicks = niceTicks(lo, hi);
   return chartBoxOf(
     {
       ...frame,
       range: [
-        [0, values.length],
+        [0, groups.length],
         [lo, hi],
       ],
-      ticks: [slotTicks(opts.labels, values.length), labeled(yTicks)],
-      grid: yTicks,
+      ticks: [slotTicks(opts.labels, groups.length), labeled(yTicks)],
+      ...(opts.grid !== false && { grid: yTicks }),
       axis: [0, 0],
     },
     bars,
@@ -204,6 +255,7 @@ export function histogramBox(values: readonly number[], opts: HistogramOptions =
     size: sizeOf(opts),
     pad: [M_LEFT, M_RIGHT, 22, marginTop(Boolean(opts.title))],
     title: opts.title,
+    ...(opts.notes && { notes: opts.notes }),
   } as const;
   const finite = values.filter(Number.isFinite);
   if (finite.length === 0) return chartBoxOf(frame, []);
@@ -222,19 +274,21 @@ export function histogramBox(values: readonly number[], opts: HistogramOptions =
     }),
   );
   const end = lo + bins * width;
+  const top = Math.max(1, ...counts);
   return chartBoxOf(
     {
       ...frame,
       range: [
         [lo, end],
-        [0, Math.max(1, ...counts)],
+        [0, top],
       ],
+      // The count axis labels whole counts only.
       ticks: [
         [
           [lo, label(lo)],
           [end, label(hi)],
         ],
-        [],
+        labeled(niceTicks(0, top).filter(Number.isInteger)),
       ],
       axis: [lo, 0],
     },
@@ -252,24 +306,31 @@ export function pieChartBox(values: readonly number[], opts: PieChartOptions = {
   const r = Math.min(cx - 10, (H - mT) / 2 - 10, W / 2 - 10);
   // The window is the plot area at r px to the unit, so a wedge of radius 1 is a circle on the page.
   const half = (H - mT) / 2 / r;
-  const frame = { kind: "pie", size: [W, H], pad: [0, 0, 0, mT], title: opts.title } as const;
+  const frame = {
+    kind: "pie",
+    size: [W, H],
+    pad: [0, 0, 0, mT],
+    title: opts.title,
+    ...(opts.notes && { notes: opts.notes }),
+  } as const;
   const entries = values.map((v, i) => ({ v, i })).filter((e) => Number.isFinite(e.v) && e.v > 0);
   const total = entries.reduce((a, e) => a + e.v, 0);
   if (entries.length === 0 || total <= 0 || r <= 0) return chartBoxOf(frame, []);
-  const colors = categoryColors(plotPalette(opts), values.length);
+  // A color per drawn wedge, so a dropped entry leaves no gap between neighbors in the ring.
+  const colors = ringColors(plotPalette(opts), entries.length);
   let acc = 0;
-  const wedges = entries.map((e) => {
+  const wedges = entries.map((e, k) => {
     const start = (acc / total) * 2 * Math.PI;
     acc += e.v;
     const end = (acc / total) * 2 * Math.PI;
     // Wedges run clockwise from twelve o'clock; a disk's angles run counterclockwise from three.
     return item(disk({ Center: [0, 0], Radius: 1, Angles: [Math.PI / 2 - end, Math.PI / 2 - start] }), "Wedge", {
-      FaceForm: colors[e.i]!,
+      FaceForm: colors[k]!,
       EdgeForm: stroke(BG, 1),
     });
   });
   const names = opts.labels ?? [];
-  const entriesLegend = entries.map((e): readonly [string, string] => [names[e.i] ?? label(e.v), colors[e.i]!]);
+  const entriesLegend = entries.map((e, k): readonly [string, string] => [names[e.i] ?? label(e.v), colors[k]!]);
   return chartBoxOf(
     {
       ...frame,
@@ -289,31 +350,54 @@ export interface FiveNumberSummary {
   median: number;
   q3: number;
   max: number;
+  /** With outliers asked for: where the whiskers end, the last data points inside the fences. */
+  whiskers?: readonly [number, number];
+  /** With outliers asked for: the data beyond the fences, in order. */
+  outliers?: readonly number[];
 }
 
-/** Five-number summary via linear interpolation between order statistics. */
-export function fiveNumberSummary(values: readonly number[]): FiveNumberSummary | undefined {
+/** How many interquartile ranges beyond a quartile the fence of a whisker stands (Wolfram's `"Outliers"`). */
+const FENCE = 1.5;
+
+/**
+ * Five-number summary, its quartiles Wolfram's `Quartiles` (`Quantile` with parameters `{{1/2, 0}, {0, 1}}`: the
+ * sorted data's position `1/2 + n q`, interpolated linearly). With `outliers`, the whiskers end at the last data
+ * point within `FENCE` interquartile ranges of the box and the data beyond are listed.
+ */
+export function fiveNumberSummary(values: readonly number[], outliers = false): FiveNumberSummary | undefined {
   const sorted = values
     .filter(Number.isFinite)
     .slice()
     .toSorted((a, b) => a - b);
   if (sorted.length === 0) return undefined;
   const quantile = (p: number): number => {
-    const idx = p * (sorted.length - 1);
+    const idx = Math.min(sorted.length, Math.max(1, 0.5 + sorted.length * p)) - 1;
     const lo = Math.floor(idx);
     const hi = Math.ceil(idx);
     return sorted[lo]! + (sorted[hi]! - sorted[lo]!) * (idx - lo);
   };
-  return {
+  const [q1, q3] = [quantile(0.25), quantile(0.75)];
+  const summary: FiveNumberSummary = {
     min: sorted[0]!,
-    q1: quantile(0.25),
+    q1,
     median: quantile(0.5),
-    q3: quantile(0.75),
+    q3,
     max: sorted.at(-1)!,
+  };
+  if (!outliers) return summary;
+  const [lowFence, highFence] = [q1 - FENCE * (q3 - q1), q3 + FENCE * (q3 - q1)];
+  const inside = sorted.filter((v) => v >= lowFence && v <= highFence);
+  return {
+    ...summary,
+    whiskers: [inside[0] ?? q1, inside.at(-1) ?? q3],
+    outliers: sorted.filter((v) => v < lowFence || v > highFence),
   };
 }
 
-export interface BoxWhiskerOptions extends ChartOptions {}
+export interface BoxWhiskerOptions extends ChartOptions {
+  /** `"Outliers"`: whiskers stop at the fences and the data beyond them is marked. */
+  outliers?: boolean;
+}
 
 /** The widest a box grows, in px. */
 const MAX_BOX_WIDTH = 36;
@@ -327,8 +411,9 @@ export function boxWhiskerChartBox(series: readonly (readonly number[])[], opts:
     size: [W, H],
     pad: [M_LEFT, M_RIGHT, mB, marginTop(Boolean(opts.title))],
     title: opts.title,
+    ...(opts.notes && { notes: opts.notes }),
   } as const;
-  const summaries = series.map(fiveNumberSummary);
+  const summaries = series.map((values) => fiveNumberSummary(values, opts.outliers));
   const found = summaries.filter((s): s is FiveNumberSummary => s !== undefined);
   if (found.length === 0) return chartBoxOf(frame, []);
   const dataLo = Math.min(...found.map((s) => s.min));
@@ -343,6 +428,7 @@ export function boxWhiskerChartBox(series: readonly (readonly number[])[], opts:
     if (!s) return [];
     const c = i + 0.5;
     const color = colors[i]!;
+    const [whiskerLo, whiskerHi] = s.whiskers ?? [s.min, s.max];
     const cap = (v: number): Box =>
       item(
         line({
@@ -358,15 +444,15 @@ export function boxWhiskerChartBox(series: readonly (readonly number[])[], opts:
       item(
         line({
           Points: [
-            [c, s.min],
-            [c, s.max],
+            [c, whiskerLo],
+            [c, whiskerHi],
           ],
         }),
         "Whisker",
         { EdgeForm: stroke(color, 1) },
       ),
-      cap(s.min),
-      cap(s.max),
+      cap(whiskerLo),
+      cap(whiskerHi),
       item(rectangle({ Min: [c - bw / 2, s.q1], Max: [c + bw / 2, s.q3] }), "Box", {
         FaceForm: color,
         Opacity: 0.25,
@@ -382,6 +468,7 @@ export function boxWhiskerChartBox(series: readonly (readonly number[])[], opts:
         "Median",
         { EdgeForm: stroke(color, 2) },
       ),
+      ...(s.outliers ?? []).map((v) => item(point({ Points: [[c, v]] }), "Outliers", { FaceForm: color })),
     ];
   });
   return chartBoxOf(
@@ -417,7 +504,16 @@ export function arrayPlotBox(matrix: readonly (readonly number[])[], opts: Array
   const rows = matrix.length;
   const cols = rows > 0 ? Math.max(...matrix.map((r) => r.length)) : 0;
   if (rows === 0 || cols === 0)
-    return chartBoxOf({ kind: "array", size: [W, opts.height ?? HEIGHT], pad: [0, 0, 0, mT], title: opts.title }, []);
+    return chartBoxOf(
+      {
+        kind: "array",
+        size: [W, opts.height ?? HEIGHT],
+        pad: [0, 0, 0, mT],
+        title: opts.title,
+        ...(opts.notes && { notes: opts.notes }),
+      },
+      [],
+    );
 
   const flat = matrix.flat().filter(Number.isFinite);
   const lo = flat.length ? Math.min(...flat) : 0;
@@ -457,6 +553,7 @@ export function arrayPlotBox(matrix: readonly (readonly number[])[], opts: Array
       size: [W, H],
       pad: [x0, W - x0 - plotW, m, mT],
       title: opts.title,
+      ...(opts.notes && { notes: opts.notes }),
       range: [
         [0, cols],
         [0, rows],
@@ -476,12 +573,14 @@ export function discretePlotBox(values: readonly number[], opts: DiscretePlotOpt
     size: sizeOf(opts),
     pad: [M_LEFT, M_RIGHT, 18, marginTop(Boolean(opts.title))],
     title: opts.title,
+    ...(opts.notes && { notes: opts.notes }),
   } as const;
   const finite = values.filter(Number.isFinite);
   if (finite.length === 0) return chartBoxOf(frame, []);
   const [lo, hi] = padded(Math.min(0, ...finite), Math.max(0, ...finite), 0.08);
   const [color] = categoryColors(plotPalette(opts), 1);
   const n = values.length;
+  const xRange: [number, number] = n <= 1 ? [-1, 1] : [0, n - 1];
   const stems = values.flatMap((v, i) =>
     Number.isFinite(v)
       ? [
@@ -504,7 +603,8 @@ export function discretePlotBox(values: readonly number[], opts: DiscretePlotOpt
   return chartBoxOf(
     {
       ...frame,
-      range: [n <= 1 ? [-1, 1] : [0, n - 1], [lo, hi]],
+      range: [xRange, [lo, hi]],
+      ticks: [labeled(niceTicks(...xRange).filter(Number.isInteger)), labeled(niceTicks(lo, hi))],
       axis: [0, 0],
     },
     [...stems, dots],
@@ -516,6 +616,13 @@ export function discretePlotBox(values: readonly number[], opts: DiscretePlotOpt
 /** A number list, dropping anything non-numeric. */
 export function chartValues(data: unknown): number[] {
   return Array.isArray(data) ? data.filter(isNumber) : [];
+}
+
+/** A bar chart's bars: one group per list when `data` is a list of lists, else a flat number list. */
+export function chartGroups(data: unknown): number[] | number[][] {
+  return Array.isArray(data) && data.length > 0 && data.every(Array.isArray)
+    ? (data as unknown[][]).map(chartValues)
+    : chartValues(data);
 }
 
 /** One series per row for BoxWhiskerChart: a flat number list is a single series. */
@@ -533,25 +640,92 @@ export function chartMatrix(data: unknown): number[][] {
 }
 
 export interface ChartBoxOptions extends ChartOptions {
+  /** `BoxWhiskerChart(data, "Outliers")`. */
+  outliers?: boolean | undefined;
   /** Histogram bin count; absent chooses one from the data. */
   bins?: number | undefined;
 }
 
+/** A number list read as a chart reads it: the finite numbers, and how many entries were not. */
+const numbersOf = (entries: readonly unknown[]): { values: number[]; dropped: number } => {
+  const values = entries.filter(isNumber);
+  return { values, dropped: entries.length - values.length };
+};
+
+/** The head each chart kind is written as, for what a note says. */
+const HEADS: Readonly<Record<ChartKind, string>> = {
+  bar: "BarChart",
+  histogram: "Histogram",
+  pie: "PieChart",
+  box: "BoxWhiskerChart",
+  array: "ArrayPlot",
+  discrete: "DiscretePlot",
+};
+
+/** `n` entries that are not numbers, as one sentence. */
+const droppedNote = (dropped: number): string[] =>
+  dropped === 0
+    ? []
+    : [
+        dropped === 1
+          ? "1 entry is not a number, so it is not drawn."
+          : `${dropped} entries are not numbers, so they are not drawn.`,
+      ];
+
+/**
+ * What `data` holds that the chart `kind` does not draw, one sentence each: entries that are not
+ * numbers, data that is no list (a `DiscretePlot` of an expression takes no samples), and lists given
+ * to a chart that takes one.
+ */
+export function chartNotes(kind: ChartKind, data: unknown): string[] {
+  if (!Array.isArray(data))
+    return [
+      kind === "discrete"
+        ? "DiscretePlot takes a list of values; an expression is not sampled here, so nothing is drawn."
+        : "There is no list of data to draw.",
+    ];
+  if (data.length === 0) return ["There is no data to draw."];
+  const nested = data.filter(Array.isArray);
+  switch (kind) {
+    case "bar": {
+      const groups = nested.length === data.length ? (data as unknown[][]) : [data];
+      return droppedNote(groups.reduce((n, g) => n + numbersOf(g).dropped, 0));
+    }
+    case "box": {
+      const series = nested.length === data.length ? (data as unknown[][]) : [data];
+      return droppedNote(series.reduce((n, g) => n + numbersOf(g).dropped, 0));
+    }
+    case "array": {
+      const rows = data.filter((e) => !Array.isArray(e)).length;
+      const cells = nested.reduce<number>((n, row) => n + numbersOf(row as unknown[]).dropped, 0);
+      return [
+        ...(rows > 0 ? [`${rows} of ${data.length} rows are not lists, so they are not drawn.`] : []),
+        ...(cells > 0 ? [`${cells} cells are not numbers, so they are not drawn.`] : []),
+      ];
+    }
+    default:
+      return nested.length > 0
+        ? [`${HEADS[kind]} takes one list of numbers; it was given lists, so nothing is drawn.`]
+        : droppedNote(numbersOf(data).dropped);
+  }
+}
+
 /** The chart `kind` of `data` (a JSON value, as the `data` attribute holds it) as a `GraphicsBox`. */
 export function chartBox(kind: ChartKind, data: unknown, opts: ChartBoxOptions = {}): Box {
+  const noted = { ...opts, notes: [...(opts.notes ?? []), ...chartNotes(kind, data)] };
   switch (kind) {
     case "bar":
-      return barChartBox(chartValues(data), opts);
+      return barChartBox(chartGroups(data), noted);
     case "histogram":
-      return histogramBox(chartValues(data), opts);
+      return histogramBox(chartValues(data), noted);
     case "pie":
-      return pieChartBox(chartValues(data), opts);
+      return pieChartBox(chartValues(data), noted);
     case "box":
-      return boxWhiskerChartBox(chartSeries(data), opts);
+      return boxWhiskerChartBox(chartSeries(data), noted);
     case "array":
-      return arrayPlotBox(chartMatrix(data), opts);
+      return arrayPlotBox(chartMatrix(data), noted);
     default:
-      return discretePlotBox(chartValues(data), opts);
+      return discretePlotBox(chartValues(data), noted);
   }
 }
 
@@ -615,8 +789,13 @@ export function drawChart(box: BoxNode): ChartDrawing {
     size: [W, H],
     name: KINDS[kind].name,
   });
+  const notes = noteLines(o.Notes);
   const title = (): void => {
     if (typeof o.PlotLabel === "string") text(W / 2, 14, "middle", o.PlotLabel, 12);
+    // What the chart did not draw, in small type at the foot of the figure.
+    notes.forEach((note, k) =>
+      text(6, H - 3 - NOTE_LINE * (notes.length - 1 - k), "start", note, 9, { opacity: 0.75 }),
+    );
   };
   const range = Array.isArray(o.PlotRange) ? (o.PlotRange as number[][]) : undefined;
   if (!range) {
@@ -641,8 +820,17 @@ export function drawChart(box: BoxNode): ChartDrawing {
   const unit = plotW / dx;
   for (const { prim, look } of plotItems(box)) {
     const p = optionsOfBox(prim);
-    const edges = optionEdges(look.EdgeForm);
-    const color = typeof look.FaceForm === "string" ? look.FaceForm : undefined;
+    // A color that is a value on the gradient is drawn mixed toward the page's foreground.
+    const paint = look[COLOR_SCALE] === true ? onPage : (c: string): string => c;
+    const scaled = look[COLOR_SCALE] === true;
+    // A bar at the gradient's end can still be the page's color: a hairline in the foreground bounds it.
+    const edges = [
+      ...optionEdges(look.EdgeForm).map((e) => ({ ...e, color: paint(e.color) })),
+      ...(scaled && prim[0] === "RectangleBox"
+        ? [{ color: FG, width: SCALE_EDGE_WIDTH, opacity: SCALE_EDGE_OPACITY, dashing: [] }]
+        : []),
+    ];
+    const color = typeof look.FaceForm === "string" ? paint(look.FaceForm) : undefined;
     const opacity = typeof look.Opacity === "number" ? look.Opacity : undefined;
     const face = { ...(color && { color }), ...(opacity !== undefined && { opacity }), edges };
     switch (prim[0]) {

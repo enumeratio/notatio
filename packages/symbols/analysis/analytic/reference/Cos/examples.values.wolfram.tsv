@@ -24,7 +24,7 @@ cos-2-pi-5-frac-sqrt-5-1-4	Cos[Times[Rational[2, 5], Pi]]	(-1 + Sqrt[5])/4		\cos
 cos-3-pi-5-frac-1-sqrt-5-4	Cos[Times[Rational[3, 5], Pi]]	(1 - Sqrt[5])/4		\cos \left(\frac{3}{5} \pi \right)	\frac{1}{4} \left(1-\sqrt{5}\right)	
 reduced-into-the-first-quadrant-by-symmetry	Cos[Times[Rational[11, 6], Pi]]	Sqrt[3]/2		\cos \left(\frac{11}{6} \pi \right)	\frac{\sqrt{3}}{2}	
 interval-arithmetic-the-image-of-pi-3-pi-2-is-0	Cos[Interval[List[Divide[Pi, 3], Divide[Pi, 2]]]]	Interval[{0, 1/2}]		\cos \left(\text{Interval}\left[\left\{\frac{\pi }{3},\frac{\pi }{2}\right\}\right]\right)	\text{Interval}\left[\left\{0,\frac{1}{2}\right\}\right]	
-uncertainty-propagation-cos-2-pm-0-01-approx-0	Cos[Around[2, 0.01]]	Around[-0.4161468365471424, 0.009092974268256818]		\cos (2\pm 0.010)	-0.416\pm 0.009	disagree
+uncertainty-propagation-cos-2-pm-0-01-approx-0	Cos[Around[2, 0.01]]	Around[-0.4161468365471424, 0.009092974268256818]		\cos (2\pm 0.010)	-0.416\pm 0.009	
 cos-infty-should-be-the-oscillation-range-1-1	Cos[Infinity]	Interval[{-1, 1}]		\cos (\infty )	\text{Interval}[\{-1,1\}]	disagree
 an-imaginary-argument-rewrites-to-cosh-cos-ix	Cos[Times[I, x]]	Cosh[x]		\cos (i x)	\cosh (x)	
 evenness-drops-the-sign-of-a-symbolic-argument	Cos[Minus[x]]	Cos[x]		\cos (-x)	\cos (x)	
@@ -72,5 +72,5 @@ n-cos-1-over-2-plus-1-over-2-times-pi-pow-2	N[Power[Cos[Plus[Rational[1, 2], Tim
 n-i-times-sin-1-over-2-plus-cos-1-over-2-pow-3	N[Power[Plus[Times[Complex[0, 1], Sin[Rational[1, 2]]], Cos[Rational[1, 2]]], 3]]	0.07073720166770298 + 0.9974949866040546*I		N\left[\left(i \sin \left(\frac{1}{2}\right)+\cos \left(\frac{1}{2}\right)\right)^3\right]	0.0707372\, +0.997495 i	
 as-with-sin-a-non-special-numeric-argument-stays	Cos[2]	Cos[2]		\cos (2)	\cos (2)	
 pi-24-is-past-the-automatic-special-angle-table	Cos[Times[Rational[1, 24], Pi]]	Cos[Pi/24]		\cos \left(\frac{1}{24} \pi \right)	\cos \left(\frac{\pi }{24}\right)	
-cos-complexinfinity-is-indeterminate-for-the	Cos[ComplexInfinity]	Indeterminate		\cos (\text{ComplexInfinity})	\text{Indeterminate}	disagree
+cos-complexinfinity-is-indeterminate-for-the	Cos[ComplexInfinity]	Indeterminate		\cos (\text{ComplexInfinity})	\text{Indeterminate}	
 cos-pi-5-frac-1-sqrt-5-4-related-to-the-golden	Cos[Divide[Pi, 5]]	(1 + Sqrt[5])/4		\cos \left(\frac{\pi }{5}\right)	\frac{1}{4} \left(1+\sqrt{5}\right)	

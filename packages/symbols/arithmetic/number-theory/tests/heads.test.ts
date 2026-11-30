@@ -72,8 +72,11 @@ test("ExtendedGCD past two arguments folds the two-argument case pairwise", () =
   for (let trial = 0; trial < 50; trial++) {
     const count = 3 + Math.floor(next() * 3); // 3..5 arguments
     const values = Array.from({ length: count }, () => Math.floor(next() * 200) - 100 || 1);
-    const result = operandsOf(ce.box(["ExtendedGCD", ...values]).evaluate()).map(bigIntegerAt);
-    const [g, ...coefficients] = result as bigint[];
+    // The nested shape: the gcd, then the tuple of coefficients.
+    const [gcdPart, coefficientPart] = operandsOf(ce.box(["ExtendedGCD", ...values]).evaluate());
+    const g = bigIntegerAt(gcdPart!);
+    const coefficients = operandsOf(coefficientPart!).map((c) => bigIntegerAt(c)!);
+    expect(coefficients).toHaveLength(count);
     expect(g).toBeDefined();
     const sum = coefficients.reduce((acc, c, i) => acc + c * BigInt(values[i]!), 0n);
     expect(sum).toBe(g);

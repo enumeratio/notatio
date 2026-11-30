@@ -1,2 +1,2 @@
-id	section	role	expr	expected	caption
-the-one-line-word-231			[ConjugacyClassRepresentative, [Permutation, [List, 2, 3, 1]]]	[Permutation, [List, 2, 3, 1]]	the one-line word $231$
+id	section	role	expr	expected	caption	wolfram.note	wolfram.skip
+the-one-line-word-231			[ConjugacyClassRepresentative, [Permutation, [List, 2, 3, 1]]]	[Permutation, [List, 2, 3, 1]]	the one-line word $231$	ConjugacyClassRepresentative has no Wolfram counterpart; the call stays inert in the kernel.	true

@@ -1,4 +1,4 @@
-id	in
-marginal-single-factor	MarginalDistribution[ProductDistribution[NormalDistribution[0, 1], NormalDistribution[5, 2]], 2]
-marginal-single-factor-mean	Mean[MarginalDistribution[ProductDistribution[NormalDistribution[0, 1], NormalDistribution[5, 2]], 2]]
-marginal-index-list	MarginalDistribution[ProductDistribution[NormalDistribution[0, 1], NormalDistribution[5, 2], NormalDistribution[9, 1]], List[1, 3]]
+id	in	out	tex.in	tex.out
+marginal-single-factor	MarginalDistribution[ProductDistribution[NormalDistribution[0, 1], NormalDistribution[5, 2]], 2]	NormalDistribution[5, 2]	\text{MarginalDistribution}[\text{ProductDistribution}[\text{NormalDistribution}[0,1],\text{NormalDistribution}[5,2]],2]	\text{NormalDistribution}[5,2]
+marginal-single-factor-mean	Mean[MarginalDistribution[ProductDistribution[NormalDistribution[0, 1], NormalDistribution[5, 2]], 2]]	5	\text{Mean}[\text{MarginalDistribution}[\text{ProductDistribution}[\text{NormalDistribution}[0,1],\text{NormalDistribution}[5,2]],2]]	5
+marginal-index-list	MarginalDistribution[ProductDistribution[NormalDistribution[0, 1], NormalDistribution[5, 2], NormalDistribution[9, 1]], List[1, 3]]	ProductDistribution[NormalDistribution[0, 1], NormalDistribution[9, 1]]	\text{MarginalDistribution}[\text{ProductDistribution}[\text{NormalDistribution}[0,1],\text{NormalDistribution}[5,2],\text{NormalDistribution}[9,1]],\{1,3\}]	\text{ProductDistribution}[\text{NormalDistribution}[0,1],\text{NormalDistribution}[9,1]]

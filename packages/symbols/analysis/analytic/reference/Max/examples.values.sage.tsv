@@ -18,8 +18,8 @@ the-day-s-high-from-a-handful-of-hourly-readings	enumeratio_max(68, 72, 65, 80, 
 commutative-order-doesn-t-matter	enumeratio_equal(enumeratio_max(3, 7), enumeratio_max(7, 3))	True	
 multiple-list-arguments-are-flattened-into-one	enumeratio_equal(enumeratio_max([3, 1, 4], [9, 2]), 9)	True	
 idempotent-max-x-x-x	enumeratio_max(SR.var("x"), SR.var("x"))	x	
-with-no-arguments-compute-engine-returns-nan	enumeratio_max()	ValueError: max() iterable argument is empty	error
+with-no-arguments-compute-engine-returns-nan	enumeratio_max()	ValueError: max() iterable argument is empty	
 nan-poisons-the-result-overriding-every-other	enumeratio_max(NaN, 3)	NaN	
-the-max-of-an-empty-list-is-nan-too	enumeratio_max([])	ValueError: max() iterable argument is empty	error
+the-max-of-an-empty-list-is-nan-too	enumeratio_max([])	ValueError: max() iterable argument is empty	
 max-with-complexinfinity-stays-unevaluated	enumeratio_max(unsigned_infinity, 1)	Infinity	disagree
-the-largest-member-of-the-empty-finset	enumeratio_max([])	ValueError: max() iterable argument is empty	error
+the-largest-member-of-the-empty-finset	enumeratio_max([])	ValueError: max() iterable argument is empty	

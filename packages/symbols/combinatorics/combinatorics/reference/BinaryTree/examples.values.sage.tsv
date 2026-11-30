@@ -1,3 +1,3 @@
-id	in
-from-a-dyck-path	[1, 1, 0, 0, 1, 0]
-from-a-parent-array	[2, 0, 2, 3]
+id	in	out	verdict
+from-a-dyck-path	[1, 1, 0, 0, 1, 0]	[1, 1, 0, 0, 1, 0]	disagree
+from-a-parent-array	[2, 0, 2, 3]	[2, 0, 2, 3]	disagree

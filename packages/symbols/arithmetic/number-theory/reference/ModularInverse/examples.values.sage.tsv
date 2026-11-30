@@ -16,23 +16,23 @@ inverse-mod-i-is-always-0	enumeratio_inverse_mod((3 + 4*I), (0 + 1*I))	0
 a-unit-is-its-own-inverse-mod-anything-it-s-a	enumeratio_inverse_mod((0 + 1*I), (2 + 1*I))	-I	
 inverse-of-a-gaussian-prime-mod-a-coprime	enumeratio_inverse_mod((2 + 1*I), (2 + -1*I))	-1	
 inverse-mod-a-real-prime-3-mod-4	enumeratio_inverse_mod((2 + 1*I), 3)	I + 1	
-no-inverse-when-the-gcd-isn-t-a-unit-shared	enumeratio_inverse_mod((3 + 4*I), (2 + 1*I))	ZeroDivisionError: 4*I + 3 is not invertible modulo Fractional ideal (I + 2)	error
+no-inverse-when-the-gcd-isn-t-a-unit-shared	enumeratio_inverse_mod((3 + 4*I), (2 + 1*I))	ZeroDivisionError: 4*I + 3 is not invertible modulo Fractional ideal (I + 2)	
 inverse-mod-a-negative-real-prime	enumeratio_inverse_mod((2 + 1*I), -7)	-3*I - 1	
 inverse-mod-a-composite-gaussian-modulus-norm-25	enumeratio_inverse_mod((1 + 1*I), (3 + 4*I))	3*I	
 inverse-mod-a-modulus-past-2-53	enumeratio_inverse_mod((4 + 1*I), (100000000000000000001 + 9007199254740993*I))	11760467200350710121*I - 47059883199912322470	
 inverse-mod-1-4i-the-other-prime-above-17	enumeratio_inverse_mod((8 + 2*I), (1 + 4*I))	-1	
-a-real-base-inverted-mod-a-gaussian-modulus	enumeratio_inverse_mod(5, (2 + 1*I))	ZeroDivisionError: 5 is not invertible modulo Fractional ideal (I + 2)	error
+a-real-base-inverted-mod-a-gaussian-modulus	enumeratio_inverse_mod(5, (2 + 1*I))	ZeroDivisionError: 5 is not invertible modulo Fractional ideal (I + 2)	
 inverse-mod-a-large-norm-gaussian	enumeratio_inverse_mod((1 + 1*I), (123 + 456*I))	289*I - 166	
-inverse-mod-a-negative-real-composite-has-none	enumeratio_inverse_mod((5 + 5*I), -15)	ZeroDivisionError: 5*I + 5 is not invertible modulo Fractional ideal (-15)	error
+inverse-mod-a-negative-real-composite-has-none	enumeratio_inverse_mod((5 + 5*I), -15)	ZeroDivisionError: 5*I + 5 is not invertible modulo Fractional ideal (-15)	
 inverse-of-a-prime-above-13-mod-the-other-prime	enumeratio_inverse_mod((3 + 2*I), (2 + 3*I))	-2	
 inverse-mod-a-negative-associate	enumeratio_inverse_mod((2 + 1*I), (-2 + -3*I))	-I - 1	
-inverse-mod-a-real-composite-5-squared-has-none	enumeratio_inverse_mod((5 + 5*I), 25)	ZeroDivisionError: 5*I + 5 is not invertible modulo Fractional ideal (25)	error
+inverse-mod-a-real-composite-5-squared-has-none	enumeratio_inverse_mod((5 + 5*I), 25)	ZeroDivisionError: 5*I + 5 is not invertible modulo Fractional ideal (25)	
 inverse-of-a-real-prime-s-associate-by-i-mod-a	enumeratio_inverse_mod((0 + 7*I), (3 + 2*I))	-2*I	
 inverse-mod-a-real-prime-19	enumeratio_inverse_mod((2 + 1*I), 19)	15*I + 8	
 no-inverse-mod-0	enumeratio_inverse_mod((2 + 1*I), 0)	ValueError: gens must have a nonzero element (zero ideal is not a fractional ideal)	error
-a-real-base-with-no-inverse-mod-a-shared-factor	enumeratio_inverse_mod(5, (5 + 5*I))	ZeroDivisionError: 5 is not invertible modulo Fractional ideal (5*I + 5)	error
+a-real-base-with-no-inverse-mod-a-shared-factor	enumeratio_inverse_mod(5, (5 + 5*I))	ZeroDivisionError: 5 is not invertible modulo Fractional ideal (5*I + 5)	
 modularinverse-neg-5-7	enumeratio_inverse_mod(-5, 7)	4	
-modularinverse-10-pow-100-000-nextprime-1-000	enumeratio_inverse_mod(((10)^100000), next_prime(1000))	942	
+modularinverse-10-pow-100-000-nextprime-1-000	enumeratio_inverse_mod(((10)^100000), enumeratio_next_prime(1000))	942	
 the-same-as-powermod-with-exponent-1	enumeratio_equal(enumeratio_inverse_mod(3, 7), enumeratio_power_mod(3, -1, 7))	True	
 a-cdot-a-1-equiv-1-modulo-the-mersenne-prime-2	enumeratio_mod((12345 * enumeratio_inverse_mod(12345, (((2)^61) - 1))), (((2)^61) - 1))	1	
 list-modularinverse-2-5-modularinverse-7-5	[enumeratio_inverse_mod(2, 5), enumeratio_inverse_mod(7, 5)]	[3, 3]	
@@ -41,6 +41,6 @@ modularinverse-5-7	enumeratio_inverse_mod(5, 7)	3
 modularinverse-5-neg-7	enumeratio_inverse_mod(5, -7)	-4	
 modularinverse-7-12	enumeratio_inverse_mod(7, 12)	7	
 modularinverse-modularinverse-7-9-9	enumeratio_inverse_mod(enumeratio_inverse_mod(7, 9), 9)	7	
-gcd-2-4-2-no-inverse	enumeratio_inverse_mod(2, 4)	ZeroDivisionError: inverse of Mod(2, 4) does not exist	error
+gcd-2-4-2-no-inverse	enumeratio_inverse_mod(2, 4)	ZeroDivisionError: inverse of Mod(2, 4) does not exist	
 modularinverse-10-21	enumeratio_inverse_mod(10, 21)	19	
 modularinverse-21-10	enumeratio_inverse_mod(21, 10)	1	

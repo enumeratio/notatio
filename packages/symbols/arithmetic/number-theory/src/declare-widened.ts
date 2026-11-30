@@ -4,12 +4,19 @@ import {
   mayBeInteger,
   operandsOf,
   symbolNameOf,
+  replaceSignature,
   widenSignatureKeepingNative,
   wrapOperator,
   type Engine,
   type Expr,
 } from "@notatio/engine";
 import { extendedGcd, factorInteger, isPrime } from "@notatio/residues";
+import {
+  compileConstantExtendedGcd,
+  EXTENDED_GCD_RESULT,
+  extendedGcdResult,
+  nestFlatExtendedGcd,
+} from "./extended-gcd.ts";
 
 // compute-engine's integer functions, widened to the arguments Wolfram also answers and the
 // native handler leaves unevaluated or rejects: φ(0), σ of a negative order, the GCD and LCM
@@ -355,26 +362,31 @@ export function declareWidened(ce: Engine): void {
   );
 
   // Wolfram's ExtendedGCD accepts any number of arguments: {g, {x₁, …, xₙ}} with
-  // g = Σ xᵢaᵢ = gcd(a₁, …, aₙ). Folds the two-argument case pairwise — after each step the
-  // gcd-so-far's own coefficient distributes back over every earlier argument's — which is
-  // ours' flat `Tuple(g, x₁, …, xₙ)` shape, the same divergence from Wolfram's nested one the
-  // two-argument case already documents. Gaussian integers stay declare-gaussian.ts's: this
-  // only fires when every operand reads as a plain bigint.
-  // One argument is its own gcd (ExtendedGCD(12) = (12, 1)); all zeros take zero coefficients.
-  widenSignatureKeepingNative(ce, "ExtendedGCD", "(number, number*) -> tuple");
-  // compile builtin: an exact integer or rational operand native does not answer, or a list it threads over
+  // g = Σ xᵢaᵢ = gcd(a₁, …, aₙ). Two integers keep compute-engine's own pair of coefficients and
+  // only nest its flat answer; more fold the two-argument case pairwise, after each step the
+  // gcd-so-far's own coefficient distributes back over every earlier argument's. Every answer
+  // is built by `extendedGcdResult`. Gaussian integers stay declare-gaussian.ts's: this only
+  // fires when every operand reads as a plain bigint.
+  // One argument is its own gcd (ExtendedGCD(12) = (12, (1))); all zeros take zero coefficients.
+  // The signature replaces compute-engine's flat result type with the nested one.
+  replaceSignature(ce, "ExtendedGCD", `(number, number*) -> ${EXTENDED_GCD_RESULT}`);
+  // compile: integer literals lower to the nested array (`compileConstantExtendedGcd`); any other call declines
   wrapOperator(
     ce,
     ["ExtendedGCD", 1, 1, 1],
-    (ops) =>
-      ops.every((op) => bigIntegerAt(op) !== undefined) &&
-      (ops.length !== 2 || ops.every((op) => bigIntegerAt(op) === 0n)),
-    () => (ops) => {
+    (ops) => ops.every((op) => bigIntegerAt(op) !== undefined),
+    (native) => (ops, options) => {
       const values = ops.map((op) => bigIntegerAt(op)!);
-      if (values.length > 1 && values.every((v) => v === 0n))
-        return ce.function(
-          "Tuple",
-          [0, ...values.map(() => 0)].map((n) => ce.number(n)),
+      const allZero = values.every((v) => v === 0n);
+      if (values.length === 2 && !allZero) {
+        const nested = nestFlatExtendedGcd(ce, native?.(ops, options));
+        if (nested !== undefined) return nested;
+      }
+      if (values.length > 1 && allZero)
+        return extendedGcdResult(
+          ce,
+          ce.number(0),
+          values.map(() => ce.number(0)),
         );
       let g = values[0]!;
       let coefficients = [1n];
@@ -383,11 +395,12 @@ export function declareWidened(ce: Engine): void {
         coefficients = [...coefficients.map((c) => c * p), q];
         g = nextG;
       }
-      return ce.function(
-        "Tuple",
-        [g, ...coefficients].map((n) => ce.number(n)),
+      return extendedGcdResult(
+        ce,
+        ce.number(g),
+        coefficients.map((n) => ce.number(n)),
       );
     },
-    { arity: { min: 1 }, compile: "builtin" },
+    { arity: { min: 1 }, compile: compileConstantExtendedGcd(ce) },
   );
 }

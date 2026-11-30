@@ -1,2 +1,2 @@
-id	in
-point	Locator[p]
+id	in	out	tex.in	tex.out
+point	Locator[p]	Locator[p]	\text{Locator}[p]	\text{Locator}[p]

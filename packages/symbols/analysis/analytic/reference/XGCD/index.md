@@ -12,3 +12,5 @@ seeAlso:
   - GCD
   - ExtendedGCD
 ---
+
+- Fungrim's `XGCD` is the flat triple $(g, x, y)$. [[ExtendedGCD]] answers the nested $(g, (x, y))$, the shape Wolfram uses, and this head unpacks it.

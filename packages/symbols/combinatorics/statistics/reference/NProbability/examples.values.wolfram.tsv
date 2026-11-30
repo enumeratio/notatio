@@ -1,5 +1,5 @@
-id	in	out	tex.in	tex.out
-nprobability-normal-outside-one-sigma-ish	NProbability[Greater[Power[x, 2], 1], Distributed[x, NormalDistribution[0, 1]]]			
-nprobability-poisson-is-even	NProbability[(Mod[x, 2] == 0), Distributed[x, PoissonDistribution[4]]]			
-nprobability-agrees-with-exact-cdf	NProbability[LessEqual[x, 5], Distributed[x, PoissonDistribution[3]]]			
-nprobability-n-lt-eq-15-distributed-n	NProbability[LessEqual[n, 15], Distributed[n, PoissonDistribution[Times[10368000, Power[10, -6]]]]]	0.937281035306784	\text{NProbability}\left[n\leq 15,n\unicode{f3d2}\text{PoissonDistribution}\left[\frac{10368000}{10^6}\right]\right]	0.937281
+id	in	out	tex.in	tex.out	verdict
+nprobability-normal-outside-one-sigma-ish	NProbability[Greater[Power[x, 2], 1], Distributed[x, NormalDistribution[0, 1]]]	0.3173105078628078	\text{NProbability}\left[x^2>1,x\unicode{f3d2}\text{NormalDistribution}[0,1]\right]	0.317311	
+nprobability-poisson-is-even	NProbability[(Mod[x, 2] == 0), Distributed[x, PoissonDistribution[4]]]	$Aborted			error
+nprobability-agrees-with-exact-cdf	NProbability[LessEqual[x, 5], Distributed[x, PoissonDistribution[3]]]	0.9160820579686966	\text{NProbability}[x\leq 5,x\unicode{f3d2}\text{PoissonDistribution}[3]]	0.916082	
+nprobability-n-lt-eq-15-distributed-n	NProbability[LessEqual[n, 15], Distributed[n, PoissonDistribution[Times[10368000, Power[10, -6]]]]]	0.937281035306784	\text{NProbability}\left[n\leq 15,n\unicode{f3d2}\text{PoissonDistribution}\left[\frac{10368000}{10^6}\right]\right]	0.937281	

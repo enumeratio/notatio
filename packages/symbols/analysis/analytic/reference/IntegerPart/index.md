@@ -22,7 +22,7 @@ bindings:
     note: Each part is truncated toward 0, as Wolfram's IntegerPart truncates a complex number.
   - origin: mapped
     form: sage
-    template: (floor($1) if ($1) >= 0 else ceil($1))
+    template: enumeratio_integer_part($1)
     arity: 1
     threadArgOnly: 1
     checked:

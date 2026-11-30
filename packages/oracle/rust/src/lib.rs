@@ -354,10 +354,10 @@ pub fn quotient(a: V, b: V) -> V {
 pub fn mod_inverse(a: V, m: V) -> V {
     Int(a.int().modinv(&m.int()).expect("no modular inverse: the operands share a factor"))
 }
-/// `[g, x, y]` with `a x + b y = g`, flat as ours is.
+/// `[g, [x, y]]` with `a x + b y = g`, nested as ours is.
 pub fn extended_gcd(a: V, b: V) -> V {
     let e = a.int().extended_gcd(&b.int());
-    List(vec![Int(e.gcd), Int(e.x), Int(e.y)])
+    List(vec![Int(e.gcd), List(vec![Int(e.x), Int(e.y)])])
 }
 pub fn is_coprime(a: V, b: V) -> V {
     Bool(a.int().gcd(&b.int()).is_one())

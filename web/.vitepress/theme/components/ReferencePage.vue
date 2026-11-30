@@ -47,6 +47,8 @@ const props = defineProps<{
   };
   /** The Epsil behind a statistic or family, printed as InputForm (data/definitions.ts). */
   definitions?: readonly { label: string; source: string }[];
+  /** The head has an example in the plot gallery (`headsWithCards`, derived at build). */
+  gallery?: boolean;
 }>();
 
 interface Overload {
@@ -456,6 +458,10 @@ const testCount = computed(() => (entry.value?.examples ?? []).filter((ex) => ex
           ></span
         >
       </template>
+      <template v-if="gallery">
+        <span class="sep">·</span>
+        <a href="/explore/plots/">all plots</a>
+      </template>
     </p>
 
     <details v-if="entry.body || entry.details?.length" id="details" class="ref-details" open>
@@ -706,10 +712,16 @@ const testCount = computed(() => (entry.value?.examples ?? []).filter((ex) => ex
 }
 .ref-prerendered {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: max-content minmax(0, 1fr);
   gap: 0.25rem 0.75rem;
   align-items: baseline;
   margin: 0.25rem 0;
+}
+/* A formula wider than the column scrolls in its own box, not the page (the live cell does the same). */
+.ref-prerendered > span:not(.ref-io-label) {
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 .ref-io-label {
   font-family: var(--font-code);
@@ -1042,6 +1054,8 @@ const testCount = computed(() => (entry.value?.examples ?? []).filter((ex) => ex
   font-size: 0.85rem;
 }
 .ref-impl-source {
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--vp-c-text-2);
   font-size: 0.8rem;
 }

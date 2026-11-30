@@ -5,7 +5,7 @@
 // dependency, so it ports cleanly into a compute-engine LanguageTarget later.
 
 import { isSystemName } from "./system-names.ts";
-import { DIRECTIVE_NAMES } from "./directive-names.ts";
+import { DIRECTIVE_NAMES, PLOT_WORDS } from "./directive-names.ts";
 import { ATTRIBUTE_NAMES, FORM_NAMES, OPTION_NAMES } from "./vocabulary.ts";
 import { WOLFRAM_NAMES } from "./wolfram-names-data.ts";
 
@@ -87,6 +87,7 @@ const VOCABULARY: ReadonlySet<string> = new Set([
   ...OPTION_NAMES,
   ...FORM_NAMES,
   ...DIRECTIVE_NAMES,
+  ...PLOT_WORDS,
 ]);
 
 /** The infinities' own spellings, which `fromWolfram` reads back (`DirectedInfinity[1]`). */
@@ -700,6 +701,10 @@ function applyHead(head: MathJson, args: MathJson[]): string {
  * underscore is a pattern in Wolfram, never part of a name, so a subscripted
  * symbol like `e_1` becomes `Subscript[e, 1]`. */
 function symbolToWolfram(s: string): string {
+  // MathJSON's `` `θ` `` is the symbol θ written verbatim; Wolfram reads θ bare. A name with a
+  // character no Wolfram symbol holds (a space, an operator) keeps its backticks.
+  const verbatim = /^`([\p{L}][\p{L}\p{N}]*)`$/u.exec(s);
+  if (verbatim) s = verbatim[1];
   if (s.length >= 2 && s.startsWith("'") && s.endsWith("'")) return JSON.stringify(s.slice(1, -1));
   const slot = /^_(\d*)$/.exec(s);
   if (slot) return `Slot[${slot[1] || 1}]`;

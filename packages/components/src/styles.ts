@@ -9,6 +9,15 @@ let injected = false;
 
 const CSS = `
 notatio-in, notatio-out, notatio-cell { display: block; }
+/* An In line wider than its column (KaTeX does not break a long call) scrolls inside its own box,
+   never the page: the box may shrink below its content and clips with a scrollbar. */
+notatio-in { min-width: 0; max-width: 100%; }
+notatio-in .notatio-static { display: block; min-width: 0; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+/* An Out row shrinks with its cell, and a typeset value too wide for it scrolls in its own box rather than
+   widening the page at phone width (a long interval or digit string; BL-658). */
+.notatio-row > notatio-out { min-width: 0; max-width: 100%; }
+notatio-out .notatio-line > .notatio-render { min-width: 0; max-width: 100%; }
+notatio-out .notatio-line > .notatio-render:has(> form-box) { overflow-x: auto; overflow-y: hidden; }
 notatio-out[inline] { display: inline; }
 notatio-out[display] {
   display: block;
@@ -130,7 +139,8 @@ notatio-in math-field::part(menu-toggle) { display: none; }
   user-select: none;
 }
 .notatio-out-label { color: var(--vp-c-brand-1, #b3355a); }
-.notatio-error { color: var(--vp-c-danger-1, #c0392b); font-family: var(--notatio-mono, monospace); }
+/* Its own line height: inside a plot (line-height: 0 above) a message that wraps would draw its lines on one another. */
+.notatio-error { color: var(--vp-c-danger-1, #c0392b); font-family: var(--notatio-mono, monospace); line-height: 1.4; overflow-wrap: anywhere; }
 
 /* A reactive dynamic module (TrackedSymbols) flags a cell its schedule rejects -- a
    duplicate definition, a cycle, an ordinal reference -- with this attribute; the
@@ -199,7 +209,7 @@ notatio-cell[pending] .notatio-row:last-of-type notatio-out .notatio-render { op
 /* slot="aside" children (badges, alternatives), relocated here in light DOM;
    hidden while the cell is dirty, since they describe the original value. Wraps,
    so a panel like ExampleAlternatives' can drop to a full-width row below. */
-.notatio-aside { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.notatio-aside { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-width: 0; max-width: 100%; }
 .notatio-aside[hidden] { display: none; }
 /* The editor takes what the label and reset leave, never more. */
 .notatio-row > .notatio-render { flex: 1 1 auto; min-width: 0; }
@@ -1541,6 +1551,14 @@ graphics-box {
 dynamic-module-box { display: block; }
 dynamic-box { display: inline; }
 dynamic-box[display] { display: block; text-align: center; margin: 1.1rem 0; }
+/* A readout that stands alone (a Manipulate's slotted value, a display equation) is a block that
+   can shrink below its typeset content and scrolls in its own box: KaTeX never wraps, so an
+   inline readout too wide for the column would widen the page at phone width. In prose it stays
+   inline and wraps between its neighbors. */
+notatio-manipulate { min-width: 0; max-width: 100%; }
+notatio-manipulate > dynamic-box,
+dynamic-box[display] { min-width: 0; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+notatio-manipulate > dynamic-box:not([display]) { display: block; }
 knob-box, toggler-box { display: inline; }
 
 .knob-box-grip,

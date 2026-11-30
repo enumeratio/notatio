@@ -1,7 +1,7 @@
 id	in	out	verdict
 ei-at-0	exp_integral_ei(0)	Ei(0)	
 ei-1	enumeratio_n(exp_integral_ei(1))	1.89511781635594	
-normal-series-expintegralei-x-x-positiveinfinity	(SR(exp_integral_ei(SR.var("x"))).series(SR.var("x") == oo, 6 + 1)).truncate()	None	inconclusive
+normal-series-expintegralei-x-x-positiveinfinity	(enumeratio_series(exp_integral_ei(SR.var("x")), SR.var("x"), oo, 6)).truncate()	ValueError: power::eval(): division by zero	error
 n-expintegralei-2-50	enumeratio_n(exp_integral_ei(2), 50)	4.95423435600189	
 expintegralei-list-positiveinfinity	[exp_integral_ei(oo), exp_integral_ei(-oo), exp_integral_ei((oo * (0 + 1*I))), exp_integral_ei((oo * (0 + -1*I)))]	[Ei(+Infinity), Ei(-Infinity), Ei((I)*Infinity), Ei((-I)*Infinity)]	disagree
 expintegralei-complexinfinity	exp_integral_ei(unsigned_infinity)	Ei(Infinity)	disagree

@@ -1,2 +1,2 @@
-id	in
-from-a-set-composition	[[2, 4], [1], [3]]
+id	in	out	verdict
+from-a-set-composition	[[2, 4], [1], [3]]	[[2, 4], [1], [3]]	disagree

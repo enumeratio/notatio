@@ -1,5 +1,5 @@
-id	in
-bernoulli-pdf-exact	PDF[BernoulliDistribution[Rational[1, 3]], 1]
-bernoulli-cdf-exact	CDF[BernoulliDistribution[Rational[1, 3]], 0]
-bernoulli-mean-exact	Mean[BernoulliDistribution[Rational[1, 3]]]
-bernoulli-variance-exact	Variance[BernoulliDistribution[Rational[1, 3]]]
+id	in	out	tex.in	tex.out
+bernoulli-pdf-exact	PDF[BernoulliDistribution[Rational[1, 3]], 1]	1/3	\text{PDF}\left[\text{BernoulliDistribution}\left[\frac{1}{3}\right],1\right]	\frac{1}{3}
+bernoulli-cdf-exact	CDF[BernoulliDistribution[Rational[1, 3]], 0]	2/3	\text{CDF}\left[\text{BernoulliDistribution}\left[\frac{1}{3}\right],0\right]	\frac{2}{3}
+bernoulli-mean-exact	Mean[BernoulliDistribution[Rational[1, 3]]]	1/3	\text{Mean}\left[\text{BernoulliDistribution}\left[\frac{1}{3}\right]\right]	\frac{1}{3}
+bernoulli-variance-exact	Variance[BernoulliDistribution[Rational[1, 3]]]	2/9	\text{Variance}\left[\text{BernoulliDistribution}\left[\frac{1}{3}\right]\right]	\frac{2}{9}

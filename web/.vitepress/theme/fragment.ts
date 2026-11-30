@@ -9,6 +9,7 @@
 
 import type { Router } from "vitepress";
 import { ref } from "vue";
+import { asyncHydrated } from "./hydration.ts";
 
 export interface Fragment {
   readonly target: string;
@@ -155,5 +156,7 @@ export function installFragment(router: Router): void {
     await after?.(href);
     sync(true);
   };
-  sync(true);
+  // The root has mounted but the page's async components may not have hydrated; the class
+  // goes on after, or Vue reads it as a mismatch with the server's markup.
+  void asyncHydrated().then(() => sync(true));
 }

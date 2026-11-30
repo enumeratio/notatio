@@ -1,6 +1,8 @@
-id	section	role	expr	expected	known	source	caption	epsil.back	wolfram.kind	wolfram.note
-a-perfect-square-is-never-negative			[FunctionSign, [Power, x, 2], x]	1	1	Wolfram 15.0.0, hand cross-checked	A perfect square is never negative			
-a-sum-of-a-square-and-a-positive-constant			[FunctionSign, [Divide, 1, [Add, [Power, x, 2], 1]], x]	1	1	Wolfram 15.0.0, hand cross-checked	1/(x^2+1) is defined and positive for every real x			
-exp-is-always-positive			[FunctionSign, [Exp, x], x]	1			Exp is always positive			
-map-function-functionsign-1-x-1-list-x-pow-2-x	Scope		[Map, [Function, [Block, [FunctionSign, _1, x]], _1], [List, [Power, x, 2], [Add, [Power, x, 2], 1]]]	[List, 1, 1]			Squares are never negative, so the sign is 1 on a list	Unreadable		
-a-cubic-changes-sign	Properties		[FunctionSign, [Power, x, 3], x]	[FunctionSign, [Power, x, 3], x]	[FunctionSign, [Power, x, 3], x]	Wolfram 15.0.0, hand cross-checked	A cubic is negative for x<0 and positive for x>0		unevaluated	We leave the call unevaluated; Wolfram answers Indeterminate.
+id	section	role	expr	expected	known	source	caption	epsil.back
+a-perfect-square-is-never-negative			[FunctionSign, [Power, x, 2], x]	1	1	Wolfram 15.0.0, hand cross-checked	A perfect square is never negative	
+a-sum-of-a-square-and-a-positive-constant			[FunctionSign, [Divide, 1, [Add, [Power, x, 2], 1]], x]	1	1	Wolfram 15.0.0, hand cross-checked	1/(x^2+1) is defined and positive for every real x	
+exp-is-always-positive			[FunctionSign, [Exp, x], x]	1			Exp is always positive	
+map-function-functionsign-1-x-1-list-x-pow-2-x	Scope		[Map, [Function, [Block, [FunctionSign, _1, x]], _1], [List, [Power, x, 2], [Add, [Power, x, 2], 1]]]	[List, 1, 1]			Squares are never negative, so the sign is 1 on a list	Unreadable
+a-cubic-changes-sign	Properties		[FunctionSign, [Power, x, 3], x]	NaN	NaN	Wolfram 15.0.0, hand cross-checked	A cubic is negative for x<0 and positive for x>0	
+a-quartic-with-several-terms-stays-unevaluated	Properties	test	[FunctionSign, [Add, [Power, x, 4], [Multiply, 2, [Power, x, 2]], -1], x]	[FunctionSign, [Add, [Power, x, 4], [Multiply, 2, [Power, x, 2]], -1], x]			An even quartic of several terms: no root count here, so the call stays unevaluated	
+tan-has-poles-so-its-sign-is-indeterminate	Properties	test	[FunctionSign, [Tan, x], x]	NaN			Tan is undefined at odd multiples of pi/2, so it is not defined on all of the reals	

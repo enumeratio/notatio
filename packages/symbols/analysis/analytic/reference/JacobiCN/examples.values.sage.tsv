@@ -23,8 +23,8 @@ cn-0-3-0-2i-1-5	enumeratio_n(jacobi_cn((RealField(200)("0.3") + RealField(200)("
 cn-0-5-0-3i-3	enumeratio_n(jacobi_cn((0.5 + RealField(200)("-0.3")*I), 3))	0.898370778663918 + 0.0991882801707142*I	
 cn-0-3-0-2i-0-7	enumeratio_n(jacobi_cn((RealField(200)("0.3") + RealField(200)("0.2")*I), RealField(200)("-0.7")))	0.975830356552470 - 0.0609262197145672*I	
 cn-0-5-0-3i-3-2	enumeratio_n(jacobi_cn((0.5 + RealField(200)("-0.3")*I), -3))	0.949629189769531 + 0.195693097379752*I	
-series-jacobicn-z-m-z-0-7	SR(jacobi_cn(SR.var("z"), SR.var("m"))).series(SR.var("z") == 0, 7 + 1)	1 + (-1/2)*z^2 + (1/6*m + 1/24)*z^4 + (-1/45*m^2 - 11/180*m - 1/720)*z^6 + Order(z^8)	
-series-jacobicn-z-m-m-0-1	SR(jacobi_cn(SR.var("z"), SR.var("m"))).series(SR.var("m") == 0, 1 + 1)	ValueError: power::eval(): division by zero	error
+series-jacobicn-z-m-z-0-7	enumeratio_series(jacobi_cn(SR.var("z"), SR.var("m")), SR.var("z"), 0, 7)	1 + (-1/2)*z^2 + (1/6*m + 1/24)*z^4 + (-1/45*m^2 - 11/180*m - 1/720)*z^6 + Order(z^8)	
+series-jacobicn-z-m-m-0-1	enumeratio_series(jacobi_cn(SR.var("z"), SR.var("m")), SR.var("m"), 0, 1)	ValueError: power::eval(): division by zero	error
 m-greater-than-1-via-the-reciprocal-modulus	enumeratio_n(jacobi_cn(RealField(200)("0.3"), 1.5))	0.957262699025985 + 9.25625363194191e-20*I	
 m-less-than-0-via-the-imaginary-modulus	enumeratio_n(jacobi_cn(RealField(200)("0.3"), -2))	0.952664569791102	
 a-complex-argument-u	enumeratio_n(jacobi_cn((RealField(200)("0.3") + RealField(200)("0.4")*I), 0.5))	1.02799287200799 - 0.123775864136756*I	
@@ -32,8 +32,8 @@ matrixfunction-function-jacobicn-neg-1-over-3
 list-jacobicn-z-0-jacobicn-z-1	[jacobi_cn(SR.var("z"), 0), jacobi_cn(SR.var("z"), 1)]	[cos(z), sech(z)]	
 n-jacobicn-2-1-over-3-50	enumeratio_n(jacobi_cn(2, (1/3)), 50)	-0.216378369067458	
 list-jacobicn-0-m-jacobicn-1-over-2-times	[jacobi_cn(0, SR.var("m")), jacobi_cn(((1/2) * elliptic_kc(SR.var("m"))), SR.var("m")), jacobi_cn(elliptic_kc(SR.var("m")), SR.var("m"))]	[1, jacobi_cn(1/2*elliptic_kc(m), m), jacobi_cn(elliptic_kc(m), m)]	disagree
-series-jacobicn-x-1-over-3-x-0-7	SR(jacobi_cn(SR.var("x"), (1/3))).series(SR.var("x") == 0, 7 + 1)	1 + (-1/2)*x^2 + 7/72*x^4 + (-157/6480)*x^6 + Order(x^8)	
-series-jacobicn-1-m-m-0-3	SR(jacobi_cn(1, SR.var("m"))).series(SR.var("m") == 0, 3 + 1)	ValueError: power::eval(): division by zero	error
+series-jacobicn-x-1-over-3-x-0-7	enumeratio_series(jacobi_cn(SR.var("x"), (1/3)), SR.var("x"), 0, 7)	1 + (-1/2)*x^2 + 7/72*x^4 + (-157/6480)*x^6 + Order(x^8)	
+series-jacobicn-1-m-m-0-3	enumeratio_series(jacobi_cn(1, SR.var("m")), SR.var("m"), 0, 3)	ValueError: power::eval(): division by zero	error
 d-jacobicn-u-m-m	diff(jacobi_cn(SR.var("u"), SR.var("m")), SR.var("m"))	-1/2*(u + elliptic_e(arcsin(jacobi_sn(u, m)), m)/(m - 1))*jacobi_dn(u, m)*jacobi_sn(u, m)/m + 1/2*jacobi_cn(u, m)*jacobi_sn(u, m)^2/(m - 1)	disagree
 u-0-is-1-for-any-m	jacobi_cn(0, SR.var("m"))	1	
 m-0-reduces-to-cos-u	jacobi_cn(SR.var("u"), 0)	cos(u)	

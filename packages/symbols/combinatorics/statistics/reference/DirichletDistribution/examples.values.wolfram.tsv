@@ -1,4 +1,4 @@
-id	in
-dirichlet-mean	Mean[DirichletDistribution[List[1, 4, 5]]]
-dirichlet-variance	Variance[DirichletDistribution[List[1, 4, 5]]]
-dirichlet-pdf	PDF[DirichletDistribution[List[1, 4, 5]], List[Rational[1, 10], Rational[2, 5]]]
+id	in	out	tex.in	tex.out
+dirichlet-mean	Mean[DirichletDistribution[List[1, 4, 5]]]	{1/10, 2/5}	\text{Mean}[\text{DirichletDistribution}[\{1,4,5\}]]	\left\{\frac{1}{10},\frac{2}{5}\right\}
+dirichlet-variance	Variance[DirichletDistribution[List[1, 4, 5]]]	{9/1100, 6/275}	\text{Variance}[\text{DirichletDistribution}[\{1,4,5\}]]	\left\{\frac{9}{1100},\frac{6}{275}\right\}
+dirichlet-pdf	PDF[DirichletDistribution[List[1, 4, 5]], List[Rational[1, 10], Rational[2, 5]]]	252/25	\text{PDF}\left[\text{DirichletDistribution}[\{1,4,5\}],\left\{\frac{1}{10},\frac{2}{5}\right\}\right]	\frac{252}{25}

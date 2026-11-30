@@ -32,4 +32,4 @@ q-1-x-e-x-symbolically	(gamma_inc(1, SR.var("x")) / gamma(1))	e^(-x)
 q-2-x-1-x-e-x-through-q-s-x-gamma-s-x-gamma-s	(gamma_inc(2, SR.var("x")) / gamma(2))	gamma(2, x)	
 q-1-2-x-erfc-sqrt-x-see-erfc	(gamma_inc((1/2), SR.var("x")) / gamma((1/2)))	-erf(sqrt(x)) + 1	
 a-non-integer-order-combined-with-negative-z	(gamma_inc(2.5, -1) / gamma(2.5))	1.00000000000000 - 0.628008230288381*I	
-gamma-regularized-0-0-is-indeterminate	(gamma_inc(0, 0) / gamma(0))	RuntimeError: indeterminate expression: 0 * infinity encountered.	error
+gamma-regularized-0-0-is-indeterminate	(gamma_inc(0, 0) / gamma(0))	RuntimeError: indeterminate expression: 0 * infinity encountered.	

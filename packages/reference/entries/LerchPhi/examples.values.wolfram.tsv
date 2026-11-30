@@ -261,7 +261,7 @@ n-lerchphi-1p5-2-plus-i-2	N[LerchPhi[1.5, Complex[2, 1], 2]]	-0.0474462179717631
 n-lerchphi-1p5-2-plus-i-0p5	N[LerchPhi[1.5, Complex[2, 1], 0.5]]	3.3830483897788204 + 1.7479834843533162*I		N[\Phi (1.5,2+i,0.5)]	3.38305\, +1.74798 i	
 n-lerchphi-1p5-2-plus-i-5-over-2	N[LerchPhi[1.5, Complex[2, 1], Rational[5, 2]]]	-0.13623106961632636 - 0.24217666122591808*I		N\left[\Phi \left(1.5,2+i,\frac{5}{2}\right)\right]	-0.136231-0.242177 i	
 n-lerchphi-1p5-2-plus-i-neg-2p5	N[LerchPhi[1.5, Complex[2, 1], -2.5]]	19.05095385185434 + 11.260195772958092*I		N[\Phi (1.5,2+i,-2.5)]	19.051\, +11.2602 i	disagree
-n-lerchphi-neg-1p5e6-neg-15-5-over-2	N[LerchPhi[-1500000, -15, Rational[5, 2]]]					
+n-lerchphi-neg-1p5e6-neg-15-5-over-2	N[LerchPhi[-1500000, -15, Rational[5, 2]]]	0.00029192926025389267		N\left[\Phi \left(-1500000,-15,\frac{5}{2}\right)\right]	0.000291929	
 n-lerchphi-neg-1p5-2-1	N[LerchPhi[-1.5, 2, 1]]	0.7649204402503804		N[\Phi (-1.5,2,1)]	0.76492	
 n-lerchphi-neg-1p5-2-2	N[LerchPhi[-1.5, 2, 2]]	0.1567197064997469 + 5.721258238267586*^-16*I		N[\Phi (-1.5,2,2)]	0.15672\, +\text{5.721258238267586$\grave{ }$*${}^{\wedge}$-16} i	
 n-lerchphi-neg-1p5-2-0p5	N[LerchPhi[-1.5, 2, 0.5]]	3.545004558874938 - 5.748616730151821*^-17*I		N[\Phi (-1.5,2,0.5)]	3.545\, -\text{5.748616730151821$\grave{ }$*${}^{\wedge}$-17} i	
@@ -380,14 +380,14 @@ n-lerchphi-tiny-z-complex-s-neg-1-neg-2i-2	N[LerchPhi[-1*^-12, Complex[-1, -2], 
 n-lerchphi-s-0-is-1-over-1-minus-z-at-900000i	N[LerchPhi[Complex[0, 900000], 0, -6.677]]	1.2345679012330436*^-12 + 1.1111111111097395*^-6*I		N[\Phi (900000 i,0,-6.677)]	\text{1.2345679012330436$\grave{ }$*${}^{\wedge}$-12}+\text{1.1111111111097395$\grave{ }$*${}^{\wedge}$-6} i	
 n-lerchphi-past-the-unit-disk-imaginary-s-and-a	N[LerchPhi[Complex[1, 2], Complex[0, 1], Complex[0, -2]]]	3.4703637330540813 - 3.2538796215942924*I		N[\Phi (1+2 i,i,-2 i)]	3.47036\, -3.25388 i	disagree
 n-lerchphi-tiny-negative-z-negative-integer-s	N[LerchPhi[-1*^-12, -3, 2]]	7.999999999973		N\left[\Phi \left(-\frac{1}{1000000000000},-3,2\right)\right]	8.	
-n-lerchphi-4-neg-1-neg-2-polynomial-s	N[LerchPhi[4, -1, -2]]					
+n-lerchphi-4-neg-1-neg-2-polynomial-s	N[LerchPhi[4, -1, -2]]	13.11111111111111		N[\Phi (4,-1,-2)]	13.1111	disagree
 lerchphi-neg-3-neg-2-1-over-2	LerchPhi[-3, -2, Rational[1, 2]]	-1/32		\Phi \left(-3,-2,\frac{1}{2}\right)	-\frac{1}{32}	
 n-lerchphi-neg-2-neg-3-5-over-2	N[LerchPhi[-2, -3, Rational[5, 2]]]	1.6712962962962963		N\left[\Phi \left(-2,-3,\frac{5}{2}\right)\right]	1.6713	
 n-lerchphi-neg-9000-neg-1e-12-neg-3	N[LerchPhi[-9000, -1*^-12, -3]]	7.290000000671805*^11 - 0.0020507265199300024*I		N\left[\Phi \left(-9000,-\frac{1}{1000000000000},-3\right)\right]	7.29\times 10^{11}-0.00205073 i	disagree
 n-lerchphi-neg-900000-neg-1e-12-neg-3	N[LerchPhi[-900000, -1*^-12, -3]]	7.289997436827616*^17 + 3.393428292954208*^7*I		N\left[\Phi \left(-900000,-\frac{1}{1000000000000},-3\right)\right]	7.29\times 10^{17}+3.39343\times 10^7 i	disagree
 n-lerchphi-6-2-neg-1-over-2-on-the-branch-cut	N[LerchPhi[6, 2, Rational[-1, 2]]]	24.096555362791864 - 13.78812481769613*I		N\left[\Phi \left(6,2,-\frac{1}{2}\right)\right]	24.0966\, -13.7881 i	
-n-lerchphi-neg-1e-12-3-2-a-tiny-argument	N[LerchPhi[Complex[-1*^-12, 0], -3, 2]]					
-outside-the-unit-disk-with-a-large-s	LerchPhi[Complex[-1.2, 0.7], 100, 3]					
+n-lerchphi-neg-1e-12-3-2-a-tiny-argument	N[LerchPhi[Complex[-1*^-12, 0], -3, 2]]	7.999999999973		N\left[\Phi \left(-\frac{1}{1000000000000}+0 i,-3,2\right)\right]	8.	
+outside-the-unit-disk-with-a-large-s	LerchPhi[Complex[-1.2, 0.7], 100, 3]	-1.1701401541962731*^-15 + 5.419785073683087*^-15*I		\Phi (-1.2+0.7 i,100,3)	-\text{1.1701401541962731$\grave{ }$*${}^{\wedge}$-15}+\text{5.419785073683087$\grave{ }$*${}^{\wedge}$-15} i	disagree
 n-lerch-phi-1-minus-1e-20-1-1-d30	N[LerchPhi[Rational[99999999999999999999, 100000000000000000000], 1, 1], 30]	46.05170185988091368082034611228609328883`30.	46.0517018598809136808203461123	N\left[\Phi \left(\frac{99999999999999999999}{100000000000000000000},1,1\right),30\right]	46.0517018598809136808203461123	
 n-lerch-phi-0-2-plus-1e-20-neg-half-d30	N[LerchPhi[0, Rational[200000000000000000001, 100000000000000000000], Rational[-1, 2]], 30]	4.0000000000000000000277258872223978123767853754611107030082`30.	4.00000000000000000002772588722	N\left[\Phi \left(0,\frac{200000000000000000001}{100000000000000000000},-\frac{1}{2}\right),30\right]	4.00000000000000000002772588722	
 n-lerch-phi-1-minus-1e-20-2-1-d30	N[LerchPhi[Rational[99999999999999999999, 100000000000000000000], 2, 1], 30]	1.6449340668482264360183474887156983167732075000640885275479`30.	1.64493406684822643601834748872	N\left[\Phi \left(\frac{99999999999999999999}{100000000000000000000},2,1\right),30\right]	1.64493406684822643601834748872	

@@ -2,7 +2,7 @@
 // (`box-render.ts`, `control-box.ts`): neither imports the other, so what both need sits here.
 
 import type { MathJsonExpression } from "@cortex-js/compute-engine/epsil";
-import { serializeExpression } from "@notatio/formats/expression";
+import { parseExpression, serializeExpression } from "@notatio/formats/expression";
 import { expandDictionaries } from "./latex.ts";
 
 type Json = MathJsonExpression;
@@ -17,11 +17,7 @@ export const opsOf = (node: unknown): Json[] => {
   return Array.isArray(fn) ? (fn.slice(1) as Json[]) : [];
 };
 
-export const symOf = (node: unknown): string | undefined => {
-  if (typeof node === "string") return node;
-  const sym = (node as { sym?: unknown })?.sym;
-  return typeof sym === "string" ? sym : undefined;
-};
+export { symOf } from "./sym-of.ts";
 
 export const numOf = (node: unknown): number | undefined => {
   if (typeof node === "number") return node;
@@ -45,7 +41,48 @@ export const strOf = (node: unknown): string | undefined => {
  * the printer would write its values as bare data (a `[List, …]` value as a list holding the text
  * "List"), which parses back as something else.
  */
-export const epsil = (node: Json): string => serializeExpression(expandDictionaries(node) as Json);
+export function epsil(node: Json): string {
+  const quoted: string[] = [];
+  const text = serializeExpression(nameNodes(expandDictionaries(node), quoted) as Json);
+  return quoted.reduce((out, name, k) => out.replaceAll(placeholder(k), `\`${name}\``), text);
+}
+
+const NON_ASCII = /[^\x20-\x7e]/u;
+
+/** Whether `name` written bare is read back as that very symbol (`θ` is; `π` is read as `Pi`, `∞` as infinity). */
+const readsBack = new Map<string, boolean>();
+function bareReadsBack(name: string): boolean {
+  let ok = readsBack.get(name);
+  if (ok === undefined) {
+    const { json, errors } = parseExpression(name);
+    ok = errors.length === 0 && (json as { sym?: string })?.sym === name;
+    readsBack.set(name, ok);
+  }
+  return ok;
+}
+
+/** An ASCII name the printer writes bare, standing in for a name that needs backticks until they are put in. */
+const placeholder = (k: number): string => `zzquoted${k}zz`;
+
+/**
+ * The names outside ASCII in `node` as symbol nodes. The printer reads a bare string outside ASCII as a
+ * string literal and quotes it (`Cos(θ)` would print as `cos("θ")`), where a symbol node `θ` prints bare.
+ * A name prints bare exactly when the parser reads that text back as the same symbol; any other
+ * (`π` is read as `Pi`, `∞` as infinity) is backticked: its placeholder is recorded in `quoted`.
+ */
+function nameNodes(node: unknown, quoted: string[]): unknown {
+  if (typeof node === "string") {
+    if (!NON_ASCII.test(node) || node.startsWith("'")) return node;
+    if (bareReadsBack(node)) return { sym: node };
+    quoted.push(node);
+    return { sym: placeholder(quoted.length - 1) };
+  }
+  // The head of a call stays a string; its operands are the nodes.
+  if (Array.isArray(node)) return node.map((op, k) => (k === 0 && typeof op === "string" ? op : nameNodes(op, quoted)));
+  const fn = (node as { fn?: unknown })?.fn;
+  if (Array.isArray(fn)) return { ...(node as object), fn: fn.map((op, k) => (k === 0 ? op : nameNodes(op, quoted))) };
+  return node;
+}
 
 /**
  * The elements of a tuple -- `Tuple` or `List`, or the `Delimiter(Sequence(…))` a LaTeX

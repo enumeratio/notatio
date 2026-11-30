@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { DIRECTIVE_NAMES } from "../src/directive-names.ts";
+import { DIRECTIVE_NAMES, PLOT_WORDS } from "../src/directive-names.ts";
 import { isSystemName } from "../src/system-names.ts";
 import { decimalLiteralToWolfram, isWolframHead, isWolframOwnName, toWolfram } from "../src/to-wolfram.ts";
 
@@ -120,6 +120,12 @@ test("special forms: anonymous functions use slots", () => {
     "Sort[List[3, 1, 2], Function[Greater[Slot[1], Slot[2]]]]",
   );
   expect(toWolfram(["Function", ["Power", "_", 2]])).toBe("Function[Power[Slot[1], 2]]");
+});
+
+test("a symbol MathJSON writes verbatim is bare in Wolfram", () => {
+  expect(toWolfram(["Sin", "`θ`"])).toBe("Sin[θ]");
+  expect(toWolfram(["Sin", { sym: "φ" }])).toBe("Sin[φ]");
+  expect(toWolfram(["Sin", "`a b`"])).toBe("Sin[`a b`]");
 });
 
 test("a named slot is Wolfram's own Slot, vouched for", () => {
@@ -437,6 +443,7 @@ test("a decimal stays as written at a double's digits or fewer", () => {
 
 test("the named colors and style words are Wolfram's own names, and each is a System symbol", () => {
   expect(DIRECTIVE_NAMES.filter((name) => !isSystemName(name))).toEqual([]);
+  expect(PLOT_WORDS.filter((name) => !isSystemName(name))).toEqual([]);
   for (const name of ["Red", "LightBlue", "Thick", "Dashed", "Large"]) expect(isWolframOwnName(name)).toBe(true);
   // A color of ours that Wolfram does not name stays ours.
   expect(isWolframOwnName("Teal")).toBe(false);

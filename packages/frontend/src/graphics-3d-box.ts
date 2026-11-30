@@ -23,9 +23,10 @@ import {
   point3d,
   polygon3d,
 } from "@notatio/boxes";
+import { minMax } from "./extent.ts";
 import { type Gradient, sampleGradient } from "./palettes.ts";
 import { categoryColors, type ColorOptions, gradientOf, plotPalette, rampColor } from "./plot-color.ts";
-import { label } from "./plot-box.ts";
+import { label, NOTE_LINE, noteLines } from "./plot-box.ts";
 import type { Triple } from "./plot3d.ts";
 import { scale } from "./scales.ts";
 
@@ -68,7 +69,7 @@ const scaleNames = (o: Graphics3dOptions): OptionValue => [
 ];
 
 /** The options every figure in space carries; `defaults` are the view its kind starts at. */
-function chrome(
+export function chrome(
   o: Graphics3dOptions,
   range: readonly [Range, Range, Range],
   framing: "Fixed" | "Fit",
@@ -96,7 +97,7 @@ const EMPTY_RANGE: readonly [Range, Range, Range] = [
 ];
 
 /** A figure with nothing to draw: an empty frame, with no axes around nothing. */
-const emptyBox = (
+export const emptyBox = (
   o: Graphics3dOptions,
   framing: "Fixed" | "Fit",
   defaults: { azimuth: number; elevation: number },
@@ -107,8 +108,7 @@ const emptyBox = (
 function extent(values: readonly number[]): Range {
   const finite = values.filter(Number.isFinite);
   if (finite.length === 0) return [0, 1];
-  let lo = Math.min(...finite);
-  let hi = Math.max(...finite);
+  let [lo, hi] = minMax(finite);
   if (lo === hi) {
     lo -= 1;
     hi += 1;
@@ -157,10 +157,10 @@ export function surfaceBox(
   const Y = scale(o.yScale);
   const axisRange = (coords: readonly number[], s: typeof X): Range => {
     const t = coords.map((c) => s.fwd(c)).filter(Number.isFinite);
-    return [s.inv(Math.min(...t)), s.inv(Math.max(...t))];
+    const [lo, hi] = minMax(t);
+    return [s.inv(lo), s.inv(hi)];
   };
-  let zmin = Math.min(...finiteZ);
-  let zmax = Math.max(...finiteZ);
+  let [zmin, zmax] = minMax(finiteZ);
   if (zmin === zmax) {
     zmin -= 1;
     zmax += 1;
@@ -297,9 +297,11 @@ export interface ScatterOptions extends MeshOptions {
   size?: number;
   /** How much a far point shrinks and fades, 0 to 1 (default 0.45). */
   depthCue?: number;
+  /** Every point this color; without it the points take the gradient by height (`ColorFunction`). */
+  color?: string;
 }
 
-/** Points in space, colored by height on the gradient; a marker's size and opacity fall off with depth. */
+/** Points in space, one color or colored by height on the gradient; a marker's size and opacity fall off with depth. */
 export function scatterBox(points: readonly Triple[], o: ScatterOptions = {}): Box {
   const usable = points.filter((p) => p.every(Number.isFinite));
   const description = "3-D point plot";
@@ -314,7 +316,7 @@ export function scatterBox(points: readonly Triple[], o: ScatterOptions = {}): B
     [
       point3d({
         Points: usable.map((p) => [...p]),
-        PointColors: usable.map((p) => heightShade(sz(p[2]), gradient)),
+        PointColors: usable.map((p) => o.color ?? heightShade(sz(p[2]), gradient)),
         PointSize: o.size ?? 3.2,
         DepthCue: Math.max(0, Math.min(1, o.depthCue ?? 0.45)),
       }),
@@ -348,8 +350,9 @@ export function barChart3dBox(matrix: Grid, o: BarOptions = {}): Box {
   const defaults = { azimuth: 30, elevation: 25 };
   const flat = matrix.flat().filter(Number.isFinite);
   if (nx < 1 || ny < 1 || flat.length === 0) return emptyBox(o, "Fit", defaults, description);
-  const zlo = o.zRange ? o.zRange[0] : Math.min(0, ...flat);
-  const zhi = o.zRange ? o.zRange[1] : Math.max(...flat);
+  const [flatLo, flatHi] = minMax(flat);
+  const zlo = o.zRange ? o.zRange[0] : Math.min(0, flatLo);
+  const zhi = o.zRange ? o.zRange[1] : flatHi;
   const top = zhi === zlo ? zlo + 1 : zhi;
   const sz = unitScale(zlo, top);
   const gradient = gradientOf(o);
@@ -401,6 +404,30 @@ export function barChart3dBox(matrix: Grid, o: BarOptions = {}): Box {
   });
 }
 
+/**
+ * Primitives a `Graphics3D` places, in the frame of `range` (a cube, so the three axes share a
+ * scale). `notes` say what the expression held that is not drawn. Nothing to draw is an empty frame.
+ */
+export function graphics3dMarksBox(
+  items: readonly Box[],
+  range: readonly [Range, Range, Range] | undefined,
+  o: Graphics3dOptions = {},
+  notes: readonly string[] = [],
+): Box {
+  const description = "3-D graphics";
+  const defaults = { azimuth: 30, elevation: 25 };
+  // A note takes a line under the figure, so the figure keeps its size.
+  const tall = (options: Record<string, OptionValue>): Record<string, OptionValue> => {
+    const lines = noteLines(notes).length;
+    if (lines === 0) return options;
+    const [width, height] = options["ImageSize"] as [number, number];
+    return { ...options, ImageSize: [width, height + NOTE_LINE * lines], Notes: [...notes] };
+  };
+  if (items.length === 0 || range === undefined)
+    return graphics3d([], tall({ ...chrome(o, EMPTY_RANGE, "Fit", defaults, description), Axes: false }));
+  return graphics3d([...items], tall(chrome(o, range, "Fit", defaults, description)));
+}
+
 // ── Curves ───────────────────────────────────────────────────────────────────────────────
 
 /** A curve in space's options. */
@@ -413,6 +440,11 @@ export interface CurveOptions extends Graphics3dOptions {
   torus?: { major: number; minor: number } | undefined;
   /** Mark one point, as a fraction of the way along the curve. */
   marker?: number | undefined;
+  /**
+   * One continuous line in one color: no casing (which breaks a strand where another passes in front, and
+   * reads as a dashed line where a curve winds on itself) and no color along the parameter.
+   */
+  solid?: { readonly color?: string } | undefined;
 }
 
 /** The torus's mesh around the curve's origin: `rings` around the axis by `around` the tube. */
@@ -433,7 +465,7 @@ export function curveBox(points: readonly Triple[], o: CurveOptions = {}): Box {
   const loop = o.closed === false ? usable : [...usable, usable[0]!];
   const spans = [0, 1, 2].map((k) => {
     const v = usable.map((p) => p[k]!);
-    return [Math.min(...v), Math.max(...v)] as const;
+    return minMax(v);
   });
   // One scale for every axis: each range is as wide as the widest, about its own middle.
   const span = Math.max(...spans.map(([lo, hi]) => hi - lo), 1e-9);
@@ -475,12 +507,18 @@ export function curveBox(points: readonly Triple[], o: CurveOptions = {}): Box {
     );
   }
   items.push(
-    line3d({
-      Points: loop.map((p) => [...p]),
-      VertexColors: loop.map((_, i) => rampColor(palette, i / (loop.length - 1))),
-      Thickness: o.stroke ?? 2.4,
-      Casing: true,
-    }),
+    o.solid === undefined
+      ? line3d({
+          Points: loop.map((p) => [...p]),
+          VertexColors: loop.map((_, i) => rampColor(palette, i / (loop.length - 1))),
+          Thickness: o.stroke ?? 2.4,
+          Casing: true,
+        })
+      : line3d({
+          Points: loop.map((p) => [...p]),
+          VertexColors: loop.map(() => o.solid?.color ?? "currentColor"),
+          Thickness: o.stroke ?? 2.4,
+        }),
   );
   if (o.marker !== undefined && Number.isFinite(o.marker)) {
     const phase = ((o.marker % 1) + 1) % 1;

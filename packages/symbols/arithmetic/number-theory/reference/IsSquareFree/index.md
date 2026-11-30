@@ -29,7 +29,7 @@ names:
 bindings:
   - origin: mapped
     form: sage
-    template: is_squarefree($1)
+    template: enumeratio_is_squarefree($1)
     arity: 1
     threadArgOnly: 1
     checked:

@@ -1,5 +1,5 @@
-id	in
-nexpectation-sin-of-normal	NExpectation[Sin[x], Distributed[x, NormalDistribution[2, 3]]]
-nexpectation-cube-of-exponential	NExpectation[Power[x, 3], Distributed[x, enumeratio`ExponentialDistribution[2]]]
-nexpectation-poisson-reciprocal	NExpectation[Power[Plus[x, 1], -1], Distributed[x, PoissonDistribution[3]]]
-nexpectation-binomial-cube-finite-sum	NExpectation[Power[x, 3], Distributed[x, BinomialDistribution[5, Rational[2, 5]]]]
+id	in	out	tex.in	tex.out	verdict
+nexpectation-sin-of-normal	NExpectation[Sin[x], Distributed[x, NormalDistribution[2, 3]]]	0.010101381966839011	\text{NExpectation}[\sin (x),x\unicode{f3d2}\text{NormalDistribution}[2,3]]	0.0101014	
+nexpectation-cube-of-exponential	NExpectation[Power[x, 3], Distributed[x, enumeratio`ExponentialDistribution[2]]]	NExpectation[x^3, Distributed[x, enumeratio`ExponentialDistribution[2]]]	\text{NExpectation}\left[x^3,x\unicode{f3d2}\text{enumeratio$\grave{ }$ExponentialDistribution}(2)\right]	\text{NExpectation}\left[x^3,x\unicode{f3d2}\text{enumeratio$\grave{ }$ExponentialDistribution}(2)\right]	disagree
+nexpectation-poisson-reciprocal	NExpectation[Power[Plus[x, 1], -1], Distributed[x, PoissonDistribution[3]]]	0.3167376438773787	\text{NExpectation}\left[\frac{1}{x+1},x\unicode{f3d2}\text{PoissonDistribution}[3]\right]	0.316738	
+nexpectation-binomial-cube-finite-sum	NExpectation[Power[x, 3], Distributed[x, BinomialDistribution[5, Rational[2, 5]]]]	15.440000000000001	\text{NExpectation}\left[x^3,x\unicode{f3d2}\text{BinomialDistribution}\left[5,\frac{2}{5}\right]\right]	15.44	

@@ -44,9 +44,11 @@ export {
   compareCombination,
   compareCombinations,
   compareMachine,
+  compareHeldCall,
   comparePythonStructured,
   linearCombination,
   normalise,
+  parsePadic,
   parsePython,
   type Verdict,
 } from "./compare.ts";
@@ -65,6 +67,15 @@ export {
   UNCONSTRAINED,
   valuesOnly,
 } from "./structural.ts";
+export {
+  bothDecline,
+  oursDeclines,
+  ourShape,
+  type OurShape,
+  type Refusal,
+  refusesByError,
+  theirRefusal,
+} from "./refusal.ts";
 export { DIVERGENCE_KINDS, type Divergence, type DivergenceKind } from "./divergence.ts";
 export {
   collectRecords,

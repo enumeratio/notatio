@@ -21,6 +21,7 @@ bindings:
     form: sage
     template: rational_reconstruction($1, $2)
     arity: 2
+    threadArgOnly: 1
 ---
 
 - Every residue is the image of infinitely many fractions, but at most one with $2ND < m$ — so under the default balanced bounds the answer, when it exists, is unique.

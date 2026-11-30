@@ -7,6 +7,7 @@ import {
   paramsOf,
   type PlotChoice,
 } from "./infer-controls.ts";
+import { COMPLEX_PART_HEADS } from "./complex-parts.ts";
 import { CHART_HEADS, PLANE_LAYER_HEADS, type PlaneLayer, type PlaneShow, PLOT_HEADS } from "./plot-lowering.ts";
 import { GRAPHICS_3D_HEADS } from "./graphics-3d-lowering.ts";
 import { type MathJsonExpression } from "@cortex-js/compute-engine/epsil";
@@ -26,6 +27,7 @@ import { renderBox } from "./box-render.ts";
 import { fieldSourcesOf, regionFunctionOf } from "./field-margin.ts";
 import { plainJson } from "./graphics-rules.ts";
 import { GRADIENTS } from "./palettes.ts";
+import { type Primitive, primitivesOf } from "./primitives.ts";
 import type { ScaleName } from "./scales.ts";
 import {
   clean,
@@ -282,6 +284,39 @@ function oneVariable(
   return out;
 }
 
+/** The most integers a `DiscretePlot` samples (a plot samples at most as many points). */
+const DISCRETE_MAX = 1000;
+
+/**
+ * `DiscretePlot(f, (n, hi))`, `(n, lo, hi)` or `(n, lo, hi, step)`: `f` sampled at the integers of the
+ * iterator (from 1 when `lo` is left out) and drawn as stems, so it is a `Plot` sampled at those points
+ * (`samples`, `mode`, `fill`). A literal list is a chart of its values (`data`).
+ */
+function discreteAttributes(ops: readonly Json[]): Record<string, string> {
+  if (headOf(ops[0]) === "List") return { type: "discrete", data: json(ops[0]) };
+  const out: Record<string, string> = {};
+  if (ops[0] !== undefined) out["value"] = epsil(ops[0]);
+  const parts = tupleOf(ops[1]) ?? (headOf(ops[1]) === "Set" ? opsOf(ops[1]) : undefined);
+  const variable = symOf(parts?.[0]);
+  if (variable) out["var"] = variable;
+  if (parts === undefined) return out;
+  const [lo, hi, step] =
+    parts.length === 2
+      ? [1, realOf(parts[1]), 1]
+      : [realOf(parts[1]), realOf(parts[2]), parts[3] === undefined ? 1 : realOf(parts[3])];
+  if (lo === undefined || hi === undefined || step === undefined || !(step > 0) || hi < lo) return out;
+  const count = Math.min(DISCRETE_MAX, Math.floor((hi - lo) / step + 1e-9) + 1);
+  return {
+    ...out,
+    domain: `${lo},${lo + step * (count - 1)}`,
+    "ticks-x": "integers",
+    samples: String(Math.max(2, count)),
+    mode: "points",
+    adaptive: "false",
+    fill: "true",
+  };
+}
+
 /** Attributes for a function of two variables over two iterators. */
 function twoVariables(
   ops: readonly Json[],
@@ -308,6 +343,11 @@ const chart = (head: string, type: string, options?: VisualSymbol["options"]): V
   attributes: dataOnly,
   ...(options && { options }),
 });
+
+/** Whether a `BoxWhiskerChart`'s second argument asks for `"Outliers"`: alone, or in a list of specs. */
+const hasOutliers = (spec: Json | undefined): boolean =>
+  spec !== undefined &&
+  (strOf(spec) === "Outliers" || (entriesOf(spec)?.some((e) => strOf(e) === "Outliers") ?? false));
 
 /** A graph or tree plot: its structure in `data`, drawn as a diagram by `<graphics-box>`. */
 const graph = (head: string, layout: string): VisualSymbol => ({
@@ -490,9 +530,19 @@ const gradientName = (value: Json): string | undefined => {
   return GRADIENTS.find((g) => g.name === wanted)?.name;
 };
 
+/** The option an unread value leaves: nothing in the settings, and a sentence for `optionIssuesOf`. */
+const unread = (name: string, value: Json, why: string): Record<string, string> => ({
+  [OPTION_ISSUES]: `${name} -> ${epsil(value)}: ${why}`,
+});
+
+/** A gradient name this value is not: `ColorFunction -> "Rainbow"` is said, not drawn as another gradient. */
+const noGradient = (value: Json): Record<string, string> =>
+  unread("ColorFunction", value, `no gradient of that name; the names are ${GRADIENTS.map((g) => g.name).join(", ")}`);
+
 const colorFunction = (value: Json): Record<string, string> => {
   const gradient = gradientName(value);
-  return gradient === undefined ? {} : { gradient };
+  if (gradient !== undefined) return { gradient };
+  return typeof (strOf(value) ?? symOf(value)) === "string" ? noGradient(value) : {};
 };
 
 /**
@@ -503,7 +553,8 @@ const plotColorFunction = (value: Json): Record<string, string> => {
   const axis = (strOf(value) ?? symOf(value))?.toLowerCase();
   if (axis === "x" || axis === "y") return { "color-by": axis };
   const gradient = gradientName(value);
-  return gradient === undefined ? {} : { "color-by": "x", gradient };
+  if (gradient !== undefined) return { "color-by": "x", gradient };
+  return typeof (strOf(value) ?? symOf(value)) === "string" ? noGradient(value) : {};
 };
 
 /** `FrameLabel -> [x, y]`: the captions of a framed plot's two axes. */
@@ -536,11 +587,73 @@ const axesLabel = frameLabel;
 /** The 2-D vector plots' options: the axis captions, and the gradient their values are drawn from. */
 const VECTOR_OPTIONS = { ...AXES_LABEL_OPTIONS, PlotLabel: "label", ColorFunction: colorFunction };
 
+/** `PlotLegends -> Automatic` (or `True`) on a plot colored by value: a color bar beside it. */
+const BAR_LEGEND = {
+  PlotLegends: (value: Json): Record<string, string> => ({ legend: isOff(value) ? "false" : "true" }),
+};
+
+/** A count of grid points an option gives: a whole number from 2. */
+const gridCount = (node: Json | undefined): string | undefined => {
+  const n = node === undefined ? undefined : realOf(node);
+  return n !== undefined && Number.isInteger(n) && n >= 2 ? String(n) : undefined;
+};
+
+/**
+ * `VectorColorFunction -> None` draws a field in one color; `Automatic` is the default (magnitude on
+ * the gradient) and a gradient's name picks the gradient.
+ */
+const vectorColorFunction = (value: Json): Record<string, string> => {
+  const word = symOf(value);
+  if (word === "None") return { "vector-color": "false" };
+  if (word === "Automatic") return {};
+  const gradient = gradientName(value);
+  return gradient !== undefined
+    ? { gradient }
+    : unread("VectorColorFunction", value, "not None, Automatic or a gradient's name");
+};
+
+/** What `VectorPlot` and `ListVectorPlot` read besides: how their arrows are scaled and how many there are. */
+const ARROW_OPTIONS = {
+  ...VECTOR_OPTIONS,
+  ...BAR_LEGEND,
+  VectorColorFunction: vectorColorFunction,
+  // `None` (the default) is one length for every arrow; `Automatic` scales with magnitude up to a cap.
+  VectorScaling: (value: Json): Record<string, string> => {
+    const word = strOf(value) ?? symOf(value);
+    if (word === "None") return {};
+    if (word === "Automatic") return { scaling: "auto" };
+    if (word === "Linear") return { scaling: "linear" };
+    return unread("VectorScaling", value, 'not None, Automatic or "Linear"');
+  },
+  VectorPoints: (value: Json): Record<string, string> => {
+    const one = gridCount(value);
+    if (one !== undefined) return { n: one };
+    const pair = entriesOf(value)?.map(gridCount);
+    return pair?.length === 2 && pair.every((c) => c !== undefined)
+      ? { points: pair.join(",") }
+      : unread("VectorPoints", value, "not a count from 2, or a pair of them");
+  },
+} satisfies VisualSymbol["options"];
+
+/** What `StreamPlot` and `ListStreamPlot` read besides: how their lines are colored and how many seeds there are. */
+const STREAMLINE_OPTIONS = {
+  ...VECTOR_OPTIONS,
+  ...BAR_LEGEND,
+  VectorColorFunction: vectorColorFunction,
+  StreamPoints: (value: Json): Record<string, string> => {
+    const n = gridCount(value);
+    return n !== undefined ? { n } : unread("StreamPoints", value, "not a count from 2");
+  },
+} satisfies VisualSymbol["options"];
+
 /**
  * The 2-D field plots' options. `Contours`, `ContourShading` and `PlotPoints` are read under their
  * own names (`contours`, `contour-shading`, `plot-points`).
  */
 const FIELD_OPTIONS = { ...VECTOR_OPTIONS, FrameLabel: frameLabel, RegionFunction: regionFunction };
+
+/** `ContourPlot`'s options: the field options, and a color bar for its levels. */
+const CONTOUR_OPTIONS = { ...FIELD_OPTIONS, ...BAR_LEGEND };
 
 /** An expression as MathJSON text, heads and all, for a lowering that reads its structure. */
 const mathJson = (node: Json): string => JSON.stringify(plainJson(node as never));
@@ -577,7 +690,7 @@ function fieldVariables(head: string, ops: readonly Json[]): Record<string, stri
  */
 const DENSITY_OPTIONS = {
   ...FIELD_OPTIONS,
-  PlotLegends: (value: Json): Record<string, string> => ({ legend: isOff(value) ? "false" : "true" }),
+  ...BAR_LEGEND,
   PlotRange: (value: Json): Record<string, string> => {
     const ends = rangeEnds(value);
     return ends ? { zrange: ends.join(",") } : {};
@@ -602,6 +715,8 @@ function scalingFunctionName(value: Json): ScaleName | undefined {
  * `Plot` with this option, Wolfram's own idiom) or `-> ("Log", "Log")` (a pair, x then y).
  */
 function scalingFunctionsOption(value: Json): Record<string, string> {
+  // A brace set is unordered and is reported by `lowerOptions`; no second word on it here.
+  if (headOf(value) === "Set") return {};
   const pair = tupleOf(value);
   const out: Record<string, string> = {};
   if (pair !== undefined) {
@@ -609,10 +724,13 @@ function scalingFunctionsOption(value: Json): Record<string, string> {
     const y = scalingFunctionName(pair[1]);
     if (x) out["x-scale"] = x;
     if (y) out["y-scale"] = y;
+    if (!x || !y)
+      return { ...out, ...unread("ScalingFunctions", value, "a scale is one of Linear, Log, Log10, Log2, Sqrt") };
     return out;
   }
   const y = scalingFunctionName(value);
   if (y) out["y-scale"] = y;
+  else return unread("ScalingFunctions", value, "a scale is one of Linear, Log, Log10, Log2, Sqrt");
   return out;
 }
 
@@ -657,17 +775,23 @@ const plotRange = (value: Json): Record<string, string> => {
   // `{{x0, x1}, {y0, y1}}` can't say which window is which, and is left unread (reported by `lowerOptions`).
   const parts = headOf(value) === "Set" ? undefined : tupleOf(value);
   const pair = (node: Json | undefined): string | undefined => rangeEnds(node)?.join(",");
+  // `All` keeps every sample, poles included; `Automatic` is the plot's own window, which drops outliers.
   if (parts === undefined) {
     const y = pair(value);
-    return y === undefined ? {} : { "plot-range": y };
+    return y === undefined ? (symOf(value) === "All" ? { "plot-range-all": "true" } : {}) : { "plot-range": y };
   }
   const both = parts.length === 2 && parts.some((part) => pair(part) !== undefined || leavesWindow(part));
   const [x, y] = both ? [pair(parts[0]), pair(parts[1])] : [undefined, pair(value)];
-  return { ...(x !== undefined && { "plot-x-range": x }), ...(y !== undefined && { "plot-range": y }) };
+  return {
+    ...(x !== undefined && { "plot-x-range": x }),
+    ...(y !== undefined && { "plot-range": y }),
+    ...(both && symOf(parts[1]) === "All" && { "plot-range-all": "true" }),
+  };
 };
 
 /** `AspectRatio -> r`: the plot area's height over its width. `Automatic` is the head's own. */
 const aspectRatio = (value: Json): Record<string, string> => {
+  if (symOf(value) === "Automatic") return { aspect: "auto" };
   const text = symOf(value) === undefined ? clean(value) : undefined;
   return text !== undefined && Number(text) > 0 ? { aspect: text } : {};
 };
@@ -683,6 +807,7 @@ const entriesOf = (value: Json): readonly Json[] | undefined =>
 const gridLines = (value: Json): Record<string, string> => {
   const word = symOf(value) ?? strOf(value);
   if (word === "True" || word === "Automatic" || word === "true") return { grid: "true" };
+  if (word === "None" || word === "False" || word === "false") return { grid: "false" };
   const pair = entriesOf(value);
   if (pair?.length !== 2) return {};
   const spec = (node: Json): string => {
@@ -692,9 +817,45 @@ const gridLines = (value: Json): Record<string, string> => {
   return { "grid-x": spec(pair[0]!), "grid-y": spec(pair[1]!) };
 };
 
-/** `Ticks -> None` leaves the axes without numbers. */
-const ticksOption = (value: Json): Record<string, string> =>
-  symOf(value) === "None" || symOf(value) === "False" ? { ticks: "false" } : {};
+/**
+ * One axis' `Ticks` as setting text: `auto`, `none`, or a JSON list of `[position]` and `[position, label]`
+ * (a position is a number, a label a string or an expression as written). Undefined for a form that is none of these.
+ */
+const axisTicksOf = (node: Json): string | undefined => {
+  const word = symOf(node);
+  if (word === "Automatic" || word === "True" || word === "All") return "auto";
+  if (word === "None" || word === "False") return "none";
+  const list = entriesOf(node);
+  if (list === undefined) return undefined;
+  const ticks: (readonly [number] | readonly [number, string])[] = [];
+  for (const entry of list) {
+    const at = realOf(entry);
+    if (at !== undefined) {
+      ticks.push([at]);
+      continue;
+    }
+    const [position, text] = entriesOf(entry) ?? [];
+    const where = position === undefined ? undefined : realOf(position);
+    if (where === undefined) return undefined;
+    ticks.push(text === undefined ? [where] : [where, strOf(text) ?? epsil(text)]);
+  }
+  return JSON.stringify(ticks);
+};
+
+/**
+ * `Ticks -> None` leaves the axes without numbers; `Ticks -> {xticks, yticks}` says each axis' own: `Automatic`,
+ * `None`, or a list of positions and `{position, label}` pairs.
+ */
+const ticksOption = (value: Json): Record<string, string> => {
+  const word = symOf(value);
+  if (word === "None" || word === "False") return { ticks: "false" };
+  if (word === "Automatic" || word === "True" || word === "All") return {};
+  const pair = entriesOf(value);
+  const [x, y] = pair?.length === 2 ? pair.map(axisTicksOf) : [];
+  if (x === undefined || y === undefined)
+    return unread("Ticks", value, "not Automatic, None or {xticks, yticks} of Automatic, None or lists of ticks");
+  return { ...(x !== "auto" && { "ticks-x": x }), ...(y !== "auto" && { "ticks-y": y }) };
+};
 
 /** A position as attribute text: a real constant as its number (`-Pi`), else as written. */
 const positionOf = (node: Json): string => {
@@ -715,6 +876,116 @@ const rangePadding = (value: Json): Record<string, string> => {
   return text !== undefined && Number(text) >= 0 ? { "range-padding": text } : {};
 };
 
+/** The x an exclusion names: a number, or `x == a` (either way round) for a symbol `x`. */
+const excludedAt = (node: Json): number | undefined => {
+  if (headOf(node) !== "Equal") return realOf(node);
+  const [lhs, rhs] = opsOf(node);
+  if (lhs === undefined || rhs === undefined) return undefined;
+  return symOf(lhs) !== undefined ? realOf(rhs) : symOf(rhs) !== undefined ? realOf(lhs) : undefined;
+};
+
+/**
+ * `Exclusions -> Automatic | None | places`: where a curve is cut. `Automatic` is the jumps the
+ * samples show, `None` and `{}` join everything, and a place is `a` or `x == a`, alone or in a list.
+ * An exclusion that is not a place of x (`Sin(x) == 0`) is said, not cut at.
+ */
+const exclusionsOption = (value: Json): Record<string, string> => {
+  const word = symOf(value);
+  if (word === "Automatic") return {};
+  if (word === "None") return { exclusions: "none" };
+  const listed = headOf(value) === "Set" ? opsOf(value) : entriesOf(value);
+  const places = listed ?? [value];
+  const at = places?.map(excludedAt);
+  if (at === undefined || at.some((c) => c === undefined))
+    return unread("Exclusions", value, "not Automatic, None, or places: a number or x == a");
+  return at.length === 0 ? { exclusions: "none" } : { exclusions: JSON.stringify(at) };
+};
+
+/** `MaxRecursion -> n`: how many times a step of the samples may be halved where the curve bends. */
+const maxRecursion = (value: Json): Record<string, string> => {
+  if (symOf(value) === "Automatic") return {};
+  const n = realOf(value);
+  return n !== undefined && Number.isInteger(n) && n >= 0
+    ? { "max-recursion": String(n) }
+    : unread("MaxRecursion", value, "not Automatic or a non-negative integer");
+};
+
+/** One curve's fill target as setting text: `axis`, `bottom`, `top`, a height, `#k` for curve `k`, or `none`. */
+const fillTarget = (node: Json): string | undefined => {
+  const word = symOf(node);
+  if (word === "True") return "true";
+  if (word === "Axis") return "axis";
+  if (word === "Bottom") return "bottom";
+  if (word === "Top") return "top";
+  if (word === "None" || word === "False") return "none";
+  const other = entriesOf(node);
+  if (other?.length === 1) {
+    const k = realOf(other[0]);
+    return k !== undefined && Number.isInteger(k) && k >= 1 ? `#${k}` : undefined;
+  }
+  const height = other === undefined ? realOf(node) : undefined;
+  return height === undefined ? undefined : numeral(height);
+};
+
+/**
+ * `Filling -> Axis | Bottom | Top | v`: every curve filled to the zero axis, the window's edge or
+ * the height `v`. `Filling -> [1 -> Axis, 2 -> [3]]` fills curve by curve, `[k]` naming the curve
+ * to fill to. A form that does not read is said, not drawn as another.
+ */
+const filling = (value: Json): Record<string, string> => {
+  const rules = headOf(value) === "Rule" ? [value] : entriesOf(value)?.filter((e) => headOf(e) === "Rule");
+  if (rules === undefined || rules.length === 0 || rules.length !== (entriesOf(value)?.length ?? 1)) {
+    const all = fillTarget(value);
+    if (all === undefined) return unread("Filling", value, "not Axis, Bottom, Top, a height or rules by curve");
+    return all === "none" ? {} : { fill: all };
+  }
+  const parts: string[] = [];
+  for (const rule of rules) {
+    const [key, to] = opsOf(rule);
+    const k = realOf(key);
+    const target = to === undefined ? undefined : fillTarget(to);
+    if (k === undefined || !Number.isInteger(k) || k < 1 || target === undefined)
+      return unread("Filling", value, "a rule is curve -> Axis, Bottom, Top, a height or [curve]");
+    if (target !== "none") parts.push(`${k}:${target === "true" ? "axis" : target}`);
+  }
+  return parts.length > 0 ? { fill: parts.join(",") } : {};
+};
+
+/** The texts a legend or the curves' labels are given: strings as they are, anything else as written. */
+const labelTexts = (list: readonly Json[]): string => JSON.stringify(list.map((e) => strOf(e) ?? epsil(e)));
+
+/** Where `Placed(…, at)` puts a legend: a side outside the plot, or a point of it in scaled coordinates. */
+const placement = (at: Json | undefined): string | undefined => {
+  const side = at === undefined ? undefined : symOf(at);
+  if (side === "Right" || side === "After") return "right";
+  if (side === "Below" || side === "Bottom") return "below";
+  const point = at === undefined ? undefined : entriesOf(at)?.map(realOf);
+  return point?.length === 2 && point.every((v) => v !== undefined && v >= 0 && v <= 1) ? point.join(",") : undefined;
+};
+
+/**
+ * A curve plot's `PlotLegends` (`attribute` `legend`) or `PlotLabels` (`plot-labels`): `True`,
+ * `Automatic` and `"Expressions"` name each curve by its expression, a list gives the names, and
+ * `Placed(names, at)` puts a legend at a side or a scaled point.
+ */
+const curveNames =
+  (option: "PlotLegends" | "PlotLabels", attribute: "legend" | "plot-labels") =>
+  (value: Json): Record<string, string> => {
+    const placed = headOf(value) === "Placed";
+    const [inner, at] = placed ? opsOf(value) : [value];
+    const where = placed ? placement(at) : undefined;
+    if (placed && (where === undefined || attribute !== "legend"))
+      return unread(option, value, "a placement is Right, Below or a scaled point (x, y), on PlotLegends");
+    const word = inner === undefined ? undefined : (symOf(inner) ?? strOf(inner));
+    const names = inner === undefined || word !== undefined ? undefined : entriesOf(inner);
+    const placedAt = where === undefined ? {} : { [`${attribute}-at`]: where };
+    if (word === "None" || word === "False" || word?.toLowerCase() === "false") return { [attribute]: "false" };
+    if (word === "True" || word === "Automatic" || word === "Expressions") return { [attribute]: "true", ...placedAt };
+    if (names === undefined)
+      return unread(option, value, 'not True, Automatic, "Expressions", None or a list of names');
+    return { [attribute]: "true", [`${attribute}-names`]: labelTexts(names), ...placedAt };
+  };
+
 /** The frame's options every 2-D plot and `Graphics` read alike. */
 const FRAME_OPTIONS = {
   Axes: axesOption,
@@ -731,7 +1002,23 @@ const FRAME_OPTIONS = {
 /** A curve plot's `PlotStyle`, as written, for the lowering to read as directives. */
 const CURVE_OPTIONS = { ...FRAME_OPTIONS, PlotStyle: written("plot-style") } satisfies VisualSymbol["options"];
 
-export const PLOT_SETTINGS: readonly VisualSymbol[] = [
+/** What the curve heads that fill and name their curves read besides: `Filling` in full, a legend and labels. */
+const NAMED_CURVE_OPTIONS = {
+  Filling: filling,
+  FillingStyle: written("filling-style"),
+  PlotLegends: curveNames("PlotLegends", "legend"),
+  PlotLabels: curveNames("PlotLabels", "plot-labels"),
+} satisfies VisualSymbol["options"];
+
+/** What a plot of a list reads besides the curve options: its captions, its fill to the axis and its scales. */
+const LIST_OPTIONS = {
+  ...CURVE_OPTIONS,
+  AxesLabel: axesLabel,
+  ...NAMED_CURVE_OPTIONS,
+  ScalingFunctions: scalingFunctionsOption,
+} satisfies VisualSymbol["options"];
+
+const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
   {
     // `Graphics(primitives, options)`: the primitives as written, read with their directives by the lowering.
     head: "Graphics",
@@ -745,17 +1032,43 @@ export const PLOT_SETTINGS: readonly VisualSymbol[] = [
     attributes: (ops) => oneVariable(ops, { value: "value", variable: "var", range: "domain" }),
     options: {
       ...CURVE_OPTIONS,
-      PlotLegends: "legend",
-      // `Filling -> True` / `ColorFunction -> "y"`: genuine Wolfram `Plot` options with
-      // no kebab-cased match on the component's own attribute names (`fill`, `color-by`).
-      Filling: "fill",
+      ...NAMED_CURVE_OPTIONS,
+      // `ColorFunction -> "y"`: a genuine Wolfram `Plot` option with no kebab-cased match on the
+      // component's own attribute name (`color-by`).
       ColorFunction: plotColorFunction,
       // `PlotPoints -> 240`: Wolfram's name for the initial sample count before adaptive
       // refinement -- the component calls the same thing `samples`.
       PlotPoints: "samples",
+      Exclusions: exclusionsOption,
+      MaxRecursion: maxRecursion,
       AxesLabel: axesLabel,
       ScalingFunctions: scalingFunctionsOption,
     },
+  },
+  ...(["ReImPlot", "AbsArgPlot"] as const).map((head): VisualSymbol => ({
+    // A complex-valued function of a real variable, by its parts: the real and imaginary part as
+    // two curves, or the modulus colored by the argument.
+    head,
+    tag: "graphics-box",
+    fixed: { parts: COMPLEX_PART_HEADS[head]!, ...(head === "ReImPlot" && { legend: "true" }) },
+    attributes: (ops) => oneVariable(ops, { value: "value", variable: "var", range: "domain" }),
+    options: { ...CURVE_OPTIONS, PlotLegends: "legend", PlotPoints: "samples", AxesLabel: axesLabel },
+  })),
+  {
+    // `ComplexContourPlot(f, (z, a + b i, c + d i))`: the level curves of the real and of the
+    // imaginary part of `f` over the rectangle its iterator's corners span.
+    head: "ComplexContourPlot",
+    tag: "graphics-box",
+    fixed: { parts: COMPLEX_PART_HEADS["ComplexContourPlot"]! },
+    attributes: (ops) => {
+      const { variable, rect } = complexIterator(ops[1]);
+      return {
+        ...(ops[0] !== undefined && { value: epsil(ops[0]) }),
+        ...(variable && { var: variable }),
+        ...(rect && { xrange: `${rect[0]},${rect[1]}`, yrange: `${rect[2]},${rect[3]}` }),
+      };
+    },
+    options: { PlotLabel: "label", FrameLabel: frameLabel, ColorFunction: colorFunction },
   },
   {
     // `ParametricPlot({fx, fy}, (t, tmin, tmax))`: Wolfram's own separate head for a
@@ -764,13 +1077,13 @@ export const PLOT_SETTINGS: readonly VisualSymbol[] = [
     tag: "graphics-box",
     fixed: { parametric: "true" },
     attributes: (ops) => oneVariable(ops, { value: "value", variable: "var", range: "domain" }),
-    options: { ...CURVE_OPTIONS, PlotPoints: "samples" },
+    options: { ...CURVE_OPTIONS, PlotPoints: "samples", AxesLabel: axesLabel },
   },
   {
     head: "PolarPlot",
     tag: "graphics-box",
     attributes: (ops) => oneVariable(ops, { value: "expr", variable: "tvar", range: "trange" }),
-    options: { PlotStyle: written("plot-style") },
+    options: { PlotStyle: written("plot-style"), PlotLabel: "label", PlotPoints: "n" },
   },
   {
     // `ListPolarPlot(points)`: explicit `(theta, r)` pairs, or bare radii spread evenly --
@@ -779,13 +1092,13 @@ export const PLOT_SETTINGS: readonly VisualSymbol[] = [
     tag: "graphics-box",
     attributes: dataOnly,
   },
-  chart("ListPlot", "list", CURVE_OPTIONS),
-  chart("ListLinePlot", "listline", CURVE_OPTIONS),
+  chart("ListPlot", "list", LIST_OPTIONS),
+  chart("ListLinePlot", "listline", LIST_OPTIONS),
   {
     head: "VectorPlot",
     tag: "graphics-box",
     attributes: (ops) => vectorField(ops),
-    options: VECTOR_OPTIONS,
+    options: ARROW_OPTIONS,
   },
   {
     // `StreamPlot` reuses `VectorPlot`'s field and options, with streamlines for arrows.
@@ -793,13 +1106,27 @@ export const PLOT_SETTINGS: readonly VisualSymbol[] = [
     tag: "graphics-box",
     fixed: { type: "stream" },
     attributes: (ops) => vectorField(ops),
-    options: VECTOR_OPTIONS,
+    options: STREAMLINE_OPTIONS,
+  },
+  {
+    // `ListVectorPlot(data)`: vectors at points, or a grid of vectors; the field between them is drawn as `VectorPlot`'s.
+    head: "ListVectorPlot",
+    tag: "graphics-box",
+    attributes: dataOnly,
+    options: ARROW_OPTIONS,
+  },
+  {
+    head: "ListStreamPlot",
+    tag: "graphics-box",
+    fixed: { type: "stream" },
+    attributes: dataOnly,
+    options: STREAMLINE_OPTIONS,
   },
   ...["ContourPlot", "DensityPlot", "RegionPlot"].map((head): VisualSymbol => ({
     head,
     tag: "graphics-box",
     attributes: (ops) => fieldVariables(head, ops),
-    options: head === "DensityPlot" ? DENSITY_OPTIONS : head === "RegionPlot" ? REGION_OPTIONS : FIELD_OPTIONS,
+    options: head === "DensityPlot" ? DENSITY_OPTIONS : head === "RegionPlot" ? REGION_OPTIONS : CONTOUR_OPTIONS,
   })),
   {
     // `ListContourPlot(grid)`: a pre-sampled grid contoured directly, no expression or
@@ -807,7 +1134,7 @@ export const PLOT_SETTINGS: readonly VisualSymbol[] = [
     head: "ListContourPlot",
     tag: "graphics-box",
     attributes: dataOnly,
-    options: FIELD_OPTIONS,
+    options: CONTOUR_OPTIONS,
   },
   { head: "ListDensityPlot", tag: "graphics-box", attributes: dataOnly, options: DENSITY_OPTIONS },
   graph("GraphPlot", "graph"),
@@ -832,12 +1159,20 @@ export const PLOT_SETTINGS: readonly VisualSymbol[] = [
       Clock: (value) => ({ clock: isOff(value) ? "false" : "true" }),
     },
   },
-  chart("BarChart", "bar"),
+  chart("BarChart", "bar", { ColorFunction: colorFunction, GridLines: gridLines, PlotLabel: "label" }),
   chart("Histogram", "histogram"),
   chart("PieChart", "pie"),
-  chart("BoxWhiskerChart", "box"),
+  {
+    ...chart("BoxWhiskerChart", "box"),
+    attributes: (ops) => ({ ...dataOnly(ops), ...(hasOutliers(ops[1]) && { outliers: "true" }) }),
+  },
   chart("ArrayPlot", "array", { ColorFunction: colorFunction }),
-  chart("DiscretePlot", "discrete"),
+  {
+    head: "DiscretePlot",
+    tag: "graphics-box",
+    attributes: discreteAttributes,
+    options: { PlotLabel: "label", PlotStyle: written("plot-style") },
+  },
   {
     // The family head: no `type`, so the chart is chosen from the data -- unless a second
     // argument names the member (`Chart(data, "pie")`).
@@ -851,6 +1186,24 @@ export const PLOT_SETTINGS: readonly VisualSymbol[] = [
     },
     options: { ColorFunction: colorFunction },
   },
+];
+
+/**
+ * The thin log heads: the plain head with its axes logged, every option of the plain head passing
+ * through (a `ScalingFunctions` written on one stands over its scales).
+ */
+const LOG_HEADS = {
+  LogPlot: { plain: "Plot", scales: { "y-scale": "log" } },
+  ListLogPlot: { plain: "ListPlot", scales: { "y-scale": "log" } },
+  ListLogLogPlot: { plain: "ListPlot", scales: { "x-scale": "log", "y-scale": "log" } },
+} as const;
+
+export const PLOT_SETTINGS: readonly VisualSymbol[] = [
+  ...PLAIN_PLOT_SETTINGS,
+  ...Object.entries(LOG_HEADS).map(([head, { plain, scales }]): VisualSymbol => {
+    const symbol = PLAIN_PLOT_SETTINGS.find((s) => s.head === plain)!;
+    return { ...symbol, head, fixed: { ...symbol.fixed, ...scales } };
+  }),
 ];
 
 /** `ScalingFunctions -> ("Log", "Linear", "Log")`: the x, y and z axes, in that order (one function is the z axis, the height). */
@@ -875,6 +1228,148 @@ const GRAPHICS_3D_OPTIONS = {
   PlotLegends: (value: Json): Record<string, string> => ({ "color-legend": isOff(value) ? "false" : "true" }),
 };
 
+/** The names a node uses as symbols. */
+function symbolsIn(node: Json, found: Set<string> = new Set()): Set<string> {
+  const name = symOf(node);
+  if (name !== undefined) found.add(name);
+  for (const op of opsOf(node)) symbolsIn(op, found);
+  return found;
+}
+
+const numbersOf = (value: Json): number[] | undefined => {
+  const parts = tupleOf(value) ?? (headOf(value) === "List" ? opsOf(value) : undefined);
+  const numbers = parts?.map((p) => realOf(p));
+  return numbers?.every((n): n is number => n !== undefined) ? numbers : undefined;
+};
+
+/** `Mesh -> Automatic`, `None`, `All` or a count: the lines of constant parameter a surface draws. */
+const meshOption = (value: Json): Record<string, string> => {
+  const name = symOf(value) ?? strOf(value);
+  if (name === "Automatic" || name === "None" || name === "All") return { mesh: name };
+  const n = realOf(value);
+  return n !== undefined && n >= 0 && Number.isInteger(n)
+    ? { mesh: String(n) }
+    : unread("Mesh", value, "read are Automatic, None, All and a count of lines each way");
+};
+
+/** `BoxRatios -> Automatic` (true scale, as a surface is drawn) or `(a, b, c)`, the box's three sides. */
+const boxRatiosOption = (value: Json): Record<string, string> => {
+  if ((symOf(value) ?? strOf(value)) === "Automatic") return {};
+  const ratios = numbersOf(value);
+  return ratios?.length === 3 && ratios.every((r) => r > 0)
+    ? { "box-ratios": ratios.join(",") }
+    : unread("BoxRatios", value, "read are Automatic and three positive numbers");
+};
+
+/** `PlotPoints -> n` or `(nu, nv)`: the samples along each parameter. */
+const plotPoints3Option = (value: Json): Record<string, string> => {
+  const n = realOf(value);
+  if (n !== undefined && n >= 3) return { "plot-points": String(Math.round(n)) };
+  const pair = numbersOf(value);
+  return pair?.length === 2 && pair.every((c) => c >= 3)
+    ? { "plot-points": pair.map(Math.round).join(",") }
+    : unread("PlotPoints", value, "read are a count of at least 3, or a pair of them");
+};
+
+/**
+ * A parametric surface's `ColorFunction`, one string as `Plot`'s is: a gradient name (`"Magma"`) colors the
+ * height, scaled to 0..1; the name of one of the head's arguments (`"x"`, `"z"`, a parameter's own name,
+ * `"r"`) colors by that argument, scaled to 0..1, on the default gradient. A function of the arguments
+ * is not read yet: `parseExpression` refuses a `Function` outside a statement (`STATEMENT_HEADS`).
+ */
+const surfaceColorFunction = (value: Json): Record<string, string> => {
+  const gradient = gradientName(value);
+  if (gradient !== undefined) return { gradient };
+  const name = strOf(value) ?? symOf(value);
+  return name !== undefined
+    ? { "color-by": name }
+    : unread("ColorFunction", value, "read are a gradient name and the name of one of the head's arguments");
+};
+
+/** What a parametric surface or curve reads as options. */
+const PARAMETRIC_3D_OPTIONS = {
+  PlotLabel: "label",
+  Axes: GRAPHICS_3D_OPTIONS.Axes,
+  ColorFunction: surfaceColorFunction,
+  PlotStyle: written("plot-style"),
+  PlotPoints: plotPoints3Option,
+  Mesh: meshOption,
+  BoxRatios: boxRatiosOption,
+};
+
+/** A name as a symbol node: a bare string in plain MathJSON would print as a string literal where it is not ASCII. */
+const symbolNode = (name: string): Json => ({ sym: name }) as unknown as Json;
+
+/** The full turn, as a domain's end. */
+const TURN = String(2 * Math.PI);
+
+/** A parameter written as an iterator `(t, a, b)`, or as a bare name that takes `fallback`'s range. */
+function parameter(node: Json | undefined, fallback: string): { variable?: string; range: string } {
+  const { variable, range } = iterator(node);
+  return { variable: variable ?? symOf(node), range: range ?? fallback };
+}
+
+/** `ParametricPlot3D((x, y, z), (u, a, b), (v, c, d))`: a surface; with one iterator, a space curve. */
+const parametricAttributes = (ops: readonly Json[]): Record<string, string> => {
+  const out: Record<string, string> = {};
+  if (ops[0] !== undefined) out["value"] = epsil(ops[0]);
+  const [u, v] = [iterator(ops[1]), iterator(ops[2])];
+  if (u.variable) out["uvar"] = u.variable;
+  if (u.range) out["u-domain"] = u.range;
+  if (v.variable) out["vvar"] = v.variable;
+  if (v.range) out["v-domain"] = v.range;
+  return out;
+};
+
+/**
+ * `RevolutionPlot3D(f, (t, a, b))` is `(t Cos(θ), t Sin(θ), f)` over `θ` from 0 to 2π, the pair form
+ * `((fx, fz), (t, a, b))` is `(fx Cos(θ), fx Sin(θ), fz)`, and a third argument gives the range of `θ`.
+ */
+const revolutionAttributes = (ops: readonly Json[]): Record<string, string> => {
+  const [body, t, around] = ops;
+  if (body === undefined) return {};
+  const profile = tupleOf(body);
+  const pair = profile?.length === 2 ? profile : undefined;
+  const { variable, range } = parameter(t, "0,1");
+  const name = variable ?? "t";
+  const turn = parameter(around, `0,${TURN}`);
+  const taken = symbolsIn(body);
+  taken.add(name);
+  // ASCII, so the source reads the same however a host prints and parses names.
+  const angle = turn.variable ?? ["theta", "theta1", "theta2", "theta3"].find((n) => !taken.has(n)) ?? "theta";
+  const radius = (pair?.[0] ?? symbolNode(name)) as Json;
+  const height = (pair?.[1] ?? body) as Json;
+  const around3 = symbolNode(angle);
+  const surface = ["Tuple", ["Multiply", radius, ["Cos", around3]], ["Multiply", radius, ["Sin", around3]], height];
+  return {
+    value: epsil(surface as unknown as Json),
+    uvar: name,
+    "u-domain": range,
+    vvar: angle,
+    "v-domain": turn.range,
+  };
+};
+
+/**
+ * `SphericalPlot3D(r, (θ, a, b), (φ, c, d))` is `r (Sin(θ) Cos(φ), Sin(θ) Sin(φ), Cos(θ))`, `θ` from the pole and
+ * `φ` the azimuth; `SphericalPlot3D(r, θ, φ)` takes the whole sphere.
+ */
+const sphericalAttributes = (ops: readonly Json[]): Record<string, string> => {
+  const [r, polar, azimuth] = ops;
+  if (r === undefined) return {};
+  const theta = parameter(polar, `0,${Math.PI}`);
+  const phi = parameter(azimuth, `0,${TURN}`);
+  const [t, p] = [theta.variable ?? "theta", phi.variable ?? "phi"];
+  const [tn, pn] = [symbolNode(t), symbolNode(p)];
+  const surface = [
+    "Tuple",
+    ["Multiply", r, ["Sin", tn], ["Cos", pn]],
+    ["Multiply", r, ["Sin", tn], ["Sin", pn]],
+    ["Multiply", r, ["Cos", tn]],
+  ];
+  return { value: epsil(surface as unknown as Json), uvar: t, "u-domain": theta.range, vvar: p, "v-domain": phi.range };
+};
+
 /**
  * The figures in space that lower to `<graphics-3d-box>`: the element reads the expression it holds
  * (`value`, as a 2-D plot does) and takes these rows' attributes from it, so each option keeps the
@@ -888,7 +1383,30 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
       twoVariables(ops, { value: "value", x: "xvar", y: "yvar", xrange: "x-domain", yrange: "y-domain" }),
     options: GRAPHICS_3D_OPTIONS,
   },
+  {
+    head: "ParametricPlot3D",
+    tag: "graphics-3d-box",
+    attributes: parametricAttributes,
+    options: PARAMETRIC_3D_OPTIONS,
+  },
+  {
+    head: "RevolutionPlot3D",
+    tag: "graphics-3d-box",
+    attributes: revolutionAttributes,
+    options: PARAMETRIC_3D_OPTIONS,
+  },
+  { head: "SphericalPlot3D", tag: "graphics-3d-box", attributes: sphericalAttributes, options: PARAMETRIC_3D_OPTIONS },
   { head: "ListPlot3D", tag: "graphics-3d-box", attributes: dataOnly, options: GRAPHICS_3D_OPTIONS },
+  {
+    // Points have no surface to key a height legend to.
+    head: "ListPointPlot3D",
+    tag: "graphics-3d-box",
+    attributes: dataOnly,
+    options: {
+      ...Object.fromEntries(Object.entries(GRAPHICS_3D_OPTIONS).filter(([name]) => name !== "PlotLegends")),
+      PlotStyle: written("plot-style"),
+    },
+  },
   { head: "BarChart3D", tag: "graphics-3d-box", attributes: dataOnly, options: GRAPHICS_3D_OPTIONS },
   {
     // `Graphics3D(Line(points), …)`: a curve in space, its points the value of an expression the page
@@ -896,11 +1414,14 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
     head: "Graphics3D",
     tag: "graphics-3d-box",
     attributes: (ops): Record<string, string> => {
-      const line = headOf(ops[0]) === "Line" ? opsOf(ops[0])[0] : undefined;
-      return line === undefined ? {} : { value: epsil(line) };
+      // A lone `Line(points)` is a curve whose points the page evaluates; anything else is read as written.
+      const line = headOf(ops[0]) === "Line" && opsOf(ops[0]).length === 1 ? opsOf(ops[0])[0] : undefined;
+      if (line !== undefined) return { value: epsil(line) };
+      return ops[0] === undefined ? {} : { primitives: mathJson(ops[0]) };
     },
     options: {
       ...GRAPHICS_3D_OPTIONS,
+      Boxed: (value: Json): Record<string, string> => (isOff(value) ? { boxed: "false" } : {}),
       // `Torus -> (2, 1)`: the tube the curve lies on, faintly behind it.
       Torus: (value: Json): Record<string, string> => {
         const parts = tupleOf(value);
@@ -937,7 +1458,40 @@ export function plotSettingsOf(expr: Json): Record<string, string> | undefined {
   if (symbol === undefined) return undefined;
   const { ops, options } = optionsOf(expr);
   const settings = { ...symbol.fixed, ...symbol.attributes(ops), ...settingsOf(lowerOptions(symbol, options)) };
+  if (head === "ArrayPlot") return withTileIssues(settings, options);
   return head === "Chart" ? chosenType(settings) : settings;
+}
+
+/** The options of an `ArrayPlot` that rule, mix and bound the tiles of a table, which a matrix of numbers has none of. */
+const TILE_OPTIONS = ["ColorRules", "ColorMixing", "BoundaryStyle"] as const;
+
+/**
+ * `settings` with an issue for each tile option an `ArrayPlot` of a literal matrix was given: the
+ * matrix is drawn by its values and `ColorFunction`, so they are said, not drawn.
+ */
+function withTileIssues(
+  settings: Record<string, string>,
+  options: Readonly<Record<string, Json>>,
+): Record<string, string> {
+  let data: unknown;
+  try {
+    data = JSON.parse(settings["data"] ?? "null");
+  } catch {
+    return settings;
+  }
+  if (!Array.isArray(data) || !data.every(Array.isArray)) return settings;
+  const said = TILE_OPTIONS.filter((name) => options[name] !== undefined).map((name) =>
+    unread(name, options[name]!, "a matrix of numbers has no tiles to rule, mix or bound; it takes ColorFunction"),
+  );
+  if (said.length === 0) return settings;
+  const issues = [settings[OPTION_ISSUES], ...said.map((s) => s[OPTION_ISSUES])].filter(Boolean);
+  return { ...settings, [OPTION_ISSUES]: issues.join("\n") };
+}
+
+/** An `Epilog` or `Prolog` as written (Epsil), read to the primitives it draws; undefined when it does not read. */
+export function marksOfText(written: string): readonly Primitive[] | undefined {
+  const { json, errors } = parseExpression(written);
+  return errors.length > 0 ? undefined : primitivesOf(plainJson(json as never) as never);
 }
 
 export type { PlaneLayer };
@@ -1411,7 +1965,8 @@ export function lowerOptions(
   for (const [name, value] of Object.entries(options)) {
     const rule = symbol?.options?.[name];
     if (typeof rule === "function") {
-      const read = rule(value);
+      const { [OPTION_ISSUES]: own, ...read } = rule(value);
+      if (own !== undefined) issues.push(own);
       Object.assign(attributes, read);
       if (headOf(value) === "Set" && Object.keys(read).length === 0) {
         issues.push(`${name} -> ${epsil(value)}: a set is unordered, so it is not read; write it as [...] or (...)`);

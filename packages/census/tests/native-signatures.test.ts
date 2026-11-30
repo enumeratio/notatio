@@ -12,6 +12,9 @@ import { bindings, fullEngine } from "../src/engine.ts";
 
 /** Heads whose widening still replaces the native signature, and why. Only ever shrinks. */
 const NOT_YET_KEPT: Readonly<Record<string, string>> = Object.fromEntries([
+  // compute-engine answers a flat triple; ours is Wolfram's nested (g, (x₁, …, xₙ)), so the native
+  // result type is wrong for every call and is replaced, not joined into a union.
+  ["ExtendedGCD", "answers the nested (g, (x₁, …, xₙ)); native's flat tuple<integer, integer, integer> is replaced"],
   // A statistic's carrier joins the one-argument arm as a union, not an overload set: an overload
   // set turns away what the native arm took (`Sign(NaN)` stops matching either arm).
   [
@@ -25,6 +28,11 @@ const NOT_YET_KEPT: Readonly<Record<string, string>> = Object.fromEntries([
   ],
   ["IntegerPartitions", "a collection of IntegerPartition values where native's is a list of lists"],
 ]);
+
+/** Heads that take every native call but answer another result type, and why. Only ever shrinks. */
+const RESULT_REPLACED: Readonly<Record<string, string>> = {
+  ExtendedGCD: "answers Wolfram's nested (g, (x₁, …, xₙ)), where compute-engine answers a flat triple",
+};
 
 interface Parameter {
   readonly type: unknown;
@@ -104,15 +112,15 @@ function shapeOf(ce: ComputeEngine, overload: string): Shape {
 /** A declared signature takes every call arity the native one takes, each operand in a type the native one takes:
  *  each native overload (a zero-argument random form is an overload of its own, not compared) needs
  *  some declared overload that accepts it. */
-function acceptsNative(native: string, declared: string): boolean {
+function acceptsNative(native: string, declared: string, resultReplaced = false): boolean {
   const overloads = members(declared).map((member) => shapeOf(full, unwrap(member)));
   return members(native)
     .filter((member) => !member.includes(") random"))
     .map((member) => shapeOf(bare, unwrap(member)))
-    .every((own) => overloads.some((overload) => acceptsShape(own, overload)));
+    .every((own) => overloads.some((overload) => acceptsShape(own, overload, resultReplaced)));
 }
 
-function acceptsShape(n: Shape, d: Shape): boolean {
+function acceptsShape(n: Shape, d: Shape, resultReplaced: boolean): boolean {
   if (n.kind !== "signature" || d.kind !== "signature") return false;
   const fixed = (s: Shape): Parameter[] => [...(s.args ?? []), ...(s.optArgs ?? [])];
   const declaredAt = (i: number): Parameter | undefined => fixed(d)[i] ?? d.variadicArg;
@@ -120,7 +128,7 @@ function acceptsShape(n: Shape, d: Shape): boolean {
   if (n.variadicArg !== undefined && d.variadicArg === undefined) return false;
   // A native result the declared one doesn't cover is a call that now answers another type
   // (`Unique` of a string: native's string, ours a list).
-  if (!bare.type(n.result as never).matches(full.type(d.result as never))) return false;
+  if (!resultReplaced && !bare.type(n.result as never).matches(full.type(d.result as never))) return false;
   const count = fixed(n).length + (n.variadicArg === undefined ? 0 : 1);
   if (d.variadicArg === undefined && fixed(d).length < fixed(n).length) return false;
   for (let i = 0; i < count; i++) {
@@ -132,11 +140,6 @@ function acceptsShape(n: Shape, d: Shape): boolean {
   return true;
 }
 
-/** Heads whose signature is deliberately not native's, apart from the `NOT_YET_KEPT` list's domain widening: IntegerPartitions
- *  lists IntegerPartition values (a carrier, typed as such) where compute-engine 0.194's lists lists of integers, and takes
- *  three operands where native's takes four (how many to list). */
-const OWN_RESULT = new Set(["IntegerPartitions"]);
-
 test("a head with a native signature keeps it, or is a deliberate widening that takes every native call", () => {
   const replaced = changed.filter((n) => !keepsNative(signatureOf(bare, n)!, signatureOf(full, n)!));
   expect(
@@ -144,7 +147,7 @@ test("a head with a native signature keeps it, or is a deliberate widening that 
     "replaces the native signature and is not listed as deliberate",
   ).toEqual([]);
   expect(
-    replaced.filter((n) => !OWN_RESULT.has(n) && !acceptsNative(signatureOf(bare, n)!, signatureOf(full, n)!)),
+    replaced.filter((n) => !acceptsNative(signatureOf(bare, n)!, signatureOf(full, n)!, n in RESULT_REPLACED)),
     "a widening that no longer takes a call the native signature takes",
   ).toEqual([]);
 });

@@ -1,10 +1,10 @@
 id	in	out	shown	tex.in	tex.out	verdict
-power-2-complexinfinity-is-indeterminate-same	Power[2, ComplexInfinity]	Indeterminate		2^{\text{ComplexInfinity}}	\text{Indeterminate}	disagree
+power-2-complexinfinity-is-indeterminate-same	Power[2, ComplexInfinity]	Indeterminate		2^{\text{ComplexInfinity}}	\text{Indeterminate}	
 2-pow-100	Power[2, 100]	1267650600228229401496703205376		2^{100}	1267650600228229401496703205376	
 neg-8-to-the-1-3-is-the-real-root	Power[-8, Rational[1, 3]]	2*(-1)^(1/3)		(-8)^{\frac{1}{3}}	2 \sqrt[3]{-1}	disagree
 real-cube-roots-of-a-list-of-negatives	Power[List[-8, -27], Rational[1, 3]]	{2*(-1)^(1/3), 3*(-1)^(1/3)}		\{-8,-27\}^{\frac{1}{3}}	\left\{2 \sqrt[3]{-1},3 \sqrt[3]{-1}\right\}	disagree
-power-half-complexinfinity-is-indeterminate	Power[Rational[1, 2], ComplexInfinity]	Indeterminate		\left(\frac{1}{2}\right)^{\text{ComplexInfinity}}	\text{Indeterminate}	disagree
-power-x-complexinfinity-is-left-unevaluated	Power[x, ComplexInfinity]	Indeterminate		x^{\text{ComplexInfinity}}	\text{Indeterminate}	disagree
+power-half-complexinfinity-is-indeterminate	Power[Rational[1, 2], ComplexInfinity]	Indeterminate		\left(\frac{1}{2}\right)^{\text{ComplexInfinity}}	\text{Indeterminate}	
+power-x-complexinfinity-is-left-unevaluated	Power[x, ComplexInfinity]	Indeterminate		x^{\text{ComplexInfinity}}	\text{Indeterminate}	
 n-248-832-over-1-419-857-50	N[Rational[248832, 1419857], 50]	0.17525145137855431920256758251006967603075520985564039195496447881723300304185`50.	0.17525145137855431920256758251006967603075520985564	N\left[\frac{248832}{1419857},50\right]	0.17525145137855431920256758251006967603075520985564	
 2-pow-list-1-2-3	Power[2, List[1, 2, 3]]	{2, 4, 8}		2^{\{1,2,3\}}	\{2,4,8\}	
 interval-1-over-3-2-pow-3	Power[Interval[List[Rational[1, 3], 2]], 3]	Interval[{1/27, 8}]		\text{Interval}\left[\left\{\frac{1}{3},2\right\}\right]^3	\text{Interval}\left[\left\{\frac{1}{27},8\right\}\right]	
@@ -14,5 +14,5 @@ d-x-pow-n-x	D[Power[x, n], x]	n*x^(-1 + n)		\frac{\partial x^n}{\partial x}	n x^
 root-neg-1-3	Power[-1, Divide[1, 3]]	(-1)^(1/3)				disagree
 fullsimplify-matrixfunction-function-2-pow-1-1	FullSimplify[MatrixFunction[Function[Power[2, Slot[1]]], List[List[Rational[1, 2], -1], List[Rational[-5, 3], Rational[1, 2]]]]]	{{Sqrt[2]*Cosh[Sqrt[5/3]*Log[2]], -(Sqrt[6/5]*Sinh[Sqrt[5/3]*Log[2]])}, {-(Sqrt[10/3]*Sinh[Sqrt[5/3]*Log[2]]), Sqrt[2]*Cosh[Sqrt[5/3]*Log[2]]}}		\text{FullSimplify}\left[\text{MatrixFunction}\left[2^{\text{$\#$1}}\&,\left( \begin{array}{cc}  \frac{1}{2} & -1 \\  -\frac{5}{3} & \frac{1}{2} \\ \end{array} \right)\right]\right]	\left( \begin{array}{cc}  \sqrt{2} \cosh \left(\sqrt{\frac{5}{3}} \log (2)\right) & -\sqrt{\frac{6}{5}} \sinh \left(\sqrt{\frac{5}{3}} \log (2)\right) \\  -\sqrt{\frac{10}{3}} \sinh \left(\sqrt{\frac{5}{3}} \log (2)\right) & \sqrt{2} \cosh \left(\sqrt{\frac{5}{3}} \log (2)\right) \\ \end{array} \right)	
 n-2-pow-i	N[Power[2, Complex[0, 1]]]	0.7692389013639721 + 0.6389612763136348*I		N\left[2^i\right]	0.769239\, +0.638961 i	
-power-1-complexinfinity-is-indeterminate	Power[1, ComplexInfinity]	Indeterminate		1^{\text{ComplexInfinity}}	\text{Indeterminate}	disagree
-power-e-complexinfinity-is-indeterminate-exp	Power[E, ComplexInfinity]	Indeterminate		e^{\text{ComplexInfinity}}	\text{Indeterminate}	disagree
+power-1-complexinfinity-is-indeterminate	Power[1, ComplexInfinity]	Indeterminate		1^{\text{ComplexInfinity}}	\text{Indeterminate}	
+power-e-complexinfinity-is-indeterminate-exp	Power[E, ComplexInfinity]	Indeterminate		e^{\text{ComplexInfinity}}	\text{Indeterminate}	

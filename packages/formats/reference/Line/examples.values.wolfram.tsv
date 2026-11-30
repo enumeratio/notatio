@@ -1,2 +1,2 @@
-id	in
-polyline	Line[List[List[0, 0], List[1, 1], List[2, 0]]]
+id	in	out	tex.in	tex.out
+polyline	Line[List[List[0, 0], List[1, 1], List[2, 0]]]	Line[{{0, 0}, {1, 1}, {2, 0}}]	\text{Line}\left[\left( \begin{array}{cc}  0 & 0 \\  1 & 1 \\  2 & 0 \\ \end{array} \right)\right]	\text{Line}\left[\left( \begin{array}{cc}  0 & 0 \\  1 & 1 \\  2 & 0 \\ \end{array} \right)\right]

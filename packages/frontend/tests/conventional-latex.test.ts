@@ -251,3 +251,34 @@ test("`|…|` and `\\vert…\\vert` read as Count by the operand's type, else Ab
   }
   expect(typed.box("q", { form: "raw" }).type.toString()).toBe("unknown");
 });
+
+test("a rule is an arrow, as an option in a plotting head's call or anywhere", () => {
+  const tex = (json: unknown) => ce.box(json as never, { form: "raw" }).latex;
+  expect(tex(["Plot", ["Sin", "x"], ["Tuple", "x", 0, 1], ["Rule", "PlotRange", ["Tuple", -6, 6]]])).toBe(
+    "\\mathrm{Plot}(\\sin(x), (x,0,1), \\mathrm{PlotRange}\\to (-6,6))",
+  );
+  expect(tex(["BarChart", ["List", 1, 2], ["Rule", "PlotRange", "All"]])).toContain(
+    "\\mathrm{PlotRange}\\to \\mathrm{All}",
+  );
+  expect(tex(["Hold", ["Graphics", ["Circle"], ["Rule", "Axes", "True"]]])).toContain(
+    "\\mathrm{Axes}\\to \\mathrm{True}",
+  );
+  // Right-associative, and a left rule or a rule among a sum's terms is fenced.
+  expect(tex(["Rule", "a", ["Rule", "b", "c"]])).toBe("a\\to b\\to c");
+  expect(tex(["Rule", ["Rule", "a", "b"], "c"])).toBe("(a\\to b)\\to c");
+  expect(tex(["Add", "a", ["Rule", "b", "c"]])).toBe("a+(b\\to c)");
+  expect(tex(["Rule", "a"])).toBe("\\mathrm{Rule}(a)");
+  // A delayed rule is Wolfram's `:\to`, the same way.
+  expect(tex(["Plot", "x", ["Tuple", "x", 0, 1], ["RuleDelayed", "PlotLabel", "x"]])).toContain(
+    "\\mathrm{PlotLabel}:\\to x",
+  );
+});
+
+// Printing a rule as `\to` does not change what `\to` means when LaTeX is read: a limit's subscript and a type
+// arrow read as on a bare engine (the case a reading of `\to` as `Rule` broke).
+test("\\to still reads as compute-engine's To", () => {
+  for (const latex of ["\\lim_{x\\to 0}\\frac{\\sin x}{x}", "f: A \\to B", "x\\to 0"]) {
+    expect(ce.parse(latex).json, latex).toEqual(bare.parse(latex).json);
+  }
+  expect((ce.parse("\\lim_{x\\to 0}\\frac{\\sin x}{x}").json as unknown as unknown[])[0]).toBe("Limit");
+});

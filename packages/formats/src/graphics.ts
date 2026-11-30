@@ -95,6 +95,9 @@ export const GRAPHICS_HEADS: readonly string[] = [
   "Plot",
   "ParametricPlot",
   "Plot3D",
+  "ParametricPlot3D",
+  "RevolutionPlot3D",
+  "SphericalPlot3D",
   "Graphics3D",
   "ContourPlot",
   "ListContourPlot",
@@ -105,11 +108,21 @@ export const GRAPHICS_HEADS: readonly string[] = [
   "ListPolarPlot",
   "VectorPlot",
   "StreamPlot",
+  "ListVectorPlot",
+  "ListStreamPlot",
   "ComplexPlot",
+  // A complex function by its parts: two curves, a curve colored by argument, two families of contours.
+  "ReImPlot",
+  "AbsArgPlot",
+  "ComplexContourPlot",
   "ComplexPlot3D",
   "ListPlot",
   "ListLinePlot",
+  "LogPlot",
+  "ListLogPlot",
+  "ListLogLogPlot",
   "ListPlot3D",
+  "ListPointPlot3D",
   "BarChart",
   "BarChart3D",
   "Histogram",
@@ -194,6 +207,16 @@ export const GRAPHICS_HEADS: readonly string[] = [
   "Style",
   "Thickness",
   "Translate",
+  // What a `Graphics3D` reads besides: the solids, a transform by a matrix, and two directives for a lit drawer.
+  "Cuboid",
+  "GeometricTransformation",
+  "Glow",
+  "Hexahedron",
+  "Parallelepiped",
+  "Prism",
+  "Pyramid",
+  "Specularity",
+  "Tetrahedron",
 ];
 
 export { GRAPHICS_OPTIONS } from "./graphics-options.ts";
@@ -215,7 +238,15 @@ export function declareHistogram(ce: ComputeEngine): void {
 }
 
 /** Graphics heads whose arguments are held as written, not canonicalised: see `declareGraphics`. */
-const HELD_GRAPHICS: ReadonlySet<string> = new Set(["Show", "Variable", "Graphics"]);
+const HELD_GRAPHICS: ReadonlySet<string> = new Set([
+  "Show",
+  "Variable",
+  "Graphics",
+  "Graphics3D",
+  "ReImPlot",
+  "AbsArgPlot",
+  "ComplexContourPlot",
+]);
 
 /**
  * Left undeclared: structures' `Midpoint` of two points reads the type an undeclared `Point`

@@ -9,6 +9,7 @@ import { fieldFrame } from "./contour.ts";
 import { renderPlot } from "./plot-box.ts";
 import { type ColorOptions, gradientOf } from "./plot-color.ts";
 import { type Gradient, sampleGradient } from "./palettes.ts";
+import { minMax } from "./extent.ts";
 
 type Grid = readonly (readonly number[])[];
 
@@ -63,8 +64,9 @@ export function densityPlotBox(
   const options = fieldFrame(grid, xs, ys, opts, ready);
   if (!ready) return graphics([], options);
 
-  const zmin = opts.zRange ? opts.zRange[0] : Math.min(...flat);
-  const zmax = opts.zRange ? opts.zRange[1] : Math.max(...flat);
+  const [flatLo, flatHi] = minMax(flat);
+  const zmin = opts.zRange ? opts.zRange[0] : flatLo;
+  const zmax = opts.zRange ? opts.zRange[1] : flatHi;
   const gradient = gradientOf(opts);
   let cells = grid.map((r) =>
     r.map((v) => {

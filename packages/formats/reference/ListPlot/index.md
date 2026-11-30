@@ -8,15 +8,21 @@ names:
 options:
   - AspectRatio
   - Axes
+  - AxesLabel
   - AxesOrigin
   - Epilog
+  - Filling
+  - FillingStyle
   - Frame
   - GridLines
   - PlotLabel
+  - PlotLabels
+  - PlotLegends
   - PlotRange
   - PlotRangePadding
   - PlotStyle
   - Prolog
+  - ScalingFunctions
   - Ticks
 signatures:
   - call: ListPlot(...)

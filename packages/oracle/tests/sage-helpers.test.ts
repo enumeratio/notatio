@@ -113,3 +113,121 @@ test.skipIf(!hasSage)(
   },
   120_000,
 );
+
+test.skipIf(!hasSage)(
+  "a graph prints as the sorted vertices and edge keys ours reduces to, a line graph's edge labels numbered",
+  async () => {
+    const [cycle, directed, line, pair] = await runIn("sage", [
+      "enumeratio_graph(graphs.CycleGraph(3))",
+      'DiGraph([[1, 2, 3], [(1, 2), (3, 2)]], format="vertices_and_edges")',
+      "enumeratio_graph(graphs.StarGraph(2)).line_graph()",
+      "[enumeratio_graph(graphs.CycleGraph(3)), enumeratio_graph(graphs.CompleteGraph(2))]",
+    ]);
+    expect(cycle).toMatchObject({ value: '["Graph",[1,2,3],["1-2","1-3","2-3"]]' });
+    expect(directed).toMatchObject({ value: '["Graph",[1,2,3],["1->2","3->2"]]' });
+    expect(line).toMatchObject({ value: '["Graph",[1,2],["1-2"]]' });
+    expect(pair).toMatchObject({ value: '[["Graph",[1,2,3],["1-2","1-3","2-3"]], ["Graph",[1,2],["1-2"]]]' });
+  },
+  120_000,
+);
+
+test.skipIf(!hasSage)(
+  "Quotient rounds a Gaussian quotient to even in each part, and IntegerPart truncates each part toward 0",
+  async () => {
+    const [tie, ratio, real, truncated, negative, plain] = await runIn("sage", [
+      "enumeratio_quotient(5 + 5*I, 2)",
+      "enumeratio_quotient(7 + 5*I, 2 + I)",
+      "enumeratio_quotient(-7, 2)",
+      "enumeratio_integer_part(2.5 + 3.7*I)",
+      "enumeratio_integer_part(-2.5 - 3.7*I)",
+      "enumeratio_integer_part(-7/2)",
+    ]);
+    expect(tie).toMatchObject({ value: "(2.0+2.0j)" });
+    expect(ratio).toMatchObject({ value: "(4.0+1.0j)" });
+    expect(real).toMatchObject({ value: "-4" });
+    expect(truncated).toMatchObject({ value: expect.stringMatching(/^\(2\.0\+3\.0j\)$/) });
+    expect(negative).toMatchObject({ value: expect.stringMatching(/^\(-2\.0-3\.0j\)$/) });
+    expect(plain).toMatchObject({ value: "-3" });
+  },
+  120_000,
+);
+
+test.skipIf(!hasSage)(
+  "the statistics, digits, divisor sums and residue classes Sage's own functions refuse as emitted are spelled for them",
+  async () => {
+    const [mean, median, total, sigma, squarefree, composite, digits, pair, crt, path] = await runIn("sage", [
+      "enumeratio_mean([[1, 10], [2, 20], [3, 30]])",
+      "enumeratio_median([[[3, 7], [2, 1]], [[5, 19], [12, 4]]])",
+      "enumeratio_total([[1, 2], [3, 4]])",
+      "enumeratio_sigma(28, -1)",
+      `enumeratio_is_squarefree(${X}^2 - 3)`,
+      "enumeratio_is_squarefree(12)",
+      'enumeratio_from_digits("1011011", 2)',
+      "enumeratio_from_digits([[1, 4, 1, 5], 1])",
+      "enumeratio_crt(Mod(1, 4), Mod(3, 6))",
+      'enumeratio_path_graph([SR.var("a"), SR.var("b")])',
+    ]);
+    expect([mean, median, total, sigma, squarefree, composite, digits, pair, crt]).toMatchObject([
+      { value: "[2, 20]" },
+      { value: "[[4, 13], [7, 5/2]]" },
+      { value: "[4, 6]" },
+      { value: "2" },
+      { value: "True" },
+      { value: "False" },
+      { value: "91" },
+      { value: "283/200" },
+      { value: "ResidueClass(9, 12)" },
+    ]);
+    expect(path).toMatchObject({ value: '["Graph",["a","b"],["\\"a\\"-\\"b\\""]]' });
+  },
+  120_000,
+);
+
+test.skipIf(!hasSage)(
+  "integer-only functions are given the spellings Sage has for a rational, symbolic or Gaussian argument, and a sum over integer bounds is formed term by term",
+  async () => {
+    const [next, valuation, root, none, sigma, cf, period, bernoulli, symbolic] = await runIn("sage", [
+      "enumeratio_next_prime(7/2)",
+      "enumeratio_valuation(8*I, 1 + I)",
+      "enumeratio_power_mod(4, 1/2, 7)",
+      "enumeratio_power_mod(2, 1/2, 5)",
+      "enumeratio_sigma(12, 1/2)",
+      "enumeratio_continued_fraction_value([SR.var('a'), SR.var('b'), SR.var('c')])",
+      "enumeratio_continued_fraction_value([3, [1, 1, 1, 1, 6]])",
+      "enumeratio_summation(lambda _k: bernoulli(_k), 0, 4)",
+      'enumeratio_summation(lambda _k: _k * SR.var("x"), 1, 3)',
+    ]);
+    expect(next).toMatchObject({ value: "5" });
+    expect(valuation).toMatchObject({ value: "6" });
+    expect(root).toMatchObject({ value: "2" });
+    expect(none).toHaveProperty("error", expect.stringContaining("no root"));
+    expect(sigma).toMatchObject({ value: expect.stringMatching(/^12\.0598/) });
+    expect(cf).toMatchObject({ value: expect.stringContaining("b + 1/c") });
+    expect(period).toMatchObject({ value: expect.stringMatching(/^3\.60555127/) });
+    expect(bernoulli).toMatchObject({ value: "19/30" });
+    expect(symbolic).toMatchObject({ value: "6*x" });
+  },
+  240_000,
+);
+
+test.skipIf(!hasSage)(
+  "a series at infinity is expanded in 1/x, and a point Ginac cannot expand goes to Maxima's taylor",
+  async () => {
+    const [polynomial, arctan, log, agrees, wrong, none] = await runIn("sage", [
+      `enumeratio_series((${X}^2 + ${X} + 1) * (${X} + 1), ${X}, oo, 6)`,
+      `enumeratio_series(arctan(${X}), ${X}, oo, 3)`,
+      `enumeratio_series(log(${X}), ${X}, -2, 1)`,
+      `enumeratio_series_agree(arccoth(${X}), 1/${X} + 1/(3*${X}^3), ${X}, oo, 4, None)`,
+      `enumeratio_series_agree(arccoth(${X}), 1/${X} + 1/(2*${X}^3), ${X}, oo, 4, None)`,
+      // Neither route expands this: Sage's own error stands.
+      `enumeratio_series(erfc(${X}), ${X}, oo, 3)`,
+    ]);
+    expect(polynomial).toMatchObject({ value: "x^3 + 2*x^2 + 2*x + 1" });
+    expect(arctan).toMatchObject({ value: "1/2*pi - 1/x + 1/3/x^3" });
+    expect(log).toMatchObject({ value: expect.stringContaining("I*pi") });
+    expect(agrees).toMatchObject({ value: "True" });
+    expect(wrong).toMatchObject({ value: "False" });
+    expect(none).toHaveProperty("error");
+  },
+  120_000,
+);

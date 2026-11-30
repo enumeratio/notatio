@@ -1,2 +1,2 @@
-id	in
-hazardfunction-rayleigh	HazardFunction[RayleighDistribution[3], 2]
+id	in	out	tex.in	tex.out
+hazardfunction-rayleigh	HazardFunction[RayleighDistribution[3], 2]	2/9	\text{HazardFunction}[\text{RayleighDistribution}[3],2]	\frac{2}{9}

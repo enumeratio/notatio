@@ -95,7 +95,7 @@ test.skipIf(!hasRust)(
       "adic_digits(adic(n(5), rational(n(7), n(25))), n(5))",
     ])) as Answer[];
     expect(value(digits)).toBe("[14, 3, 0, 15]");
-    expect(value(gcd)).toBe("[2, 1, -1]");
+    expect(value(gcd)).toBe("[2, [1, -1]]");
     expect(value(floor)).toBe("-4");
     // Ties go away from zero, as num-rational's and std's do.
     expect(value(ties)).toBe("[3, -3, 3.0]");

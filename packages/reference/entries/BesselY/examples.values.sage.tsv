@@ -1,9 +1,9 @@
 id	in	out	verdict
 bessely-0-1	enumeratio_n(bessel_Y(0, 1))	0.0882569642156770	
-normal-series-bessely-0-x-x-positiveinfinity-2	(SR(bessel_Y(0, SR.var("x"))).series(SR.var("x") == oo, 2 + 1)).truncate()	None	inconclusive
+normal-series-bessely-0-x-x-positiveinfinity-2	(enumeratio_series(bessel_Y(0, SR.var("x")), SR.var("x"), oo, 2)).truncate()	ValueError: power::eval(): division by zero	error
 n-bessely-0-1-50	enumeratio_n(bessel_Y(0, 1), 50)	0.0882569642156770	
 list-bessely-0-0-bessely-1-0	[bessel_Y(0, 0), bessel_Y(1, 0)]	[-Infinity, Infinity]	
 n-functionrange-bessely-0-x-x-y			
 n-functionrange-bessely-1-x-x-y			
 d-bessely-n-x-x	diff(bessel_Y(SR.var("n"), SR.var("x")), SR.var("x"))	-1/2*bessel_Y(n + 1, x) + 1/2*bessel_Y(n - 1, x)	
-series-bessely-0-x-x-1-3	SR(bessel_Y(0, SR.var("x"))).series(SR.var("x") == 1, 3 + 1)	(bessel_Y(0, 1)) + (-1/2*bessel_Y(1, 1) + 1/2*bessel_Y(-1, 1))*(x - 1) + (1/8*bessel_Y(2, 1) - 1/4*bessel_Y(0, 1) + 1/8*bessel_Y(-2, 1))*(x - 1)^2 + (-1/48*bessel_Y(3, 1) + 1/16*bessel_Y(1, 1) - 1/16*bessel_Y(-1, 1) + 1/48*bessel_Y(-3, 1))*(x - 1)^3 + Order((x - 1)^4)	
+series-bessely-0-x-x-1-3	enumeratio_series(bessel_Y(0, SR.var("x")), SR.var("x"), 1, 3)	(bessel_Y(0, 1)) + (-1/2*bessel_Y(1, 1) + 1/2*bessel_Y(-1, 1))*(x - 1) + (1/8*bessel_Y(2, 1) - 1/4*bessel_Y(0, 1) + 1/8*bessel_Y(-2, 1))*(x - 1)^2 + (-1/48*bessel_Y(3, 1) + 1/16*bessel_Y(1, 1) - 1/16*bessel_Y(-1, 1) + 1/48*bessel_Y(-3, 1))*(x - 1)^3 + Order((x - 1)^4)	

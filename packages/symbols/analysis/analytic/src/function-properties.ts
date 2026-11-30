@@ -517,29 +517,89 @@ export function rangeOf(ce: ComputeEngine, rec: Recognized, y: string): Expressi
   }
 }
 
-// ---- monotonicity / convexity / sign: only definitive when the domain is all of R --
+// ---- monotonicity / convexity / sign: a value, a proven failure, or a decline ---------
 
+/** `1`/`-1`/`0`: the property holds over all of R. `"indeterminate"`: PROVEN to fail (or the
+ * function is not defined on all of R). `undefined`: neither is provable here -- decline. */
 export type Trend = 1 | -1 | 0 | "indeterminate";
+
+/** Whether the function is defined at every real: `false` is a proof (a real pole, a real
+ * point outside a sqrt or log, a tangent pole), `undefined` is a decline. */
+export function definedEverywhere(rec: Recognized): boolean | undefined {
+  switch (rec.tag) {
+    case "poly":
+    case "exp":
+      return true;
+    case "trig":
+      return rec.fn !== "Tan"; // Tan has poles at pi/2 + k pi
+    case "rational": {
+      const shape = provenShape(rec.den);
+      return shape === undefined ? undefined : shape.zeros.length === 0;
+    }
+    case "sqrt": {
+      const shape = provenShape(rec.radicand);
+      return shape === undefined ? undefined : shape.sign === "pos" || shape.sign === "nonneg";
+    }
+    case "log":
+      return provenShape([rec.b, rec.a]) === undefined ? undefined : false; // a linear argument is negative somewhere
+    default:
+      return undefined; // Recognized's tags are exhaustive above; unreachable
+  }
+}
+
+/** `signShape` when its zero set is certified: the coefficients are rational, so the discriminant
+ * and every sign are exact integers (a double discriminant a rounding away from 0 proves nothing). */
+function provenShape(coeffs: readonly number[]): SignShape | undefined {
+  const t = trim(coeffs);
+  const d = degreeOf(t);
+  if (d < 0) return undefined;
+  if (d >= 1 && integerCoefficients(t) === undefined) return undefined;
+  const shape = signShape(t);
+  if (shape === undefined || d !== 2) return shape;
+  const [c, b, a] = integerCoefficients(t) as [number, number, number];
+  const disc = b * b - 4 * a * c;
+  const zeros = disc < 0 ? 0 : disc === 0 ? 1 : 2;
+  return shape.zeros.length === zeros ? shape : undefined;
+}
+
+/** The trend of `coeffs`' sign over all of R, by what `provenShape` certifies: a constant sign
+ * gives it, a sign change at a simple root (or an odd degree, whose ends differ in sign) gives
+ * `"indeterminate"`, anything else (an even-degree polynomial with several terms) declines. */
+function polySignTrend(coeffs: readonly number[]): Trend | undefined {
+  const t = trim(coeffs);
+  const d = degreeOf(t);
+  if (d < 0) return 0;
+  if (d >= 1 && integerCoefficients(t) === undefined) return undefined;
+  if (d % 2 === 1) return "indeterminate";
+  const shape = provenShape(t);
+  if (shape === undefined) return undefined;
+  if (shape.sign === "pos" || shape.sign === "nonneg") return 1;
+  if (shape.sign === "neg" || shape.sign === "nonpos") return -1;
+  return "indeterminate"; // "mixed": the sign flips at a simple root
+}
 
 export function monotonicityOf(rec: Recognized, domainIsAll: boolean): Trend | undefined {
   if (!domainIsAll) return "indeterminate";
   switch (rec.tag) {
     case "poly": {
       const d = derivPoly(rec.coeffs);
-      if (degreeOf(d) < 0) return 0;
-      const shape = signShape(d);
-      if (shape === undefined) return undefined;
-      if (shape.sign === "pos" || shape.sign === "nonneg") return 1;
-      if (shape.sign === "neg" || shape.sign === "nonpos") return -1;
-      return "indeterminate"; // a genuine, proven sign change
+      return degreeOf(d) < 0 ? 0 : polySignTrend(d);
     }
     case "exp":
       return rec.a > 0 ? 1 : -1;
-    case "rational":
+    case "rational": {
+      // f' = (N' D - N D') / D^2 and D^2 > 0 on R: f' has the sign of the numerator.
+      const p = addPoly(
+        mulPoly(derivPoly(rec.num), rec.den),
+        mulPoly(rec.num, derivPoly(rec.den)).map((c) => -c),
+      );
+      return polySignTrend(p);
+    }
+    case "trig":
+      return "indeterminate"; // Sin and Cos turn around at every extremum
     case "sqrt":
     case "log":
-    case "trig":
-      return "indeterminate";
+      return undefined; // nothing proven beyond the domain
     default:
       return undefined; // Recognized's tags are exhaustive above; unreachable
   }
@@ -548,55 +608,42 @@ export function monotonicityOf(rec: Recognized, domainIsAll: boolean): Trend | u
 export function convexityOf(rec: Recognized, domainIsAll: boolean): Trend | undefined {
   if (!domainIsAll) return "indeterminate";
   switch (rec.tag) {
-    case "poly": {
-      const d2 = derivPoly(derivPoly(rec.coeffs));
-      if (degreeOf(d2) < 0) return 0;
-      const shape = signShape(d2);
-      if (shape === undefined) return undefined;
-      if (shape.sign === "pos" || shape.sign === "nonneg") return 1;
-      if (shape.sign === "neg" || shape.sign === "nonpos") return -1;
-      return "indeterminate";
-    }
+    case "poly":
+      return polySignTrend(derivPoly(derivPoly(rec.coeffs)));
     case "exp":
       return 1; // a^2 * exp(...) > 0 always
+    case "trig":
+      return "indeterminate"; // Sin and Cos are concave and convex in turn
     case "rational":
     case "sqrt":
     case "log":
-    case "trig":
-      return "indeterminate";
+      return undefined;
     default:
       return undefined; // Recognized's tags are exhaustive above; unreachable
   }
 }
 
 export function signOf(rec: Recognized, domainIsAll: boolean): Trend | undefined {
-  if (!domainIsAll) return rec.tag === "exp" ? 1 : "indeterminate"; // exp's sign is 1 regardless of domain-R
+  if (!domainIsAll) return "indeterminate";
   switch (rec.tag) {
-    case "poly": {
-      const shape = signShape(rec.coeffs);
-      if (shape === undefined) return undefined;
-      if (shape.sign === "pos" || shape.sign === "nonneg") return 1;
-      if (shape.sign === "neg" || shape.sign === "nonpos") return -1;
-      return "indeterminate";
-    }
+    case "poly":
+      return polySignTrend(rec.coeffs);
     case "exp":
       return 1;
     case "sqrt":
-      return 1; // domain is all of R here, so the radicand is always > 0 (never touches 0)
+      return 1; // the radicand is nonnegative on all of R, so the root is never negative
     case "rational": {
-      const ns = signShape(rec.num);
-      const ds = signShape(rec.den);
-      if (ns === undefined || ds === undefined) return undefined;
-      const asSign = (s: SignShape["sign"]): 1 | -1 | undefined =>
-        s === "pos" || s === "nonneg" ? 1 : s === "neg" || s === "nonpos" ? -1 : undefined;
-      const n = asSign(ns.sign);
-      const dd = asSign(ds.sign);
-      if (n === undefined || dd === undefined) return "indeterminate";
+      // The denominator has no real zero, so one sign; the numerator's sign gives the rest.
+      const n = polySignTrend(rec.num);
+      const dd = polySignTrend(rec.den);
+      if (n === undefined || dd === undefined || dd === "indeterminate" || dd === 0) return undefined;
+      if (n === "indeterminate" || n === 0) return n;
       return (n * dd) as 1 | -1;
     }
-    case "log":
     case "trig":
-      return "indeterminate";
+      return "indeterminate"; // Sin and Cos take both signs
+    case "log":
+      return undefined;
     default:
       return undefined; // Recognized's tags are exhaustive above; unreachable
   }
@@ -982,12 +1029,10 @@ function continuousOf(
 
 // ---- declaration ----------------------------------------------------------------------
 
-// "indeterminate" is a genuine, proven answer (e.g. a parabola's sign truly does change), not
-// a declined one -- but Wolfram itself declines to reduce these past the bare call (its own
-// FunctionMonotonicity etc. answer Indeterminate, not a value), so we match that by staying
-// unevaluated too rather than picking a marker of our own.
+// "indeterminate" is a proven failure (a cubic's sign changes, a parabola turns around, 1/x is
+// undefined at 0), and Wolfram answers `Indeterminate` there, so do we. A decline stays unevaluated.
 const trendToExpr = (ce: ComputeEngine, t: Trend | undefined): Expression | undefined =>
-  t === undefined || t === "indeterminate" ? undefined : ce.number(t);
+  t === undefined ? undefined : t === "indeterminate" ? ce.symbol("Indeterminate") : ce.number(t);
 
 /** A `(any, symbol) -> any` head over `recognize` + `f`, declining (returning
  * `undefined`, which leaves the call unevaluated) whenever `recognize` or `f` do. */
@@ -1026,17 +1071,17 @@ export function declareFunctionProperties(ce: ComputeEngine): void {
     },
   });
 
-  declareUnary(ce, "FunctionMonotonicity", (ce_, rec, x) => {
-    const d = domainOf(ce_, rec, x);
-    return d === undefined ? undefined : trendToExpr(ce_, monotonicityOf(rec, d.isAll));
+  declareUnary(ce, "FunctionMonotonicity", (ce_, rec) => {
+    const all = definedEverywhere(rec);
+    return all === undefined ? undefined : trendToExpr(ce_, monotonicityOf(rec, all));
   });
-  declareUnary(ce, "FunctionConvexity", (ce_, rec, x) => {
-    const d = domainOf(ce_, rec, x);
-    return d === undefined ? undefined : trendToExpr(ce_, convexityOf(rec, d.isAll));
+  declareUnary(ce, "FunctionConvexity", (ce_, rec) => {
+    const all = definedEverywhere(rec);
+    return all === undefined ? undefined : trendToExpr(ce_, convexityOf(rec, all));
   });
-  declareUnary(ce, "FunctionSign", (ce_, rec, x) => {
-    const d = domainOf(ce_, rec, x);
-    return d === undefined ? undefined : trendToExpr(ce_, signOf(rec, d.isAll));
+  declareUnary(ce, "FunctionSign", (ce_, rec) => {
+    const all = definedEverywhere(rec);
+    return all === undefined ? undefined : trendToExpr(ce_, signOf(rec, all));
   });
   declareUnary(ce, "FunctionInjective", (ce_, rec, x) => {
     const d = domainOf(ce_, rec, x);

@@ -6,6 +6,7 @@ import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
 import { compile } from "@cortex-js/compute-engine/compile";
 import { ce0204Decline, runtimeHelpers, selfContainedCode } from "@notatio/engine/compiled";
 import { withGLSL } from "@notatio/analytic/shader";
+import { strOf } from "./mathjson.ts";
 import { interpretedSampler, type PlotRuntime, type Scope } from "./plot-sample.ts";
 
 /** What to compile a plot's expression to. */
@@ -41,6 +42,8 @@ export interface CompiledItem {
   readonly value?: number;
   /** Its two values, when it's a pair of numbers (a data point). */
   readonly point?: readonly [number, number];
+  /** `Callout(f, label)`'s label, and the x it points at when `Callout(f, label, x)` gives one. */
+  readonly callout?: { readonly text: string; readonly at?: number };
 }
 
 export interface CompiledPlot {
@@ -49,6 +52,11 @@ export interface CompiledPlot {
   /** Whether the expression was a list split into its elements (`each`). */
   readonly list: boolean;
   readonly items: readonly CompiledItem[];
+  /**
+   * A list whose elements are themselves lists (`[(x1(t), y1(t)), (x2(t), y2(t))]`), each element's
+   * components compiled on their own: the curves of a parametric plot of several. Absent otherwise.
+   */
+  readonly curves?: readonly (readonly CompiledItem[])[];
   /** `fields`: the items as one GLSL unit, when every one compiled. */
   readonly unit?: string;
 }
@@ -162,6 +170,14 @@ export function toGlslFields(
 }
 
 function compileItem(e: Expression, spec: PlotCompileSpec, unknowns: readonly string[]): CompiledItem {
+  // `Callout(f, label)` is the curve `f`; the label rides on the item.
+  const called = e.operator === "Callout" ? opsOf(e) : undefined;
+  if (called !== undefined && called.length >= 2) {
+    const [body, label, at] = called;
+    const text = strOf(label!.json) ?? label!.toString();
+    const x = at === undefined ? undefined : numeric(at);
+    return { ...compileItem(body!, spec, unknowns), callout: { text, ...(x !== undefined && { at: x }) } };
+  }
   const item: { -readonly [K in keyof CompiledItem]: CompiledItem[K] } = { json: e.json, label: e.toString() };
   const value = numeric(e);
   if (value !== undefined) item.value = value;
@@ -223,7 +239,17 @@ function compileIn(ce: ComputeEngine, json: unknown, spec: PlotCompileSpec): Com
   const unknowns = [...expr.unknowns].toSorted();
   const list = spec.each === true && LIST_HEADS.has(expr.operator) && (opsOf(expr)?.length ?? 0) > 0;
   const items = list ? [...(opsOf(expr) ?? [])] : [expr];
-  const compiled = { unknowns, list, items: items.map((e) => compileItem(e, spec, unknowns)) };
+  const parts = list ? items.map((e) => (LIST_HEADS.has(e.operator) ? opsOf(e) : undefined)) : [];
+  const curves =
+    spec.target === "javascript" && parts.length > 0 && parts.every((p) => p !== undefined && p.length > 0)
+      ? parts.map((p) => p!.map((e) => compileItem(e, spec, unknowns)))
+      : undefined;
+  const compiled = {
+    unknowns,
+    list,
+    items: items.map((e) => compileItem(e, spec, unknowns)),
+    ...(curves && { curves }),
+  };
   if (spec.target !== "glsl" || spec.fields !== true) return compiled;
   const params = spec.params ?? [];
   const free = unknowns.filter((u) => !u.startsWith("_") && !params.includes(u));

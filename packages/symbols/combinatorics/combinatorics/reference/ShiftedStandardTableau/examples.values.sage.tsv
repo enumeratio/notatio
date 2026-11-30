@@ -1,2 +1,2 @@
-id	in
-constructor-example	[[1, 2], [3]]
+id	in	out
+constructor-example	[[1, 2], [3]]	[[1, 2], [3]]

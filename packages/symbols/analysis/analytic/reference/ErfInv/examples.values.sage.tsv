@@ -4,7 +4,7 @@ erfinv-1	erfinv(1)	Infinity	disagree
 erfinv-neg-1	erfinv(-1)	erfinv(-1)	
 a-floating-point-argument-evaluates-directly-to	erfinv(0.5)	0.476936276204470	
 a-machine-precision-argument	erfinv(0.6)	0.595116081449995	
-series-erfinv-x-x-0-3	SR(erfinv(SR.var("x"))).series(SR.var("x") == 0, 3 + 1)	(1/2*sqrt(pi))*x + (1/24*pi^(3/2))*x^3 + Order(x^4)	
+series-erfinv-x-x-0-3	enumeratio_series(erfinv(SR.var("x")), SR.var("x"), 0, 3)	(1/2*sqrt(pi))*x + (1/24*pi^(3/2))*x^3 + Order(x^4)	
 erf-of-erfinv-outside-1-1	enumeratio_equal(erf(erfinv(-1.687)), 0.5)	ValueError: no sample point could be evaluated	error
 sqrt-0-times-erfinv-neg-2p7	(sqrt(0) * erfinv(-2.7))	0	
 threads-element-wise-over-a-list-as-wolfram-s	[erfinv(0), erfinv(1)]	[0, Infinity]	disagree
@@ -17,7 +17,7 @@ functionexpand-matrixfunction-erfinv-list-list-0
 erfinv-a-erf-a-z			
 functionexpand-erf-erfinv-s			
 erfinv-s-eq-erfinv-0-s			
-series-erfinv-x-x-0-8	SR(erfinv(SR.var("x"))).series(SR.var("x") == 0, 8 + 1)	(1/2*sqrt(pi))*x + (1/24*pi^(3/2))*x^3 + (7/960*pi^(5/2))*x^5 + (127/80640*pi^(7/2))*x^7 + Order(x^9)	
+series-erfinv-x-x-0-8	enumeratio_series(erfinv(SR.var("x")), SR.var("x"), 0, 8)	(1/2*sqrt(pi))*x + (1/24*pi^(3/2))*x^3 + (7/960*pi^(5/2))*x^5 + (127/80640*pi^(7/2))*x^7 + Order(x^9)	
 series-erfinv-z0-s-z0-0-2			
 the-normal-quantile-sqrt-2-erfinv-2p-1-at-p-0	(sqrt(2) * erfinv(0.95))	1.38590382434968*sqrt(2)	
 inverse-of-erf-erf-erfinv-x-x-see-erf	enumeratio_equal(erf(erfinv(0.5)), 0.5)	True	
@@ -29,5 +29,5 @@ erfinv-0-1
 erfinv-1-0			
 solve-erfinv-x-pow-3-plus-2-times-erfinv-x-eq-1			
 attributes-erfinv			
-outside-its-real-domain-1-1-compute-engine	erfinv(2)	erfinv(2)	disagree
+outside-its-real-domain-1-1-compute-engine	erfinv(2)	erfinv(2)	
 blows-up-near-the-boundary-erfinv-0-9999-is	erfinv(0.9999)	2.75106390571208	

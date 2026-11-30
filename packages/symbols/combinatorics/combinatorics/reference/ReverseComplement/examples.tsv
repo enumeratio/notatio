@@ -1,3 +1,3 @@
-id	section	role	expr	expected	caption
-the-one-line-word-231			[ReverseComplement, [Permutation, [List, 2, 3, 1]]]	[Permutation, [List, 3, 1, 2]]	the one-line word $231$
-the-dyck-path-uuddud			[ReverseComplement, [DyckPath, [List, 1, 1, 0, 0, 1, 0]]]	[DyckPath, [List, 1, 0, 1, 1, 0, 0]]	the Dyck path $UUDDUD$
+id	section	role	expr	expected	caption	wolfram.note	wolfram.skip
+the-one-line-word-231			[ReverseComplement, [Permutation, [List, 2, 3, 1]]]	[Permutation, [List, 3, 1, 2]]	the one-line word $231$	ReverseComplement has no Wolfram counterpart; the call stays inert in the kernel.	true
+the-dyck-path-uuddud			[ReverseComplement, [DyckPath, [List, 1, 1, 0, 0, 1, 0]]]	[DyckPath, [List, 1, 0, 1, 1, 0, 0]]	the Dyck path $UUDDUD$	ReverseComplement has no Wolfram counterpart; the call stays inert in the kernel.	true

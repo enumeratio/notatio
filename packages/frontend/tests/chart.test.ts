@@ -142,7 +142,7 @@ test("a wedge is a circle on the page: both axes take the same pixels to the uni
 
 test("fiveNumberSummary reports min/Q1/median/Q3/max", () => {
   const s = fiveNumberSummary([1, 2, 3, 4, 5]);
-  expect(s).toEqual({ min: 1, q1: 2, median: 3, q3: 4, max: 5 });
+  expect(s).toEqual({ min: 1, q1: 7 / 4, median: 3, q3: 17 / 4, max: 5 });
 });
 
 test("fiveNumberSummary ignores non-finite entries", () => {
@@ -163,6 +163,53 @@ test("box-whisker chart draws one box per series", () => {
   expect(count(box, "RectangleBox")).toBe(2);
   // A whisker, two caps and a median line each.
   expect(count(box, "LineBox")).toBe(8);
+});
+
+/** The points of the primitives a box holds under `role`. */
+const pointsOfRole = (box: Box, role: string): number[][] =>
+  plotItems(node(box))
+    .filter((i) => i.role === role)
+    .flatMap((i) => optionsOfBox(i.prim).Points as number[][]);
+
+const SKEWED = [1, 2, 3, 4, 5, 6, 7, 8, 30];
+
+test("the quartiles are Wolfram's Quartiles: {11/4, 5, 29/4} of 1..8 and 30", () => {
+  const s = fiveNumberSummary(SKEWED)!;
+  expect([s.q1, s.median, s.q3]).toEqual([11 / 4, 5, 29 / 4]);
+  expect(fiveNumberSummary([1, 2, 3, 4, 5])).toEqual({ min: 1, q1: 7 / 4, median: 3, q3: 17 / 4, max: 5 });
+});
+
+test("without the Outliers spec the whiskers run to the minimum and maximum", () => {
+  const box = boxWhiskerChartBox([SKEWED]);
+  expect(pointsOfRole(box, "Whisker")).toEqual([
+    [0.5, 1],
+    [0.5, 30],
+  ]);
+  expect(pointsOfRole(box, "Outliers")).toEqual([]);
+});
+
+test('"Outliers" ends the whisker at the last point inside the fence and marks the points beyond it', () => {
+  const s = fiveNumberSummary(SKEWED, true)!;
+  expect(s.whiskers).toEqual([1, 8]);
+  expect(s.outliers).toEqual([30]);
+  const box = boxWhiskerChartBox([SKEWED], { outliers: true });
+  expect(pointsOfRole(box, "Whisker")).toEqual([
+    [0.5, 1],
+    [0.5, 8],
+  ]);
+  expect(pointsOfRole(box, "Outliers")).toEqual([[0.5, 30]]);
+  // Both ends of the data are in the window, the outlier too.
+  expect(optionsOfBox(node(box)).PlotRange).toBeDefined();
+});
+
+test('BoxWhiskerChart(data, "Outliers") asks for it, and a list of specs may hold it', () => {
+  expect(pointsOfRole(boxOf('BoxWhiskerChart([1, 2, 3, 4, 5, 6, 7, 8, 30], "Outliers")'), "Outliers")).toEqual([
+    [0.5, 30],
+  ]);
+  expect(
+    pointsOfRole(boxOf('BoxWhiskerChart([1, 2, 3, 4, 5, 6, 7, 8, 30], ["Notched", "Outliers"])'), "Outliers"),
+  ).toEqual([[0.5, 30]]);
+  expect(pointsOfRole(boxOf("BoxWhiskerChart([1, 2, 3, 4, 5, 6, 7, 8, 30])"), "Outliers")).toEqual([]);
 });
 
 test("box-whisker chart labels render under each box", () => {
@@ -353,4 +400,52 @@ test("chooseChartType reads the chart off the data's shape", () => {
   ).toBe("box");
   expect(chooseChartType("nonsense")).toBe("bar");
   expect(chooseChartType([])).toBe("bar");
+});
+
+// ---------------------------------------------------------------------------
+// Chart details: wedge colors in a ring, the count axis, a stem plot's ticks
+// ---------------------------------------------------------------------------
+
+const wedgeColors = (box: Box): string[] =>
+  plotItems(node(box))
+    .filter((i) => i.role === "Wedge")
+    .map((i) => i.look.FaceForm as string);
+
+test("no two neighboring wedges share a color, the last and the first included, for 2 to 30 wedges", () => {
+  for (let n = 2; n <= 30; n++) {
+    const colors = wedgeColors(pieChartBox(Array.from({ length: n }, () => 1)));
+    expect(colors).toHaveLength(n);
+    colors.forEach((c, i) => expect(c, `${n} wedges, wedge ${i}`).not.toBe(colors[(i + 1) % n]));
+  }
+});
+
+test("a dropped entry leaves no repeated color between the wedges beside it", () => {
+  const colors = wedgeColors(pieChartBox([1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]));
+  expect(colors).toHaveLength(11);
+  colors.forEach((c, i) => expect(c).not.toBe(colors[(i + 1) % colors.length]));
+});
+
+const tickTexts = (box: Box, axis: 0 | 1): string[] =>
+  ((optionsOfBox(node(box)).Ticks as unknown[][][] | undefined)?.[axis] ?? []).map((t) => String(t[1]));
+
+test("a histogram's count axis is labeled with whole counts up to its tallest bar", () => {
+  const box = histogramBox([1, 2, 2, 3, 3, 3, 4, 4, 4, 4], { bins: 4 });
+  expect(tickTexts(box, 1)).toEqual(["0", "1", "2", "3", "4"]);
+  expect(svgOf(box)).toContain(">3<");
+});
+
+test("a histogram's left margin holds its widest count whole", () => {
+  const wide = histogramBox(
+    Array.from({ length: 12000 }, (_, i) => i % 2),
+    { bins: 2 },
+  );
+  expect(tickTexts(wide, 1).length).toBeGreaterThan(1);
+  expect((optionsOfBox(node(wide)).ImagePadding as number[][])[0]![0]).toBeGreaterThan(32);
+});
+
+test("a stem plot of a list labels both axes", () => {
+  const box = discretePlotBox([0, 1, 4, 9, 16, 25]);
+  expect(tickTexts(box, 0)).toEqual(["0", "1", "2", "3", "4", "5"]);
+  expect(tickTexts(box, 1)).toContain("20");
+  expect(svgOf(box)).toContain(">20<");
 });

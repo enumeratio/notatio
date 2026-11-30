@@ -7,6 +7,7 @@ import {
   type ElementFacts,
   mixColors,
   paintOf,
+  plainJson,
   propertiesOf,
   schemeColor,
   splitOptions,
@@ -153,5 +154,12 @@ describe("values", () => {
     expect(valueOf(["Zeta", "Norm"])).toBeUndefined();
     // A value named with arguments is asked for by its name.
     expect(valueOf(["Digit", 2])!((n) => (n === "Digit(2)" ? 5 : undefined))).toBe(5);
+  });
+});
+
+describe("plainJson", () => {
+  it("writes a bare name as a string and keeps a symbol outside ASCII as its node", () => {
+    const json = { fn: ["Sin", { sym: "x" }, { sym: "θ" }, { sym: "é" }] };
+    expect(plainJson(json as never)).toEqual(["Sin", "x", { sym: "θ" }, { sym: "é" }]);
   });
 });

@@ -15,9 +15,11 @@ import type { FieldPaints } from "./field-shader.ts";
 import { colorMixingOf, colorOf, paintOf } from "./graphics-rules.ts";
 import { type GraphicsLook, lookOf } from "./directives.ts";
 import {
+  type FillTarget,
   graphicsMarksBox,
   type GraphicsOptions,
   type GridSpec,
+  type TickSpec,
   plotArea,
   type PlotOptions,
   type PlotPoint,
@@ -26,7 +28,7 @@ import {
 } from "./plot-box.ts";
 import { categoryColors, plotPalette } from "./plot-color.ts";
 import { type Primitive, primitivesOf } from "./primitives.ts";
-import type { PolarPoint } from "./polarplot.ts";
+import { type PolarPlotOptions, type PolarPoint, polarPlotBox } from "./polarplot.ts";
 import {
   BOUNDARY_WIDTH,
   maskGrid,
@@ -36,7 +38,8 @@ import {
   regionPaints,
   regionPlotBox,
 } from "./regionplot.ts";
-import type { VectorPlotOptions } from "./vectorplot.ts";
+import { fieldOfData, vectorPlotBox, type VectorPlotOptions } from "./vectorplot.ts";
+import { minMax } from "./extent.ts";
 
 /**
  * The heads of the field plots: a grid of values drawn as lines (`ContourPlot`), cells
@@ -55,13 +58,21 @@ export const FIELD_PLOT_HEADS: readonly string[] = [
 export const PLOT_HEADS: readonly string[] = [
   "Graphics",
   "Plot",
+  "ReImPlot",
+  "AbsArgPlot",
+  "ComplexContourPlot",
   "ParametricPlot",
   "PolarPlot",
   "ListPolarPlot",
   "ListPlot",
   "ListLinePlot",
+  "LogPlot",
+  "ListLogPlot",
+  "ListLogLogPlot",
   "VectorPlot",
   "StreamPlot",
+  "ListVectorPlot",
+  "ListStreamPlot",
   ...FIELD_PLOT_HEADS,
   ...DIAGRAM_HEADS,
 ];
@@ -98,7 +109,17 @@ const SAMPLED_VALUE = valueOf(
 );
 
 /** The heads a `Show` draws together in one plane: the curve plots, and `Graphics`. */
-export const PLANE_LAYER_HEADS: readonly string[] = ["Graphics", "Plot", "ParametricPlot", "ListPlot", "ListLinePlot"];
+export const PLANE_LAYER_HEADS: readonly string[] = [
+  "Graphics",
+  "Plot",
+  "ParametricPlot",
+  "ListPlot",
+  "ListLinePlot",
+  "DiscretePlot",
+  "LogPlot",
+  "ListLogPlot",
+  "ListLogLogPlot",
+];
 // A `Show` is of the plane when its first layer is; its other layers are a figure's (tiles, diagrams).
 const PLANE_SHOW = new RegExp(`^\\s*Show\\s*\\(\\s*(?:${PLANE_LAYER_HEADS.join("|")})\\s*\\(`);
 
@@ -140,6 +161,8 @@ export function chartBoxOfSettings(settings: PlotSettings): Box | undefined {
     gradient: settings["gradient"],
     discrete: settings["discrete"],
     reverse: on(settings["reverse"]),
+    outliers: on(settings["outliers"]),
+    ...(settings["grid"] === "false" && { grid: false }),
   };
   return chartBox(kind, data, options);
 }
@@ -191,17 +214,30 @@ export function layerStylesOf(
 const gridSpecOf = (text: string | undefined): GridSpec =>
   text === "auto" ? "Automatic" : text ? text.split(",").map(Number).filter(Number.isFinite) : null;
 
+/** One axis' ticks as its setting writes them: `none`, `integers`, a JSON list of ticks, else the default. */
+function tickSpecOf(text: string | undefined): TickSpec {
+  if (text === "none") return "None";
+  if (text === "integers") return "Integers";
+  const list = jsonOf(text);
+  if (!Array.isArray(list)) return "Automatic";
+  return list.filter(
+    (t): t is [number] | [number, string] => Array.isArray(t) && typeof t[0] === "number" && t.length <= 2,
+  );
+}
+
 /** The grid, the ticks, the axes' crossing and the padding a frame's settings ask for. */
 function chromeOf(
   settings: PlotSettings,
-): Pick<PlotOptions, "gridLines" | "gridAt" | "ticks" | "axesOrigin" | "padding"> {
+): Pick<PlotOptions, "gridLines" | "gridAt" | "ticks" | "ticksAt" | "axesOrigin" | "padding"> {
   const listed = settings["grid-x"] !== undefined || settings["grid-y"] !== undefined;
   const origin = spanOf(settings["axes-origin"]);
+  const ticked = settings["ticks-x"] !== undefined || settings["ticks-y"] !== undefined;
   const padding = Number(settings["range-padding"]);
   return {
     gridLines: on(settings["grid"]),
     ...(listed && { gridAt: [gridSpecOf(settings["grid-x"]), gridSpecOf(settings["grid-y"])] as const }),
     ...(settings["ticks"] === "false" && { ticks: false }),
+    ...(ticked && { ticksAt: [tickSpecOf(settings["ticks-x"]), tickSpecOf(settings["ticks-y"])] as const }),
     ...(origin && { axesOrigin: origin }),
     ...(settings["range-padding"] !== undefined && padding >= 0 && { padding }),
   };
@@ -307,6 +343,65 @@ export function graphicsBoxOfSettings(
   return graphicsMarksBox(primitives, { ...options, plotRange: [window.x, window.y], aspect: plotH / plotW });
 }
 
+/**
+ * `AspectRatio` as the plot box reads it: a number, `equal` for `Automatic` (true scale), and for a
+ * parametric curve, which Wolfram draws at true scale, `equal` when the option is left out.
+ */
+function aspectOf(settings: PlotSettings): Pick<PlotOptions, "aspect"> {
+  const written = settings["aspect"];
+  if (written === "auto") return { aspect: "equal" };
+  const ratio = Number(written);
+  if (ratio > 0) return { aspect: ratio };
+  return settings["parametric"] === "true" ? { aspect: "equal" } : {};
+}
+
+/** One fill target from its setting text (`axis`, `bottom`, `top`, a height, `#k`). */
+function fillTargetOf(text: string): FillTarget | undefined {
+  if (text === "true" || text === "axis" || text === "") return "axis";
+  if (text === "bottom" || text === "top") return text;
+  if (text.startsWith("#")) return { curve: Number(text.slice(1)) - 1 };
+  const height = Number(text);
+  return Number.isFinite(height) ? height : undefined;
+}
+
+/** `Filling` and `FillingStyle` as the plot box reads them: one target for every curve, or one per curve. */
+function curveFillOf(settings: PlotSettings): Pick<PlotOptions, "fill" | "fillStyle"> {
+  const text = settings["fill"];
+  if (text === undefined || text === "false") return {};
+  const style = plotStylesOf(settings["filling-style"])?.[0];
+  const styled = style && Object.keys(style).length > 0 ? { fillStyle: style } : {};
+  if (!text.includes(":")) return { fill: fillTargetOf(text) ?? false, ...styled };
+  const byCurve: (FillTarget | undefined)[] = [];
+  for (const part of text.split(",")) {
+    const [k, target] = part.split(":");
+    byCurve[Number(k) - 1] = fillTargetOf(target ?? "");
+  }
+  return { fill: byCurve, ...styled };
+}
+
+/** A list of names from its setting text. */
+function namesListOf(text: string | undefined): string[] | undefined {
+  const list = jsonOf(text);
+  return Array.isArray(list) ? list.map(String) : undefined;
+}
+
+/** `PlotLegends` and `PlotLabels` as the plot box reads them. */
+function namesOf(
+  settings: PlotSettings,
+): Pick<PlotOptions, "legend" | "legendNames" | "legendAt" | "curveLabels" | "curveLabelNames"> {
+  const at = settings["legend-at"];
+  const point = spanOf(at);
+  const legendNames = namesListOf(settings["legend-names"]);
+  const curveLabelNames = namesListOf(settings["plot-labels-names"]);
+  return {
+    legend: on(settings["legend"]),
+    ...(legendNames && { legendNames }),
+    ...(at === "right" || at === "below" ? { legendAt: at } : point ? { legendAt: point } : {}),
+    ...(on(settings["plot-labels"]) && { curveLabels: true }),
+    ...(curveLabelNames && { curveLabelNames }),
+  };
+}
+
 /** What a plot's settings say about how to draw it: the chrome, the scales, the colors. */
 export function plotOptionsOf(
   settings: PlotSettings,
@@ -330,9 +425,11 @@ export function plotOptionsOf(
     yScale: settings["y-scale"],
     plotRange: spanOf(settings["plot-range"]),
     xRange: spanOf(settings["plot-x-range"]),
+    rangeAll: settings["plot-range-all"] === "true",
     ...chromeOf(settings),
-    fill: on(settings["fill"]),
-    legend: on(settings["legend"]),
+    ...aspectOf(settings),
+    ...curveFillOf(settings),
+    ...namesOf(settings),
     xLabel: settings["x-label"] || undefined,
     yLabel: settings["y-label"] || undefined,
     title: settings["label"] || undefined,
@@ -356,6 +453,10 @@ export function vectorOptionsOf(settings: PlotSettings): {
     options: {
       type: settings["type"] === "stream" ? "stream" : "vector",
       n: Number(settings["n"]) > 0 ? Number(settings["n"]) : undefined,
+      points: spanOf(settings["points"]),
+      scaling: settings["scaling"] === "auto" ? "auto" : settings["scaling"] === "linear" ? "linear" : undefined,
+      uncolored: settings["vector-color"] === "false",
+      legend: on(settings["legend"]),
       steps: Number(settings["steps"]) || undefined,
       axes: settings["axes"] !== "false",
       xLabel: settings["x-label"] || undefined,
@@ -367,15 +468,73 @@ export function vectorOptionsOf(settings: PlotSettings): {
   };
 }
 
+/** The heads that draw a vector field from data, lowered whole. */
+export const LIST_VECTOR_HEADS: readonly string[] = ["ListVectorPlot", "ListStreamPlot"];
+
+/**
+ * A `ListVectorPlot` or `ListStreamPlot` as its box: the field its data gives, over the rectangle
+ * the data spans, drawn as `VectorPlot` and `StreamPlot` draw. Data that is neither vectors at
+ * points nor a grid of vectors draws an empty frame and says so.
+ */
+export function vectorBoxOfData(settings: PlotSettings): Box {
+  const { options } = vectorOptionsOf(settings);
+  const data = fieldOfData(jsonOf(settings["data"]));
+  if (data === undefined)
+    return graphics([], {
+      ViewKind: "fixed",
+      Notes: ["The data is neither vectors at points nor a grid of vectors, so nothing is drawn."],
+    });
+  return vectorPlotBox(data.field, data.x[0], data.x[1], data.y[0], data.y[1], options);
+}
+
+const isPair = (e: unknown): boolean => Array.isArray(e) && e.length === 2 && e.every(isNumber);
+
+/** `entries` as points: a number is its value against its place, a pair or an `{x, y}` is the point; the rest is counted. */
+function pointsOfEntries(entries: readonly unknown[]): { points: PlotPoint[]; dropped: number } {
+  const points: PlotPoint[] = [];
+  let dropped = 0;
+  entries.forEach((e, x) => {
+    if (isNumber(e)) points.push({ x, y: e });
+    else if (isPair(e)) points.push({ x: (e as number[])[0]!, y: (e as number[])[1]! });
+    else if (e && typeof e === "object" && isNumber((e as PlotPoint).x) && isNumber((e as PlotPoint).y))
+      points.push(e as PlotPoint);
+    else dropped++;
+  });
+  return { points, dropped };
+}
+
+/**
+ * A plot of data's series. A list of numbers, of pairs or of `{x, y}` is one series; a list of lists
+ * that are not all pairs is one series per list (`[[1, 2, 3], [2, 3, 5]]`). An entry that is neither a
+ * number nor a pair is not drawn, and the series says how many (`notes`), so nothing is lost silently.
+ */
+export function seriesOfData(data: unknown, style: "points" | "line"): PlotSeries[] {
+  if (!Array.isArray(data) || data.length === 0)
+    return [{ points: [], style, given: true, notes: ["There is no data to draw."] }];
+  const lists = data.every(Array.isArray) && !data.every(isPair);
+  const groups = lists ? (data as unknown[][]) : [data];
+  const read = groups.map(pointsOfEntries);
+  const dropped = read.reduce((n, r) => n + r.dropped, 0);
+  const notes =
+    dropped === 0
+      ? []
+      : [
+          dropped === 1
+            ? "1 entry is not a number or a pair, so it is not drawn."
+            : `${dropped} entries are not numbers or pairs, so they are not drawn.`,
+        ];
+  return read.map((r, k) => ({ points: r.points, style, given: true, ...(k === 0 && notes.length > 0 && { notes }) }));
+}
+
 /** The series of a plot of data (`ListPlot`, `ListLinePlot`); undefined for a plot of an expression. */
 export function plotDataSeries(settings: PlotSettings): PlotSeries[] | undefined {
   const type = settings["type"];
   if (type !== "list" && type !== "listline") return undefined;
+  const style = type === "list" ? "points" : "line";
   try {
-    const points = pointsOfData(JSON.parse(settings["data"] ?? "null"));
-    return [{ points, style: type === "list" ? "points" : "line" }];
+    return seriesOfData(JSON.parse(settings["data"] ?? "null"), style);
   } catch {
-    return [];
+    return [{ points: [], style, notes: ["The data could not be read, so nothing is drawn."] }];
   }
 }
 
@@ -394,6 +553,68 @@ export function polarPointsOf(data: unknown, t0: number, t1: number): PolarPoint
     return (data as number[]).map((r, i) => ({ theta: n > 1 ? t0 + ((t1 - t0) * i) / (n - 1) : t0, r }));
   }
   return undefined;
+}
+
+/** A list of lists is several curves unless every list is an (angle, radius) pair, which is one curve of points. */
+const isPolarPair = (e: unknown): boolean => Array.isArray(e) && e.length === 2 && e.every(isNumber);
+
+/**
+ * A `ListPolarPlot`'s curves: its data as one curve, or one per list when it is a list of lists; a
+ * list that is neither `[[θ, r], …]` nor radii is not drawn, and a note says so.
+ */
+export function polarListOf(settings: PlotSettings): { curves: PolarPoint[][]; notes: string[] } {
+  const [t0, t1] = spanOf(settings["trange"]) ?? [0, 2 * Math.PI];
+  const data = jsonOf(settings["data"]);
+  if (!Array.isArray(data) || data.length === 0) return { curves: [], notes: ["There is no data to draw."] };
+  const groups = data.every(Array.isArray) && !data.every(isPolarPair) ? (data as unknown[]) : [data];
+  const read = groups.map((group) => polarPointsOf(group, t0, t1));
+  const lost = read.filter((points) => points === undefined).length;
+  return {
+    curves: read.filter((points): points is PolarPoint[] => points !== undefined),
+    notes:
+      lost > 0
+        ? [`${lost} of ${groups.length} lists are not (angle, radius) pairs or radii, so they are not drawn.`]
+        : [],
+  };
+}
+
+/** What a polar plot's settings say about how it is drawn: the grid, the path, the markers, the title and the looks. */
+export function polarOptionsOf(settings: PlotSettings): PolarPlotOptions {
+  return {
+    axes: settings["axes"] !== "false",
+    closed: on(settings["closed"]),
+    filled: on(settings["filled"]),
+    markers: on(settings["markers"]),
+    max: Number(settings["max"]) > 0 ? Number(settings["max"]) : undefined,
+    title: settings["label"] || undefined,
+    styles: plotStylesOf(settings["plot-style"]),
+  };
+}
+
+/** Samples a polar plot takes over its angle, `PlotPoints` when it gives them: at most `POLAR_MAX_SAMPLES`. */
+export const polarSampleCount = (settings: PlotSettings): number =>
+  Math.max(2, Math.min(POLAR_MAX_SAMPLES, Math.round(Number(settings["n"]) || POLAR_SAMPLES)));
+const [POLAR_SAMPLES, POLAR_MAX_SAMPLES] = [240, 2000];
+
+/**
+ * A polar plot of `curves` as a `GraphicsBox`, from its settings. A curve with no real value over its
+ * range is not drawn, and a note under the plot says which.
+ */
+export function polarBoxOfSettings(
+  settings: PlotSettings,
+  curves: readonly (readonly PolarPoint[])[],
+  extra: PolarPlotOptions & { notes?: readonly string[] } = {},
+): Box {
+  const empty = curves.flatMap((points, k) => (points.some((p) => Number.isFinite(p.r)) ? [] : [k + 1]));
+  const notes = [
+    ...(extra.notes ?? []),
+    ...(empty.length > 0
+      ? [
+          `${empty.length > 1 ? "Curves" : "Curve"} ${empty.join(", ")} ${empty.length > 1 ? "have" : "has"} no real value over the range, so not drawn.`,
+        ]
+      : []),
+  ];
+  return polarPlotBox(curves, { ...polarOptionsOf(settings), ...extra, notes });
 }
 
 /** Whether a `GraphicsBox` is a plot still to be sampled, and the expression it holds. */
@@ -471,7 +692,11 @@ export function fieldOptionsOf(head: string, settings: PlotSettings): ContourOpt
       ? { legend: on(settings["legend"]), zRange: spanOf(settings["zrange"]) }
       : head === "RegionPlot"
         ? regionStyleOf(settings)
-        : { filled: on(settings["contour-shading"]), ...levelsOf(settings["contours"]) }),
+        : {
+            filled: on(settings["contour-shading"]),
+            legend: on(settings["legend"]),
+            ...levelsOf(settings["contours"]),
+          }),
   };
 }
 
@@ -547,7 +772,7 @@ export function fieldScaleOf(head: string, settings: PlotSettings, grid: readonl
   if (settings["field"] !== undefined) return settings;
   const flat = grid.flat().filter(Number.isFinite);
   if (flat.length === 0) return settings;
-  const [min, max] = [Math.min(...flat), Math.max(...flat)];
+  const [min, max] = minMax(flat);
   if (isDensity(head)) return spanOf(settings["zrange"]) ? settings : { ...settings, zrange: `${min},${max}` };
   const { levels, count } = levelsOf(settings["contours"]);
   return levels ? settings : { ...settings, contours: JSON.stringify(autoLevels(min, max, count ?? 8)) };

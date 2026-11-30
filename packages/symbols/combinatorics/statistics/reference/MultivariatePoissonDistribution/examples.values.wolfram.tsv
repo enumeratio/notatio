@@ -1,5 +1,5 @@
-id	in
-multivariate-poisson-mean	Mean[MultivariatePoissonDistribution[1, List[2, 3]]]
-multivariate-poisson-variance	Variance[MultivariatePoissonDistribution[1, List[2, 3]]]
-multivariate-poisson-covariance	Covariance[MultivariatePoissonDistribution[1, List[2, 3]]]
-multivariate-poisson-pdf	PDF[MultivariatePoissonDistribution[1, List[2, 3]], List[1, 1]]
+id	in	out	tex.in	tex.out
+multivariate-poisson-mean	Mean[MultivariatePoissonDistribution[1, List[2, 3]]]	{3, 4}	\text{Mean}[\text{MultivariatePoissonDistribution}[1,\{2,3\}]]	\{3,4\}
+multivariate-poisson-variance	Variance[MultivariatePoissonDistribution[1, List[2, 3]]]	{3, 4}	\text{Variance}[\text{MultivariatePoissonDistribution}[1,\{2,3\}]]	\{3,4\}
+multivariate-poisson-covariance	Covariance[MultivariatePoissonDistribution[1, List[2, 3]]]	{{3, 1}, {1, 4}}	\text{Covariance}[\text{MultivariatePoissonDistribution}[1,\{2,3\}]]	\left( \begin{array}{cc}  3 & 1 \\  1 & 4 \\ \end{array} \right)
+multivariate-poisson-pdf	PDF[MultivariatePoissonDistribution[1, List[2, 3]], List[1, 1]]	7/E^6	\text{PDF}[\text{MultivariatePoissonDistribution}[1,\{2,3\}],\{1,1\}]	\frac{7}{e^6}

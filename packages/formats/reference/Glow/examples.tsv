@@ -1,0 +1,2 @@
+id	section	role	expr	expected	caption	wolfram.note	wolfram.skip
+one	Basic		[Glow, Red]	[Glow, Red]	A red glow	The kernel answers an inert Glow[...] graphics directive that holds no value a comparison can read.	true

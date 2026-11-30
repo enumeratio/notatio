@@ -4,6 +4,10 @@
 // points aren't x-sorted.
 
 import type { PlotPoint, PlotSeries } from "./plot-box.ts";
+import { minMax } from "./extent.ts";
+import { type Exclusions, excluded } from "./plot-exclusions.ts";
+
+export type { Exclusions } from "./plot-exclusions.ts";
 
 export {
   linePlot,
@@ -16,10 +20,15 @@ export {
   type RenderedPlot,
 } from "./plot-box.ts";
 
+/** Wolfram's default `MaxRecursion` for `Plot`. */
+export const DEFAULT_RECURSION = 6;
+/** The most halvings `MaxRecursion` may ask for: past it a step is under 1e-4 of itself, and `maxPoints` ends the refinement first. */
+export const MAX_RECURSION = 12;
+
 export interface AdaptiveOptions {
   /** Uniform samples taken before refinement (default 41). */
   init?: number;
-  /** Maximum times a segment may be halved (Wolfram's MaxRecursion; default 6). */
+  /** Maximum times a segment may be halved (Wolfram's MaxRecursion; default `DEFAULT_RECURSION`, at most `MAX_RECURSION`). */
   maxDepth?: number;
   /** Relative bend tolerance: split when the midpoint deviates from the chord
    * by more than `tol` of the sampled y-span (default 0.004). */
@@ -42,7 +51,7 @@ export function adaptiveSample(
   opts: AdaptiveOptions = {},
 ): PlotPoint[] {
   const init = Math.max(2, opts.init ?? 41);
-  const maxDepth = Math.max(0, opts.maxDepth ?? 6);
+  const maxDepth = Math.min(MAX_RECURSION, Math.max(0, opts.maxDepth ?? DEFAULT_RECURSION));
   const tol = opts.tol ?? 0.004;
   const maxPoints = opts.maxPoints ?? 4000;
 
@@ -60,7 +69,8 @@ export function adaptiveSample(
   for (const x of x0) at(x);
 
   const finite = [...ys.values()].filter(Number.isFinite);
-  const span = finite.length > 0 ? Math.max(...finite) - Math.min(...finite) || Math.abs(finite[0]) || 1 : 1;
+  const [yLo, yHi] = minMax(finite);
+  const span = finite.length > 0 ? yHi - yLo || Math.abs(finite[0]) || 1 : 1;
 
   const shouldSplit = (a: number, m: number, b: number): boolean => {
     const fa = Number.isFinite(a);
@@ -121,7 +131,9 @@ export function adaptiveParam(
   const finite = [...pts.values()].filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y));
   const xs = finite.map((p) => p[0]);
   const ys = finite.map((p) => p[1]);
-  const diag = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) || 1;
+  const [xLo, xHi] = minMax(xs);
+  const [yLo, yHi] = minMax(ys);
+  const diag = Math.hypot(xHi - xLo, yHi - yLo) || 1;
 
   const ok = (p: readonly [number, number]): boolean => Number.isFinite(p[0]) && Number.isFinite(p[1]);
   const shouldSplit = (
@@ -152,6 +164,7 @@ export function adaptiveParam(
 export interface SeriesItem {
   readonly label: string;
   readonly point?: readonly [number, number];
+  readonly callout?: PlotSeries["callout"];
 }
 
 export interface SeriesOptions {
@@ -162,7 +175,39 @@ export interface SeriesOptions {
   readonly adaptive?: boolean;
   /** Read a pair of items as `(x(t), y(t))`. */
   readonly parametric?: boolean;
+  /** Where a curve of x is cut (`Exclusions`); `Automatic`, the jumps the samples show, when left out. */
+  readonly exclusions?: Exclusions;
+  /** Times a step may be halved where the curve bends (`MaxRecursion`); `DEFAULT_RECURSION` when left out. */
+  readonly maxRecursion?: number;
 }
+
+/**
+ * A curve of x over `[lo, hi]`: `count` samples, refined where it bends unless `refine` is off, and cut
+ * where `exclusions` says (lines only; dots are left as they are).
+ */
+function sampleCurve(
+  f: (x: number) => number,
+  [lo, hi]: readonly [number, number],
+  count: number,
+  options: SeriesOptions,
+  refine: boolean,
+  line: boolean,
+): PlotPoint[] {
+  const sampled = refine
+    ? adaptiveSample(f, lo, hi, {
+        init: count,
+        ...(options.maxRecursion !== undefined && { maxDepth: options.maxRecursion }),
+      })
+    : Array.from({ length: count }, (_, i) => {
+        const x = lo + ((hi - lo) * i) / (count - 1);
+        return { x, y: f(x) };
+      });
+  return line ? excluded(f, sampled, options.exclusions) : sampled;
+}
+
+/** What a parametric plot says of a body that is not `(x(t), y(t))`: it draws nothing and names why. */
+const notPair = (count: number): string =>
+  `A parametric curve is (x(t), y(t)); this has ${count} component${count === 1 ? "" : "s"}, so nothing is drawn.`;
 
 /**
  * The series `<Plot>` draws: `items` sampled over the domain by `at(k)`, item `k` as a
@@ -179,7 +224,8 @@ export function plotSeries(
   const ts = Array.from({ length: count }, (_, i) => lo + ((hi - lo) * i) / (count - 1));
   const style = options.mode === "points" ? "points" : "line";
   const useAdaptive = options.adaptive !== false && style === "line";
-  if (options.parametric === true && items.length === 2) {
+  if (options.parametric === true && items.length !== 2) return [{ points: [], notes: [notPair(items.length)] }];
+  if (options.parametric === true) {
     // (x(t), y(t)) traced over the domain in t; refined by planar bend.
     const fxn = at(0);
     const fyn = at(1);
@@ -200,9 +246,11 @@ export function plotSeries(
   return items.map((item, k) => {
     const en = at(k);
     return {
-      points: useAdaptive ? adaptiveSample(en, lo, hi, { init: count }) : ts.map((t) => ({ x: t, y: en(t) })),
+      points: sampleCurve(en, [lo, hi], count, options, useAdaptive, style === "line"),
       style,
       label: items.length > 1 ? item.label : undefined,
+      name: item.label,
+      ...(item.callout && { callout: item.callout }),
     };
   });
 }
@@ -302,7 +350,11 @@ export function plotSeriesIn(
   window?: PlotWindow,
   pixels = 340,
 ): PlotSeries[] {
-  if (window === undefined || (items.length > 0 && items.every((item) => item.point !== undefined)))
+  if (
+    window === undefined ||
+    (options.parametric === true && items.length !== 2) ||
+    (items.length > 0 && items.every((item) => item.point !== undefined))
+  )
     return plotSeries(items, at, options);
   const [lo, hi] = options.domain;
   const style = options.mode === "points" ? "points" : "line";
@@ -332,15 +384,14 @@ export function plotSeriesIn(
   const count = clampCount(pixels);
   return items.map((item, k) => {
     const en = at(k);
-    const sampled = !(a < b)
-      ? []
-      : refine
-        ? adaptiveSample(en, a, b, { init: count })
-        : Array.from({ length: count }, (_, i) => {
-            const x = a + ((b - a) * i) / (count - 1);
-            return { x, y: en(x) };
-          });
-    return { points: sampled, style, label: items.length > 1 ? item.label : undefined };
+    const sampled = !(a < b) ? [] : sampleCurve(en, [a, b], count, options, refine, style === "line");
+    return {
+      points: sampled,
+      style,
+      label: items.length > 1 ? item.label : undefined,
+      name: item.label,
+      ...(item.callout && { callout: item.callout }),
+    };
   });
 }
 

@@ -1,2 +1,2 @@
-id	in
-from-its-growth-string	List[0, 1, 0, 2]
+id	in	out	tex.in	tex.out	verdict
+from-its-growth-string	List[0, 1, 0, 2]	{0, 1, 0, 2}	\{0,1,0,2\}	\{0,1,0,2\}	disagree

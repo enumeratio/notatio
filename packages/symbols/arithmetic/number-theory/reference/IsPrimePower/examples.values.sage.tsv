@@ -14,8 +14,8 @@ isprimepower-list-1-2-3-4-5-6-7	[is_prime_power(1), is_prime_power(2), is_prime_
 filter-range-1-100-function-isprimepower-1		
 isprimepower-625	is_prime_power(625)	True
 isprimepower-53	is_prime_power(53)	True
-list-isprimepower-27-issquarefree-27	[is_prime_power(27), is_squarefree(27)]	[True, False]
-list-isprimepower-3-issquarefree-3	[is_prime_power(3), is_squarefree(3)]	[True, True]
+list-isprimepower-27-issquarefree-27	[is_prime_power(27), enumeratio_is_squarefree(27)]	[True, False]
+list-isprimepower-3-issquarefree-3	[is_prime_power(3), enumeratio_is_squarefree(3)]	[True, True]
 isprimepower-25	is_prime_power(25)	True
 isprimepower-16-807	is_prime_power(16807)	True
 list-isprimepower-121-iscomposite-121-moebiusmu		

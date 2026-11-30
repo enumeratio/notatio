@@ -1,2 +1,2 @@
-id	in
-coordinates	Point[List[1, 2]]
+id	in	out	tex.in	tex.out
+coordinates	Point[List[1, 2]]	Point[{1, 2}]	\text{Point}[\{1,2\}]	\text{Point}[\{1,2\}]

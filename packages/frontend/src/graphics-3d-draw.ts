@@ -6,10 +6,11 @@
 // same box and view give byte-identical SVG, in Node and in the browser.
 
 import { type Box, type BoxNode, graphics3dOf, isNode, type Options, optionsOfBox } from "@notatio/boxes";
-import { label } from "./plot-box.ts";
+import { label, NOTE_LINE, noteLines } from "./plot-box.ts";
 import type { Triple } from "./plot3d.ts";
 import { camera } from "./project3d.ts";
 import { scale } from "./scales.ts";
+import { minMax } from "./extent.ts";
 
 const ACCENT = "var(--notatio-accent, var(--vp-c-brand-1, #d97706))";
 const MARKER = "var(--notatio-accent, #b8860b)";
@@ -80,6 +81,10 @@ interface Entry {
 function collect(box: Box, vertices: readonly Triple[] | undefined, out: Entry[]): void {
   if (!isNode(box)) return;
   switch (box[0]) {
+    case "TagBox":
+      // A tag names a role (`Surface`, `Mesh`); the drawer draws what it wraps.
+      collect(box[1] as Box, vertices, out);
+      return;
     case "GraphicsComplex3DBox":
       for (const item of box[2]) collect(item, triples(box[1]), out);
       return;
@@ -99,6 +104,9 @@ type Projected = readonly [number, number, number];
 
 /** The frame a figure is projected in. */
 type Cam = (x: number, y: number, z: number) => Projected;
+
+/** The fixed camera's floor scale over its height scale (`S / L`): what a height is multiplied by to be drawn true. */
+const HEIGHT_TO_FLOOR = 181 / 95;
 
 /** A constant scale, the way a surface is framed: the unit cube sits in the middle of the frame. */
 function fixedCamera(W: number, H: number, azimuth: number, elevation: number, zoom: number): Cam {
@@ -137,11 +145,24 @@ function unitAxis(name: string | undefined, range: readonly [number, number]): (
 
 /** The bounding box of every vertex the primitives name, when the box states no `PlotRange`. */
 function extentOf(entries: readonly Entry[]): readonly [readonly [number, number], ...(readonly [number, number])[]] {
-  const all = entries.flatMap(({ node, vertices }) => [...(vertices ?? []), ...triples(optionsOfBox(node).Points)]);
-  const axis = (k: number): [number, number] => {
-    const values = all.map((p) => p[k]!).filter(Number.isFinite);
-    return values.length === 0 ? [0, 1] : [Math.min(...values), Math.max(...values)];
+  // Each primitive of a complex names the same vertices: count a complex once, and loop (a spread of
+  // tens of thousands of values overflows the stack).
+  const lists = new Set<readonly Triple[]>();
+  for (const { vertices } of entries) if (vertices !== undefined) lists.add(vertices);
+  const lo = [Infinity, Infinity, Infinity];
+  const hi = [-Infinity, -Infinity, -Infinity];
+  const take = (p: Triple): void => {
+    for (let k = 0; k < 3; k++) {
+      const v = p[k]!;
+      if (Number.isFinite(v)) {
+        lo[k] = Math.min(lo[k]!, v);
+        hi[k] = Math.max(hi[k]!, v);
+      }
+    }
   };
+  for (const list of lists) for (const p of list) take(p);
+  for (const { node } of entries) for (const p of triples(optionsOfBox(node).Points)) take(p);
+  const axis = (k: number): [number, number] => (lo[k]! <= hi[k]! ? [lo[k]!, hi[k]!] : [0, 1]);
   return [axis(0), axis(1), axis(2)];
 }
 
@@ -293,6 +314,10 @@ function lines(
     known !== undefined && numbers(o.Indices) ? numbers(o.Indices)!.map((i) => known[i]) : triples(o.Points).map(at);
   const pts = projected.filter((p): p is Projected => p !== undefined);
   if (pts.length < 2) return;
+  if (o.Role === "Mesh") {
+    meshSegments(o, pts, out);
+    return;
+  }
   const colors = strings(o.VertexColors);
   const stroke = typeof o.Thickness === "number" ? o.Thickness : 2.4;
   const path = (ps: readonly Projected[]): string =>
@@ -313,6 +338,28 @@ function lines(
       svg += `<path d="${path(inner)}" stroke="${CASING}" stroke-width="${(stroke * 3).toFixed(2)}" stroke-linecap="butt" stroke-linejoin="round" fill="none"/>`;
     svg += `<path d="${path(arc)}" stroke="${color(colors[i])}" stroke-width="${stroke.toFixed(2)}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
     out.push({ depth: mean(arc.map((p) => p[2])), svg });
+  }
+}
+
+/**
+ * How far a mesh line is nudged toward the viewer when it sorts among the faces, in the unit cube's depth.
+ * A segment is sorted on its own mean depth, a face on its four corners', and the two differ by up to a
+ * cell: at the default 32 samples a cell is 1/32 of the box, so a line on the front of a sphere falls
+ * behind its own face without the nudge and is covered. The sheet behind a torus's near one is further
+ * than this, so the nudge does not bring its lines through. One value for every head and row.
+ */
+export const MESH_DEPTH_BIAS = 0.02;
+
+/** A mesh line on a surface, one segment at a time: each sorts among the faces on its own depth, nudged by `MESH_DEPTH_BIAS`. */
+function meshSegments(o: Options, pts: readonly Projected[], out: Drawable[]): void {
+  const width = typeof o.Thickness === "number" ? o.Thickness : 0.7;
+  const opacity = typeof o.Opacity === "number" ? ` stroke-opacity="${n2(o.Opacity)}"` : "";
+  for (let k = 0; k + 1 < pts.length; k++) {
+    const [a, b] = [pts[k]!, pts[k + 1]!];
+    out.push({
+      depth: (a[2] + b[2]) / 2 + MESH_DEPTH_BIAS,
+      svg: `<path d="M${a[0].toFixed(2)} ${a[1].toFixed(2)}L${b[0].toFixed(2)} ${b[1].toFixed(2)}" stroke="${FG}" stroke-width="${n2(width)}"${opacity} stroke-linecap="round" fill="none"/>`,
+    });
   }
 }
 
@@ -337,7 +384,7 @@ function dots(entry: Entry, at: (p: Triple) => Projected | undefined, out: Drawa
   // Orthographic, so nearness is the only depth cue: a far dot shrinks and fades.
   const cue = typeof o.DepthCue === "number" ? Math.max(0, Math.min(1, o.DepthCue)) : 0.45;
   const depths = placed.map(({ q }) => q[2]);
-  const [lo, hi] = [Math.min(...depths), Math.max(...depths)];
+  const [lo, hi] = minMax(depths);
   const near = (d: number): number => (hi > lo ? (d - lo) / (hi - lo) : 0.5);
   for (const { q, color } of placed) {
     const k = 1 - cue * (1 - near(q[2]));
@@ -366,15 +413,24 @@ export function graphics3dSvg(box: Box, view: Graphics3dView = {}): string {
   const drawing = graphics3dOf(box)?.box;
   const o: Options = drawing ? optionsOfBox(drawing) : {};
   const size = numbers(o.ImageSize);
-  const [W, H] = [size?.[0] ?? 360, size?.[1] ?? 260];
+  const [W, full] = [size?.[0] ?? 360, size?.[1] ?? 260];
+  // What the box says it did not draw is written under the figure, which keeps the height above it.
+  const notes = noteLines(o.Notes);
+  const H = full - NOTE_LINE * notes.length;
   const home = graphics3dHome(box);
   const [azimuth, elevation, zoom] = [
     view.azimuth ?? home.azimuth,
     view.elevation ?? home.elevation,
     view.zoom ?? home.zoom,
   ];
+  const said = notes
+    .map(
+      (note, k) =>
+        `<text x="6" y="${n2(full - 3 - NOTE_LINE * (notes.length - 1 - k))}" font-size="9" font-family="ui-sans-serif, system-ui, sans-serif" fill="${FG}" opacity="0.75">${esc(note)}</text>`,
+    )
+    .join("");
   const frame = (body: string): string =>
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(typeof o.Description === "string" ? o.Description : "3-D figure")}">${body}</svg>`;
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${full}" role="img" aria-label="${esc(typeof o.Description === "string" ? o.Description : "3-D figure")}">${body}${said}</svg>`;
   if (!drawing) return frame("");
 
   const entries: Entry[] = [];
@@ -388,7 +444,17 @@ export function graphics3dSvg(box: Box, view: Graphics3dView = {}): string {
   }) as unknown as readonly [readonly [number, number], readonly [number, number], readonly [number, number]];
   const names = strings(o.ScalingFunctions);
   const axis = [0, 1, 2].map((k) => unitAxis(names[k], range[k]!));
-  const cam = (o.Framing === "Fit" ? fitCamera : fixedCamera)(W, H, azimuth, elevation, zoom);
+  const framed = (o.Framing === "Fit" ? fitCamera : fixedCamera)(W, H, azimuth, elevation, zoom);
+  // `BoxRatios` are the sides of the box: each axis shrinks about the middle to its share of the longest
+  // side, and the height undoes the camera's own flattening of it, so the ratios are true scale.
+  const ratios = numbers(o.BoxRatios);
+  const widest = ratios?.length === 3 ? Math.max(...ratios, 1e-12) : 1;
+  const side = (k: number): number => (ratios?.length === 3 ? ratios[k]! / widest : 1);
+  const cam: Cam =
+    ratios?.length === 3 && o.Framing !== "Fit"
+      ? (x, y, z) =>
+          framed(0.5 + (x - 0.5) * side(0), 0.5 + (y - 0.5) * side(1), 0.5 + (z - 0.5) * side(2) * HEIGHT_TO_FLOOR)
+      : framed;
   const at = (p: Triple): Projected | undefined => {
     const [x, y, z] = [axis[0]!(p[0]), axis[1]!(p[1]), axis[2]!(p[2])];
     return Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z) ? cam(x, y, z) : undefined;

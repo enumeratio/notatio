@@ -1,2 +1,2 @@
-id	in
-integer-start	Variable[Integers, -5]
+id	in	out	tex.in	tex.out
+integer-start	Variable[Integers, -5]	Variable[Integers, -5]	\text{Variable}(\mathbb{Z},-5)	\text{Variable}(\mathbb{Z},-5)

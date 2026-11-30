@@ -37,14 +37,14 @@ names:
 bindings:
   - origin: mapped
     form: sage
-    template: sum(d * 10^k for k, d in enumerate(reversed($1)))
+    template: enumeratio_from_digits($1)
     arity: 1
     checked:
       version: "10.9"
       on: 2026-10-16
   - origin: mapped
     form: sage
-    template: sum(d * ($2)^k for k, d in enumerate(reversed($1)))
+    template: enumeratio_from_digits($1, $2)
     arity: 2
     checked:
       version: "10.9"
