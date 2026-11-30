@@ -92,6 +92,8 @@ function samplers(
 const SAMPLED: ReadonlySet<string> = new Set([
   "Plot",
   "LogPlot",
+  "LogLinearPlot",
+  "LogLogPlot",
   "ParametricPlot",
   "DiscretePlot",
   "PolarPlot",

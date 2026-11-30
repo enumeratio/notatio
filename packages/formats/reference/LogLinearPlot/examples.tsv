@@ -1,0 +1,3 @@
+id	section	role	expr	expected	caption	boxes
+log-straight	Basic		[LogLinearPlot, [Log, x], [Tuple, x, 1, 1000]]	[LogLinearPlot, [Log, x], [Tuple, x, 1, 1000]]	A logarithm on a log x axis is a straight line, the axis labeled at powers of ten	{head: GraphicsBox, marks: {LineBox: 1}, roles: {Series: 1}, options: {ScalingFunctions: [log, linear]}}
+log-waves	Scope		[LogLinearPlot, [Sin, [Multiply, 2, Pi, [Log, x]]], [Tuple, x, 1, 10000]]	[LogLinearPlot, [Sin, [Multiply, 2, Pi, [Log, x]]], [Tuple, x, 1, 10000]]	Sin(2 Pi Log(x)) over four decades: one wave a decade, evenly spaced, each reaching 1 and -1	{head: GraphicsBox, marks: {LineBox: 1}, roles: {Series: 1}, options: {ScalingFunctions: [log, linear]}}
