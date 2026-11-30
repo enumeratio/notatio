@@ -1,5 +1,5 @@
 import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
-import { symOf } from "./mathjson.ts";
+import { symOf } from "./sym-of.ts";
 import {
   type ControlRange,
   DEFAULT_BOUND,
