@@ -350,31 +350,54 @@ export interface FiveNumberSummary {
   median: number;
   q3: number;
   max: number;
+  /** With outliers asked for: where the whiskers end, the last data points inside the fences. */
+  whiskers?: readonly [number, number];
+  /** With outliers asked for: the data beyond the fences, in order. */
+  outliers?: readonly number[];
 }
 
-/** Five-number summary via linear interpolation between order statistics. */
-export function fiveNumberSummary(values: readonly number[]): FiveNumberSummary | undefined {
+/** How many interquartile ranges beyond a quartile the fence of a whisker stands (Wolfram's `"Outliers"`). */
+const FENCE = 1.5;
+
+/**
+ * Five-number summary, its quartiles Wolfram's `Quartiles` (`Quantile` with parameters `{{1/2, 0}, {0, 1}}`: the
+ * sorted data's position `1/2 + n q`, interpolated linearly). With `outliers`, the whiskers end at the last data
+ * point within `FENCE` interquartile ranges of the box and the data beyond are listed.
+ */
+export function fiveNumberSummary(values: readonly number[], outliers = false): FiveNumberSummary | undefined {
   const sorted = values
     .filter(Number.isFinite)
     .slice()
     .toSorted((a, b) => a - b);
   if (sorted.length === 0) return undefined;
   const quantile = (p: number): number => {
-    const idx = p * (sorted.length - 1);
+    const idx = Math.min(sorted.length, Math.max(1, 0.5 + sorted.length * p)) - 1;
     const lo = Math.floor(idx);
     const hi = Math.ceil(idx);
     return sorted[lo]! + (sorted[hi]! - sorted[lo]!) * (idx - lo);
   };
-  return {
+  const [q1, q3] = [quantile(0.25), quantile(0.75)];
+  const summary: FiveNumberSummary = {
     min: sorted[0]!,
-    q1: quantile(0.25),
+    q1,
     median: quantile(0.5),
-    q3: quantile(0.75),
+    q3,
     max: sorted.at(-1)!,
+  };
+  if (!outliers) return summary;
+  const [lowFence, highFence] = [q1 - FENCE * (q3 - q1), q3 + FENCE * (q3 - q1)];
+  const inside = sorted.filter((v) => v >= lowFence && v <= highFence);
+  return {
+    ...summary,
+    whiskers: [inside[0] ?? q1, inside.at(-1) ?? q3],
+    outliers: sorted.filter((v) => v < lowFence || v > highFence),
   };
 }
 
-export interface BoxWhiskerOptions extends ChartOptions {}
+export interface BoxWhiskerOptions extends ChartOptions {
+  /** `"Outliers"`: whiskers stop at the fences and the data beyond them is marked. */
+  outliers?: boolean;
+}
 
 /** The widest a box grows, in px. */
 const MAX_BOX_WIDTH = 36;
@@ -390,7 +413,7 @@ export function boxWhiskerChartBox(series: readonly (readonly number[])[], opts:
     title: opts.title,
     ...(opts.notes && { notes: opts.notes }),
   } as const;
-  const summaries = series.map(fiveNumberSummary);
+  const summaries = series.map((values) => fiveNumberSummary(values, opts.outliers));
   const found = summaries.filter((s): s is FiveNumberSummary => s !== undefined);
   if (found.length === 0) return chartBoxOf(frame, []);
   const dataLo = Math.min(...found.map((s) => s.min));
@@ -405,6 +428,7 @@ export function boxWhiskerChartBox(series: readonly (readonly number[])[], opts:
     if (!s) return [];
     const c = i + 0.5;
     const color = colors[i]!;
+    const [whiskerLo, whiskerHi] = s.whiskers ?? [s.min, s.max];
     const cap = (v: number): Box =>
       item(
         line({
@@ -420,15 +444,15 @@ export function boxWhiskerChartBox(series: readonly (readonly number[])[], opts:
       item(
         line({
           Points: [
-            [c, s.min],
-            [c, s.max],
+            [c, whiskerLo],
+            [c, whiskerHi],
           ],
         }),
         "Whisker",
         { EdgeForm: stroke(color, 1) },
       ),
-      cap(s.min),
-      cap(s.max),
+      cap(whiskerLo),
+      cap(whiskerHi),
       item(rectangle({ Min: [c - bw / 2, s.q1], Max: [c + bw / 2, s.q3] }), "Box", {
         FaceForm: color,
         Opacity: 0.25,
@@ -444,6 +468,7 @@ export function boxWhiskerChartBox(series: readonly (readonly number[])[], opts:
         "Median",
         { EdgeForm: stroke(color, 2) },
       ),
+      ...(s.outliers ?? []).map((v) => item(point({ Points: [[c, v]] }), "Outliers", { FaceForm: color })),
     ];
   });
   return chartBoxOf(
@@ -615,6 +640,8 @@ export function chartMatrix(data: unknown): number[][] {
 }
 
 export interface ChartBoxOptions extends ChartOptions {
+  /** `BoxWhiskerChart(data, "Outliers")`. */
+  outliers?: boolean | undefined;
   /** Histogram bin count; absent chooses one from the data. */
   bins?: number | undefined;
 }

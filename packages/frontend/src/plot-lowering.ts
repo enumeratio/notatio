@@ -19,6 +19,7 @@ import {
   graphicsMarksBox,
   type GraphicsOptions,
   type GridSpec,
+  type TickSpec,
   plotArea,
   type PlotOptions,
   type PlotPoint,
@@ -154,6 +155,7 @@ export function chartBoxOfSettings(settings: PlotSettings): Box | undefined {
     gradient: settings["gradient"],
     discrete: settings["discrete"],
     reverse: on(settings["reverse"]),
+    outliers: on(settings["outliers"]),
     ...(settings["grid"] === "false" && { grid: false }),
   };
   return chartBox(kind, data, options);
@@ -206,17 +208,30 @@ export function layerStylesOf(
 const gridSpecOf = (text: string | undefined): GridSpec =>
   text === "auto" ? "Automatic" : text ? text.split(",").map(Number).filter(Number.isFinite) : null;
 
+/** One axis' ticks as its setting writes them: `none`, `integers`, a JSON list of ticks, else the default. */
+function tickSpecOf(text: string | undefined): TickSpec {
+  if (text === "none") return "None";
+  if (text === "integers") return "Integers";
+  const list = jsonOf(text);
+  if (!Array.isArray(list)) return "Automatic";
+  return list.filter(
+    (t): t is [number] | [number, string] => Array.isArray(t) && typeof t[0] === "number" && t.length <= 2,
+  );
+}
+
 /** The grid, the ticks, the axes' crossing and the padding a frame's settings ask for. */
 function chromeOf(
   settings: PlotSettings,
-): Pick<PlotOptions, "gridLines" | "gridAt" | "ticks" | "axesOrigin" | "padding"> {
+): Pick<PlotOptions, "gridLines" | "gridAt" | "ticks" | "ticksAt" | "axesOrigin" | "padding"> {
   const listed = settings["grid-x"] !== undefined || settings["grid-y"] !== undefined;
   const origin = spanOf(settings["axes-origin"]);
+  const ticked = settings["ticks-x"] !== undefined || settings["ticks-y"] !== undefined;
   const padding = Number(settings["range-padding"]);
   return {
     gridLines: on(settings["grid"]),
     ...(listed && { gridAt: [gridSpecOf(settings["grid-x"]), gridSpecOf(settings["grid-y"])] as const }),
     ...(settings["ticks"] === "false" && { ticks: false }),
+    ...(ticked && { ticksAt: [tickSpecOf(settings["ticks-x"]), tickSpecOf(settings["ticks-y"])] as const }),
     ...(origin && { axesOrigin: origin }),
     ...(settings["range-padding"] !== undefined && padding >= 0 && { padding }),
   };

@@ -309,6 +309,7 @@ function discreteAttributes(ops: readonly Json[]): Record<string, string> {
   return {
     ...out,
     domain: `${lo},${lo + step * (count - 1)}`,
+    "ticks-x": "integers",
     samples: String(Math.max(2, count)),
     mode: "points",
     adaptive: "false",
@@ -342,6 +343,11 @@ const chart = (head: string, type: string, options?: VisualSymbol["options"]): V
   attributes: dataOnly,
   ...(options && { options }),
 });
+
+/** Whether a `BoxWhiskerChart`'s second argument asks for `"Outliers"`: alone, or in a list of specs. */
+const hasOutliers = (spec: Json | undefined): boolean =>
+  spec !== undefined &&
+  (strOf(spec) === "Outliers" || (entriesOf(spec)?.some((e) => strOf(e) === "Outliers") ?? false));
 
 /** A graph or tree plot: its structure in `data`, drawn as a diagram by `<graphics-box>`. */
 const graph = (head: string, layout: string): VisualSymbol => ({
@@ -801,9 +807,45 @@ const gridLines = (value: Json): Record<string, string> => {
   return { "grid-x": spec(pair[0]!), "grid-y": spec(pair[1]!) };
 };
 
-/** `Ticks -> None` leaves the axes without numbers. */
-const ticksOption = (value: Json): Record<string, string> =>
-  symOf(value) === "None" || symOf(value) === "False" ? { ticks: "false" } : {};
+/**
+ * One axis' `Ticks` as setting text: `auto`, `none`, or a JSON list of `[position]` and `[position, label]`
+ * (a position is a number, a label a string or an expression as written). Undefined for a form that is none of these.
+ */
+const axisTicksOf = (node: Json): string | undefined => {
+  const word = symOf(node);
+  if (word === "Automatic" || word === "True" || word === "All") return "auto";
+  if (word === "None" || word === "False") return "none";
+  const list = entriesOf(node);
+  if (list === undefined) return undefined;
+  const ticks: (readonly [number] | readonly [number, string])[] = [];
+  for (const entry of list) {
+    const at = realOf(entry);
+    if (at !== undefined) {
+      ticks.push([at]);
+      continue;
+    }
+    const [position, text] = entriesOf(entry) ?? [];
+    const where = position === undefined ? undefined : realOf(position);
+    if (where === undefined) return undefined;
+    ticks.push(text === undefined ? [where] : [where, strOf(text) ?? epsil(text)]);
+  }
+  return JSON.stringify(ticks);
+};
+
+/**
+ * `Ticks -> None` leaves the axes without numbers; `Ticks -> {xticks, yticks}` says each axis' own: `Automatic`,
+ * `None`, or a list of positions and `{position, label}` pairs.
+ */
+const ticksOption = (value: Json): Record<string, string> => {
+  const word = symOf(value);
+  if (word === "None" || word === "False") return { ticks: "false" };
+  if (word === "Automatic" || word === "True" || word === "All") return {};
+  const pair = entriesOf(value);
+  const [x, y] = pair?.length === 2 ? pair.map(axisTicksOf) : [];
+  if (x === undefined || y === undefined)
+    return unread("Ticks", value, "not Automatic, None or {xticks, yticks} of Automatic, None or lists of ticks");
+  return { ...(x !== "auto" && { "ticks-x": x }), ...(y !== "auto" && { "ticks-y": y }) };
+};
 
 /** A position as attribute text: a real constant as its number (`-Pi`), else as written. */
 const positionOf = (node: Json): string => {
@@ -1110,7 +1152,10 @@ export const PLOT_SETTINGS: readonly VisualSymbol[] = [
   chart("BarChart", "bar", { ColorFunction: colorFunction, GridLines: gridLines, PlotLabel: "label" }),
   chart("Histogram", "histogram"),
   chart("PieChart", "pie"),
-  chart("BoxWhiskerChart", "box"),
+  {
+    ...chart("BoxWhiskerChart", "box"),
+    attributes: (ops) => ({ ...dataOnly(ops), ...(hasOutliers(ops[1]) && { outliers: "true" }) }),
+  },
   chart("ArrayPlot", "array", { ColorFunction: colorFunction }),
   {
     head: "DiscretePlot",

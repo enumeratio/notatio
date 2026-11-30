@@ -100,12 +100,17 @@ it("labels a plot's extremes, in a gutter that does not shift when a label chang
 });
 
 it("breaks a plot's line at a pole, and says when nothing is finite", () => {
-  const points = [
-    { x: -1, y: -1 },
-    { x: 0, y: Number.NaN },
-    { x: 1, y: 1 },
-  ];
-  expect((plotText({ points }, { width: 19, height: 4 }).match(/[⠁-⣿]/g) ?? []).length).toBe(2);
+  // A sampled curve: several samples each side of the pole, since a lone one is no part of a curve.
+  const points = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].map((x) => ({ x, y: x === 0 ? Number.NaN : x }));
+  const cells = plotText({ points }, { width: 19, height: 4 })
+    .split("\n")
+    .filter((line) => line.includes("│"))
+    .map((line) => line.slice(line.indexOf("│") + 1).padEnd(10));
+  const columns = (from: number, to: number): string => cells.map((row) => row.slice(from, to)).join("");
+  // Dots on both sides, none in the two cells the pole falls between.
+  expect(columns(0, 4)).toMatch(/[⠁-⣿]/);
+  expect(columns(6, 10)).toMatch(/[⠁-⣿]/);
+  expect(columns(4, 6)).not.toMatch(/[⠁-⣿]/);
   expect(plotText({ points: [{ x: 0, y: Number.NaN }] })).toBe("(nothing to plot)");
 });
 
