@@ -27,7 +27,7 @@ import type { Vertex3 } from "./mesh.ts";
 import { meshSettingOf, parametricSurfaceBox, type SurfaceGrids, type SurfaceOptions } from "./parametric-surface.ts";
 import { type PolarPoint, samplePolar } from "./polarplot.ts";
 import { sampleSpaceCurve } from "./space-curve.ts";
-import { type PlotWindow, plotSeriesIn } from "./plot.ts";
+import { type Exclusions, type PlotWindow, plotSeriesIn } from "./plot.ts";
 import type { Primitive } from "./primitives.ts";
 
 const log = debug("plot");
@@ -148,6 +148,13 @@ export function loadCompiled(plot: CompiledPlot, runtime: PlotRuntime = {}): Loa
   };
 }
 
+/** `Exclusions` as a setting reads it: `none`, or the list of places to cut at; absent for `Automatic`. */
+function exclusionsOf(text: string | undefined): { exclusions?: Exclusions } {
+  if (text === "none") return { exclusions: "none" };
+  const places = jsonOf(text);
+  return Array.isArray(places) ? { exclusions: places.filter((c): c is number => typeof c === "number") } : {};
+}
+
 /** A curve plot's series over its whole domain, and again over a window a reader has zoomed to. */
 export interface Curves {
   readonly series: PlotSeries[];
@@ -184,6 +191,9 @@ export function curvesOf(
     mode: settings["mode"],
     adaptive: settings["adaptive"] !== "false",
     parametric: settings["parametric"] !== undefined && settings["parametric"] !== "false",
+    ...exclusionsOf(settings["exclusions"]),
+    ...(Number.isInteger(Number(settings["max-recursion"])) &&
+      settings["max-recursion"] !== "" && { maxRecursion: Number(settings["max-recursion"]) }),
   };
   // Several parametric curves are drawn one after the other, each from its own pair of components.
   const several = options.parametric && plot.curves !== undefined && loaded.curveSamplers !== undefined;

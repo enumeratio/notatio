@@ -5,6 +5,9 @@
 
 import type { PlotPoint, PlotSeries } from "./plot-box.ts";
 import { minMax } from "./extent.ts";
+import { type Exclusions, excluded } from "./plot-exclusions.ts";
+
+export type { Exclusions } from "./plot-exclusions.ts";
 
 export {
   linePlot,
@@ -17,10 +20,15 @@ export {
   type RenderedPlot,
 } from "./plot-box.ts";
 
+/** Wolfram's default `MaxRecursion` for `Plot`. */
+export const DEFAULT_RECURSION = 6;
+/** The most halvings `MaxRecursion` may ask for: past it a step is under 1e-4 of itself, and `maxPoints` ends the refinement first. */
+export const MAX_RECURSION = 12;
+
 export interface AdaptiveOptions {
   /** Uniform samples taken before refinement (default 41). */
   init?: number;
-  /** Maximum times a segment may be halved (Wolfram's MaxRecursion; default 6). */
+  /** Maximum times a segment may be halved (Wolfram's MaxRecursion; default `DEFAULT_RECURSION`, at most `MAX_RECURSION`). */
   maxDepth?: number;
   /** Relative bend tolerance: split when the midpoint deviates from the chord
    * by more than `tol` of the sampled y-span (default 0.004). */
@@ -43,7 +51,7 @@ export function adaptiveSample(
   opts: AdaptiveOptions = {},
 ): PlotPoint[] {
   const init = Math.max(2, opts.init ?? 41);
-  const maxDepth = Math.max(0, opts.maxDepth ?? 6);
+  const maxDepth = Math.min(MAX_RECURSION, Math.max(0, opts.maxDepth ?? DEFAULT_RECURSION));
   const tol = opts.tol ?? 0.004;
   const maxPoints = opts.maxPoints ?? 4000;
 
@@ -167,6 +175,34 @@ export interface SeriesOptions {
   readonly adaptive?: boolean;
   /** Read a pair of items as `(x(t), y(t))`. */
   readonly parametric?: boolean;
+  /** Where a curve of x is cut (`Exclusions`); `Automatic`, the jumps the samples show, when left out. */
+  readonly exclusions?: Exclusions;
+  /** Times a step may be halved where the curve bends (`MaxRecursion`); `DEFAULT_RECURSION` when left out. */
+  readonly maxRecursion?: number;
+}
+
+/**
+ * A curve of x over `[lo, hi]`: `count` samples, refined where it bends unless `refine` is off, and cut
+ * where `exclusions` says (lines only; dots are left as they are).
+ */
+function sampleCurve(
+  f: (x: number) => number,
+  [lo, hi]: readonly [number, number],
+  count: number,
+  options: SeriesOptions,
+  refine: boolean,
+  line: boolean,
+): PlotPoint[] {
+  const sampled = refine
+    ? adaptiveSample(f, lo, hi, {
+        init: count,
+        ...(options.maxRecursion !== undefined && { maxDepth: options.maxRecursion }),
+      })
+    : Array.from({ length: count }, (_, i) => {
+        const x = lo + ((hi - lo) * i) / (count - 1);
+        return { x, y: f(x) };
+      });
+  return line ? excluded(f, sampled, options.exclusions) : sampled;
 }
 
 /** What a parametric plot says of a body that is not `(x(t), y(t))`: it draws nothing and names why. */
@@ -210,7 +246,7 @@ export function plotSeries(
   return items.map((item, k) => {
     const en = at(k);
     return {
-      points: useAdaptive ? adaptiveSample(en, lo, hi, { init: count }) : ts.map((t) => ({ x: t, y: en(t) })),
+      points: sampleCurve(en, [lo, hi], count, options, useAdaptive, style === "line"),
       style,
       label: items.length > 1 ? item.label : undefined,
       name: item.label,
@@ -348,14 +384,7 @@ export function plotSeriesIn(
   const count = clampCount(pixels);
   return items.map((item, k) => {
     const en = at(k);
-    const sampled = !(a < b)
-      ? []
-      : refine
-        ? adaptiveSample(en, a, b, { init: count })
-        : Array.from({ length: count }, (_, i) => {
-            const x = a + ((b - a) * i) / (count - 1);
-            return { x, y: en(x) };
-          });
+    const sampled = !(a < b) ? [] : sampleCurve(en, [a, b], count, options, refine, style === "line");
     return {
       points: sampled,
       style,

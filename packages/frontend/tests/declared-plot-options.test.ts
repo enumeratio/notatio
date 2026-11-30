@@ -61,6 +61,8 @@ const PROBES: Readonly<Record<string, Probe>> = {
       ...FRAME,
       ...NAMED,
       ColorFunction: '"Magma"',
+      Exclusions: "[1]",
+      MaxRecursion: "0",
       PlotPoints: "10",
       ScalingFunctions: '"Log"',
     },
