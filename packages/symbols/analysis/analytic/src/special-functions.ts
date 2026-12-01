@@ -31,10 +31,11 @@ export function declareSpecialFunctions(ce: ComputeEngine): void {
     evaluate: (ops, options) => evaluateHarmonicNumber(ce, ops, wants(ops, options), options),
   });
 
-  // ChebyshevT, ChebyshevU, HermiteH and LaguerreL are compute-engine's since 0.200, typed on an integer degree it
-  // rejects at boxing (HermiteH(2.5, x) is an Error there). Ours answers every call: the signature is widened to
-  // let a call reach it, and its handler (the exact and arbitrary-digit kernels, and the compile lowering over a real
-  // degree) replaces native's evaluate; LaguerreL's third operand is the generalized polynomial's order.
+  // ChebyshevT, ChebyshevU, HermiteH and LaguerreL are compute-engine's. Since 0.205 (#669) it takes a real degree
+  // (HermiteH(2.5, x) stays unevaluated) and LaguerreL's third operand, so the widening is no longer for a call to
+  // reach the handler (`orthogonal-native-signatures.test.ts` holds that); it is for the operand: native types x
+  // `complex`, so a call over a free x lowers to complex code, and ours `number` keeps it real. Ours replaces native's
+  // evaluate: the exact and arbitrary-digit kernels, and the compile lowering over a real degree.
   const orthogonal = {
     ChebyshevT: "(integer, number) -> number",
     ChebyshevU: "(integer, number) -> number",
