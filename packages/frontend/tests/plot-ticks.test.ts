@@ -57,3 +57,29 @@ test("a long DiscretePlot labels the round integers, not every one", () => {
   expect(labels.length).toBeLessThanOrEqual(12);
   expect(labels.every(Number.isInteger)).toBe(true);
 });
+
+test("a DiscretePlot whose dots start at 1 labels no 0 from its padded window", () => {
+  for (const hi of [12, 20]) {
+    const labels = labelsOf(`DiscretePlot(n, (n, 1, ${hi}))`);
+    expect(labels, `1..${hi}`).not.toContain("0");
+    expect(labels, `1..${hi}`).not.toContain(String(hi + 1));
+    expect(labels.slice(0, 2), `1..${hi}`).toEqual(hi <= 12 ? ["1", "2"] : ["2", "4"]);
+  }
+});
+
+test("list plots label the integers their data stands at, never the ends of the padded window", () => {
+  for (const call of [
+    "ListLogPlot([2, 4, 8, 16, 32, 64, 128, 256, 512, 1024])",
+    "ListPlot([3, 1, 4, 1, 5, 9, 2, 6, 5, 3])",
+    "ListLinePlot([3, 1, 4, 1, 5, 9, 2, 6, 5, 3])",
+  ]) {
+    const labels = labelsOf(call);
+    expect(labels.slice(0, 10), call).toEqual(Array.from({ length: 10 }, (_, k) => String(k)));
+    expect(labels, call).not.toContain("-0.54");
+    expect(labels, call).not.toContain("9.54");
+  }
+});
+
+test("a Ticks setting of the plot's own wins over the sampled integers", () => {
+  expect(labelsOf("ListPlot([1, 4, 9], Ticks -> ((0, 1, 2, 50), (4, 9)))")).toEqual(["0", "1", "2", "4", "9"]);
+});

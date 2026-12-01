@@ -249,6 +249,18 @@ function axisTicks(name: string, lo: number, hi: number): AxisTicks {
 /** The most integers a dot plot labels one by one; a longer axis labels the round ones. */
 const INTEGER_TICKS_MAX = 12;
 
+/**
+ * The ticks of an axis whose window is padded around data: the integers the data stands at (every one, or the round ones
+ * past `INTEGER_TICKS_MAX`), never the padding's ends, which no value stands at. Undefined where the data is not at
+ * integers, which a plot labels as it labels any window.
+ */
+function sampledTicks(xs: readonly number[]): TickMark[] | undefined {
+  const at = [...new Set(xs.filter(Number.isFinite))].toSorted((a, b) => a - b);
+  if (at.length === 0 || !at.every(Number.isInteger)) return undefined;
+  const major = at.length <= INTEGER_TICKS_MAX ? at : niceTicks(at[0]!, at.at(-1)!).filter(Number.isInteger);
+  return major.map((v): TickMark => [v]);
+}
+
 /** One axis' ticks as its `Ticks` option reads: undefined for `None`, a list's own positions and labels, else the default. */
 function axisTicksFor(spec: unknown, name: string, lo: number, hi: number): AxisTicks | undefined {
   if (spec === "None") return undefined;
@@ -554,8 +566,18 @@ export function plotBox(input: readonly PlotPoint[] | readonly PlotSeries[], opt
   // `ColorFunction` by x runs over the data's extent, not over the padding around it.
   const [colorX0, colorX1] = [txmin, txmax];
   // Data and dots stand clear of the frame so a marker at the end is whole; a curve runs to its domain's ends.
-  if (!opts.xRange && !opts.tight && series.every((s) => s.given === true || s.style === "points"))
+  if (!opts.xRange && !opts.tight && series.every((s) => s.given === true || s.style === "points")) {
     [txmin, txmax] = paddedWindow(txmin, txmax, opts.padding);
+    const sampled = sampledTicks(points.map((p) => p.x));
+    const [xSpec, ySpec] = Array.isArray(options["Ticks"]) ? (options["Ticks"] as OptionValue[]) : [];
+    if (
+      sampled &&
+      opts.ticks !== false &&
+      isLinear(opts.xScale) &&
+      (xSpec === undefined || xSpec === "Automatic" || xSpec === "Integers")
+    )
+      options["Ticks"] = [sampled.map((t) => [...t]), ySpec ?? "Automatic"];
+  }
   let tymin: number;
   let tymax: number;
   // An explicit `PlotRange` clips, on every route; `tight` and the automatic window apply without one.
