@@ -252,12 +252,23 @@ function sampleCurve(
 const notPair = (count: number): string =>
   `A parametric curve is (x(t), y(t)); this has ${count} component${count === 1 ? "" : "s"}, so nothing is drawn.`;
 
+/** What a series says when it has samples and none is a point: it would draw an empty frame. */
+const NO_REAL_VALUE = "This has no real value at any sample, so nothing is drawn for it.";
+
+/** `series` with a note on each that sampled but never to a point (an undeclared head, a domain outside its definition). */
+const notingEmpty = (series: PlotSeries[]): PlotSeries[] =>
+  series.map((s) =>
+    s.points.length > 0 && s.notes === undefined && !s.points.some((p) => Number.isFinite(p.x) && Number.isFinite(p.y))
+      ? { ...s, notes: [s.name ? `${s.name}: ${NO_REAL_VALUE}` : NO_REAL_VALUE] }
+      : s,
+  );
+
 /**
  * The series `<Plot>` draws: `items` sampled over the domain by `at(k)`, item `k` as a
  * function of the plot variable. A pair of items is a parametric curve when asked; items that
  * are all points are data; otherwise each item is a curve, sampled adaptively unless not.
  */
-export function plotSeries(
+function seriesOver(
   items: readonly SeriesItem[],
   at: (k: number) => (t: number) => number,
   options: SeriesOptions,
@@ -386,7 +397,7 @@ export function budgeted(counts: readonly number[]): number[] {
  * is sampled over the window's x-range alone, `pixels` points wide; a parametric curve over the
  * runs of `t` that pass through the window. No window is `plotSeries` itself.
  */
-export function plotSeriesIn(
+function seriesIn(
   items: readonly SeriesItem[],
   at: (k: number) => (t: number) => number,
   options: SeriesOptions,
@@ -398,12 +409,12 @@ export function plotSeriesIn(
     (options.parametric === true && items.length !== 2) ||
     (items.length > 0 && items.every((item) => item.point !== undefined))
   )
-    return plotSeries(items, at, options);
+    return seriesOver(items, at, options);
   const [lo, hi] = options.domain;
   const style = options.mode === "points" ? "points" : "line";
   const refine = options.adaptive !== false && style === "line";
   if (options.parametric === true && items.length === 2) {
-    if (window.y === undefined) return plotSeries(items, at, options);
+    if (window.y === undefined) return seriesOver(items, at, options);
     const [fxn, fyn] = [at(0), at(1)];
     const trace = (t: number): [number, number] => [fxn(t), fyn(t)];
     const runs = runsThrough(trace, lo, hi, coarseSamples(options.samples), window as Required<PlotWindow>);
@@ -437,6 +448,12 @@ export function plotSeriesIn(
     };
   });
 }
+
+/** The series `<Plot>` draws (`seriesOver`), each that sampled to no point saying so. */
+export const plotSeries = (...args: Parameters<typeof seriesOver>): PlotSeries[] => notingEmpty(seriesOver(...args));
+
+/** `plotSeries` over a window (`seriesIn`). */
+export const plotSeriesIn = (...args: Parameters<typeof seriesIn>): PlotSeries[] => notingEmpty(seriesIn(...args));
 
 /** `iv` moved by `by`, kept within `whole`. */
 export function slideInterval(
