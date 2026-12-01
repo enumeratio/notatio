@@ -296,6 +296,10 @@ export function replaceHeadSignature(
   table.base = signature;
   if (nativeAccepts !== undefined) table.gates.push(nativeAccepts);
   install(ce, head, table, true);
+  // A head whose result type is computed by a handler of its own (ExtendedGCD's `tuple<integer, …>` by operand count, 0.204)
+  // keeps that type over the signature's result: the replacement's result stands.
+  const operator = visibleOperator(ce, head) as { type?: unknown } | undefined;
+  if (operator !== undefined && typeof operator.type === "function") operator.type = undefined;
   return true;
 }
 
