@@ -117,7 +117,7 @@ test("the view rotates; elevation 90 flattens to a top view", () => {
     { elevation: 90 },
   );
   const slopedTop = surface(g, { axes: false }, { elevation: 90 });
-  const bare = (s: string): string => s.replace(/fill="[^"]*"/g, "");
+  const bare = (s: string): string => s.replace(/(fill|stroke)="[^"]*"/g, "");
   expect(bare(flatTop)).toBe(bare(slopedTop));
 });
 

@@ -9,10 +9,26 @@ import { declaredEngine } from "../../reference/scripts/engines.ts";
 import { boxOfExample } from "../scripts/example-boxes.ts";
 import { barChart3dBox, curveBox, meshBox, scatterBox, surfaceBox } from "../src/graphics-3d-box.ts";
 import { graphics3dChrome, graphics3dSvg } from "../src/graphics-3d-draw.ts";
-import { cameraMatrix, graphics3dFrame, viewRotation } from "../src/graphics-3d-frame.ts";
+import {
+  cameraMatrix,
+  graphics3dFrame,
+  MESH_LINE_INK,
+  MESH_LINE_OPACITY,
+  viewRotation,
+} from "../src/graphics-3d-frame.ts";
 import { clipMatrix, DEPTH_SCALE, rotationMatrix, SHADER_SOURCES } from "../src/graphics-3d-gl.ts";
 import { brightness, LIGHTING, lightDirection, lightingGlsl } from "../src/graphics-3d-lighting.ts";
-import { drawsOnGpu, painterOnlyOptions, ringNormal, sceneOfBox, triangulate } from "../src/graphics-3d-scene.ts";
+import {
+  BAR_EDGE_SHARE,
+  BAR_EDGE_WIDTH,
+  drawsOnGpu,
+  painterOnlyOptions,
+  ringNormal,
+  sceneOfBox,
+  triangulate,
+} from "../src/graphics-3d-scene.ts";
+import { resolveColor } from "../src/css-color.ts";
+import { onPage } from "../src/plot-color.ts";
 import type { Triple } from "../src/plot3d.ts";
 
 const ce = declaredEngine();
@@ -259,12 +275,63 @@ test("the options only the painter reads keep a box on the painter, and name the
 
 // ── Primitives ───────────────────────────────────────────────────────────────────────────
 
-test("mesh lines are segments pushed toward the viewer, in the foreground color, and a surface's faces are opaque", () => {
+test("mesh lines are segments pushed toward the viewer, in black at the one opacity, and a surface's faces are opaque", () => {
   const scene = sceneOfBox(boxOf(SPHERE))!;
   expect(scene.segments.length).toBe(30);
-  expect(scene.segments.every((b) => b.mesh && b.opacity === 0.6 && b.size === 0.7)).toBe(true);
-  expect(scene.palette).toContain("var(--notatio-fg, currentColor)");
+  expect(scene.segments.every((b) => b.mesh && b.opacity === MESH_LINE_OPACITY && b.size === 0.7)).toBe(true);
+  // Black, whatever the page: the same ink in both themes, against the surface and not the page.
+  expect(scene.palette).toContain(MESH_LINE_INK);
+  expect(scene.palette.some((c) => c.includes("--notatio-fg"))).toBe(false);
   expect(scene.triangles.every((b) => b.opacity === 1)).toBe(true);
+});
+
+test("the painter draws a mesh line in the same ink and opacity, and outlines no face of a surface", () => {
+  const svg = graphics3dSvg(boxOf(SPHERE));
+  const lines = [...svg.matchAll(/<path d="M[^"]+" stroke="([^"]+)" stroke-width="0.7" stroke-opacity="([^"]+)"/g)];
+  expect(lines.length).toBeGreaterThan(50);
+  for (const [, ink, opacity] of lines) {
+    expect(ink).toBe(MESH_LINE_INK);
+    expect(Number(opacity)).toBe(MESH_LINE_OPACITY);
+  }
+  // A face is stroked in its own color (it closes the hairline between neighbors), never in the grid's outline color.
+  const faces = [...svg.matchAll(/<polygon points="[^"]+" fill="([^"]+)"[^>]*? stroke="([^"]+)"/g)];
+  expect(faces.length).toBeGreaterThan(50);
+  expect(faces.filter(([, fill]) => fill !== "none").every(([, fill, stroke]) => fill === stroke)).toBe(true);
+  expect(svg.match(/<polygon points="[^"]+" fill="none"/g)?.length).toBe(1);
+});
+
+test("a gradient-colored thin mark is the same color on the painter and the backend", () => {
+  const curve = graphics3d([
+    line3d({
+      Points: [
+        [0, 0, 0],
+        [1, 0, 0],
+        [1, 1, 0],
+      ],
+      VertexColors: ["#440154", "#21918c", "#fde725"],
+      ColorScale: true,
+    }),
+    polygon3d({
+      Points: [
+        [0, 0, 0],
+        [1, 0, 0],
+        [0, 1, 0],
+      ],
+      FaceForm: "#336699",
+    }),
+  ]);
+  const env = { variable: (name: string) => (name === "--notatio-fg" ? "#102030" : undefined), current: "#000" };
+  const strokes = [...graphics3dSvg(curve).matchAll(/<path d="M[^"]+" stroke="(color-mix[^"]+)"/g)].map((m) => m[1]!);
+  expect(strokes.length).toBeGreaterThan(0);
+  const palette = sceneOfBox(curve)!.palette;
+  // The painter strokes an arc in its first vertex color; the backend gives each vertex its own. Both read the one
+  // helper CSS (onPage), so what the painter draws is among what the backend holds, and it resolves to one color.
+  for (const stroke of strokes) {
+    expect(palette).toContain(stroke);
+    expect(["#440154", "#21918c", "#fde725"].map(onPage)).toContain(stroke);
+    expect(resolveColor(stroke, env)).toBeDefined();
+  }
+  for (const hex of ["#440154", "#21918c", "#fde725"]) expect(palette).toContain(onPage(hex));
 });
 
 test("a polygon whose lowering has already shaded its color is drawn as it is", () => {
@@ -310,6 +377,22 @@ test("thin marks colored from a gradient are mixed toward the foreground, as the
   expect(sceneOfBox(graphics3d([one, triangle]))!.palette).toContain("#ff0000");
   const byHeight = point3d({ Points: [[0, 0, 0]], PointColors: ["#ff0000"], ColorScale: true });
   expect(sceneOfBox(graphics3d([byHeight, triangle]))!.palette).not.toContain("#ff0000");
+});
+
+test("a bar's twelve edges are thin lines in a darkened bar color, pushed like a mesh line", () => {
+  const scene = sceneOfBox(barChart3dBox([[2, 3]]))!;
+  expect(scene.segments).toHaveLength(2);
+  for (const batch of scene.segments) {
+    expect(batch).toMatchObject({ count: 12, size: BAR_EDGE_WIDTH, opacity: 1, mesh: true });
+  }
+  expect(
+    scene.palette.filter((c) => c.startsWith("color-mix(in srgb, ") && c.endsWith(`${BAR_EDGE_SHARE}%, #000000)`)),
+  ).toHaveLength(2);
+  // Each edge joins two corners of the bar that differ in one coordinate only.
+  for (let k = 0; k < scene.segmentEnds.length; k += 6) {
+    const differ = [0, 1, 2].filter((i) => scene.segmentEnds[k + i] !== scene.segmentEnds[k + 3 + i]);
+    expect(differ).toHaveLength(1);
+  }
 });
 
 test("a bar is six flat faces with outward normals", () => {

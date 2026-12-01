@@ -6,13 +6,25 @@
 
 import { type Box, graphics3dOf, optionsOfBox } from "@notatio/boxes";
 import { COLOR_SCALE, onPage } from "./plot-color.ts";
-import { type Entry, graphics3dFrame, type Graphics3dFrame, numbers, strings, triples } from "./graphics-3d-frame.ts";
+import {
+  type Entry,
+  graphics3dFrame,
+  type Graphics3dFrame,
+  MESH_LINE_INK,
+  MESH_LINE_OPACITY,
+  numbers,
+  strings,
+  triples,
+} from "./graphics-3d-frame.ts";
 import type { Triple } from "./plot3d.ts";
 
 /** The color a primitive without one is drawn in, as the painter draws it. */
 const INK = "currentColor";
-/** The color of a mesh line: the page's foreground, as the painter draws it. */
-const MESH_INK = "var(--notatio-fg, currentColor)";
+
+/** A bar's edges are lines of this width, in CSS pixels: thin, so a bar is bounded without a frame around it. */
+export const BAR_EDGE_WIDTH = 0.8;
+/** The share of its own color a bar's edge keeps; the rest is black. Same-colored bars side by side are one wall without it. */
+export const BAR_EDGE_SHARE = 55;
 
 /** A run of triangles drawn with one opacity. */
 export interface TriangleBatch {
@@ -150,7 +162,10 @@ export function sceneOfFrame(frame: Graphics3dFrame): Scene {
 
   const { sides, range } = frame;
   // A normal given in data coordinates is turned into the drawn box's: lengths scale by `side / span`, so a
-  // normal scales by its inverse.
+  // normal scales by its inverse. That is the map of a linear axis. Under `ScalingFunctions` (log, sqrt) the
+  // drawn length of a data step varies along the axis, so the true normal differs from this one by that factor:
+  // a surface over a log x axis is lit as if the axis were linear, wrongly tilted where the axis is most stretched
+  // (near x = lo). `Plot3D`'s own boxes carry no `VertexNormals`, so only a parametric box under a scaling is affected.
   const span = range.map(([lo, hi]) => (hi > lo ? hi - lo : 1));
   const drawnNormal = (n: Triple): Triple => {
     const v: Triple = [(n[0] * span[0]!) / sides[0], (n[1] * span[1]!) / sides[1], (n[2] * span[2]!) / sides[2]];
@@ -284,13 +299,27 @@ export function sceneOfFrame(frame: Graphics3dFrame): Scene {
         const normal: Triple = [a === 0 ? sign : 0, a === 1 ? sign : 0, a === 2 ? sign : 0];
         indices.push(...triangulate([at(0, 0), at(1, 0), at(1, 1), at(0, 1)].map((p) => vertex(p, normal, color))));
       }
-    triangles.push({
-      first,
-      count: indices.length - first,
-      opacity: 1,
-      lit: true,
-      centroid: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2],
-    });
+    const centroid: Triple = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
+    triangles.push({ first, count: indices.length - first, opacity: 1, lit: true, centroid });
+    // The twelve edges are the bar's own geometry, a darkened bar color, and lie on its faces: pushed like a mesh line.
+    const edge = paletteIndex(
+      `color-mix(in srgb, ${typeof o.FaceForm === "string" ? o.FaceForm : INK} ${BAR_EDGE_SHARE}%, #000000)`,
+    );
+    const firstEdge = segmentColors.length / 2;
+    for (let k = 0; k < 3; k++)
+      for (let i = 0; i < 2; i++)
+        for (let j = 0; j < 2; j++) {
+          const a: [number, number, number] = [0, 0, 0];
+          const b: [number, number, number] = [0, 0, 0];
+          const [m, n] = [(k + 1) % 3, (k + 2) % 3];
+          a[k] = lo[k]!;
+          b[k] = hi[k]!;
+          a[m] = b[m] = i ? hi[m]! : lo[m]!;
+          a[n] = b[n] = j ? hi[n]! : lo[n]!;
+          segmentEnds.push(...a, ...b);
+          segmentColors.push(edge, edge);
+        }
+    segments.push({ first: firstEdge, count: 12, size: BAR_EDGE_WIDTH, opacity: 1, mesh: true, centroid });
   };
 
   const line = (entry: Entry): void => {
@@ -303,7 +332,7 @@ export function sceneOfFrame(frame: Graphics3dFrame): Scene {
     const own = strings(o.VertexColors);
     // A color run along a gradient is a thin mark in a value of it, which the page keeps legible.
     const keep = o[COLOR_SCALE] === true ? onPage : (css: string): string => css;
-    const colorOf = (k: number): number => paletteIndex(mesh ? MESH_INK : keep(own[k] || INK));
+    const colorOf = (k: number): number => paletteIndex(mesh ? MESH_LINE_INK : keep(own[k] || INK));
     const first = segmentColors.length / 2;
     let sum: Triple = [0, 0, 0];
     let count = 0;
@@ -321,7 +350,7 @@ export function sceneOfFrame(frame: Graphics3dFrame): Scene {
         first,
         count: added,
         size: typeof o.Thickness === "number" ? o.Thickness : mesh ? 0.7 : 2.4,
-        opacity: typeof o.Opacity === "number" ? Math.max(0, Math.min(1, o.Opacity)) : 1,
+        opacity: typeof o.Opacity === "number" ? Math.max(0, Math.min(1, o.Opacity)) : mesh ? MESH_LINE_OPACITY : 1,
         mesh,
         centroid: mean(sum, count),
       });

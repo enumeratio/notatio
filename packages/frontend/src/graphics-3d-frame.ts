@@ -9,6 +9,14 @@ import type { Triple } from "./plot3d.ts";
 import { camera } from "./project3d.ts";
 import { scale } from "./scales.ts";
 
+/**
+ * The ink of a mesh line and its opacity. A mesh line lies on the surface, so its contrast is against the
+ * surface and not the page: on a dark page a foreground-colored line turns a sphere into a white wire cage.
+ * Black at a low opacity is the same in both themes and on both backends.
+ */
+export const MESH_LINE_INK = "#000000";
+export const MESH_LINE_OPACITY = 0.35;
+
 /** The view a figure is turned to; what is absent is the box's own. */
 export interface Graphics3dView {
   readonly azimuth?: number;

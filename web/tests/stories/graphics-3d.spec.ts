@@ -126,10 +126,10 @@ const grids = (
     z: rows.map((r) => r.map((p) => p[2])),
   };
 };
-const sphereGrids = (): SurfaceGrids =>
+const sphereGrids = (nu = 65, nv = 129): SurfaceGrids =>
   grids(
-    65,
-    129,
+    nu,
+    nv,
     (t, p) => [Math.sin(t) * Math.cos(p), Math.sin(t) * Math.sin(p), Math.cos(t)],
     [0, Math.PI],
     [0, 2 * Math.PI],
@@ -469,7 +469,7 @@ test("a drag changes the picture and uploads nothing and resamples nothing", asy
 test("twenty boxes on a page share one context, are all drawn, and are freed off screen", async ({ page }) => {
   const mounts: Mount[] = Array.from({ length: 20 }, (_, k) => ({
     id: `many-${k}`,
-    box: parametricSurfaceBox(sphereGrids(), { ...PLAIN, azimuth: 20 + 12 * k, elevation: 20 }),
+    box: parametricSurfaceBox(sphereGrids(25, 49), { ...PLAIN, azimuth: 20 + 12 * k, elevation: 20 }),
   }));
   // One element to a row, tall rows, so only a few are near the viewport at once.
   await page.setViewportSize({ width: 600, height: 700 });
@@ -520,7 +520,7 @@ test("twenty boxes on a page share one context, are all drawn, and are freed off
 });
 
 test("a lost context falls back to the painter, then the WebGL drawing returns", async ({ page }) => {
-  const box = parametricSurfaceBox(sphereGrids(), { ...PLAIN, azimuth: 30, elevation: 20 });
+  const box = parametricSurfaceBox(sphereGrids(33, 65), { ...PLAIN, azimuth: 30, elevation: 20 });
   await stage(page, [{ id: "lost", box }]);
   await page.evaluate(() => {
     const element = document.querySelector("#lost")!;

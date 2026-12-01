@@ -14,6 +14,8 @@ import {
   graphics3dFrame,
   graphics3dHome,
   type Graphics3dFrame,
+  MESH_LINE_INK,
+  MESH_LINE_OPACITY,
   type Graphics3dView,
   numbers,
   type Placed as Projected,
@@ -154,10 +156,13 @@ function polygons(
     if (ring.some((p) => p === undefined)) return;
     const pts = ring as Projected[];
     const fill = color(colors[k] ?? o.FaceForm);
+    // The faces of a surface are the sample grid's cells: they are stroked in their own color to close the hairline
+    // between neighbors, never outlined (a grid outline is not a mesh line).
+    const seam = colors[k] !== undefined;
     const points = pts.map((p) => `${n2(p[0])},${n2(p[1])}`).join(" ");
     const look = wire
       ? `fill="none" stroke="${fill}" stroke-width="0.7" stroke-linejoin="round" opacity="0.8"`
-      : `fill="${fill}"${typeof o.Opacity === "number" ? ` fill-opacity="${o.Opacity}"` : ""} stroke="${strokeOf(o, EDGE)}" stroke-width="${n2(width)}"${typeof o.EdgeOpacity === "number" ? ` stroke-opacity="${o.EdgeOpacity}"` : ""} stroke-linejoin="round"`;
+      : `fill="${fill}"${typeof o.Opacity === "number" ? ` fill-opacity="${o.Opacity}"` : ""} stroke="${strokeOf(o, seam ? fill : EDGE)}" stroke-width="${n2(width)}"${typeof o.EdgeOpacity === "number" ? ` stroke-opacity="${o.EdgeOpacity}"` : ""} stroke-linejoin="round"`;
     out.push({ depth: mean(pts.map((p) => p[2])), svg: `<polygon points="${points}" ${look}/>` });
   });
 }
@@ -251,12 +256,12 @@ export const MESH_DEPTH_BIAS = 0.02;
 /** A mesh line on a surface, one segment at a time: each sorts among the faces on its own depth, nudged by `MESH_DEPTH_BIAS`. */
 function meshSegments(o: Options, pts: readonly Projected[], out: Drawable[]): void {
   const width = typeof o.Thickness === "number" ? o.Thickness : 0.7;
-  const opacity = typeof o.Opacity === "number" ? ` stroke-opacity="${n2(o.Opacity)}"` : "";
+  const opacity = ` stroke-opacity="${n2(typeof o.Opacity === "number" ? o.Opacity : MESH_LINE_OPACITY)}"`;
   for (let k = 0; k + 1 < pts.length; k++) {
     const [a, b] = [pts[k]!, pts[k + 1]!];
     out.push({
       depth: (a[2] + b[2]) / 2 + MESH_DEPTH_BIAS,
-      svg: `<path d="M${a[0].toFixed(2)} ${a[1].toFixed(2)}L${b[0].toFixed(2)} ${b[1].toFixed(2)}" stroke="${FG}" stroke-width="${n2(width)}"${opacity} stroke-linecap="round" fill="none"/>`,
+      svg: `<path d="M${a[0].toFixed(2)} ${a[1].toFixed(2)}L${b[0].toFixed(2)} ${b[1].toFixed(2)}" stroke="${MESH_LINE_INK}" stroke-width="${n2(width)}"${opacity} stroke-linecap="round" fill="none"/>`,
     });
   }
 }
