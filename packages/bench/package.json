@@ -29,7 +29,7 @@
     "@notatio/utils": "workspace:*"
   },
   "devDependencies": {
-    "@cortex-js/compute-engine": "^0.204.5",
+    "@cortex-js/compute-engine": "^0.208.0",
     "@notatio/config": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "^7.0.2",
@@ -37,7 +37,7 @@
     "vite-plus": "catalog:"
   },
   "peerDependencies": {
-    "@cortex-js/compute-engine": "^0.204.5"
+    "@cortex-js/compute-engine": "^0.208.0"
   },
   "enumeratio": {
     "layer": "tooling",
