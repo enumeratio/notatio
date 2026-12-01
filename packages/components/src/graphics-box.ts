@@ -169,13 +169,14 @@ interface Override {
  * region (`PolygonBox`) in data coordinates, and hovering reads out the nearest sample of each
  * series. Inside a `Manipulate`, its wildcards (`_a`) follow the controls.
  *
- * So is a chart of data: `<graphics-box value="BarChart([3, 1, 4], Labels -> ["a", "b", "c"])">`, and
+ * So is a chart of data: `<graphics-box value="BarChart([3, 1, 4], ChartLabels -> ["a", "b", "c"])">`, and
  * `Histogram`, `PieChart`, `BoxWhiskerChart`, `ArrayPlot` of a matrix and `DiscretePlot` likewise. A bar
  * or a cell is a `RectangleBox`, a pie's wedge a `DiskBox` sector, a stem a `LineBox` and its dot a
  * `PointBox`. `Chart(data)` chooses the member from the data's shape (`Chart(data, "pie")` names it).
- * An option is the attribute its name kebab-cases to: `Labels`, `Label` (the title), `Bins`, `Discrete`
- * (the scheme that colors categories, default `tableau10`), `Gradient` (what an array plot's cells take
- * by value, default `viridis`) and `Reverse`.
+ * A chart head reads only the options its record declares (`ChartLabels`, `PlotLabel`, and `Bins` on a
+ * `Histogram`); another name is reported. An `ArrayPlot` takes `Discrete` (the scheme that colors
+ * categories, default `tableau10`), `Gradient` (what its cells take by value, default `viridis`) and
+ * `Reverse` as the attribute each name kebab-cases to.
  *
  * So is a field plot: `<graphics-box value="ContourPlot(x^2 - y^2, (x, -3, 3), (y, -3, 3))">`, and
  * `DensityPlot` and the `List` forms (`ListContourPlot`, `ListDensityPlot` of a grid). The page's kernel samples

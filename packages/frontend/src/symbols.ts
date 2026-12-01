@@ -98,6 +98,8 @@ export interface VisualSymbol {
   /** Whether the symbol draws these operands; where it does not, the head typesets as it did. */
   readonly when?: (ops: readonly MathJsonExpression[]) => boolean;
   readonly options?: Readonly<Record<string, string | ((value: MathJsonExpression) => Record<string, string>)>>;
+  /** The head reads only the `options` it names: another name is reported, not read as its kebab-cased attribute. */
+  readonly closed?: true;
   /** For a control: the shape of what it binds, which is how `reduce` reads it statically. */
   readonly control?: ControlKind;
 }
@@ -343,6 +345,12 @@ const chart = (head: string, type: string, options?: VisualSymbol["options"]): V
   attributes: dataOnly,
   ...(options && { options }),
 });
+
+/** A chart that reads only its declared options (`closed`). */
+const declaredOnly = (symbol: VisualSymbol): VisualSymbol => ({ ...symbol, closed: true });
+
+/** The names every chart takes: the category labels and the title. */
+const CHART_NAMES = { ChartLabels: "labels", PlotLabel: "label" } satisfies VisualSymbol["options"];
 
 /** Whether a `BoxWhiskerChart`'s second argument asks for `"Outliers"`: alone, or in a list of specs. */
 const hasOutliers = (spec: Json | undefined): boolean =>
@@ -986,6 +994,13 @@ const curveNames =
     return { [attribute]: "true", [`${attribute}-names`]: labelTexts(names), ...placedAt };
   };
 
+/** `ListPolarPlot`'s `PlotMarkers`: `Automatic` marks each point, `None` leaves them unmarked; a marker shape is not drawn. */
+const polarMarkers = (value: Json): Record<string, string> => {
+  const word = symOf(value) ?? strOf(value);
+  if (word === "Automatic") return { markers: "true" };
+  return word === "None" ? { markers: "false" } : unread("PlotMarkers", value, "not Automatic or None");
+};
+
 /** The frame's options every 2-D plot and `Graphics` read alike. */
 const FRAME_OPTIONS = {
   Axes: axesOption,
@@ -1083,14 +1098,29 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     head: "PolarPlot",
     tag: "graphics-box",
     attributes: (ops) => oneVariable(ops, { value: "expr", variable: "tvar", range: "trange" }),
-    options: { PlotStyle: written("plot-style"), PlotLabel: "label", PlotPoints: "n" },
+    options: {
+      Axes: axesOption,
+      Filled: "filled",
+      PlotLabel: "label",
+      PlotPoints: "n",
+      PlotStyle: written("plot-style"),
+    },
+    closed: true,
   },
   {
     // `ListPolarPlot(points)`: explicit `(theta, r)` pairs, or bare radii spread evenly --
-    // see `ListContourPlot`.
+    // see `ListContourPlot`. `Closed` is ours: Wolfram has no option that joins the last point to the first.
     head: "ListPolarPlot",
     tag: "graphics-box",
     attributes: dataOnly,
+    options: {
+      Axes: axesOption,
+      Closed: "closed",
+      PlotLabel: "label",
+      PlotMarkers: polarMarkers,
+      PlotStyle: written("plot-style"),
+    },
+    closed: true,
   },
   chart("ListPlot", "list", LIST_OPTIONS),
   chart("ListLinePlot", "listline", LIST_OPTIONS),
@@ -1159,11 +1189,19 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
       Clock: (value) => ({ clock: isOff(value) ? "false" : "true" }),
     },
   },
-  chart("BarChart", "bar", { ColorFunction: colorFunction, GridLines: gridLines, PlotLabel: "label" }),
-  chart("Histogram", "histogram"),
-  chart("PieChart", "pie"),
+  declaredOnly(
+    chart("BarChart", "bar", {
+      ChartLabels: "labels",
+      ColorFunction: colorFunction,
+      GridLines: gridLines,
+      PlotLabel: "label",
+    }),
+  ),
+  // `Bins` is the bin count until `Histogram(data, bins)` draws: that form computes compute-engine's counts.
+  declaredOnly(chart("Histogram", "histogram", { Bins: "bins", PlotLabel: "label" })),
+  declaredOnly(chart("PieChart", "pie", CHART_NAMES)),
   {
-    ...chart("BoxWhiskerChart", "box"),
+    ...declaredOnly(chart("BoxWhiskerChart", "box", CHART_NAMES)),
     attributes: (ops) => ({ ...dataOnly(ops), ...(hasOutliers(ops[1]) && { outliers: "true" }) }),
   },
   chart("ArrayPlot", "array", { ColorFunction: colorFunction }),
@@ -1184,7 +1222,8 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
       if (type) out.type = type;
       return out;
     },
-    options: { ColorFunction: colorFunction },
+    options: { ColorFunction: colorFunction, ...CHART_NAMES },
+    closed: true,
   },
 ];
 
@@ -1409,7 +1448,7 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
       PlotStyle: written("plot-style"),
     },
   },
-  { head: "BarChart3D", tag: "graphics-3d-box", attributes: dataOnly, options: GRAPHICS_3D_OPTIONS },
+  { head: "BarChart3D", tag: "graphics-3d-box", attributes: dataOnly, options: GRAPHICS_3D_OPTIONS, closed: true },
   {
     // `Graphics3D(Line(points), …)`: a curve in space, its points the value of an expression the page
     // evaluates. The rest of Wolfram's `Graphics3D` has no drawer yet.
@@ -1959,7 +1998,7 @@ function optionText(value: Json): string | undefined {
  * names the option, for a host to show; a set a rule does read (`PlotRange -> {-1, 1}`) is not one.
  */
 export function lowerOptions(
-  symbol: Pick<VisualSymbol, "options"> | undefined,
+  symbol: (Pick<VisualSymbol, "options"> & Partial<Pick<VisualSymbol, "head" | "closed">>) | undefined,
   options: Readonly<Record<string, Json>>,
 ): { attributes: Record<string, string>; children: Rendering[]; issues: string[] } {
   const attributes: Record<string, string> = {};
@@ -1976,6 +2015,10 @@ export function lowerOptions(
           `${name} -> ${epsil(value)}: a brace set is unordered, so it is not read; write it as [...] or (...)`,
         );
       }
+      continue;
+    }
+    if (rule === undefined && symbol?.closed) {
+      issues.push(`${name} -> ${epsil(value)}: ${symbol.head ?? "this head"} has no option of that name`);
       continue;
     }
     const attr = rule ?? optionAttribute(name);
