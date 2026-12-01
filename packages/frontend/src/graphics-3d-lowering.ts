@@ -220,7 +220,7 @@ export function listBoxOfSettings(settings: Graphics3dSettings): Box | undefined
     points !== undefined && points.length !== TRIPLE && (parsed as unknown[][]).every((r) => r.length === TRIPLE);
   const heights = triples ? undefined : matrixOf(parsed);
   const grid = heights ?? (points ? gridFromPoints(points, size, size).grid : undefined);
-  return grid && meshBox(grid, { ...view, zRange, wireframe: on(settings["wireframe"]) });
+  return grid && meshBox(grid, { ...view, zRange, wireframe: on(settings["wireframe"]), origin: heights ? 1 : 0 });
 }
 
 /** `BarChart3D`: a matrix of heights (a flat list is one row) as bars. */

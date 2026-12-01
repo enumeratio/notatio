@@ -175,7 +175,7 @@ export function chartBoxOfSettings(settings: PlotSettings): Box | undefined {
 /** `data` (a number list: index against value; pairs; or `{x, y}`) as points. */
 export function pointsOfData(data: unknown): PlotPoint[] {
   if (!Array.isArray(data)) return [];
-  if (data.every(isNumber)) return data.map((y, x) => ({ x, y }));
+  if (data.every(isNumber)) return data.map((y, k) => ({ x: k + 1, y }));
   if (data.every((e) => Array.isArray(e) && e.length === 2 && e.every(isNumber)))
     return (data as [number, number][]).map(([x, y]) => ({ x, y }));
   if (data.every((e) => e && typeof e === "object" && isNumber((e as PlotPoint).x) && isNumber((e as PlotPoint).y)))
@@ -494,12 +494,12 @@ export function vectorBoxOfData(settings: PlotSettings): Box {
 
 const isPair = (e: unknown): boolean => Array.isArray(e) && e.length === 2 && e.every(isNumber);
 
-/** `entries` as points: a number is its value against its place, a pair or an `{x, y}` is the point; the rest is counted. */
+/** `entries` as points: a number is its value against its place counted from 1 (as Wolfram's lists are), a pair or an `{x, y}` is the point; the rest is counted. */
 function pointsOfEntries(entries: readonly unknown[]): { points: PlotPoint[]; dropped: number } {
   const points: PlotPoint[] = [];
   let dropped = 0;
-  entries.forEach((e, x) => {
-    if (isNumber(e)) points.push({ x, y: e });
+  entries.forEach((e, k) => {
+    if (isNumber(e)) points.push({ x: k + 1, y: e });
     else if (isPair(e)) points.push({ x: (e as number[])[0]!, y: (e as number[])[1]! });
     else if (e && typeof e === "object" && isNumber((e as PlotPoint).x) && isNumber((e as PlotPoint).y))
       points.push(e as PlotPoint);
@@ -812,7 +812,7 @@ export function fieldBoxOfData(head: string, settings: PlotSettings): Box | unde
     head,
     settings,
     grid,
-    grid[0]!.map((_, i) => i),
-    grid.map((_, j) => j),
+    grid[0]!.map((_, i) => i + 1),
+    grid.map((_, j) => j + 1),
   );
 }
