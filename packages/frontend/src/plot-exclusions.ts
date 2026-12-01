@@ -143,13 +143,64 @@ export function cutAt(f: (x: number) => number, points: readonly PlotPoint[], xs
   return out;
 }
 
-/** `points` of `f` with the cuts `exclusions` asks for. */
+/** Clause changes one curve is searched for, and the evaluations of the clause selector all of them may take. */
+const SWITCHES_PER_CURVE = 200;
+const SWITCH_EVALUATIONS = 20_000;
+
+/**
+ * `points` cut where `piece` (the clause a `Piecewise` selects at x) changes between two samples and
+ * the value jumps: bisect on the clause to the switch, and cut there when the values either side
+ * differ by more than a jump is. A switch the curve crosses continuously stays joined.
+ */
+export function cutPieces(
+  f: (x: number) => number,
+  piece: (x: number) => number,
+  points: readonly PlotPoint[],
+): PlotPoint[] {
+  const size = JUMP_SIZE * spreadOf(points);
+  const budget = { switches: SWITCHES_PER_CURVE, evals: SWITCH_EVALUATIONS };
+  /** The cut inside `(l, r)` (`piece` differs at the ends), then any more past it up to `end`. */
+  const search = (l: PlotPoint, r: PlotPoint, end: PlotPoint): PlotPoint[] => {
+    const pl = piece(l.x);
+    while (budget.evals-- > 0) {
+      const x = (l.x + r.x) / 2;
+      if (!(x > l.x && x < r.x)) break;
+      const px = piece(x);
+      if (!Number.isFinite(px)) return [];
+      if (px === pl) l = { x, y: Number.NaN };
+      else r = { x, y: Number.NaN };
+    }
+    budget.switches--;
+    const [left, right] = [
+      { x: l.x, y: f(l.x) },
+      { x: r.x, y: f(r.x) },
+    ];
+    const jumps = finite(left) && finite(right) && Math.abs(right.y - left.y) > size;
+    const more = piece(r.x) !== piece(end.x) && budget.switches > 0 ? search(r, end, end) : [];
+    return [...(jumps ? [left, { ...right, cut: true }] : []), ...more];
+  };
+  const out: PlotPoint[] = [];
+  points.forEach((p, i) => {
+    out.push(p);
+    const q = points[i + 1];
+    if (q === undefined || q.cut === true || !finite(p) || !finite(q) || budget.switches <= 0) return;
+    const [pp, pq] = [piece(p.x), piece(q.x)];
+    if (Number.isFinite(pp) && Number.isFinite(pq) && pp !== pq) out.push(...search(p, q, q));
+  });
+  return out;
+}
+
+/** `points` of `f` with the cuts `exclusions` asks for; `piece` is its clause selector, where it has one. */
 export function excluded(
   f: (x: number) => number,
   points: PlotPoint[],
   exclusions: Exclusions | undefined,
+  piece?: (x: number) => number,
 ): PlotPoint[] {
   if (exclusions === "none") return points;
-  if (exclusions === undefined || exclusions === "automatic") return cutJumps(f, points);
+  if (exclusions === undefined || exclusions === "automatic") {
+    const jumps = cutJumps(f, points);
+    return piece === undefined ? jumps : cutPieces(f, piece, jumps);
+  }
   return cutAt(f, points, exclusions);
 }
