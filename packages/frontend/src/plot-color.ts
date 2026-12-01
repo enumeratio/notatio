@@ -71,6 +71,12 @@ export const MARK_COLOR_SHARE = 78;
 export const onPage = (color: string): string =>
   `color-mix(in oklab, ${color} ${MARK_COLOR_SHARE}%, var(--notatio-fg, currentColor))`;
 
+/** The page's foreground: Wolfram's black, which reads on a light and a dark page alike. */
+export const OUTLIER_COLOR = "var(--notatio-fg, currentColor)";
+
+/** The page's foreground at half: Wolfram's `GrayLevel[0.5]` for a far outlier, lighter on either page. */
+export const FAR_OUTLIER_COLOR = `color-mix(in oklab, ${OUTLIER_COLOR} 50%, transparent)`;
+
 /** The bands of a color bar over a continuous gradient, from the least value up. */
 export const BAR_BANDS = 16;
 

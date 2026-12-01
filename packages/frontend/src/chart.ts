@@ -37,8 +37,10 @@ import {
 import {
   categoryColors,
   COLOR_SCALE,
+  FAR_OUTLIER_COLOR,
   type ColorOptions,
   onPage,
+  OUTLIER_COLOR,
   plotPalette,
   rampColor,
   ringColors,
@@ -354,10 +356,15 @@ export interface FiveNumberSummary {
   whiskers?: readonly [number, number];
   /** With outliers asked for: the data beyond the fences, in order. */
   outliers?: readonly number[];
+  /** With outliers asked for: those of `outliers` beyond `FAR_FENCE` interquartile ranges. */
+  far?: readonly number[];
 }
 
 /** How many interquartile ranges beyond a quartile the fence of a whisker stands (Wolfram's `"Outliers"`). */
 const FENCE = 1.5;
+
+/** How many interquartile ranges beyond a quartile an outlier is far, drawn in the half tone (Wolfram's far outlier). */
+const FAR_FENCE = 3;
 
 /**
  * Five-number summary, its quartiles Wolfram's `Quartiles` (`Quantile` with parameters `{{1/2, 0}, {0, 1}}`: the
@@ -386,11 +393,13 @@ export function fiveNumberSummary(values: readonly number[], outliers = false): 
   };
   if (!outliers) return summary;
   const [lowFence, highFence] = [q1 - FENCE * (q3 - q1), q3 + FENCE * (q3 - q1)];
+  const [farLow, farHigh] = [q1 - FAR_FENCE * (q3 - q1), q3 + FAR_FENCE * (q3 - q1)];
   const inside = sorted.filter((v) => v >= lowFence && v <= highFence);
   return {
     ...summary,
     whiskers: [inside[0] ?? q1, inside.at(-1) ?? q3],
     outliers: sorted.filter((v) => v < lowFence || v > highFence),
+    far: sorted.filter((v) => v < farLow || v > farHigh),
   };
 }
 
@@ -468,7 +477,11 @@ export function boxWhiskerChartBox(series: readonly (readonly number[])[], opts:
         "Median",
         { EdgeForm: stroke(color, 2) },
       ),
-      ...(s.outliers ?? []).map((v) => item(point({ Points: [[c, v]] }), "Outliers", { FaceForm: color })),
+      ...(s.outliers ?? []).map((v) =>
+        s.far?.includes(v)
+          ? item(point({ Points: [[c, v]] }), "FarOutliers", { FaceForm: FAR_OUTLIER_COLOR })
+          : item(point({ Points: [[c, v]] }), "Outliers", { FaceForm: OUTLIER_COLOR }),
+      ),
     ];
   });
   return chartBoxOf(
