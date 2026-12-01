@@ -591,6 +591,9 @@ export function plotBox(input: readonly PlotPoint[] | readonly PlotSeries[], opt
     const [dataX0, dataX1] = [txmin, txmax];
     [txmin, txmax] = paddedWindow(txmin, txmax, opts.padding);
     if (isLinear(opts.xScale)) paddedXTicks = sampledTicks(points.map((p) => p.x)) ?? insideTicks(dataX0, dataX1);
+  } else if (isLinear(opts.xScale) && Number.isFinite(txmin + txmax)) {
+    // A curve runs to its domain's ends and `PlotRange` is exact: round values inside the window, not its ends.
+    paddedXTicks = insideTicks(txmin, txmax);
   }
   let tymin: number;
   let tymax: number;
@@ -598,6 +601,7 @@ export function plotBox(input: readonly PlotPoint[] | readonly PlotSeries[], opt
   const given = opts.plotRange?.map((v) => Y.fwd(v));
   if (given && given[0]! < given[1]!) {
     [tymin, tymax] = given as [number, number];
+    if (isLinear(opts.yScale)) paddedYTicks = insideTicks(tymin, tymax);
   } else if (opts.tight) {
     // Marks off the curve widen the window, so they are on the page rather than lost.
     const marked = [...(opts.epilog ?? []), ...(opts.prolog ?? [])].flatMap((p) =>
@@ -609,6 +613,7 @@ export function plotBox(input: readonly PlotPoint[] | readonly PlotSeries[], opt
       tymin -= 1;
       tymax += 1;
     }
+    if (isLinear(opts.yScale)) paddedYTicks = insideTicks(tymin, tymax);
   } else {
     // `PlotRange -> Automatic` drops a pole's flanks and `All` keeps every sample (`windowValues`);
     // given data and dots keep every value either way.
@@ -625,7 +630,7 @@ export function plotBox(input: readonly PlotPoint[] | readonly PlotSeries[], opt
     ];
     const [dataY0, dataY1] = [Math.min(...ys), Math.max(...ys)];
     [tymin, tymax] = paddedWindow(dataY0, dataY1, opts.padding);
-    if (paddedAround && isLinear(opts.yScale)) paddedYTicks = insideTicks(dataY0, dataY1);
+    if (isLinear(opts.yScale) && Number.isFinite(dataY0 + dataY1)) paddedYTicks = insideTicks(dataY0, dataY1);
   }
   // A `Ticks` the reader gave (a list, `None`) stands; the padded axes' ticks replace only `Automatic`.
   const [xSpec, ySpec] = Array.isArray(options["Ticks"]) ? (options["Ticks"] as OptionValue[]) : [];

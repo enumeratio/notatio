@@ -28,11 +28,11 @@ test("a Ticks list labels the positions it names, with the labels it gives", () 
 
 test("None on an axis leaves that axis without numbers, Automatic leaves it as it was", () => {
   const plain = labelsOf("Plot(Sin(x), (x, 0, 6))");
-  expect(plain.length).toBe(4);
   const noY = labelsOf("Plot(Sin(x), (x, 0, 6), Ticks -> (Automatic, None))");
-  expect(noY).toEqual(plain.slice(0, 2));
   const noX = labelsOf("Plot(Sin(x), (x, 0, 6), Ticks -> (None, Automatic))");
-  expect(noX).toEqual(plain.slice(2));
+  expect(noX.length).toBeGreaterThan(0);
+  expect(noY.length).toBeGreaterThan(0);
+  expect(plain).toEqual([...noY, ...noX]);
   expect(labelsOf("Plot(Sin(x), (x, 0, 6), Ticks -> None)")).toEqual([]);
 });
 
@@ -81,4 +81,32 @@ test("list plots label the integers their data stands at, never the ends of the 
 
 test("a Ticks setting of the plot's own wins over the sampled integers", () => {
   expect(labelsOf("ListPlot([1, 4, 9], Ticks -> ((1, 2, 50), (4, 9)))")).toEqual(["1", "2", "4", "9"]);
+});
+
+test("a curve plot labels round values inside the data on both axes, never a padded or domain end", () => {
+  const labels = labelsOf("Plot(Sin(x), (x, -2 * Pi, 2 * Pi))");
+  expect(labels.length).toBeGreaterThan(0);
+  for (const l of labels) {
+    expect(Number.isFinite(Number(l)), l).toBe(true);
+    expect(Math.abs(Number(l)), l).toBeLessThanOrEqual(5);
+  }
+  expect(labels).not.toContain("6.28");
+  expect(labels).not.toContain("-6.28");
+  expect(labels).not.toContain("1.12");
+  expect(labels).not.toContain("-1.12");
+  // y labels (the last ones) lie inside [-1, 1]
+  expect(labels.slice(-3).every((l) => Math.abs(Number(l)) <= 1)).toBe(true);
+});
+
+test("a curve plot's Ticks list still wins, and a PlotRange's round ends are labeled", () => {
+  expect(labelsOf("Plot(Sin(x), (x, 0, 6), Ticks -> ((0, 3), (-1, 1)))")).toEqual(["0", "3", "-1", "1"]);
+  const ranged = labelsOf("Plot(Sin(x), (x, 0, 6), PlotRange -> (-2, 2))");
+  expect(ranged).toContain("-2");
+  expect(ranged).toContain("2");
+});
+
+test("a log axis keeps its own ticks", () => {
+  const labels = labelsOf("LogPlot(Exp(x), (x, 0, 4))");
+  // The y axis' decades; the x axis is a curve's.
+  expect(labels.slice(-2)).toEqual(["1", "10"]);
 });
