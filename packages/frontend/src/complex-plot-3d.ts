@@ -1,20 +1,20 @@
 import type { Box } from "@notatio/boxes";
 import type { Complex, ComplexFunction } from "./complex-eval.ts";
 import { type Graphics3dOptions, surfaceBox } from "./graphics-3d-box.ts";
+import { type Graphics3dSettings, graphics3dOptionsOf } from "./graphics-3d-lowering.ts";
 import { DEFAULT_PHASE_GRADIENT, type Gradient, sampleGradient } from "./palettes.ts";
 import { gradientOf } from "./plot-color.ts";
-import { type Surface3dOptions, type SurfaceScene, surfaceScene, surfaceSceneSvg } from "./plot3d.ts";
 
 // Wolfram's `ComplexPlot3D`: |f(z)| as a surface over the complex plane, each face
 // colored by arg f(z) -- the same hue wheel `notatio-complex-plot` paints, lifted into
 // the third dimension. The portrait runs on the GPU one pixel at a time; a surface is a
 // few thousand samples, cheap enough to take on the CPU: this samples a complex function
-// (`complex-eval.ts`'s, or the GPU's grid) into a height grid and a hue grid. Pure: no
-// DOM, no engine.
+// (`complex-eval.ts`'s, or the GPU's grid) into a height grid and a hue grid, and lowers
+// them to a `Graphics3DBox`. Pure: no DOM, no engine.
 
 // --- sampling -------------------------------------------------------------------------
 
-/** Most samples a side the CPU sampler takes: 150 is ~22k faces, where 400 is ~160k, too many to hand the DOM as paths. The GPU grid is not held to it. */
+/** Most samples a side the CPU sampler takes: 150 is ~22k faces, where 400 is ~160k, too many to hand the painter as paths. The GPU grid is not held to it. */
 export const MAX_SURFACE_SAMPLES = 150;
 
 /** The plane to sample: `[re0, re1, im0, im1]`. */
@@ -143,59 +143,13 @@ export function faceHue(corners: readonly number[]): number {
   return t < 0 ? t + 1 : t;
 }
 
-export interface ComplexSurfaceSvgOptions extends Omit<Surface3dOptions, "xs" | "ys" | "colorLegend" | "zScale"> {}
+/** What a `ComplexPlot3D`'s settings say about how its box is drawn: the view, the chrome and the gradient, those it names. */
+export const complexSurfaceOptionsOf = (settings: Graphics3dSettings): Graphics3dOptions =>
+  Object.fromEntries(Object.entries(graphics3dOptionsOf(settings)).filter(([, value]) => value !== undefined));
 
 /**
- * Above this many samples a side the surface is painted on a canvas rather than
- * serialised as SVG polygons: the DOM cost of a face is what the dense grids pay for.
- */
-export const CANVAS_THRESHOLD = 80;
-
-/**
- * The surface as a scene: heights from the grid, each face colored by its corners' hues.
- * The color is the argument on the gradient: `phase` unless `gradient` says otherwise.
- */
-export function complexSurfaceScene(surface: ComplexSurface, opts: ComplexSurfaceSvgOptions = {}): SurfaceScene {
-  const { heights, hues, xs, ys } = surface;
-  const gradient = gradientOf(opts, DEFAULT_PHASE_GRADIENT);
-  const nx = xs.length;
-  // The circular mean of the corners' hues, per face, with the unit vectors taken once
-  // per vertex: a dense grid asks for this tens of thousands of times a frame.
-  const cx = new Float64Array(nx * ys.length);
-  const cy = new Float64Array(nx * ys.length);
-  hues.forEach((row, j) =>
-    row.forEach((t, i) => {
-      const k = j * nx + i;
-      if (Number.isFinite(t)) {
-        cx[k] = Math.cos(2 * Math.PI * t);
-        cy[k] = Math.sin(2 * Math.PI * t);
-      }
-    }),
-  );
-  return surfaceScene([heights], {
-    // Mesh lines thin out as the grid densifies, or a GPU-resolution surface is all edge.
-    edgeWidth: Math.min(0.5, 30 / Math.max(nx, ys.length)),
-    ...opts,
-    xs,
-    ys,
-    fill: ({ i, j }) => {
-      const a = j * nx + i;
-      const b = a + 1;
-      const c = a + nx + 1;
-      const d = a + nx;
-      const x = cx[a] + cx[b] + cx[c] + cx[d];
-      const y = cy[a] + cy[b] + cy[c] + cy[d];
-      if (x === 0 && y === 0) return hueColor(Number.NaN, gradient);
-      const t = Math.atan2(y, x) / (2 * Math.PI);
-      return hueColor(t < 0 ? t + 1 : t, gradient);
-    },
-  });
-}
-
-/**
- * The surface as a `Graphics3DBox` (the wiki's Archive-Box-Primitives-Design, §6 slice 7): the heights
- * of a lone surface, each face colored by the circular mean of its corners' hues. This is the CPU
- * producer; on the web `<notatio-complex-plot-3d>` samples the grid on the GPU.
+ * The surface as a `Graphics3DBox`: the heights of a lone surface, each face colored by the circular mean
+ * of its corners' hues. The grid is sampled on the CPU here, and on the web by `<graphics-3d-box>`, on the GPU where it can.
  */
 export function complexSurfaceBox(surface: ComplexSurface, opts: Graphics3dOptions = {}): Box {
   const { heights, hues, xs, ys } = surface;
@@ -203,8 +157,8 @@ export function complexSurfaceBox(surface: ComplexSurface, opts: Graphics3dOptio
   const unit = (t: number): [number, number] =>
     Number.isFinite(t) ? [Math.cos(2 * Math.PI * t), Math.sin(2 * Math.PI * t)] : [0, 0];
   return surfaceBox([heights], xs, ys, {
-    elevation: 25,
     ...opts,
+    elevation: opts.elevation ?? 25,
     faceColor: (i, j) => {
       const corners = [hues[j]![i]!, hues[j]![i + 1]!, hues[j + 1]![i + 1]!, hues[j + 1]![i]!].map(unit);
       const x = corners.reduce((n, c) => n + c[0], 0);
@@ -214,9 +168,4 @@ export function complexSurfaceBox(surface: ComplexSurface, opts: Graphics3dOptio
       return hueColor(t < 0 ? t + 1 : t, gradient);
     },
   });
-}
-
-/** The surface as SVG. */
-export function complexSurfaceSvg(surface: ComplexSurface, opts: ComplexSurfaceSvgOptions = {}): string {
-  return surfaceSceneSvg(complexSurfaceScene(surface, opts));
 }

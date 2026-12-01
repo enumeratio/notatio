@@ -16,7 +16,7 @@ import {
   strings,
   triples,
 } from "./graphics-3d-frame.ts";
-import type { Triple } from "./plot3d.ts";
+import type { Triple } from "./extent.ts";
 
 /** The color a primitive without one is drawn in, as the painter draws it. */
 const INK = "currentColor";

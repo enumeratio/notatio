@@ -89,6 +89,7 @@ export function meshSettingOf(text: string | undefined): MeshSetting {
 /**
  * The surface of `grids` as a box. The first and last column or row that land on the same points are
  * one seam, welded; a node with no value is a hole. A surface with no face to draw is an empty frame.
+ * The color is the caller's choice: the head's plan sets the one-color default.
  */
 export function parametricSurfaceBox(grids: SurfaceGrids, o: SurfaceOptions = {}): Box {
   const { us, vs } = grids;

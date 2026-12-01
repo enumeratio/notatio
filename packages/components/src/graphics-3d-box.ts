@@ -2,6 +2,8 @@ import type { Box } from "@notatio/boxes";
 import {
   barBoxOfSettings,
   type Clock,
+  complexSurfaceBox,
+  complexSurfaceOptionsOf,
   curveBox,
   curveOptionsOf,
   debug,
@@ -35,6 +37,7 @@ import {
 } from "@notatio/frontend/core";
 import { html, LitElement, nothing, type PropertyValues } from "lit";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
+import { sampleComplexSettings } from "./complex-surface.ts";
 import { pointsOfJson } from "./curve-points.ts";
 import { paletteBytes, watchPageColors } from "./page-colors.ts";
 import { compilePlotText, numericValueOf, plotFunctions } from "./plot-kernel.ts";
@@ -76,6 +79,11 @@ const on = (v: string | undefined): boolean => v !== undefined && v !== "" && v 
  *   out a sample. `Gpu -> True` (or a grid size) evaluates the grid in a WebGL2 shader, falling back
  *   to the CPU; `Spin -> True` turns the view on its own; `N` is the grid per side (2 to 60).
  *   `PlotLegends -> True` draws a height key; `PlotLabel` titles it.
+ * - `ComplexPlot3D(f, (z, a + b i, c + d i))` is |f| as a surface over the rectangle, each face colored by arg f on
+ *   the `ColorFunction` gradient (default `phase`, the hue wheel). The grid is sampled in a WebGL2 shader through
+ *   the portrait's complex lowering, falling back to the CPU (the base package's evaluator, or the engine's own
+ *   numeric evaluation for a head it lacks); `Gpu -> False` forces the CPU, a number sets the GPU grid. `Samples`
+ *   sets the CPU's, and `MaxHeight` cuts |f| where a pole would flatten the rest.
  * - `ListPlot3D(grid)` is a mesh of a height grid (or of `[x, y, z]` points, binned onto one),
  *   `Type -> "points"` a scatter, `Wireframe -> True` outlines only.
  * - `BarChart3D(matrix)` is bars, one row of a flat list; `Gap`, `ZRange`, `RowLabels`, `ColLabels`.
@@ -253,6 +261,8 @@ export class Graphics3DBoxElement extends LitElement {
         return barBoxOfSettings(figure.settings);
       case "Graphics3D":
         return primitivesBoxOfSettings(figure.settings) ?? this.#evaluateCurve(figure.settings, generation);
+      case "ComplexPlot3D":
+        return this.#complex(figure.settings, generation);
       default:
         return PARAMETRIC_3D_HEADS.includes(head)
           ? this.#parametric(head, figure.settings, generation)
@@ -329,6 +339,14 @@ export class Graphics3DBoxElement extends LitElement {
     if ("failed" in drawn) throw new Error(drawn.failed);
     if ("empty" in drawn) throw new Error(drawn.empty);
     return drawn.box;
+  }
+
+  /** |f| over a rectangle of the plane, each face colored by arg f: sampled on the GPU where it can be, else on the CPU. */
+  async #complex(settings: Settings, generation: number): Promise<Box | undefined> {
+    const sampled = await sampleComplexSettings(settings, this.bindings);
+    if (generation !== this.#generation || sampled === undefined) return undefined;
+    this.#usedGpu = sampled.gpu;
+    return complexSurfaceBox(sampled.surface, complexSurfaceOptionsOf(settings));
   }
 
   /** A surface: the grid sampled on the CPU by compiled code, or on the GPU where asked and available. */
@@ -600,18 +618,23 @@ export class Graphics3DBoxElement extends LitElement {
   };
 
   #toolbar(): unknown {
-    if (this.#head !== "Plot3D" && !PARAMETRIC_3D_HEADS.includes(this.#head)) return nothing;
+    const spins = this.#head === "Plot3D" || PARAMETRIC_3D_HEADS.includes(this.#head);
+    if (!spins && !(this.#head === "ComplexPlot3D" && this.#usedGpu)) return nothing;
     return html`<div class="notatio-toolbar">
-      <button
-        type="button"
-        class="notatio-spin ${this.#spinWanted ? "is-on" : ""}"
-        aria-pressed=${this.#spinWanted ? "true" : "false"}
-        title="auto-rotate"
-        aria-label="auto-rotate"
-        @click=${() => this.#spin(!this.#spinWanted)}
-      >
-        ⟳
-      </button>
+      ${
+        spins
+          ? html`<button
+              type="button"
+              class="notatio-spin ${this.#spinWanted ? "is-on" : ""}"
+              aria-pressed=${this.#spinWanted ? "true" : "false"}
+              title="auto-rotate"
+              aria-label="auto-rotate"
+              @click=${() => this.#spin(!this.#spinWanted)}
+            >
+              ⟳
+            </button>`
+          : nothing
+      }
       ${this.#usedGpu ? html`<span class="graphics-3d-box-badge" title="grid evaluated on the GPU">GPU</span>` : nothing}
     </div>`;
   }

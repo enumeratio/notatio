@@ -7,7 +7,7 @@
 
 import { type Box, graphics3dOf, type Options, optionsOfBox } from "@notatio/boxes";
 import { label, NOTE_LINE } from "./plot-box.ts";
-import type { Triple } from "./plot3d.ts";
+import type { Triple } from "./extent.ts";
 import {
   type Cam,
   type Entry,

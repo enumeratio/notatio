@@ -23,11 +23,10 @@ import {
   point3d,
   polygon3d,
 } from "@notatio/boxes";
-import { minMax } from "./extent.ts";
+import { minMax, type Triple } from "./extent.ts";
 import { type Gradient, sampleGradient } from "./palettes.ts";
 import { categoryColors, COLOR_SCALE, type ColorOptions, gradientOf, plotPalette, rampColor } from "./plot-color.ts";
 import { label, NOTE_LINE, noteLines } from "./plot-box.ts";
-import type { Triple } from "./plot3d.ts";
 import { scale } from "./scales.ts";
 
 const BG = "var(--notatio-bg, var(--vp-c-bg, #ffffff))";

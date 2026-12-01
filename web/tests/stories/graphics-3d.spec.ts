@@ -9,7 +9,7 @@ import { graphics3d, graphicsComplex3d, point3d, polygon3d, type Box } from "../
 import { graphics3dFrame, type Graphics3dView } from "../../../packages/frontend/src/graphics-3d-frame.ts";
 import { lightDirection } from "../../../packages/frontend/src/graphics-3d-lighting.ts";
 import { parametricSurfaceBox, type SurfaceGrids } from "../../../packages/frontend/src/parametric-surface.ts";
-import type { Triple } from "../../../packages/frontend/src/plot3d.ts";
+import type { Triple } from "../../../packages/frontend/src/extent.ts";
 
 /** What an init script keeps of the page's GL traffic: contexts made, geometry uploads, and buffers alive. */
 function installCounters(): void {
@@ -551,4 +551,40 @@ test("a lost context falls back to the painter, then the WebGL drawing returns",
   let drawn = 0;
   for (let i = 3; i < image.rgba.length; i += 4) if (image.rgba[i]! > 0) drawn++;
   expect(drawn).toBeGreaterThan(5000);
+});
+
+test("a ComplexPlot3D is drawn by <graphics-3d-box> on the WebGL backend, its faces colored round the hue wheel", async ({
+  page,
+}) => {
+  await page.goto("/explore/zeta/");
+  const mount = () =>
+    page.evaluate(() => {
+      document.querySelector("#g3-stage")?.remove();
+      const root = document.createElement("div");
+      root.id = "g3-stage";
+      root.style.cssText = "position:relative;z-index:1000;background:#fff;padding:8px";
+      const element = document.createElement("graphics-3d-box") as any;
+      element.id = "complex";
+      element.value = "ComplexPlot3D(1/(z^2 + 1), (z, -2 - 2*I, 2 + 2*I), Samples -> 60)";
+      root.append(element);
+      document.body.prepend(root);
+    });
+  await expect(async () => {
+    await mount();
+    await expect(page.locator("#complex[data-backend='webgl'][data-frames]")).toHaveCount(1, { timeout: 60_000 });
+  }).toPass();
+  // The surface's own element is gone: nothing else is defined for it.
+  expect(await page.evaluate(() => customElements.get("notatio-complex-plot-3d"))).toBeUndefined();
+  const image = await pixels(page, "complex");
+  // Hue bins (twelfths of the wheel) held by saturated pixels: arg f runs once round each pole and zero.
+  const bins = new Set<number>();
+  for (let i = 0; i < image.rgba.length; i += 4) {
+    const [r, g, b, a] = [image.rgba[i]!, image.rgba[i + 1]!, image.rgba[i + 2]!, image.rgba[i + 3]!];
+    const [max, min] = [Math.max(r, g, b), Math.min(r, g, b)];
+    if (a < 255 || max - min < 60) continue;
+    const hue =
+      max === r ? ((g - b) / (max - min) + 6) % 6 : max === g ? (b - r) / (max - min) + 2 : (r - g) / (max - min) + 4;
+    bins.add(Math.floor(hue * 2));
+  }
+  expect(bins.size, "hue bins on the surface").toBeGreaterThanOrEqual(8);
 });

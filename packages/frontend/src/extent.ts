@@ -11,3 +11,6 @@ export function minMax(values: Iterable<number>): [number, number] {
   }
   return [lo, hi];
 }
+
+/** A point in space. */
+export type Triple = readonly [number, number, number];

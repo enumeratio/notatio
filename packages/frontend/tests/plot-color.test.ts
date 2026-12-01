@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test";
 import { chartSvg } from "../src/chart.ts";
-import { complexSurfaceSvg, hueColor, hueOf, type ComplexSurface } from "../src/complex-plot-3d.ts";
+import { complexSurfaceBox, hueColor, hueOf, type ComplexSurface } from "../src/complex-plot-3d.ts";
 import { gradientUniform, MAX_STOPS, portraitShader } from "../src/complex-plot.ts";
 import { contourSvg } from "../src/contour.ts";
 import { densitySvg } from "../src/densityplot.ts";
@@ -126,8 +126,8 @@ test("the argument of a complex surface is colored on the phase wheel by default
     xs: [0, 1],
     ys: [0, 1],
   };
-  expect(complexSurfaceSvg(surface, { axes: false })).toContain('fill="#ff0000"');
-  expect(complexSurfaceSvg(surface, { axes: false, gradient: "sinebow" })).toContain('fill="#ff4040"');
+  expect(graphics3dSvg(complexSurfaceBox(surface, { axes: false }))).toContain('fill="#ff0000"');
+  expect(graphics3dSvg(complexSurfaceBox(surface, { axes: false, gradient: "sinebow" }))).toContain('fill="#ff4040"');
 });
 
 // ── The GLSL domain coloring ──────────────────────────────────────────────────────────────

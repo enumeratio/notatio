@@ -7,7 +7,6 @@
 
 import type { Box } from "@notatio/boxes";
 import { colorOf, NAMED_COLORS } from "./graphics-rules.ts";
-import type { Triple } from "./plot3d.ts";
 import {
   barChart3dBox,
   type BarOptions,
@@ -17,7 +16,7 @@ import {
   meshBox,
   scatterBox,
 } from "./graphics-3d-box.ts";
-import { minMax } from "./extent.ts";
+import { minMax, type Triple } from "./extent.ts";
 
 /** The heads whose figures are `Graphics3DBox`es, drawn by `<graphics-3d-box>`. */
 export const GRAPHICS_3D_HEADS: readonly string[] = [
@@ -25,6 +24,7 @@ export const GRAPHICS_3D_HEADS: readonly string[] = [
   "ParametricPlot3D",
   "RevolutionPlot3D",
   "SphericalPlot3D",
+  "ComplexPlot3D",
   "ListPlot3D",
   "ListPointPlot3D",
   "BarChart3D",
@@ -186,8 +186,8 @@ export function graphics3dOptionsOf(settings: Graphics3dSettings): Graphics3dOpt
 /** The length of a point's row: `[x, y, z]`. */
 const TRIPLE = 3;
 
-/** The color of a point cloud by default: one that reads on a light and on a dark page, as `PlotStyle` gives it. */
-const POINT_COLOR = NAMED_COLORS["Blue"]!;
+/** The color of a point cloud or a parametric surface by default: one that reads on a light and on a dark page, as `PlotStyle` gives it. */
+export const DEFAULT_PLOT_STYLE = NAMED_COLORS["Blue"]!;
 
 /** `ListPointPlot3D`: triples as a scatter of points, one `PlotStyle` color unless `ColorFunction` asks for a gradient. */
 export function pointBoxOfSettings(settings: Graphics3dSettings): Box | undefined {
@@ -201,7 +201,7 @@ export function pointBoxOfSettings(settings: Graphics3dSettings): Box | undefine
         size: size !== undefined && size > 0 ? size : undefined,
         depthCue: cue !== undefined && cue >= 0 ? cue : undefined,
         ...(settings["gradient"] === undefined && {
-          color: colorOf(jsonOf(settings["plot-style"]) as never) ?? POINT_COLOR,
+          color: colorOf(jsonOf(settings["plot-style"]) as never) ?? DEFAULT_PLOT_STYLE,
         }),
       })
     : undefined;

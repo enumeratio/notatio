@@ -420,7 +420,7 @@
   },
   "web: Row([ComplexPlot3D(Gamma(z), z), Plot(Sin(x), (x, 0, 10))])": {
     "epsil": "Row([ComplexPlot3D(gamma(z), z), Plot(sin(x), (x, 0, 10))])",
-    "markup": "<row-box data-head=\"Row\"><notatio-complex-plot-3d value=\"gamma(z)\" var=\"z\"></notatio-complex-plot-3d><graphics-box value=\"Plot(sin(x), (x, 0, 10))\"></graphics-box></row-box>"
+    "markup": "<row-box data-head=\"Row\"><graphics-3d-box value=\"ComplexPlot3D(gamma(z), z)\"></graphics-3d-box><graphics-box value=\"Plot(sin(x), (x, 0, 10))\"></graphics-box></row-box>"
   },
   "print: Row([ComplexPlot3D(Gamma(z), z), Plot(Sin(x), (x, 0, 10))])": {
     "epsil": "Row([Rasterize(ComplexPlot3D(gamma(z), z)), Plot(sin(x), (x, 0, 10))])",
@@ -428,15 +428,15 @@
   },
   "tty: Row([ComplexPlot3D(Gamma(z), z), Plot(Sin(x), (x, 0, 10))])": {
     "epsil": "Row([ComplexPlot3D(gamma(z), z), Plot(sin(x), (x, 0, 10))])",
-    "markup": "<row-box data-head=\"Row\"><notatio-complex-plot-3d value=\"gamma(z)\" var=\"z\"></notatio-complex-plot-3d><graphics-box value=\"Plot(sin(x), (x, 0, 10))\"></graphics-box></row-box>"
+    "markup": "<row-box data-head=\"Row\"><graphics-3d-box value=\"ComplexPlot3D(gamma(z), z)\"></graphics-3d-box><graphics-box value=\"Plot(sin(x), (x, 0, 10))\"></graphics-box></row-box>"
   },
   "pipe: Row([ComplexPlot3D(Gamma(z), z), Plot(Sin(x), (x, 0, 10))])": {
     "epsil": "Row([ComplexPlot3D(gamma(z), z), Plot(sin(x), (x, 0, 10))])",
-    "markup": "<row-box data-head=\"Row\"><notatio-complex-plot-3d value=\"gamma(z)\" var=\"z\"></notatio-complex-plot-3d><graphics-box value=\"Plot(sin(x), (x, 0, 10))\"></graphics-box></row-box>"
+    "markup": "<row-box data-head=\"Row\"><graphics-3d-box value=\"ComplexPlot3D(gamma(z), z)\"></graphics-3d-box><graphics-box value=\"Plot(sin(x), (x, 0, 10))\"></graphics-box></row-box>"
   },
   "compact: Row([ComplexPlot3D(Gamma(z), z), Plot(Sin(x), (x, 0, 10))])": {
     "epsil": "Column([ComplexPlot3D(gamma(z), z), Plot(sin(x), (x, 0, 10))])",
-    "markup": "<grid-box data-head=\"Column\"><notatio-complex-plot-3d value=\"gamma(z)\" var=\"z\"></notatio-complex-plot-3d><graphics-box value=\"Plot(sin(x), (x, 0, 10))\"></graphics-box></grid-box>"
+    "markup": "<grid-box data-head=\"Column\"><graphics-3d-box value=\"ComplexPlot3D(gamma(z), z)\"></graphics-3d-box><graphics-box value=\"Plot(sin(x), (x, 0, 10))\"></graphics-box></grid-box>"
   },
   "web: Sin(x) + 1": {
     "epsil": "sin(x) + 1"
