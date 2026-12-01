@@ -1,6 +1,7 @@
 import { ComputeEngine, LATEX_DICTIONARY, LatexSyntax } from "@cortex-js/compute-engine";
 import { expect, test } from "vite-plus/test";
-import { expandDictionaries, latexOf, NOTATIO_LATEX } from "../src/latex.ts";
+import { displayLatexSyntax } from "../src/display.ts";
+import { expandDictionaries, latexOf, NOTATIO_LATEX, typedLatex } from "../src/latex.ts";
 
 const ce = new ComputeEngine({
   latexSyntax: new LatexSyntax({ dictionary: [...LATEX_DICTIONARY, ...NOTATIO_LATEX] }),
@@ -28,4 +29,11 @@ test("a Dictionary is written as its entries", () => {
   expect(dict.latex).toBe(written);
   expect(latexOf(ce, dict)).toBe(written);
   expect(latexOf(ce, ce.box(["Add", "x", 1]))).toBe("x+1");
+});
+
+test("an editor line writes every string the same way, whatever its letters", () => {
+  const page = new ComputeEngine({ latexSyntax: displayLatexSyntax(LATEX_DICTIONARY as never, []) });
+  for (const s of ["A", "B", "C", "D", "E", "I", "e", "i", "x", "ab", "hello"]) {
+    expect(typedLatex(page, ["List", `'${s}'`])).toBe(`\\bigl\\lbrack\\text{${s}}\\bigr\\rbrack`);
+  }
 });

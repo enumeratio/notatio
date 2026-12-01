@@ -1,5 +1,6 @@
 import type { Expression, ComputeEngine, MathJsonExpression } from "@cortex-js/compute-engine";
 import type { LatexDictionaryEntry } from "@cortex-js/compute-engine/latex-syntax";
+import { withStringsWrapped } from "./string-atoms.ts";
 
 // LaTeX for compute-engine heads that have none of their own; the shared engine always
 // carries these (engine.ts). A dictionary written here is read back by `Set` in conventional-latex.ts.
@@ -86,4 +87,8 @@ export const AS_TYPED = { form: "InvisibleOperator" } as const;
  * back as a power, not a `Sqrt`.
  */
 export const typedLatex = (ce: ComputeEngine, json: unknown): string =>
-  ce.box(json as MathJsonExpression, { form: "raw" }).toLatex({ rootStyle: "radical", digits: "max" });
+  // Strings are wrapped so each one is `\text{…}`: compute-engine otherwise quotes a string that
+  // would read as math (`"A"`, `"C"`) and leaves the rest as `\text{B}`.
+  ce
+    .box(withStringsWrapped(json as MathJsonExpression), { form: "raw" })
+    .toLatex({ rootStyle: "radical", digits: "max" });

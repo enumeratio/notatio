@@ -14,6 +14,10 @@ import { type ComputeEngine, LATEX_DICTIONARY, LatexSyntax, type MathJsonExpress
 import type { LatexDictionaryEntry, Parser, Serializer } from "@cortex-js/compute-engine/latex-syntax";
 import { commandTeX, escapeTeXText, markLanded, UNICODE_TEX, unicodeTeX } from "@notatio/boxes/render";
 
+import { isStringAtom, TEXT_HEAD } from "./string-atoms.ts";
+
+export { withStringsWrapped } from "./string-atoms.ts";
+
 type Entry = Partial<LatexDictionaryEntry>;
 
 const operands = (expr: MathJsonExpression | null): MathJsonExpression[] =>
@@ -151,25 +155,17 @@ const add: Entry = {
  *  and without consulting the dictionary (`\\text{#}` is a TeX error), and hands `String`'s
  *  operands over unquoted, like symbols. So a writer that needs portable TeX wraps each string
  *  atom in this private head first (`withStringsWrapped`), which only this entry writes. */
-const TEXT_HEAD = "EscapedText";
 const escapedText: Entry = {
   kind: "function",
   name: TEXT_HEAD,
-  serialize: (_serializer, expr) => `\\text{${escapeTeXText(operands(expr).map(String).join(""))}}`,
+  // The engine hands a symbol-like string (`A`) over still quoted and any other (`a#b`) bare.
+  serialize: (_serializer, expr) =>
+    `\\text{${escapeTeXText(
+      operands(expr)
+        .map((x) => (isStringAtom(x) ? (x as string).slice(1, -1) : typeof x === "string" ? x : JSON.stringify(x)))
+        .join(""),
+    )}}`,
 };
-
-const isStringAtom = (x: MathJsonExpression): boolean =>
-  typeof x === "string" && x.length >= 2 && x.startsWith("'") && x.endsWith("'");
-
-/** `expr` with every string atom wrapped for `escapedText` above. */
-export const withStringsWrapped = (expr: MathJsonExpression): MathJsonExpression =>
-  isStringAtom(expr)
-    ? [TEXT_HEAD, expr]
-    : Array.isArray(expr)
-      ? (expr.map((x, i) =>
-          i === 0 ? x : withStringsWrapped(x as MathJsonExpression),
-        ) as unknown as MathJsonExpression)
-      : expr;
 
 /** `e^{2x}` for every argument, as Wolfram's TeXForm writes it; native `Exp` writes `e^x` for a
  *  symbol but `\\exp(2x)` for a compound argument. */
