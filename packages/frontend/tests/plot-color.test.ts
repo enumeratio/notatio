@@ -7,7 +7,7 @@ import { densitySvg } from "../src/densityplot.ts";
 import { GRADIENTS, gradientNamed, rgbToOklab, hexToRgb, sampleGradient } from "../src/palettes.ts";
 import { barChart3dBox, curveBox, meshBox, scatterBox, surfaceBox } from "../src/graphics-3d-box.ts";
 import { graphics3dSvg } from "../src/graphics-3d-draw.ts";
-import { discreteName, gradientName, plotPalette } from "../src/plot-color.ts";
+import { discreteName, gradientName, onPage, plotPalette } from "../src/plot-color.ts";
 import { linePlotSvg } from "../src/plot.ts";
 import { renderDiagram } from "../src/diagram.ts";
 import { renderPlot } from "../src/plot-box.ts";
@@ -75,8 +75,8 @@ for (const [name, draw] of Object.entries(continuous)) {
 
 test("a curve in space colors along a cyclic rainbow unless told otherwise", () => {
   const points = Array.from({ length: 64 }, (_, k) => [Math.cos(k / 10), Math.sin(k / 10), k / 64] as const);
-  expect(graphics3dSvg(curveBox(points))).toContain(`stroke="${sampleGradient(gradientNamed("sinebow"), 0)}"`);
-  expect(graphics3dSvg(curveBox(points, { gradient: "viridis" }))).toContain('stroke="#440154"');
+  expect(graphics3dSvg(curveBox(points))).toContain(`stroke="${onPage(sampleGradient(gradientNamed("sinebow"), 0))}"`);
+  expect(graphics3dSvg(curveBox(points, { gradient: "viridis" }))).toContain(`stroke="${onPage("#440154")}"`);
 });
 
 test("series take the discrete scheme, one color each", () => {

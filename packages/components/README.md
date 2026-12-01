@@ -26,7 +26,9 @@ import "@notatio/components";
   the `Chart` family: `BarChart`, `Histogram`, `PieChart`, `BoxWhiskerChart`, `ArrayPlot` of a matrix
   and `DiscretePlot`; and `ContourPlot` and `DensityPlot`, lines or a `RasterBox` over a sampled grid),
   `<graphics-3d-box>` (a `Plot3D`, `ListPlot3D`, `BarChart3D`, or a curve in space as
-  `Graphics3D(Line(points))`), `<notatio-complex-plot>` (and `-3d`); graphs, trees and the torus square are `<graphics-box>` too.
+  `Graphics3D(Line(points))`; a figure with faces is drawn with a depth buffer and lighting on the page's one
+  shared WebGL2 context, copied to a canvas of its own, and the painter's SVG is what Node, print and a page
+  without WebGL get; `data-backend` says which drew it), `<notatio-complex-plot>` (and `-3d`); graphs, trees and the torus square are `<graphics-box>` too.
 - **Controls** — `<slider-box>` (`axis="y"` stands it up; and `<slider-2d-box>`, `<interval-slider-box>`,
   `<color-setter-box>`), `<knob-box>`, `<toggler-box>` (and `<toggler-bar-box>`),
   `<radio-button-bar-box>`, `<setter-bar-box>`, `<checkbox-box>`,

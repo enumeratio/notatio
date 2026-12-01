@@ -59,6 +59,11 @@ graphics-3d-box { display: block; line-height: 0; }
 graphics-3d-box .graphics-3d-box-view { display: inline-block; max-width: 100%; cursor: grab; touch-action: none; user-select: none; }
 graphics-3d-box .graphics-3d-box-view:active { cursor: grabbing; }
 graphics-3d-box svg { width: 360px; max-width: 100%; height: auto; overflow: visible; }
+/* The WebGL backend's figure: the box's back edges, a canvas over them, then the labels, all one size. */
+graphics-3d-box .graphics-3d-box-stage { position: relative; display: block; width: 360px; max-width: 100%; }
+graphics-3d-box .graphics-3d-box-stage svg { display: block; width: 100%; max-width: none; }
+graphics-3d-box .graphics-3d-box-stage .graphics-3d-box-over { position: absolute; left: 0; top: 0; height: 100%; pointer-events: none; }
+graphics-3d-box .graphics-3d-box-canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
 graphics-3d-box .graphics-3d-box-badge { margin-left: 0.5em; padding: 0.05em 0.4em; border-radius: 4px; font-size: 0.72em; font-weight: 600; letter-spacing: 0.04em; background: var(--notatio-accent, #d97706); color: #fff; }
 
 /* Diagrams (GraphPlot, TreeGraph, LayeredGraphPlot, Dendrogram and TorusSquare): block figures at a fixed width. */
@@ -711,6 +716,8 @@ graphics-3d-box .graphics-3d-box-figure svg {
   height: auto;
   max-width: 30rem;
 }
+graphics-3d-box .graphics-3d-box-figure .graphics-3d-box-stage { width: 100%; max-width: 30rem; margin: 0 auto; }
+graphics-3d-box .graphics-3d-box-figure .graphics-3d-box-stage svg { max-width: none; }
 graphics-3d-box figcaption {
   font-size: 0.8rem;
   color: var(--vp-c-text-3, #999);
