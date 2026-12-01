@@ -205,7 +205,8 @@ test("the BigInt-compiled ShiftedStandardTableaux keeps its operations", () => {
   // A build that stubbed the generated module has nothing to check.
   if (entry === undefined) return;
   expect(entry.bigInterpreted ?? []).toEqual([]);
-  expect(Object.keys(entry.big ?? {})).toEqual(expect.arrayContaining(["count", "unrank", "rank"]));
+  // unrank and rank stay interpreted at 0.204.5: the input of type list<list<integer>> and a list of lists of run-time length.
+  expect(Object.keys(entry.big ?? {})).toEqual(expect.arrayContaining(["count", "tables"]));
 });
 
 // The families a table view pages by rank, whose order is graded or lex or largest first. Each is checked against

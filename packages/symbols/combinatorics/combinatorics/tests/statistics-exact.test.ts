@@ -48,22 +48,69 @@ test("exact counts exist", () => {
 
 /** The exact counts the BigInt compiler cannot take, or whose BigInt code disagreed with the interpreter in the build's cross-check:
  *  they are interpreted, which is exact. A new one here is slower than the rest, so it should be a deliberate addition; one that
- *  starts compiling should leave the list. */
+ *  starts compiling should leave the list. At compute-engine 0.204.5 the shapes that remain are a power whose exponent the compiler cannot
+ *  prove nonnegative (`Power(-1, j)`, `Power(2, s)`: about 20), a rational literal (`1/2`, `1/3`: 8), a list of rows given to an
+ *  `Apply` parameter or built at run time (about 17), and a quotient whose numerator canonicalization has folded into a sum, so that
+ *  the form `(a − Mod(a, b)) / b` is no longer read (6); a plain quotient is lowered by `bigintForm` (`generate-exact.ts`). */
 const INTERPRETED: string[] = [
-  "BraceletCount@IntegerPartition", // a Math function of a bigint
-  "ConjugacyClassSize@Permutation", // the BigInt code answers n! for [2, 1]: a lowering that differs, so the verdict is no
-  "CoxeterElementFactorizationCount@CartanType", // a quotient that is not an integer until the last step
-  "GammaNumber@CartanType", // a quotient that is not an integer until the last step
-  "InvariantGraphCount@IntegerPartition", // a Math function of a bigint
-  "InvariantOrientedCycleCount@IntegerPartition", // a Math function of a bigint
-  "InverseDescentParkingFunctionCount@IntegerComposition", // a double mixed into a bigint
-  "LusztigAFunction@Permutation", // a quotient that is not an integer until the last step
-  "MaximalComplexityFactorLength@BinaryWord", // the compiler's code reads a variable it never binds
-  "MinimalStarTranspositionFactorizationCount@Permutation", // a quotient that is not an integer until the last step
-  "NecklaceCount@IntegerPartition", // a Math function of a bigint
-  "ScaledReciprocalPositionValueSum@Permutation", // a rational sum: a Math function of a bigint
-  "SingletonRefinementCount@IntegerPartition", // a Math function of a bigint
-  "StandardRibbonTableauCount@IntegerComposition", // the BigInt code answers NaN on a single part
+  "BinaryTreeCountWithNoTwinLeavesOfOneColor@IntegerPartition",
+  "BorderCount@BinaryWord",
+  "BorderLength@BinaryWord",
+  "BraceletCount@IntegerPartition",
+  "CartanParkingFunctionCount@CartanType",
+  "ColoredCycleMultisetCount@IntegerPartition",
+  "ColoredRootedTreeCount@IntegerPartition",
+  "ColoredTreeCount@IntegerPartition",
+  "CoxeterElementFactorizationCount@CartanType",
+  "CubeRootCount@IntegerPartition",
+  "DescentWordPreimageCount@BinaryWord",
+  "DiagramPosetLinearExtensionCount@IntegerPartition",
+  "DistinctFactorCount@BinaryWord",
+  "DominoTilingCount@IntegerPartition",
+  "DualImmaculateMonomialColumnSum@IntegerComposition",
+  "EvenPalindromicPrefixHalfLength@BinaryWord",
+  "FixedPointAgreementCount@Permutation",
+  "Flex@BinaryWord",
+  "GammaNumber@CartanType",
+  "HurwitzNumber@IntegerPartition",
+  "IncreasingTreeCountWithNoLeafOfItsParentsColor@IntegerPartition",
+  "InvariantGraphCount@IntegerPartition",
+  "InvariantOrientedCycleCount@IntegerPartition",
+  "InvariantSetPartitionCount@IntegerPartition",
+  "InverseByConjugationCount@IntegerPartition",
+  "LeafLabeledTreeCountWithNoTwinLeavesOfOneColor@IntegerPartition",
+  "LehmerCodeMultiplicityPermutationCount@IntegerPartition",
+  "LongestPalindromicFactor@BinaryWord",
+  "LongestPalindromicFactorStartingWithOne@BinaryWord",
+  "LongestPalindromicPrefix@BinaryWord",
+  "LusztigAFunction@Permutation",
+  "LyndonFactorizationLength@BinaryWord",
+  "MaximalComplexityFactorLength@BinaryWord",
+  "MinimalPeriod@BinaryWord",
+  "MultipartitionCount@IntegerPartition",
+  "OddPalindromicPrefixHalfLength@BinaryWord",
+  "PalindromicDecompositionCount@BinaryWord",
+  "PalindromicDefect@BinaryWord",
+  "PrimitiveFactorCount@BinaryWord",
+  "RepetitionExponent@BinaryWord",
+  "RootedTreeCountWithNoLeafOfItsParentsColor@IntegerPartition",
+  "SecondPositiveWeylFussCatalanNumber@CartanType",
+  "SecondWeylFussCatalanNumber@CartanType",
+  "SemistandardTableauWeightCountWithEntriesUpToLength@IntegerPartition",
+  "ShortestPalindromicDecompositionLength@BinaryWord",
+  "SingletonRefinementCount@IntegerPartition",
+  "SmirnovWordCount@IntegerPartition",
+  "SquareRootCount@IntegerPartition",
+  "StandardRibbonTableauCount@IntegerComposition",
+  "StandardTableauCountWithMajorIndexCongruentToOneModuloSize@IntegerPartition",
+  "StandardTableauCountWithMajorIndexDivisibleBySize@IntegerPartition",
+  "ThirdPositiveWeylFussCatalanNumber@CartanType",
+  "ThirdWeylFussCatalanNumber@CartanType",
+  "UniqueFactorLength@BinaryWord",
+  "WeylGroupConnectedElementCount@CartanType",
+  "WeylGroupInvolutionCount@CartanType",
+  "WeylGroupParabolicSubgroupCount@CartanType",
+  "YoungLatticeCoveringRelationCount@IntegerPartition",
 ];
 
 test("exactly these exact counts fall back to the interpreter", () => {

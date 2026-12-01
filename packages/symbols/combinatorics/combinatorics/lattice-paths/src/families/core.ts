@@ -46,7 +46,10 @@ const tableWalk = (
  *  where d = (w − y)/2 of the w steps go up. */
 const ballot = (w: unknown, y: unknown): unknown =>
   lets(
-    [["bd", quotient(sub(w, y), 2), "integer"]],
+    // At a literal height `quotient` is read as an integer division; at a run-time height `w − y` is a sum, whose terms
+    // canonicalization folds into the numerator of `(a − Mod(a, 2)) / 2`, leaving `1/2` a literal the bigint mode declines, so
+    // it is `Floor(a / 2)`, which it lowers (and which it declines where `a` is a literal's sum: the count).
+    [["bd", typeof y === "number" ? quotient(sub(w, y), 2) : ["Floor", ["Divide", sub(w, y), 2]], "integer"]],
     iff(
       ["Or", less(w, y), equal(["Mod", sub(w, y), 2], 1)],
       0,

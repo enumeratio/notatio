@@ -94,16 +94,21 @@ test("the hash changes with the tables", () => {
   expect(familyHash(family)).toBe(COMPILED_FAMILIES.CompositionsIntoKParts.hash);
 });
 
-test("every operation of a family with tables is compiled, tables included", () => {
+// The families whose tables compute-engine's compiler declines at the pin, which the interpreter runs; each leaves the
+// list when its definition compiles (census `dxbump204-census`, family operations).
+const TABLES_DECLINED: string[] = ["SkewStandardTableaux"]; // At of a tuple whose parts have different lanes at a run-time index
+
+test("every operation of a family with tables is compiled, tables included, but the declined ones", () => {
   const tabled = allFamilies.filter(isEpsilFamily).filter((f) => f.epsil.tables !== undefined);
   expect(tabled.map((f) => f.head)).toEqual(
     expect.arrayContaining(["CompositionsIntoKParts", "DelannoyPaths", "DyckPathsByHeight", "PermutationsAsCycles"]),
   );
-  for (const { head } of tabled) {
-    const entry = COMPILED_FAMILIES[head];
-    expect(entry.tables, head).toBeDefined();
-    expect(entry.interpreted, head).toBeUndefined();
-  }
+  const declined = tabled
+    .filter(
+      ({ head }) => COMPILED_FAMILIES[head].tables === undefined || COMPILED_FAMILIES[head].interpreted !== undefined,
+    )
+    .map((f) => f.head);
+  expect(declined.toSorted()).toEqual(TABLES_DECLINED);
   expect(operationsOf(family)).toEqual(["count", "unrank", "rank", "valid", "tables"]);
 });
 
