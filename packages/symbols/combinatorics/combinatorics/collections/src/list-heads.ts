@@ -271,8 +271,10 @@ export function declareListHeads(ce: Engine): void {
       const result = native?.(ops, options);
       if (result !== undefined && result.operator !== "Error") return result;
       const operands = partsOf(ce, ops[0]);
-      // A call native types as an error (a symbol that may be a list) stays unevaluated, as it did before 0.200.
-      if (operands === undefined) return result?.operator === "Error" ? undefined : result;
+      // A call native types as an error (a symbol that may be a list) stays unevaluated, as it did before 0.200; a
+      // number is no list at all, so native's error stands (a lambda over lists threads `First(u + v)` into
+      // `First(4)` and `First(6)`, and an inert `First(4)` there would read as a pending answer).
+      if (operands === undefined) return result?.operator === "Error" && !isNumber(ops[0]) ? undefined : result;
       if (operands.length > 0) return operands[0];
       return ops.length === 2 ? ops[1] : result?.operator === "Error" ? undefined : result;
     },
@@ -286,8 +288,10 @@ export function declareListHeads(ce: Engine): void {
       const result = native?.(ops, options);
       if (result !== undefined && result.operator !== "Error") return result;
       const operands = partsOf(ce, ops[0]);
-      // A call native types as an error (a symbol that may be a list) stays unevaluated, as it did before 0.200.
-      if (operands === undefined) return result?.operator === "Error" ? undefined : result;
+      // A call native types as an error (a symbol that may be a list) stays unevaluated, as it did before 0.200; a
+      // number is no list at all, so native's error stands (a lambda over lists threads `First(u + v)` into
+      // `First(4)` and `First(6)`, and an inert `First(4)` there would read as a pending answer).
+      if (operands === undefined) return result?.operator === "Error" && !isNumber(ops[0]) ? undefined : result;
       if (operands.length > 0) return operands[operands.length - 1];
       return ops.length === 2 ? ops[1] : result?.operator === "Error" ? undefined : result;
     },

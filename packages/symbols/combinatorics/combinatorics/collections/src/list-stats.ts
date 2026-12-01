@@ -169,41 +169,8 @@ export function declareListStats(ce: Engine): void {
     }
   }
 
-  // Fold(f, xs): the unseeded 2-argument form, starting from the first element rather than
-  // an explicit seed — Wolfram's Fold[f, list]. Compute-engine's own Fold requires all three
-  // arguments (f, init, xs); its `canonical` returns null for 2 operands rather than reading
-  // the first as the collection, so this rewrites to the 3-argument form (seed = First(xs),
-  // rest = Rest(xs)) at `canonical`, the same seam the Join/Append overrides above use, before
-  // handing off to the native canonical for the actual fold.
-  {
-    const definition = ce.lookupDefinition("Fold");
-    const operator =
-      definition !== undefined && "operator" in definition
-        ? (
-            definition as {
-              operator: {
-                canonical?: (ops: readonly Expr[], options: unknown) => Expr | undefined | null;
-              };
-            }
-          ).operator
-        : undefined;
-    if (operator !== undefined) {
-      const nativeCanonical = operator.canonical;
-      const nativeOperator = Object.create(operator) as typeof operator;
-      nativeOperator.canonical = nativeCanonical;
-      operator.canonical = (ops, options) => {
-        if (ops.length === 2) {
-          const collection = ops[1];
-          const first = ce.function("First", [collection]);
-          const rest = ce.function("Rest", [collection]);
-          return nativeCanonical?.call(nativeOperator, [ops[0], first, rest], options);
-        }
-        return nativeCanonical?.call(nativeOperator, ops, options);
-      };
-      // compile builtin: rewrites operands at canonicalization, before compile sees the expression
-      declareCompile(ce, "Fold", "builtin");
-    }
-  }
+  // Fold(f, xs), the unseeded 2-argument form, is compute-engine's own since 0.204 (it reads the first element as the
+  // seed, and holds `Fold(f, xs)` as `Reduce(xs, f)` while `xs` is unknown); ours is retired.
 
   // Tabulate(f, n): like Take above, Tabulate is answered through its `collection` protocol
   // rather than a native `evaluate` (confirmed the same way — a pass-through `evaluate`
