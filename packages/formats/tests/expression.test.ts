@@ -102,3 +102,25 @@ test("a diagnostic carries the span it is about", () => {
     range: [0, 6],
   });
 });
+
+test("a conditional with both branches is a value; one branch stays an effect", () => {
+  const src = "-1 if x < 0 else x";
+  expect(parseExpression(src).errors).toEqual([]);
+  expect(parseExpression("If(x < 0, 1)").errors).toEqual(["If is not allowed in an expression"]);
+  expect(parseExpression("If(x < 0, 1)").diagnostics[0]!.range).toEqual([0, 12]);
+});
+
+test("a two-branch conditional prints back as written and evaluates on each branch", () => {
+  const src = "-1 if x < 0 else x";
+  const { json } = parseExpression(src, { ce });
+  expect(serializeExpression(json)).toBe(src);
+  const boxed = ce.box(json);
+  for (const [x, want] of [
+    [-3, -1],
+    [2, 2],
+  ] as const) {
+    const at = boxed.subs({ x });
+    expect(at.evaluate().re).toBe(want);
+    expect(at.N().re).toBe(want);
+  }
+});

@@ -2,6 +2,7 @@ id	in	out	tex.in	tex.out
 sine-one-period	Plot[Sin[x], List[x, -6.283, 6.283]]			
 several-series	Plot[List[Sin[x], Cos[x], Times[Sin[x], Cos[x]]], List[x, -6.283, 6.283]]			
 piecewise	Plot[Piecewise[List[List[-1, Less[x, 0]], List[x, True]]], List[x, -2, 2]]			
+jump-if	Plot[If[Less[x, 0], -1, x], List[x, -2, 2]]			
 tangent-clipped	Plot[Tan[x], List[x, -6.283, 6.283], Rule[PlotRange, List[-6, 6]]]			
 reciprocal-clipped	Plot[Divide[1, x], List[x, -4, 4], Rule[PlotRange, List[-5, 5]]]			
 gamma-poles	Plot[Gamma[x], List[x, -4, 4], Rule[PlotRange, List[-6, 6]]]			
