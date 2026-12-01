@@ -81,3 +81,12 @@ for (const route of ["compiled", "interpreted"] as const) {
     expect(joinedSteps(points, 1.5)).toHaveLength(1);
   });
 }
+
+for (const route of ["compiled", "interpreted"] as const) {
+  test(`a two-branch If plots both branches, ${route}`, () => {
+    const points = drawn("Plot(-1 if x < 0 else x, (x, -2, 2))", route).filter((p) => Number.isFinite(p.y));
+    expect(points.some((p) => p.x < -0.1)).toBe(true);
+    expect(points.some((p) => p.x > 0.1)).toBe(true);
+    for (const p of points) expect(p.y).toBeCloseTo(p.x < 0 ? -1 : p.x, 9);
+  });
+}
