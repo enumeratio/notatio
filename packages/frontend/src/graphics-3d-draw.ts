@@ -24,6 +24,8 @@ import {
 } from "./graphics-3d-frame.ts";
 import { minMax } from "./extent.ts";
 import { COLOR_SCALE, onPage } from "./plot-color.ts";
+import { faceBrightness, shaded } from "./graphics-3d-lighting.ts";
+import { ringNormal } from "./graphics-3d-scene.ts";
 
 export { graphics3dHome, type Graphics3dView };
 
@@ -34,8 +36,6 @@ const CASING = "var(--notatio-bg, #fff)";
 const EDGE = "var(--notatio-border, var(--vp-c-divider, currentColor))";
 const FG = "var(--notatio-fg, currentColor)";
 
-/** How dark the sides of a bar are against its top. */
-const SIDE_SHADE = 72;
 /** How near (viewBox units) the pointer must be to read out a vertex. */
 const HOVER_REACH = 40;
 
@@ -136,8 +136,10 @@ const markColor = (o: Options): ((css: string) => string) => (o[COLOR_SCALE] ===
 
 const strokeOf = (o: Options, fallback: string): string => color(o.EdgeColor, fallback);
 
+/** The faces of a box are lit as the WebGL backend lights them: `shaded` by `faceBrightness` of each face's flat normal. */
 function polygons(
   entry: Entry,
+  frame: Graphics3dFrame,
   at: (p: Triple) => Projected | undefined,
   known: readonly (Projected | undefined)[] | undefined,
   out: Drawable[],
@@ -147,6 +149,8 @@ function polygons(
     ? o.Indices.flatMap((ring) => (numbers(ring) ? [numbers(ring)!] : []))
     : [];
   const own = triples(o.Points);
+  const sources: (Triple | undefined)[][] =
+    rings.length > 0 ? rings.map((ring) => ring.map((i) => entry.vertices?.[i])) : own.length >= 3 ? [own] : [];
   const faces: (Projected | undefined)[][] =
     rings.length > 0 ? rings.map((ring) => ring.map((i) => known?.[i])) : own.length >= 3 ? [own.map(at)] : [];
   const colors = strings(o.FaceColors);
@@ -155,19 +159,34 @@ function polygons(
   faces.forEach((ring, k) => {
     if (ring.some((p) => p === undefined)) return;
     const pts = ring as Projected[];
-    const fill = color(colors[k] ?? o.FaceForm);
+    const base = color(colors[k] ?? o.FaceForm);
+    const fill = wire ? base : shaded(base, faceLight(frame, sources[k]!));
     // The faces of a surface are the sample grid's cells: they are stroked in their own color to close the hairline
     // between neighbors, never outlined (a grid outline is not a mesh line).
     const seam = colors[k] !== undefined;
     const points = pts.map((p) => `${n2(p[0])},${n2(p[1])}`).join(" ");
     const look = wire
-      ? `fill="none" stroke="${fill}" stroke-width="0.7" stroke-linejoin="round" opacity="0.8"`
+      ? `fill="none" stroke="${base}" stroke-width="0.7" stroke-linejoin="round" opacity="0.8"`
       : `fill="${fill}"${typeof o.Opacity === "number" ? ` fill-opacity="${o.Opacity}"` : ""} stroke="${strokeOf(o, seam ? fill : EDGE)}" stroke-width="${n2(width)}"${typeof o.EdgeOpacity === "number" ? ` stroke-opacity="${o.EdgeOpacity}"` : ""} stroke-linejoin="round"`;
     out.push({ depth: mean(pts.map((p) => p[2])), svg: `<polygon points="${points}" ${look}/>` });
   });
 }
 
-function cuboidFaces(entry: Entry, at: (p: Triple) => Projected | undefined, out: Drawable[]): void {
+/** How much of its color a face of `ring` (data points) shows: its flat normal in the drawn box, turned to the view. */
+function faceLight(frame: Graphics3dFrame, ring: readonly (Triple | undefined)[]): number {
+  const units = ring.map((p) => (p === undefined ? undefined : frame.unit(p)));
+  if (units.some((u) => u === undefined)) return 1;
+  const { sides } = frame;
+  const drawn = (units as Triple[]).map((u): Triple => [u[0] * sides[0], u[1] * sides[1], u[2] * sides[2]]);
+  return faceBrightness(ringNormal(drawn), frame.rotation);
+}
+
+function cuboidFaces(
+  entry: Entry,
+  frame: Graphics3dFrame,
+  at: (p: Triple) => Projected | undefined,
+  out: Drawable[],
+): void {
   const o = optionsOfBox(entry.node);
   const min = numbers(o.Min);
   const max = numbers(o.Max);
@@ -184,8 +203,15 @@ function cuboidFaces(entry: Entry, at: (p: Triple) => Projected | undefined, out
   const [low, high] = [lo as Projected[], hi as Projected[]];
   const poly = (ps: readonly Projected[]): string => ps.map((p) => `${n2(p[0])},${n2(p[1])}`).join(" ");
   const depth = (ps: readonly Projected[]): number => mean(ps.map((p) => p[2]));
-  const top = color(o.FaceForm);
-  const side = `color-mix(in srgb, ${top} ${SIDE_SHADE}%, black)`;
+  const ink = color(o.FaceForm);
+  // The sides' outward normals, in the order of `ring`; the top's is up.
+  const outward: Triple[] = [
+    [0, -1, 0],
+    [1, 0, 0],
+    [0, 1, 0],
+    [-1, 0, 0],
+  ];
+  const lit = (n: Triple): string => shaded(ink, faceBrightness(n, frame.rotation));
   const face = (ps: readonly Projected[], fill: string, d: number): Drawable => ({
     depth: d,
     svg: `<polygon points="${poly(ps)}" fill="${fill}" stroke="${EDGE}" stroke-width="0.5" stroke-linejoin="round"/>`,
@@ -193,16 +219,16 @@ function cuboidFaces(entry: Entry, at: (p: Triple) => Projected | undefined, out
   // Of the four sides only the two facing the viewer show; the back pair hides behind the bar's own top and sides.
   const sides = [0, 1, 2, 3].map((k) => {
     const m = (k + 1) % 4;
-    return [low[k]!, low[m]!, high[m]!, high[k]!];
+    return { ring: [low[k]!, low[m]!, high[m]!, high[k]!], fill: lit(outward[k]!) };
   });
   const visible = sides
-    .toSorted((a, b) => depth(b) - depth(a))
+    .toSorted((a, b) => depth(b.ring) - depth(a.ring))
     .slice(0, 2)
-    .toSorted((a, b) => depth(a) - depth(b));
+    .toSorted((a, b) => depth(a.ring) - depth(b.ring));
   // Sides first, top last: the top can never be hidden by its own bar.
   const base = depth(low);
-  for (const s of visible) out.push(face(s, side, base - 0.001));
-  out.push(face(high, top, base));
+  for (const s of visible) out.push(face(s.ring, s.fill, base - 0.001));
+  out.push(face(high, lit([0, 0, 1]), base));
 }
 
 function lines(
@@ -383,10 +409,10 @@ export function graphics3dSvg(box: Box, view: Graphics3dView = {}): string {
     const known = entry.vertices && projectedVertices(entry.vertices);
     switch (entry.node[0]) {
       case "Polygon3DBox":
-        polygons(entry, at, known, layer);
+        polygons(entry, frame, at, known, layer);
         break;
       case "CuboidBox":
-        cuboidFaces(entry, at, layer);
+        cuboidFaces(entry, frame, at, layer);
         break;
       case "Line3DBox":
         lines(entry, at, known, layer);

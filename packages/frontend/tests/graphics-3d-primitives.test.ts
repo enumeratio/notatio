@@ -129,10 +129,11 @@ test("the box holds its primitives in a cube, so a shape keeps its proportions",
   expect(heads(box)).toEqual(Array.from({ length: 6 }, () => "Polygon3DBox"));
 });
 
-test("faces that face the light differently are shaded differently; FaceForm(None) leaves the outline", () => {
+test("the lowering bakes no shade: every face of a solid holds its style color; FaceForm(None) leaves the outline", () => {
   const box = graphics3dPrimitivesBox(["Cuboid"]) as unknown as unknown[];
   const fills = new Set((box[1] as unknown[]).map((item) => optionsOfBox(item as never).FaceForm));
-  expect(fills.size).toBeGreaterThan(1);
+  expect(fills.size).toBe(1);
+  expect([...fills][0]).not.toContain("color-mix");
   const wire = graphics3dPrimitivesBox(["List", ["FaceForm"], ["Cuboid"]]) as unknown as unknown[];
   expect((wire[1] as unknown[]).every((item) => optionsOfBox(item as never).Wireframe === true)).toBe(true);
 });

@@ -13,6 +13,7 @@ import {
   type Gpu,
   Graphics3dRenderer,
   listBoxOfSettings,
+  MAX_SURFACE_SAMPLES,
   onGpuLost,
   Orbit,
   PARAMETRIC_3D_HEADS,
@@ -33,6 +34,9 @@ import {
   surfaceDomains,
   surfaceBox,
   surfacePlanOf,
+  thinGrid,
+  thinIndices,
+  thinSurface,
   type Triple,
 } from "@notatio/frontend/core";
 import { html, LitElement, nothing, type PropertyValues } from "lit";
@@ -137,6 +141,9 @@ export class Graphics3DBoxElement extends LitElement {
   #settings: Settings = {};
   #head = "";
   #usedGpu = false;
+  /** Rebuilds the figure from a grid thinned to `MAX_SURFACE_SAMPLES`, when the GPU sampled it finer: what the painter draws. */
+  #coarse: (() => Box | undefined) | undefined;
+  #coarseFigure: Box | undefined;
   #spinTimer: ReturnType<typeof setInterval> | undefined;
   #clock: Clock = pageClock();
   #unwatch: (() => void) | undefined;
@@ -238,6 +245,7 @@ export class Graphics3DBoxElement extends LitElement {
 
   /** The box the expression lowers to: sampled where it must be, lowered whole where it holds its data. */
   async #build(generation: number): Promise<Box | undefined> {
+    this.#coarse = this.#coarseFigure = undefined;
     if (this.box !== undefined) return this.box;
     const text = this.value.trim();
     if (!text) return undefined;
@@ -338,6 +346,19 @@ export class Graphics3DBoxElement extends LitElement {
     if ("unbound" in drawn) throw new Error(`no value for ${drawn.unbound.join(", ")}`);
     if ("failed" in drawn) throw new Error(drawn.failed);
     if ("empty" in drawn) throw new Error(drawn.empty);
+    if (sampled !== undefined && sampled.us.length > MAX_SURFACE_SAMPLES) {
+      const { us, vs, grids } = sampled;
+      const [cols, rows] = [thinIndices(us.length), thinIndices(vs.length)];
+      const thin = {
+        us: cols.map((i) => us[i]!),
+        vs: rows.map((j) => vs[j]!),
+        grids: grids.map((grid) => thinGrid(grid, rows, cols)),
+      };
+      this.#coarse = () => {
+        const coarse = plan.draw([loaded], { ...(bindings && { bindings }), sampled: thin });
+        return "box" in coarse ? coarse.box : undefined;
+      };
+    }
     return drawn.box;
   }
 
@@ -346,7 +367,11 @@ export class Graphics3DBoxElement extends LitElement {
     const sampled = await sampleComplexSettings(settings, this.bindings);
     if (generation !== this.#generation || sampled === undefined) return undefined;
     this.#usedGpu = sampled.gpu;
-    return complexSurfaceBox(sampled.surface, complexSurfaceOptionsOf(settings));
+    const options = complexSurfaceOptionsOf(settings);
+    const { surface } = sampled;
+    if (surface.xs.length > MAX_SURFACE_SAMPLES || surface.ys.length > MAX_SURFACE_SAMPLES)
+      this.#coarse = () => complexSurfaceBox(thinSurface(surface), options);
+    return complexSurfaceBox(surface, options);
   }
 
   /** A surface: the grid sampled on the CPU by compiled code, or on the GPU where asked and available. */
@@ -399,7 +424,20 @@ export class Graphics3DBoxElement extends LitElement {
     if (!grids.some((g) => g.some((row) => row.some(Number.isFinite)))) {
       throw new Error(`no real value of ${raw} on the plotted domain`);
     }
-    return surfaceBox(grids, xs, ys, graphics3dOptionsOf(settings));
+    const options = graphics3dOptionsOf(settings);
+    if (this.#usedGpu && (xs.length > MAX_SURFACE_SAMPLES || ys.length > MAX_SURFACE_SAMPLES)) {
+      const [cols, rows] = [thinIndices(xs.length), thinIndices(ys.length)];
+      const [thinX, thinY] = [cols.map((i) => xs[i]!), rows.map((j) => ys[j]!)];
+      const surfaces = grids;
+      this.#coarse = () =>
+        surfaceBox(
+          surfaces.map((grid) => thinGrid(grid, rows, cols)),
+          thinX,
+          thinY,
+          options,
+        );
+    }
+    return surfaceBox(grids, xs, ys, options);
   }
 
   /** A curve: its expression evaluated to a list of points. */
@@ -446,7 +484,10 @@ export class Graphics3DBoxElement extends LitElement {
     const view = { azimuth: Number(this.azimuth), elevation: Number(this.elevation), zoom: Number(this.zoom) };
     this.setAttribute("data-backend", this.#mode);
     if (this.#mode === "painter") {
-      this._svg = graphics3dSvg(this.#figure, { ...view, ...(this._hover && { hover: this._hover }) });
+      // A grid the GPU sampled finer than the painter takes is thinned first.
+      const figure =
+        this.#coarse === undefined ? this.#figure : (this.#coarseFigure ??= this.#coarse() ?? this.#figure);
+      this._svg = graphics3dSvg(figure, { ...view, ...(this._hover && { hover: this._hover }) });
       this.requestUpdate();
       return;
     }
