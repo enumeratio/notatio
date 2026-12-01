@@ -54,7 +54,7 @@ export * from "./plot.ts";
 export * from "./plot-box.ts";
 export * from "./plot-lowering.ts";
 export * from "./plot-sample.ts";
-export * from "./plot3d.ts";
+export type { Triple } from "./extent.ts";
 export * from "./polarplot.ts";
 export * from "./regionplot.ts";
 export * from "./project3d.ts";

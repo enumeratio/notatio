@@ -21,7 +21,6 @@ test.each([
   "plot-view",
   "graphics-3d-box",
   "notatio-complex-plot",
-  "notatio-complex-plot-3d",
   "slider-box",
 ])("%s loads no engine", (name) => {
   expect(pathsInto(source(`../src/${name}.ts`), ENGINE)).toEqual([]);

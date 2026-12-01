@@ -1,7 +1,7 @@
 import { graphics3d, graphics3dOf, graphicsComplex3d, isBox, makeBoxes, optionsOfBox, polygon3d } from "@notatio/boxes";
 import { parseExpression } from "@notatio/formats/expression";
 import { expect, test } from "vite-plus/test";
-import type { Triple } from "../src/plot3d.ts";
+import type { Triple } from "../src/extent.ts";
 import { plainJson } from "../src/graphics-rules.ts";
 import { gradientNamed, sampleGradient } from "../src/palettes.ts";
 import { onPage } from "../src/plot-color.ts";

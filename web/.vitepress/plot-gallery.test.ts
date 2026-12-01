@@ -52,7 +52,7 @@ describe("the gallery's data", () => {
     const markup = await Promise.all(cards.map((card) => plotMarkupOfJson(card.expr)));
     const none = cards.filter((_, i) => markup[i] === undefined).map((card) => card.href);
     expect(none).toEqual([]);
-    expect(markup.every((m) => /^<(graphics-box|graphics-3d-box|notatio-complex-plot(-3d)?) /.test(m!))).toBe(true);
+    expect(markup.every((m) => /^<(graphics-box|graphics-3d-box|notatio-complex-plot) /.test(m!))).toBe(true);
   });
 
   it("puts a head's drawing in the family its head names", () => {

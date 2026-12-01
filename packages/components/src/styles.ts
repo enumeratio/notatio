@@ -43,14 +43,6 @@ graphics-box[data-plot] canvas.graphics-box-field { position: absolute; pointer-
 graphics-box[data-plot] canvas.graphics-box-field + svg { position: relative; }
 graphics-box[data-plot] svg { width: 340px; max-width: 100%; height: auto; overflow: hidden; }
 
-/* ComplexPlot3D is a Plot3D with a hue per face; same frame. */
-notatio-complex-plot-3d { display: block; line-height: 0; }
-notatio-complex-plot-3d .notatio-plot-box { display: inline-block; max-width: 100%; }
-notatio-complex-plot-3d svg { width: 360px; max-width: 100%; height: auto; overflow: visible; }
-notatio-complex-plot-3d canvas { width: 360px; max-width: 100%; aspect-ratio: 360 / 260; height: auto; display: block; }
-notatio-complex-plot-3d .notatio-plot-status { line-height: 1.4; font-size: 0.85em; opacity: 0.7; margin: 0.25em 0; }
-
-
 graphics-box[data-plot] svg[aria-label="polar plot"] { width: 260px; }
 
 /* A figure in space: a projected surface, mesh, bars or curve whose axis labels can sit just outside

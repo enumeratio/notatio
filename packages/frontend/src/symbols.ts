@@ -1437,6 +1437,25 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
     options: PARAMETRIC_3D_OPTIONS,
   },
   { head: "SphericalPlot3D", tag: "graphics-3d-box", attributes: sphericalAttributes, options: PARAMETRIC_3D_OPTIONS },
+  {
+    // `ComplexPlot3D(f, (z, a + b i, c + d i))`: the iterator's corners are complex, and the page takes the rectangle
+    // they span as `re0,re1,im0,im1`. Heights are |f|, faces are colored by arg f, so no height key.
+    head: "ComplexPlot3D",
+    tag: "graphics-3d-box",
+    attributes: (ops) => {
+      const out: Record<string, string> = {};
+      if (ops[0] !== undefined) out["value"] = epsil(ops[0]);
+      const { variable, rect } = complexIterator(ops[1]);
+      if (variable) out["var"] = variable;
+      if (rect) out["domain"] = rect.join(",");
+      return out;
+    },
+    options: {
+      PlotLabel: GRAPHICS_3D_OPTIONS.PlotLabel,
+      Axes: GRAPHICS_3D_OPTIONS.Axes,
+      ColorFunction: colorFunction,
+    },
+  },
   { head: "ListPlot3D", tag: "graphics-3d-box", attributes: dataOnly, options: GRAPHICS_3D_OPTIONS },
   {
     // Points have no surface to key a height legend to.
@@ -1621,31 +1640,6 @@ const COMPLEX_PLOT_SYMBOL: VisualSymbol = {
   options: { ColorFunction: colorFunction },
 };
 
-/**
- * `ComplexPlot3D(f, (z, a + b i, c + d i))`: the iterator's corners are complex, and the component
- * takes the rectangle they span as `re0,re1,im0,im1`. Drawn on the web by `<notatio-complex-plot-3d>`.
- */
-const COMPLEX_PLOT_3D_SYMBOL: VisualSymbol = {
-  head: "ComplexPlot3D",
-  tag: "notatio-complex-plot-3d",
-  attributes: (ops) => {
-    const out: Record<string, string> = {};
-    if (ops[0] !== undefined) out.value = epsil(ops[0]);
-    const { variable, rect } = complexIterator(ops[1]);
-    if (variable) out.var = variable;
-    if (rect) out.domain = rect.join(",");
-    return out;
-  },
-  options: { ColorFunction: colorFunction },
-};
-
-/** A complex surface's settings: the attributes its element reads (`value`, `var`, `domain`, `samples`, `max-height`, `gradient`), or undefined for another head. */
-export function complexPlot3dSettingsOf(expr: Json): Record<string, string> | undefined {
-  if (headOf(expr) !== COMPLEX_PLOT_3D_SYMBOL.head) return undefined;
-  const { ops, options } = optionsOf(expr);
-  return { ...COMPLEX_PLOT_3D_SYMBOL.attributes(ops), ...lowerOptions(COMPLEX_PLOT_3D_SYMBOL, options).attributes };
-}
-
 /** A portrait's settings: the attributes its element reads (`value`, `var`, `extent`, `center`, `mask`, `gradient`), or undefined for another head. */
 export function complexPlotSettingsOf(expr: Json): Record<string, string> | undefined {
   if (headOf(expr) !== COMPLEX_PLOT_SYMBOL.head) return undefined;
@@ -1730,7 +1724,6 @@ export const VISUAL_SYMBOLS: readonly VisualSymbol[] = [
     }),
   })),
   COMPLEX_PLOT_SYMBOL,
-  COMPLEX_PLOT_3D_SYMBOL,
   {
     head: "CollectionTable",
     tag: "notatio-collection-table",

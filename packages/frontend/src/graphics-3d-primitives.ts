@@ -13,7 +13,7 @@ import { argsOf, headOf, type Json } from "./frame-json.ts";
 import { type Graphics3dOptions, graphics3dMarksBox } from "./graphics-3d-box.ts";
 import { graphics3dOptionsOf, type Graphics3dSettings } from "./graphics-3d-lowering.ts";
 import { categoryColors, plotPalette } from "./plot-color.ts";
-import type { Triple } from "./plot3d.ts";
+import type { Triple } from "./extent.ts";
 import { heldNumber as numOf } from "./primitives.ts";
 import { minMax } from "./extent.ts";
 

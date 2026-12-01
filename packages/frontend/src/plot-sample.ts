@@ -22,7 +22,7 @@ import {
 } from "./plot-lowering.ts";
 import { curveBox } from "./graphics-3d-box.ts";
 import { colorOf } from "./graphics-rules.ts";
-import { graphics3dOptionsOf, gridAxis } from "./graphics-3d-lowering.ts";
+import { DEFAULT_PLOT_STYLE, graphics3dOptionsOf, gridAxis } from "./graphics-3d-lowering.ts";
 import type { Vertex3 } from "./mesh.ts";
 import { meshSettingOf, parametricSurfaceBox, type SurfaceGrids, type SurfaceOptions } from "./parametric-surface.ts";
 import { type PolarPoint, samplePolar } from "./polarplot.ts";
@@ -536,7 +536,10 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
         ...(ratios.length === 3 && ratios.every((n) => Number.isFinite(n) && n > 0)
           ? { boxRatios: ratios as unknown as [number, number, number] }
           : {}),
-        ...(style !== undefined && { color: style }),
+        // One color unless `ColorFunction` asks for a gradient: a gradient of height is arbitrary on a torus.
+        ...(style !== undefined || (settings["gradient"] === undefined && colorBy === undefined)
+          ? { color: style ?? DEFAULT_PLOT_STYLE }
+          : {}),
         ...(colorBy !== undefined && { colorArgument: colorBy }),
         ...(radius !== undefined && { radius }),
       };

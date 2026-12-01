@@ -2,7 +2,7 @@
 // (`lightingGlsl`), and `tests/graphics-3d-lighting.test.ts` reads the compiled source back against it, so
 // the two cannot drift. Every constant carries the case that needs it.
 
-import type { Triple } from "./plot3d.ts";
+import type { Triple } from "./extent.ts";
 
 export const LIGHTING = {
   /**

@@ -29,7 +29,7 @@ import {
 } from "../src/graphics-3d-scene.ts";
 import { resolveColor } from "../src/css-color.ts";
 import { onPage } from "../src/plot-color.ts";
-import type { Triple } from "../src/plot3d.ts";
+import type { Triple } from "../src/extent.ts";
 
 const ce = declaredEngine();
 
@@ -66,6 +66,17 @@ test("a height field's quads become two triangles each, on vertices of their own
   expect(scene.colors.length).toBe(quads * 4);
   expect(scene.triangles).toHaveLength(1);
   expect(scene.triangles[0]).toMatchObject({ first: 0, count: quads * 6, opacity: 1, lit: true });
+});
+
+test("a parametric surface uploads one color, and a ColorFunction a gradient, whichever backend reads the box", () => {
+  const withGradient = `${SPHERE.slice(0, -1)}, ColorFunction -> "Magma")`;
+  // Apart from the mesh lines' ink.
+  const surfaceColors = (text: string): string[] => sceneOfBox(boxOf(text))!.palette.filter((c) => c !== MESH_LINE_INK);
+  expect(surfaceColors(SPHERE)).toHaveLength(1);
+  expect(surfaceColors(withGradient).length).toBeGreaterThan(5);
+  // The painter reads the same faces: one fill for the default, several for the gradient.
+  const fills = (text: string): number => new Set(graphics3dSvg(boxOf(text)).match(/fill="[^"]+"/g)).size;
+  expect(fills(withGradient)).toBeGreaterThan(fills(SPHERE));
 });
 
 test("a pole's triangles are kept as triangles and a welded vertex is shared", () => {
