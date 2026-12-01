@@ -29,7 +29,7 @@ import type { Edge } from "./graphics-rules.ts";
 import { categoryColors, COLOR_SCALE, type ColorOptions, onPage, plotPalette, rampColor } from "./plot-color.ts";
 import { type GraphicsLook, pixels } from "./directives.ts";
 import type { Point, Primitive } from "./primitives.ts";
-import { leftMarginFor, logTicks, paddedWindow, sampleWeights, windowValues } from "./plot-range.ts";
+import { leftMarginFor, logTicks, xMarginsFor, paddedWindow, sampleWeights, windowValues } from "./plot-range.ts";
 import { isLinear, scale } from "./scales.ts";
 import { svg } from "./svg-draw.ts";
 import type { DisplayList, GraphicsPrimitive, MarkItem } from "./tiles-canvas.ts";
@@ -1037,11 +1037,21 @@ export function drawPlot(box: BoxNode, hover?: number): PlotDrawing {
   const xTicks = range && numbered ? axisTicksFor(xSpec, xs, range[0]![0]!, range[0]![1]!) : undefined;
   const yTicks = range && numbered ? axisTicksFor(ySpec, ys, range[1]![0]!, range[1]![1]!) : undefined;
   // The left margin holds the widest number of the y axis whole.
-  const [mL, mR, mB] = [
+  const mB = M_BOTTOM + NOTE_LINE * notes.length + outsideH;
+  // The x labels stand centred on their ticks, so the ends' labels also get half their width.
+  const xLabels =
+    range && xTicks && !xTicks.ends
+      ? xTicks.major.map((v) => ({
+          text: xTicks.text(v),
+          fraction: (X.fwd(v) - X.fwd(range[0]![0]!)) / (X.fwd(range[0]![1]!) - X.fwd(range[0]![0]!) || 1),
+        }))
+      : [];
+  const [mL, mR] = xMarginsFor(
+    xLabels,
+    W,
     leftMarginFor(yTicks?.major.map(yTicks.text) ?? [], M_LEFT),
     (bar ? M_RIGHT_BAR : M_RIGHT) + outsideW,
-    M_BOTTOM + NOTE_LINE * notes.length + outsideH,
-  ];
+  );
   const plotW = W - mL - mR;
   const plotH = H - mT - mB;
   const clip = [mL - 3, mT, plotW + 6, plotH] as const;
