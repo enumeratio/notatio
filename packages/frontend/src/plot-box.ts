@@ -264,6 +264,9 @@ function sampledTicks(xs: readonly number[]): TickMark[] | undefined {
 /** The most round values a padded axis labels: `niceTicks` at 5 lands 11 on a span like 5 to 7 (steps of 0.2), too many for a short axis. */
 const PADDED_TICKS_MAX = 6;
 
+/** A round value within this share of the extent's span counts as inside it: a sampled sine peaks at 0.9999 and still labels 1. */
+const INSIDE_TICK_TOLERANCE = 1e-3;
+
 /**
  * The ticks of a padded axis whose values are not integers: round values inside the data's extent `[lo, hi]`, at most
  * `PADDED_TICKS_MAX` of them, never the padding's ends. An extent with no round value inside (one value, or a hair's
@@ -271,8 +274,9 @@ const PADDED_TICKS_MAX = 6;
  */
 function insideTicks(lo: number, hi: number): TickMark[] {
   let nice: number[] = [];
+  const slack = (hi - lo) * INSIDE_TICK_TOLERANCE;
   for (let count = 4; count >= 1 && nice.length === 0; count--) {
-    const found = niceTicks(lo, hi, count);
+    const found = niceTicks(lo - slack, hi + slack, count);
     if (found.length <= PADDED_TICKS_MAX) nice = found;
   }
   return (nice.length > 0 ? nice : [...new Set([lo, hi])]).map((v): TickMark => [v]);

@@ -110,3 +110,9 @@ test("a log axis keeps its own ticks", () => {
   // The y axis' decades; the x axis is a curve's.
   expect(labels.slice(-2)).toEqual(["1", "10"]);
 });
+
+test("a sampled sine still labels its peaks, -1 and 1", () => {
+  const labels = labelsOf("Plot(Sin(x), (x, -2 * Pi, 2 * Pi))");
+  expect(labels).toContain("1");
+  expect(labels).toContain("-1");
+});
