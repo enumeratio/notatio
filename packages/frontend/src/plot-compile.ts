@@ -44,6 +44,11 @@ export interface CompiledItem {
   readonly point?: readonly [number, number];
   /** `Callout(f, label)`'s label, and the x it points at when `Callout(f, label, x)` gives one. */
   readonly callout?: { readonly text: string; readonly at?: number };
+  /**
+   * Which clause of each `Which` (a lowered `Piecewise`) the item selects, as one number that changes
+   * where a clause does. The sampler bisects on it to cut a curve at a jump between clauses.
+   */
+  readonly piece?: CompiledItem;
 }
 
 export interface CompiledPlot {
@@ -169,14 +174,19 @@ export function toGlslFields(
   }
 }
 
-function compileItem(e: Expression, spec: PlotCompileSpec, unknowns: readonly string[]): CompiledItem {
+function compileItem(
+  e: Expression,
+  spec: PlotCompileSpec,
+  unknowns: readonly string[],
+  withPiece = true,
+): CompiledItem {
   // `Callout(f, label)` is the curve `f`; the label rides on the item.
   const called = e.operator === "Callout" ? opsOf(e) : undefined;
   if (called !== undefined && called.length >= 2) {
     const [body, label, at] = called;
     const text = strOf(label!.json) ?? label!.toString();
     const x = at === undefined ? undefined : numeric(at);
-    return { ...compileItem(body!, spec, unknowns), callout: { text, ...(x !== undefined && { at: x }) } };
+    return { ...compileItem(body!, spec, unknowns, withPiece), callout: { text, ...(x !== undefined && { at: x }) } };
   }
   const item: { -readonly [K in keyof CompiledItem]: CompiledItem[K] } = { json: e.json, label: e.toString() };
   const value = numeric(e);
@@ -205,7 +215,58 @@ function compileItem(e: Expression, spec: PlotCompileSpec, unknowns: readonly st
   } catch {
     // not compilable: the page samples `json` itself
   }
+  const selector = withPiece ? clauseSelector(e.json) : undefined;
+  if (selector !== undefined) item.piece = compileItem(e.engine.box(selector as never), spec, unknowns, false);
   return item;
+}
+
+/** Most `Which` an item's selector follows; each is one digit of base `CLAUSE_BASE`, so that many clauses at most. */
+const MAX_SWITCHES = 4;
+const CLAUSE_BASE = 64;
+
+/**
+ * The expression whose value is the clause every `Which` in `json` selects, one base-64 digit each
+ * (a clause's 1-based index; 0 when none is true), or none when `json` has no `Which`.
+ */
+function clauseSelector(json: unknown): unknown {
+  const found = new Map<string, unknown[]>();
+  const walk = (node: unknown): void => {
+    if (!Array.isArray(node)) return;
+    if (node[0] === "Which" && node.length >= 3) found.set(JSON.stringify(node), node);
+    for (const part of node.slice(1)) walk(part);
+  };
+  walk(json);
+  const digits = [...found.values()]
+    .filter((node) => node.length - 1 < 2 * CLAUSE_BASE)
+    .slice(0, MAX_SWITCHES)
+    .map((node, k) => {
+      const clauses: unknown[] = [];
+      for (let i = 1; i + 1 < node.length; i += 2) clauses.push(node[i], (i + 1) / 2);
+      const which = ["Which", ...clauses, "True", 0];
+      return k === 0 ? which : ["Multiply", CLAUSE_BASE ** k, which];
+    });
+  if (digits.length === 0) return undefined;
+  return digits.length === 1 ? digits[0] : ["Add", ...digits];
+}
+
+/**
+ * `Piecewise({{value, cond}, …}[, default])` as compute-engine's `Which(cond, value, …, True, default)`:
+ * `Piecewise` is not one of its heads, so left alone it neither compiles nor evaluates, and the plot samples
+ * to nothing. The default is 0, as in Wolfram. Every route (compiled, interpreted, a kernel's) reads the result.
+ */
+export function lowerPiecewise(json: unknown): unknown {
+  if (!Array.isArray(json)) return json;
+  const lowered = json.map((part, k) => (k === 0 ? part : lowerPiecewise(part)));
+  if (lowered[0] !== "Piecewise") return lowered;
+  const [, cases, fallback = 0] = lowered as [string, unknown, unknown?];
+  if (
+    !Array.isArray(cases) ||
+    cases[0] !== "List" ||
+    !cases.slice(1).every((c) => Array.isArray(c) && c[0] === "List" && c.length === 3)
+  )
+    return lowered;
+  const pairs = (cases.slice(1) as unknown[][]).flatMap(([, value, cond]) => [cond, value]);
+  return ["Which", ...pairs, "True", fallback];
 }
 
 /**
@@ -215,7 +276,8 @@ function compileItem(e: Expression, spec: PlotCompileSpec, unknowns: readonly st
  * complex from an earlier use (`HurwitzZeta(x, y)` boxed once) would otherwise emit code reading a
  * complex value from a number, or refuse a real-only lowering, by the order the page asked in.
  */
-export function compilePlot(ce: ComputeEngine, json: unknown, spec: PlotCompileSpec): CompiledPlot {
+export function compilePlot(ce: ComputeEngine, source: unknown, spec: PlotCompileSpec): CompiledPlot {
+  const json = lowerPiecewise(source);
   ce.pushScope();
   let names: string[];
   try {

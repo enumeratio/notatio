@@ -27,6 +27,7 @@ import {
   plotBox,
 } from "./plot-box.ts";
 import { categoryColors, plotPalette } from "./plot-color.ts";
+import { noRealValueNote, sampledNoPoint } from "./plot.ts";
 import { type Primitive, primitivesOf } from "./primitives.ts";
 import { type PolarPlotOptions, type PolarPoint, polarPlotBox } from "./polarplot.ts";
 import {
@@ -67,6 +68,8 @@ export const PLOT_HEADS: readonly string[] = [
   "ListPlot",
   "ListLinePlot",
   "LogPlot",
+  "LogLinearPlot",
+  "LogLogPlot",
   "ListLogPlot",
   "ListLogLogPlot",
   "VectorPlot",
@@ -117,6 +120,8 @@ export const PLANE_LAYER_HEADS: readonly string[] = [
   "ListLinePlot",
   "DiscretePlot",
   "LogPlot",
+  "LogLinearPlot",
+  "LogLogPlot",
   "ListLogPlot",
   "ListLogLogPlot",
 ];
@@ -605,14 +610,13 @@ export function polarBoxOfSettings(
   curves: readonly (readonly PolarPoint[])[],
   extra: PolarPlotOptions & { notes?: readonly string[] } = {},
 ): Box {
-  const empty = curves.flatMap((points, k) => (points.some((p) => Number.isFinite(p.r)) ? [] : [k + 1]));
   const notes = [
     ...(extra.notes ?? []),
-    ...(empty.length > 0
-      ? [
-          `${empty.length > 1 ? "Curves" : "Curve"} ${empty.join(", ")} ${empty.length > 1 ? "have" : "has"} no real value over the range, so not drawn.`,
-        ]
-      : []),
+    ...curves.flatMap((points, k) =>
+      sampledNoPoint(points, (p) => Number.isFinite(p.r))
+        ? [noRealValueNote(curves.length > 1 ? `Curve ${k + 1}` : undefined)]
+        : [],
+    ),
   ];
   return polarPlotBox(curves, { ...polarOptionsOf(settings), ...extra, notes });
 }

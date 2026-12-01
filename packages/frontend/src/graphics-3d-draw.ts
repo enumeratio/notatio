@@ -5,12 +5,27 @@
 // in the box (`FaceColors`, `VertexColors`, `PointColors`), so nothing here knows a gradient. Pure: the
 // same box and view give byte-identical SVG, in Node and in the browser.
 
-import { type Box, type BoxNode, graphics3dOf, isNode, type Options, optionsOfBox } from "@notatio/boxes";
-import { label, NOTE_LINE, noteLines } from "./plot-box.ts";
-import type { Triple } from "./plot3d.ts";
-import { camera } from "./project3d.ts";
-import { scale } from "./scales.ts";
+import { type Box, graphics3dOf, type Options, optionsOfBox } from "@notatio/boxes";
+import { label, NOTE_LINE } from "./plot-box.ts";
+import type { Triple } from "./extent.ts";
+import {
+  type Cam,
+  type Entry,
+  graphics3dFrame,
+  graphics3dHome,
+  type Graphics3dFrame,
+  MESH_LINE_INK,
+  MESH_LINE_OPACITY,
+  type Graphics3dView,
+  numbers,
+  type Placed as Projected,
+  strings,
+  triples,
+} from "./graphics-3d-frame.ts";
 import { minMax } from "./extent.ts";
+import { COLOR_SCALE, onPage } from "./plot-color.ts";
+
+export { graphics3dHome, type Graphics3dView };
 
 const ACCENT = "var(--notatio-accent, var(--vp-c-brand-1, #d97706))";
 const MARKER = "var(--notatio-accent, #b8860b)";
@@ -37,133 +52,12 @@ const SAFE_COLOR = /^[#\w\s.,%()/-]+$/;
 const color = (value: unknown, fallback = "currentColor"): string =>
   typeof value === "string" && SAFE_COLOR.test(value) ? esc(value) : fallback;
 
-/** The view a figure is turned to; what is absent is the box's own. */
-export interface Graphics3dView {
-  readonly azimuth?: number;
-  readonly elevation?: number;
-  readonly zoom?: number;
-  /** The pointer, in viewBox units: the nearest vertex is marked and read out. */
-  readonly hover?: readonly [number, number];
-}
-
 /** Whether `box` is a `Graphics3DBox`. */
 export const isGraphics3dBox = (box: Box): boolean => graphics3dOf(box) !== undefined;
 
 /** The expression an unsampled plot of `box` came from (its `InterpretationBox`), else undefined. */
 export function unsampledGraphics3d(box: Box): unknown {
   return graphics3dOf(box)?.held;
-}
-
-const numbers = (value: unknown): number[] | undefined =>
-  Array.isArray(value) && value.every((v) => typeof v === "number") ? (value as number[]) : undefined;
-const triples = (value: unknown): Triple[] =>
-  Array.isArray(value) ? value.flatMap((p) => (numbers(p)?.length === 3 ? [numbers(p) as unknown as Triple] : [])) : [];
-const strings = (value: unknown): string[] =>
-  Array.isArray(value) ? value.map((v) => (typeof v === "string" ? v : "")) : [];
-
-/** The view a box starts at. */
-export function graphics3dHome(box: Box): Required<Pick<Graphics3dView, "azimuth" | "elevation" | "zoom">> {
-  const drawing = graphics3dOf(box)?.box;
-  const o = drawing ? optionsOfBox(drawing) : {};
-  return {
-    azimuth: typeof o.Azimuth === "number" ? o.Azimuth : 45,
-    elevation: typeof o.Elevation === "number" ? o.Elevation : 15,
-    zoom: typeof o.Zoom === "number" ? o.Zoom : 1,
-  };
-}
-
-/** A primitive and the vertices it indexes, when it sits in a complex. */
-interface Entry {
-  readonly node: BoxNode;
-  readonly vertices?: readonly Triple[];
-}
-
-function collect(box: Box, vertices: readonly Triple[] | undefined, out: Entry[]): void {
-  if (!isNode(box)) return;
-  switch (box[0]) {
-    case "TagBox":
-      // A tag names a role (`Surface`, `Mesh`); the drawer draws what it wraps.
-      collect(box[1] as Box, vertices, out);
-      return;
-    case "GraphicsComplex3DBox":
-      for (const item of box[2]) collect(item, triples(box[1]), out);
-      return;
-    case "Polygon3DBox":
-    case "Line3DBox":
-    case "Point3DBox":
-    case "CuboidBox":
-    case "InsetBox":
-      out.push(vertices === undefined ? { node: box } : { node: box, vertices });
-      return;
-    default:
-  }
-}
-
-/** A point on the page, with how near it is to the viewer (larger is nearer). */
-type Projected = readonly [number, number, number];
-
-/** The frame a figure is projected in. */
-type Cam = (x: number, y: number, z: number) => Projected;
-
-/** The fixed camera's floor scale over its height scale (`S / L`): what a height is multiplied by to be drawn true. */
-const HEIGHT_TO_FLOOR = 181 / 95;
-
-/** A constant scale, the way a surface is framed: the unit cube sits in the middle of the frame. */
-function fixedCamera(W: number, H: number, azimuth: number, elevation: number, zoom: number): Cam {
-  const a = (azimuth * Math.PI) / 180;
-  const e = (Math.max(-90, Math.min(90, elevation)) * Math.PI) / 180;
-  const [cosA, sinA, cosE, sinE] = [Math.cos(a), Math.sin(a), Math.cos(e), Math.sin(e)];
-  const S = 181 * zoom;
-  const L = 95 * zoom;
-  const cx = W / 2;
-  const cy = H / 2 + 0.03 * H;
-  return (px, py, pz) => {
-    const x = px - 0.5;
-    const y = py - 0.5;
-    const z = pz - 0.5;
-    const u = x * cosA - y * sinA; // screen-right
-    const v = x * sinA + y * cosA; // toward the viewer, on the floor
-    return [cx + u * S, cy + v * S * sinE - z * L * cosE, v * cosE + z * sinE];
-  };
-}
-
-/** The whole cube fills the frame, whatever the view. */
-function fitCamera(W: number, H: number, azimuth: number, elevation: number, zoom: number): Cam {
-  const cam = camera({ width: W, height: H, azimuth, elevation, zoom });
-  return (x, y, z) => {
-    const p = cam.at(x, y, z);
-    return [p.x, p.y, p.depth];
-  };
-}
-
-/** `[lo, hi]` through a scaling function as a map onto the unit interval (a degenerate range is the middle). */
-function unitAxis(name: string | undefined, range: readonly [number, number]): (v: number) => number {
-  const s = scale(name);
-  const [lo, hi] = [s.fwd(range[0]), s.fwd(range[1])];
-  return hi > lo ? (v) => (s.fwd(v) - lo) / (hi - lo) : () => 0.5;
-}
-
-/** The bounding box of every vertex the primitives name, when the box states no `PlotRange`. */
-function extentOf(entries: readonly Entry[]): readonly [readonly [number, number], ...(readonly [number, number])[]] {
-  // Each primitive of a complex names the same vertices: count a complex once, and loop (a spread of
-  // tens of thousands of values overflows the stack).
-  const lists = new Set<readonly Triple[]>();
-  for (const { vertices } of entries) if (vertices !== undefined) lists.add(vertices);
-  const lo = [Infinity, Infinity, Infinity];
-  const hi = [-Infinity, -Infinity, -Infinity];
-  const take = (p: Triple): void => {
-    for (let k = 0; k < 3; k++) {
-      const v = p[k]!;
-      if (Number.isFinite(v)) {
-        lo[k] = Math.min(lo[k]!, v);
-        hi[k] = Math.max(hi[k]!, v);
-      }
-    }
-  };
-  for (const list of lists) for (const p of list) take(p);
-  for (const { node } of entries) for (const p of triples(optionsOfBox(node).Points)) take(p);
-  const axis = (k: number): [number, number] => (lo[k]! <= hi[k]! ? [lo[k]!, hi[k]!] : [0, 1]);
-  return [axis(0), axis(1), axis(2)];
 }
 
 /** A painted thing and how far it is from the viewer. */
@@ -185,7 +79,7 @@ function axesSvg(
   at: Cam,
   flags: readonly [boolean, boolean, boolean],
   range: readonly [readonly [number, number], ...(readonly [number, number])[]],
-): string {
+): { readonly edges: string; readonly labels: string } {
   const corners: [number, number][] = [
     [0, 0],
     [1, 0],
@@ -203,15 +97,17 @@ function axesSvg(
   const floor = corners.map(([x, y]) => at(x, y, 0)).map((p) => `${n2(p[0])},${n2(p[1])}`);
   const xEnd = range[0]![bx === 0 ? 1 : 0]!;
   const yEnd = range[1]![by === 0 ? 1 : 0]!;
-  return (
-    `<polygon points="${floor.join(" ")}" fill="none" stroke="${EDGE}" stroke-width="1" opacity="0.35"/>` +
-    line(o, at(1 - bx, by, 0)) +
-    line(o, at(bx, 1 - by, 0)) +
-    line(o, at(bx, by, 1)) +
-    tick(at(1 - bx, by, 0), "middle", flags[0] ? label(xEnd) : "") +
-    tick(at(bx, 1 - by, 0), "middle", flags[1] ? label(yEnd) : "") +
-    tick(at(bx, by, 1), "end", flags[2] ? label(range[2]![1]!) : "")
-  );
+  return {
+    edges:
+      `<polygon points="${floor.join(" ")}" fill="none" stroke="${EDGE}" stroke-width="1" opacity="0.35"/>` +
+      line(o, at(1 - bx, by, 0)) +
+      line(o, at(bx, 1 - by, 0)) +
+      line(o, at(bx, by, 1)),
+    labels:
+      tick(at(1 - bx, by, 0), "middle", flags[0] ? label(xEnd) : "") +
+      tick(at(bx, 1 - by, 0), "middle", flags[1] ? label(yEnd) : "") +
+      tick(at(bx, by, 1), "end", flags[2] ? label(range[2]![1]!) : ""),
+  };
 }
 
 /** A height key: swatches from the top down, labeled at both ends. */
@@ -235,6 +131,9 @@ function legendSvg(width: number, value: unknown): string {
   return out;
 }
 
+/** A thin mark's colors, kept legible on the page when they are values on the plot's gradient (`onPage`). */
+const markColor = (o: Options): ((css: string) => string) => (o[COLOR_SCALE] === true ? onPage : (css) => css);
+
 const strokeOf = (o: Options, fallback: string): string => color(o.EdgeColor, fallback);
 
 function polygons(
@@ -257,10 +156,13 @@ function polygons(
     if (ring.some((p) => p === undefined)) return;
     const pts = ring as Projected[];
     const fill = color(colors[k] ?? o.FaceForm);
+    // The faces of a surface are the sample grid's cells: they are stroked in their own color to close the hairline
+    // between neighbors, never outlined (a grid outline is not a mesh line).
+    const seam = colors[k] !== undefined;
     const points = pts.map((p) => `${n2(p[0])},${n2(p[1])}`).join(" ");
     const look = wire
       ? `fill="none" stroke="${fill}" stroke-width="0.7" stroke-linejoin="round" opacity="0.8"`
-      : `fill="${fill}"${typeof o.Opacity === "number" ? ` fill-opacity="${o.Opacity}"` : ""} stroke="${strokeOf(o, EDGE)}" stroke-width="${n2(width)}"${typeof o.EdgeOpacity === "number" ? ` stroke-opacity="${o.EdgeOpacity}"` : ""} stroke-linejoin="round"`;
+      : `fill="${fill}"${typeof o.Opacity === "number" ? ` fill-opacity="${o.Opacity}"` : ""} stroke="${strokeOf(o, seam ? fill : EDGE)}" stroke-width="${n2(width)}"${typeof o.EdgeOpacity === "number" ? ` stroke-opacity="${o.EdgeOpacity}"` : ""} stroke-linejoin="round"`;
     out.push({ depth: mean(pts.map((p) => p[2])), svg: `<polygon points="${points}" ${look}/>` });
   });
 }
@@ -319,6 +221,7 @@ function lines(
     return;
   }
   const colors = strings(o.VertexColors);
+  const keep = markColor(o);
   const stroke = typeof o.Thickness === "number" ? o.Thickness : 2.4;
   const path = (ps: readonly Projected[]): string =>
     ps.map((q, i) => `${i === 0 ? "M" : "L"}${q[0].toFixed(2)} ${q[1].toFixed(2)}`).join("");
@@ -336,7 +239,7 @@ function lines(
     const inner = arc.slice(1, -1);
     if (o.Casing === true && inner.length >= 2)
       svg += `<path d="${path(inner)}" stroke="${CASING}" stroke-width="${(stroke * 3).toFixed(2)}" stroke-linecap="butt" stroke-linejoin="round" fill="none"/>`;
-    svg += `<path d="${path(arc)}" stroke="${color(colors[i])}" stroke-width="${stroke.toFixed(2)}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+    svg += `<path d="${path(arc)}" stroke="${color(keep(colors[i] ?? ""))}" stroke-width="${stroke.toFixed(2)}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
     out.push({ depth: mean(arc.map((p) => p[2])), svg });
   }
 }
@@ -353,12 +256,12 @@ export const MESH_DEPTH_BIAS = 0.02;
 /** A mesh line on a surface, one segment at a time: each sorts among the faces on its own depth, nudged by `MESH_DEPTH_BIAS`. */
 function meshSegments(o: Options, pts: readonly Projected[], out: Drawable[]): void {
   const width = typeof o.Thickness === "number" ? o.Thickness : 0.7;
-  const opacity = typeof o.Opacity === "number" ? ` stroke-opacity="${n2(o.Opacity)}"` : "";
+  const opacity = ` stroke-opacity="${n2(typeof o.Opacity === "number" ? o.Opacity : MESH_LINE_OPACITY)}"`;
   for (let k = 0; k + 1 < pts.length; k++) {
     const [a, b] = [pts[k]!, pts[k + 1]!];
     out.push({
       depth: (a[2] + b[2]) / 2 + MESH_DEPTH_BIAS,
-      svg: `<path d="M${a[0].toFixed(2)} ${a[1].toFixed(2)}L${b[0].toFixed(2)} ${b[1].toFixed(2)}" stroke="${FG}" stroke-width="${n2(width)}"${opacity} stroke-linecap="round" fill="none"/>`,
+      svg: `<path d="M${a[0].toFixed(2)} ${a[1].toFixed(2)}L${b[0].toFixed(2)} ${b[1].toFixed(2)}" stroke="${MESH_LINE_INK}" stroke-width="${n2(width)}"${opacity} stroke-linecap="round" fill="none"/>`,
     });
   }
 }
@@ -367,7 +270,7 @@ function dots(entry: Entry, at: (p: Triple) => Projected | undefined, out: Drawa
   const o = optionsOfBox(entry.node);
   const placed = triples(o.Points).flatMap((p, k) => {
     const q = at(p);
-    return q === undefined ? [] : [{ q, color: color(strings(o.PointColors)[k]) }];
+    return q === undefined ? [] : [{ q, color: color(markColor(o)(strings(o.PointColors)[k] ?? "")) }];
   });
   const size = typeof o.PointSize === "number" ? o.PointSize : 3.2;
   if (o.Role === "Marker") {
@@ -405,60 +308,64 @@ function insetSvg(entry: Entry, at: (p: Triple) => Projected | undefined): strin
   return `<text x="${n2(q[0])}" y="${n2(q[1])}" text-anchor="${anchor}" font-size="${n2(typeof o.Size === "number" ? o.Size : 9)}" font-family="ui-monospace, monospace" fill="${FG}" opacity="${n2(typeof o.Opacity === "number" ? o.Opacity : 0.7)}">${esc(text)}</text>`;
 }
 
+/** The lines a figure says under itself, which keep the height above them. */
+function notesSvg(frame: Graphics3dFrame): string {
+  return frame.notes
+    .map(
+      (note, k) =>
+        `<text x="6" y="${n2(frame.fullHeight - 3 - NOTE_LINE * (frame.notes.length - 1 - k))}" font-size="9" font-family="ui-sans-serif, system-ui, sans-serif" fill="${FG}" opacity="0.75">${esc(note)}</text>`,
+    )
+    .join("");
+}
+
+/** The axes' flags, one for each: `Axes -> True` is all three, a list is each its own. */
+function axisFlags(o: Options): [boolean, boolean, boolean] {
+  return Array.isArray(o.Axes)
+    ? ([0, 1, 2].map((k) => (o.Axes as unknown[])[k] === true) as [boolean, boolean, boolean])
+    : [o.Axes === true, o.Axes === true, o.Axes === true];
+}
+
+/** The title, centered at the top. */
+const titleSvg = (frame: Graphics3dFrame): string =>
+  typeof frame.options.PlotLabel === "string" && frame.options.PlotLabel
+    ? `<text x="${n2(frame.width / 2)}" y="13" text-anchor="middle" font-size="12" font-family="ui-sans-serif, system-ui, sans-serif" fill="${FG}">${esc(frame.options.PlotLabel)}</text>`
+    : "";
+
+/** The vertex nearest the pointer, marked and read out; nothing when none is within `HOVER_REACH`. */
+function hoverSvg(frame: Graphics3dFrame, hover: readonly [number, number] | undefined): string {
+  if (!hover) return "";
+  const [hx, hy] = hover;
+  let best: { d: number; q: Projected; p: Triple } | undefined;
+  const seen = new Set<readonly Triple[]>();
+  for (const entry of frame.entries) {
+    if (entry.vertices === undefined || seen.has(entry.vertices)) continue;
+    seen.add(entry.vertices);
+    entry.vertices.forEach((p, k) => {
+      const q = frame.at(p);
+      if (q === undefined) return;
+      const d = Math.hypot(q[0] - hx, q[1] - hy);
+      if (best === undefined || d < best.d) best = { d, q, p: entry.vertices![k]! };
+    });
+  }
+  const found = best as { d: number; q: Projected; p: Triple } | undefined;
+  if (found === undefined || found.d >= HOVER_REACH) return "";
+  return (
+    `<circle cx="${n2(found.q[0])}" cy="${n2(found.q[1])}" r="3.5" fill="${BG}" stroke="${ACCENT}" stroke-width="2"/>` +
+    `<text x="6" y="${n2(frame.height - 6)}" font-size="10" font-family="ui-monospace, monospace" fill="${FG}" paint-order="stroke" stroke="${BG}" stroke-width="3" stroke-linejoin="round">(${label(found.p[0])}, ${label(found.p[1])}, ${label(found.p[2])})</text>`
+  );
+}
+
+const description = (o: Options): string => esc(typeof o.Description === "string" ? o.Description : "3-D figure");
+
 /**
  * `box` as SVG, turned to `view` (else to its own `Azimuth`, `Elevation` and `Zoom`). A box this
  * does not know draws as an empty frame, never an error.
  */
 export function graphics3dSvg(box: Box, view: Graphics3dView = {}): string {
-  const drawing = graphics3dOf(box)?.box;
-  const o: Options = drawing ? optionsOfBox(drawing) : {};
-  const size = numbers(o.ImageSize);
-  const [W, full] = [size?.[0] ?? 360, size?.[1] ?? 260];
-  // What the box says it did not draw is written under the figure, which keeps the height above it.
-  const notes = noteLines(o.Notes);
-  const H = full - NOTE_LINE * notes.length;
-  const home = graphics3dHome(box);
-  const [azimuth, elevation, zoom] = [
-    view.azimuth ?? home.azimuth,
-    view.elevation ?? home.elevation,
-    view.zoom ?? home.zoom,
-  ];
-  const said = notes
-    .map(
-      (note, k) =>
-        `<text x="6" y="${n2(full - 3 - NOTE_LINE * (notes.length - 1 - k))}" font-size="9" font-family="ui-sans-serif, system-ui, sans-serif" fill="${FG}" opacity="0.75">${esc(note)}</text>`,
-    )
-    .join("");
-  const frame = (body: string): string =>
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${full}" role="img" aria-label="${esc(typeof o.Description === "string" ? o.Description : "3-D figure")}">${body}${said}</svg>`;
-  if (!drawing) return frame("");
-
-  const entries: Entry[] = [];
-  for (const item of drawing[1]) collect(item, undefined, entries);
-
-  const stated = Array.isArray(o.PlotRange) ? o.PlotRange.map(numbers) : [];
-  const fallback = extentOf(entries);
-  const range = [0, 1, 2].map((k) => {
-    const r = stated[k];
-    return (r?.length === 2 ? r : fallback[k]) as [number, number];
-  }) as unknown as readonly [readonly [number, number], readonly [number, number], readonly [number, number]];
-  const names = strings(o.ScalingFunctions);
-  const axis = [0, 1, 2].map((k) => unitAxis(names[k], range[k]!));
-  const framed = (o.Framing === "Fit" ? fitCamera : fixedCamera)(W, H, azimuth, elevation, zoom);
-  // `BoxRatios` are the sides of the box: each axis shrinks about the middle to its share of the longest
-  // side, and the height undoes the camera's own flattening of it, so the ratios are true scale.
-  const ratios = numbers(o.BoxRatios);
-  const widest = ratios?.length === 3 ? Math.max(...ratios, 1e-12) : 1;
-  const side = (k: number): number => (ratios?.length === 3 ? ratios[k]! / widest : 1);
-  const cam: Cam =
-    ratios?.length === 3 && o.Framing !== "Fit"
-      ? (x, y, z) =>
-          framed(0.5 + (x - 0.5) * side(0), 0.5 + (y - 0.5) * side(1), 0.5 + (z - 0.5) * side(2) * HEIGHT_TO_FLOOR)
-      : framed;
-  const at = (p: Triple): Projected | undefined => {
-    const [x, y, z] = [axis[0]!(p[0]), axis[1]!(p[1]), axis[2]!(p[2])];
-    return Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z) ? cam(x, y, z) : undefined;
-  };
+  const frame = graphics3dFrame(box, view);
+  if (frame === undefined)
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 260" role="img" aria-label="3-D figure"></svg>`;
+  const { at, cam, entries, options: o } = frame;
 
   // A complex's vertices are projected once, however many faces share them.
   const shared = new Map<readonly Triple[], (Projected | undefined)[]>();
@@ -494,31 +401,51 @@ export function graphics3dSvg(box: Box, view: Graphics3dView = {}): string {
     }
   }
 
-  const flags = Array.isArray(o.Axes)
-    ? ([0, 1, 2].map((k) => (o.Axes as unknown[])[k] === true) as [boolean, boolean, boolean])
-    : ([o.Axes === true, o.Axes === true, o.Axes === true] as [boolean, boolean, boolean]);
-  let body = flags.some(Boolean) ? axesSvg((x, y, z) => cam(x, y, z), flags, range) : "";
-  body += labels;
-  body += byDepth(layers.under) + byDepth(layers.main) + layers.over.map((d) => d.svg).join("");
-  body += legendSvg(W, o.PlotLegends);
-  if (typeof o.PlotLabel === "string" && o.PlotLabel)
-    body += `<text x="${n2(W / 2)}" y="13" text-anchor="middle" font-size="12" font-family="ui-sans-serif, system-ui, sans-serif" fill="${FG}">${esc(o.PlotLabel)}</text>`;
+  const flags = axisFlags(o);
+  const axes = flags.some(Boolean) ? axesSvg(cam, flags, frame.range) : { edges: "", labels: "" };
+  const body =
+    axes.edges +
+    axes.labels +
+    labels +
+    byDepth(layers.under) +
+    byDepth(layers.main) +
+    layers.over.map((d) => d.svg).join("") +
+    legendSvg(frame.width, o.PlotLegends) +
+    titleSvg(frame) +
+    hoverSvg(frame, view.hover);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${frame.width} ${frame.fullHeight}" role="img" aria-label="${description(o)}">${body}${notesSvg(frame)}</svg>`;
+}
 
-  if (view.hover) {
-    const [hx, hy] = view.hover;
-    let best: { d: number; q: Projected; p: Triple } | undefined;
-    for (const entry of entries)
-      if (entry.vertices !== undefined)
-        projectedVertices(entry.vertices).forEach((q, k) => {
-          if (q === undefined) return;
-          const d = Math.hypot(q[0] - hx, q[1] - hy);
-          if (best === undefined || d < best.d) best = { d, q, p: entry.vertices![k]! };
-        });
-    const found = best as { d: number; q: Projected; p: Triple } | undefined;
-    if (found !== undefined && found.d < HOVER_REACH)
-      body +=
-        `<circle cx="${n2(found.q[0])}" cy="${n2(found.q[1])}" r="3.5" fill="${BG}" stroke="${ACCENT}" stroke-width="2"/>` +
-        `<text x="6" y="${n2(H - 6)}" font-size="10" font-family="ui-monospace, monospace" fill="${FG}" paint-order="stroke" stroke="${BG}" stroke-width="3" stroke-linejoin="round">(${label(found.p[0])}, ${label(found.p[1])}, ${label(found.p[2])})</text>`;
-  }
-  return frame(body);
+/**
+ * The two SVG layers a drawing that fills in the primitives itself is set between, as whole `<svg>`s of the same
+ * viewBox: the second is laid over the first and the drawing's canvas goes between them.
+ */
+export interface Graphics3dChrome {
+  /** Under the drawing: the back edges of the box. It names the figure for a reader of the page. */
+  readonly under: string;
+  /** Over it: the tick labels, the labels of the figure's own, the legend, the title, the pointer's readout and the notes. */
+  readonly over: string;
+}
+
+/**
+ * The chrome of a frame, projected by the camera the drawing is (`graphics3dFrame`): the SVG of a backend that
+ * draws the surfaces itself. `hover` is the pointer, in viewBox units.
+ */
+export function graphics3dChromeOf(frame: Graphics3dFrame, hover?: readonly [number, number]): Graphics3dChrome {
+  const { options: o } = frame;
+  const flags = axisFlags(o);
+  const axes = flags.some(Boolean) ? axesSvg(frame.cam, flags, frame.range) : { edges: "", labels: "" };
+  let labels = "";
+  for (const entry of frame.entries) if (entry.node[0] === "InsetBox") labels += insetSvg(entry, frame.at);
+  const viewBox = `viewBox="0 0 ${frame.width} ${frame.fullHeight}"`;
+  return {
+    under: `<svg xmlns="http://www.w3.org/2000/svg" ${viewBox} role="img" aria-label="${description(o)}">${axes.edges}</svg>`,
+    over: `<svg xmlns="http://www.w3.org/2000/svg" class="graphics-3d-box-over" ${viewBox} aria-hidden="true">${axes.labels + labels + legendSvg(frame.width, o.PlotLegends) + titleSvg(frame) + hoverSvg(frame, hover) + notesSvg(frame)}</svg>`,
+  };
+}
+
+/** The chrome of `box` turned to `view`; undefined where `box` is not a `Graphics3DBox`. */
+export function graphics3dChrome(box: Box, view: Graphics3dView = {}): Graphics3dChrome | undefined {
+  const frame = graphics3dFrame(box, view);
+  return frame === undefined ? undefined : graphics3dChromeOf(frame, view.hover);
 }

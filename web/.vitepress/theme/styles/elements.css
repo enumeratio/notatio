@@ -78,7 +78,7 @@
 }
 
 /* Figures: tick labels in the mono face; the 3D badge in rubric with paper text. */
-#app :is(graphics-box, graphics-3d-box, notatio-complex-plot-3d) svg text {
+#app :is(graphics-box, graphics-3d-box) svg text {
   font-family: var(--font-code);
 }
 #app .graphics-3d-box-badge {

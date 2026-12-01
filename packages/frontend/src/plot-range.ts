@@ -119,6 +119,31 @@ export function leftMarginFor(texts: readonly string[], floor: number, size = 10
   return Math.max(floor, ...texts.map((t) => labelWidth(t, size) + LABEL_GAP + LABEL_ROOM));
 }
 
+/**
+ * The left and right margins that keep every x label whole. Labels are centred on their tick, which
+ * stands at `fraction` (0 to 1) across the plot area, so the one at an end hangs half its width past
+ * the area. `left` and `right` are the margins already needed.
+ */
+export function xMarginsFor(
+  labels: readonly { readonly text: string; readonly fraction: number }[],
+  width: number,
+  left: number,
+  right: number,
+  size = 10,
+): [number, number] {
+  let [mL, mR] = [left, right];
+  // Each margin moves the other's ticks, so settle in a few passes.
+  for (let pass = 0; pass < 3; pass++) {
+    for (const { text, fraction: f } of labels) {
+      const half = labelWidth(text, size) / 2;
+      // Right edge mL + f(width - mL - mR) + half <= width; left edge of the same label >= 0.
+      if (f > 0) mR = Math.max(mR, (mL + f * (width - mL) + half - width) / f);
+      if (f < 1) mL = Math.max(mL, (half - f * (width - mR)) / (1 - f));
+    }
+  }
+  return [Math.ceil(mL), Math.ceil(mR)];
+}
+
 /** A log axis' ticks over the values `[lo, hi]` (not their logs): where a number is labeled, and where a minor tick stands. */
 export interface LogTicks {
   readonly major: number[];

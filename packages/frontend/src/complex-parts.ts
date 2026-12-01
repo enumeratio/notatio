@@ -62,6 +62,8 @@ export function complexPartSeries(
     domain: spanOf(settings["domain"]) ?? DOMAIN,
     samples: Number(settings["samples"]) || SAMPLES,
     adaptive: settings["adaptive"] !== "false",
+    ...(settings["x-scale"] && { xScale: settings["x-scale"] }),
+    ...(settings["y-scale"] && { yScale: settings["y-scale"] }),
   };
   const series =
     window === undefined ? plotSeries(items, at, options) : plotSeriesIn(items, at, options, window, pixels);

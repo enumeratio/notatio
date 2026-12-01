@@ -148,7 +148,7 @@ onBeforeUnmount(() => stop?.());
   width: 100%;
   height: 100%;
 }
-.plot-card-plot :deep(:is(graphics-box, graphics-3d-box, notatio-complex-plot, notatio-complex-plot-3d)) {
+.plot-card-plot :deep(:is(graphics-box, graphics-3d-box, notatio-complex-plot)) {
   display: block;
   width: 100%;
   height: 100%;

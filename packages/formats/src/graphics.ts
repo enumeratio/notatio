@@ -119,6 +119,8 @@ export const GRAPHICS_HEADS: readonly string[] = [
   "ListPlot",
   "ListLinePlot",
   "LogPlot",
+  "LogLinearPlot",
+  "LogLogPlot",
   "ListLogPlot",
   "ListLogLogPlot",
   "ListPlot3D",

@@ -4,10 +4,11 @@ import { expect, test } from "vite-plus/test";
 import { emitComplexGLSL } from "@notatio/analytic";
 import { complexComputeShader } from "../src/gpu-eval.ts";
 import { complexFunction } from "../src/complex-eval.ts";
+import { graphics3dSvg } from "../src/graphics-3d-draw.ts";
 import {
   complexGrid,
   complexSurfaceOf,
-  complexSurfaceSvg,
+  complexSurfaceBox,
   faceHue,
   hueOf,
   parseComplexDomain,
@@ -104,9 +105,9 @@ test("the domain attribute is four ordered numbers", () => {
   expect(parseComplexDomain(undefined)).toBeUndefined();
 });
 
-test("the SVG paints one hue-filled face per cell", () => {
+test("the painter draws one hue-filled face per cell", () => {
   const s = sampleComplexSurface(fn("z"), { samples: 4 });
-  const svg = complexSurfaceSvg(s, { axes: false });
+  const svg = graphics3dSvg(complexSurfaceBox(s, { axes: false }));
   const faces = svg.match(/<polygon[^>]*fill="#/g) ?? [];
   expect(faces.length).toBe(3 * 3);
   // z itself: arg on the positive real axis is hue 0 -- red -- and the face just

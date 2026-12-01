@@ -17,3 +17,4 @@ names:
 ---
 
 - A Wolfram `Point` primitive in a `Graphics3D`; each point is a dot, smaller and fainter the farther it is (`DepthCue`).
+- `ColorScale -> True` says the `PointColors` are values on the plot's gradient (a scatter colored by height), not one color: a page draws them mixed toward its foreground so the gradient's dark or pale end stays legible. A host without a page draws the colors as they are.

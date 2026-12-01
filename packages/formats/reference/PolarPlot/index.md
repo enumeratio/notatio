@@ -6,6 +6,7 @@ summary: Wolfram's own PolarPlot, held inert -- the expression is what a workshe
 names:
   wolframIdentity: true
 options:
+  - Axes
   - Filled
   - PlotLabel
   - PlotPoints
@@ -20,3 +21,5 @@ signatures:
     library: enumeratio-formats
     type: (any*) -> any
 ---
+
+`Filled` is ours: Wolfram's `PolarPlot` has no option that shades the inside of the curve (it has no `Filling`), and `PolarPlot(r, (theta, 0, 2 Pi), Filled -> True)` draws the enclosed region under the curve.

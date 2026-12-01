@@ -20,7 +20,6 @@ const ELEMENTS: Readonly<Record<string, () => Promise<unknown>>> = {
   "notatio-notebook": () => import("./notatio-notebook.ts"),
   "notatio-worksheet": () => import("./notatio-worksheet.ts"),
   "notatio-complex-plot": () => import("./notatio-complex-plot.ts"),
-  "notatio-complex-plot-3d": () => import("./notatio-complex-plot-3d.ts"),
   "graphics-box": () => import("./graphics-box.ts"),
   "graphics-3d-box": () => import("./graphics-3d-box.ts"),
   "stepper-box": () => import("./stepper-box.ts"),

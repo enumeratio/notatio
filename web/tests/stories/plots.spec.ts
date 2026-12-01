@@ -22,6 +22,16 @@ async function surface(page: Page, needle: string): Promise<Locator> {
   return box;
 }
 
+/**
+ * How many quads of the surface a `<graphics-3d-box>` has drawn, the floor not counted: the painter's SVG polygons
+ * less the floor's, or, on the WebGL backend (faces are on a canvas there, the floor is chrome), the scene's
+ * triangles over two.
+ */
+async function drawnFaces(box: Locator): Promise<number> {
+  if ((await box.getAttribute("data-backend")) === "webgl") return Number(await box.getAttribute("data-triangles")) / 2;
+  return Math.max(0, (await box.locator("svg polygon").count()) - 1);
+}
+
 test.describe("Plot3D of HurwitzZeta (S#3)", () => {
   for (const [name, needle] of [
     ["on the CPU", "HurwitzZeta(x, y), (x, 2, 5), (y, 0.35, 3), PlotLabel"],
@@ -31,7 +41,7 @@ test.describe("Plot3D of HurwitzZeta (S#3)", () => {
       await page.goto("/explore/zeta/");
       const box = await surface(page, needle);
       // The surface is a mesh of polygons, not just its title.
-      await expect(box.locator("svg polygon, svg path")).not.toHaveCount(0);
+      await expect.poll(() => drawnFaces(box)).toBeGreaterThan(0);
       // The legend runs from the smallest value, ζ(5, 3) = 0.00568, to the largest, ζ(5, 0.35) = 190.64.
       await expect.poll(() => box.locator("svg text").allTextContents()).toContain("5.7e-3");
       const legend = await box.locator("svg text").allTextContents();
@@ -63,9 +73,8 @@ test("a surface over θ and φ draws, as one over ASCII names does (BL-675)", as
   });
   const box = page.locator("#greek-surface");
   // The page's kernel reads the plan's Epsil, which names `θ` and `φ`: they stay symbols, so the sphere is a mesh.
-  await expect(box.locator("svg polygon, svg path")).not.toHaveCount(0, { timeout: 90_000 });
+  await expect.poll(() => drawnFaces(box), { timeout: 90_000 }).toBeGreaterThan(100);
   await expect(box.locator(".notatio-error")).toHaveCount(0);
-  expect(await box.locator("svg polygon, svg path").count()).toBeGreaterThan(100);
 });
 
 test("a plot over θ draws a curve, as one over x does (BL-675)", async ({ page }) => {
@@ -200,8 +209,8 @@ test("scattered triples with N -> 3 are binned onto a 3 x 3 grid: 4 quads, axes 
   await page.goto("/reference/component/ListPlot3D#story/scattered-triples-surfaced");
   const box = page.locator('[id="story/scattered-triples-surfaced"] graphics-3d-box').first();
   await box.scrollIntoViewIfNeeded();
-  // The floor is one polygon, and each cell of the 3 x 3 grid's mesh another.
-  await expect(box.locator("svg polygon")).toHaveCount(1 + 4, { timeout: 60_000 });
+  // Each cell of the 3 x 3 grid's mesh is a quad.
+  await expect.poll(() => drawnFaces(box), { timeout: 60_000 }).toBe(4);
   const labels = await box.locator("svg text").allTextContents();
   expect(labels).toContain("2");
   expect(labels).not.toContain("10");
@@ -350,8 +359,13 @@ test.describe("on the GPU", () => {
     await page.goto("/reference/component/Plot3D#surface-evaluated-on-gpu");
     const box = await surface(page, "Gpu -> 100");
     await expect(box.locator(".graphics-3d-box-badge")).toHaveText("GPU");
-    // 100 x 100 samples, not the 25 x 25 of the CPU path: 99 x 99 quads.
-    await expect(box.locator("svg polygon")).toHaveCount(99 * 99 + 1, { timeout: 60_000 });
+    // 100 x 100 samples, not the 25 x 25 of the CPU path: 99 x 99 quads, on whichever backend draws.
+    await expect.poll(() => drawnFaces(box), { timeout: 60_000 }).toBe(99 * 99);
+    if ((await box.getAttribute("data-backend")) === "webgl") {
+      // The page has settled by now, and a canvas is drawn only near the viewport: bring the figure back to it.
+      await box.scrollIntoViewIfNeeded();
+      await expect(box).toHaveAttribute("data-frames", /^[1-9]/);
+    }
   });
 
   test("the Hurwitz surface on the GPU wears the badge and spans the same values (S#3)", async ({ page }) => {

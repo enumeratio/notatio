@@ -49,19 +49,18 @@ import { FIGURE_NOTATION } from "../src/show-box.ts";
 import { complexFunction } from "../src/complex-eval.ts";
 import { COMPLEX_PART_HEADS, complexContourBoxOf, complexPartSeries } from "../src/complex-parts.ts";
 import { complexPlotBox, complexPlotOptionsOf } from "../src/complex-plot-box.ts";
+import { complexPlotSettingsOf, graphics3dSettingsOf, planeShowOf, plotSettingsOf } from "../src/symbols.ts";
 import {
-  complexPlot3dSettingsOf,
-  complexPlotSettingsOf,
-  graphics3dSettingsOf,
-  planeShowOf,
-  plotSettingsOf,
-} from "../src/symbols.ts";
-import { complexSurfaceBox, parseComplexDomain, sampleComplexSurface } from "../src/complex-plot-3d.ts";
+  complexSurfaceBox,
+  complexSurfaceOptionsOf,
+  parseComplexDomain,
+  sampleComplexSurface,
+} from "../src/complex-plot-3d.ts";
 import { vectorPlotBox } from "../src/vectorplot.ts";
 
 type Json = Parameters<typeof plainJson>[0];
 
-const on = (v: string | undefined): boolean => v !== undefined && v !== "" && v !== "false";
+/** compute-engine's helpers for compiled code, lent by a compiled function (as on the page). */
 
 /** What a compiled item reads: the plot's variables by name, and nothing else. */
 type Sampler = (scope: Readonly<Record<string, number>>) => number;
@@ -90,6 +89,8 @@ function samplers(
 const SAMPLED: ReadonlySet<string> = new Set([
   "Plot",
   "LogPlot",
+  "LogLinearPlot",
+  "LogLogPlot",
   "ParametricPlot",
   "DiscretePlot",
   "PolarPlot",
@@ -140,7 +141,7 @@ function sampledPortrait(ce: ComputeEngine, held: readonly unknown[]): Box {
 
 /** A complex surface, evaluated on the CPU grid: |f| for heights, arg f for the faces' hues. */
 function sampledComplexSurface(ce: ComputeEngine, held: readonly unknown[]): Box {
-  const settings = complexPlot3dSettingsOf(held as never)!;
+  const settings = graphics3dSettingsOf(held as never)!;
   const f = complexFunction(ce.box(held[1] as never).json, settings["var"] || "z");
   if (f === undefined) throw new Error(`no CPU evaluation of ${JSON.stringify(held[1])}`);
   const surface = sampleComplexSurface(f, {
@@ -148,7 +149,7 @@ function sampledComplexSurface(ce: ComputeEngine, held: readonly unknown[]): Box
     samples: Number(settings["samples"]) || 40,
     maxHeight: Number(settings["max-height"]) || undefined,
   });
-  return complexSurfaceBox(surface, { gradient: settings["gradient"], reverse: on(settings["reverse"]) });
+  return complexSurfaceBox(surface, complexSurfaceOptionsOf(settings));
 }
 
 /** A plot of an expression, sampled over its domain: the box a page draws once its kernel has answered. */

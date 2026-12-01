@@ -129,15 +129,30 @@ test("a space curve is one line", () => {
   expect(shape.marks).toEqual({ Line3DBox: 1 });
 });
 
-test("ColorFunction names a gradient or an argument; PlotStyle colors every face", () => {
+test("a surface is one color by default; ColorFunction names a gradient or an argument; PlotStyle sets the color", () => {
   const faceColors = (text: string): string[] => {
     return surfaceOf(complexOf(boxOf(text)).primitives).FaceColors;
   };
+  const withOption = (option: string): string => `${SPHERE.slice(0, -1)}, ${option})`;
   const plain = faceColors(SPHERE);
-  expect(new Set(plain).size).toBeGreaterThan(5);
-  expect(faceColors(`${SPHERE.slice(0, -1)}, ColorFunction -> "Magma")`)).not.toEqual(plain);
-  expect(faceColors(`${SPHERE.slice(0, -1)}, ColorFunction -> "p")`)).not.toEqual(plain);
-  expect(new Set(faceColors(`${SPHERE.slice(0, -1)}, PlotStyle -> Red)`)).size).toBe(1);
+  expect(new Set(plain).size).toBe(1);
+  expect(new Set(faceColors(withOption("PlotStyle -> Red"))).size).toBe(1);
+  expect(faceColors(withOption("PlotStyle -> Red"))).not.toEqual(plain);
+  // A gradient name or an argument opts into a ramp.
+  for (const option of ['ColorFunction -> "Magma"', 'ColorFunction -> "p"', 'ColorFunction -> "z"'])
+    expect(new Set(faceColors(withOption(option))).size, option).toBeGreaterThan(5);
+  // The same on every parametric head, and on the vertices the shaded drawer reads.
+  for (const text of [
+    "RevolutionPlot3D(Sin(t), (t, 0, Pi))",
+    "SphericalPlot3D(1 + Cos(t)/4, (t, 0, Pi), (p, 0, 2*Pi))",
+    TORUS,
+  ]) {
+    expect(new Set(faceColors(text)).size, text).toBe(1);
+    expect(new Set(complexOf(boxOf(text)).options["VertexColors"] as string[]).size, text).toBe(1);
+  }
+  expect(
+    new Set(complexOf(boxOf(withOption('ColorFunction -> "Magma"'))).options["VertexColors"] as string[]).size,
+  ).toBeGreaterThan(5);
 });
 
 test("the painter draws the surface, its mesh lines under their role, and the box's ratios", () => {

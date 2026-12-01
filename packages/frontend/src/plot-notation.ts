@@ -36,13 +36,7 @@ import { primitivesBoxOfSettings } from "./graphics-3d-primitives.ts";
 import { unsampledGraphics3dBox } from "./graphics-3d-box.ts";
 import { complexPlotOptionsOf, unsampledComplexPlotBox } from "./complex-plot-box.ts";
 import type { Primitive } from "./primitives.ts";
-import {
-  complexPlot3dSettingsOf,
-  complexPlotSettingsOf,
-  graphics3dSettingsOf,
-  marksOfText,
-  plotSettingsOf,
-} from "./symbols.ts";
+import { complexPlotSettingsOf, graphics3dSettingsOf, marksOfText, plotSettingsOf } from "./symbols.ts";
 
 /** A plot's `Epilog` and `Prolog`, read to the marks drawn over and under its curves. */
 function marksOf(settings: Readonly<Record<string, string>>): { epilog?: Primitive[]; prolog?: Primitive[] } {
@@ -125,18 +119,9 @@ const complexPlotRule: NotationRule = (args) => {
   return settings === undefined ? undefined : unsampledComplexPlotBox(expr, complexPlotOptionsOf(settings));
 };
 
-/** `ComplexPlot3D`'s rule: a surface sampled by the page's shader or by `complex-eval.ts`, so the box holds the expression. */
-const complexPlot3dRule: NotationRule = (args) => {
-  const expr = plainJson(["ComplexPlot3D", ...args] as never);
-  return complexPlot3dSettingsOf(expr as never) === undefined
-    ? undefined
-    : unsampledGraphics3dBox("ComplexPlot3D", expr);
-};
-
 /** The plot and chart heads as `makeBoxes` rules. */
 export const PLOT_NOTATION: Notation = {
   ComplexPlot: complexPlotRule,
-  ComplexPlot3D: complexPlot3dRule,
   ...Object.fromEntries(PLOT_HEADS.map((head) => [head, plotRule(head)])),
   ...Object.fromEntries(CHART_HEADS.map((head) => [head, chartRule(head)])),
   ...Object.fromEntries(GRAPHICS_3D_HEADS.map((head) => [head, graphics3dRule(head)])),

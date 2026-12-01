@@ -6,13 +6,12 @@
   caption: A single row
   category: Bars
   notes: A flat list is one row of bars — the 3-D counterpart of a plain BarChart.
-  expr: [BarChart3D, [List, 3, 1, 4, 1, 5, 9, 2, 6], [Tuple, Label, "'digits of π'"]]
+  expr: [BarChart3D, [List, 3, 1, 4, 1, 5, 9, 2, 6], [Rule, PlotLabel, "'digits of π'"]]
 - id: labelled-categories
   caption: Labelled categories
   category: Bars
   notes: col-labels and row-labels take comma-separated categories, drawn just outside the near floor edges.
-  expr:
-    [BarChart3D, [List, [List, 4, 2, 3], [List, 1, 5, 2]], [Tuple, ColLabels, "'a,b,c'"], [Tuple, RowLabels, "'x,y'"]]
+  expr: [BarChart3D, [List, [List, 4, 2, 3], [List, 1, 5, 2]], [Rule, ColLabels, "'a,b,c'"], [Rule, RowLabels, "'x,y'"]]
 - id: tighter-packing-steeper-view
   caption: Tighter packing, steeper view
   category: Bars
@@ -21,9 +20,9 @@
     [
       BarChart3D,
       [List, [List, 1, 2, 3, 4], [List, 2, 3, 4, 5], [List, 3, 4, 5, 6], [List, 4, 5, 6, 7]],
-      [Tuple, Gap, 0.05],
-      [Tuple, Elevation, 45],
-      [Tuple, Azimuth, 40],
+      [Rule, Gap, 0.05],
+      [Rule, Elevation, 45],
+      [Rule, Azimuth, 40],
     ]
 - id: negative-values
   caption: Negative values
@@ -34,9 +33,9 @@
   caption: A pinned height scale
   category: Bars
   notes: zrange pins the height scale so several charts can be compared; axes="false" drops the projected axis box.
-  expr: [BarChart3D, [List, [List, 1, 2], [List, 2, 3]], [Tuple, ZRange, "'0,10'"], [Tuple, Axes, "'false'"]]
+  expr: [BarChart3D, [List, [List, 1, 2], [List, 2, 3]], [Rule, ZRange, "'0,10'"], [Rule, Axes, "'false'"]]
 - id: bars-on-the-cividis-gradient
   caption: Bars on the cividis gradient
   category: Color
   notes: Bars take their height on the gradient; the sides are the same color, darkened.
-  expr: [BarChart3D, [List, [List, 1, 2, 3], [List, 2, 4, 1]], [Tuple, ColorFunction, "'Cividis'"]]
+  expr: [BarChart3D, [List, [List, 1, 2, 3], [List, 2, 4, 1]], [Rule, ColorFunction, "'Cividis'"]]

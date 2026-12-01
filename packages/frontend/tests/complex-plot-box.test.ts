@@ -14,7 +14,7 @@ import {
 import { renderPlot } from "../src/plot-box.ts";
 import { gradientNamed } from "../src/palettes.ts";
 import { PLOT_NOTATION } from "../src/plot-notation.ts";
-import { complexPlot3dSettingsOf, complexPlotSettingsOf } from "../src/symbols.ts";
+import { complexPlotSettingsOf, graphics3dSettingsOf, renderingOf } from "../src/symbols.ts";
 import { imagesIn } from "./png.ts";
 
 const phase = gradientNamed("phase");
@@ -150,6 +150,18 @@ test("a hostile gradient name cannot reach a complex surface's markup", () => {
   expect(graphics3dSvg(complexSurfaceBox(surface, { gradient: nasty, title: nasty }))).not.toContain("<script");
 });
 
+test("a ComplexPlot3D is a figure in space: its element is <graphics-3d-box>, holding the expression and its options", () => {
+  const { json } = parseExpression("ComplexPlot3D(1/(z^2 + 1), (z, -2 - 2*I, 2 + 2*I), Samples -> 60, MaxHeight -> 3)");
+  expect(renderingOf(json as never)).toMatchObject({ tag: "graphics-3d-box" });
+  expect(graphics3dSettingsOf(json as never)).toMatchObject({
+    value: "1 / (z ^ 2 + 1)",
+    var: "z",
+    domain: "-2,2,-2,2",
+    samples: "60",
+    "max-height": "3",
+  });
+});
+
 test("a ComplexPlot3D lowers to a surface not yet sampled, holding its expression", () => {
   const box = makeBoxes(
     ["ComplexPlot3D", ["Divide", 1, ["Add", ["Power", "z", 2], 1]]] as never,
@@ -228,7 +240,7 @@ test("corners that are not a real rectangle leave the default view, as ComplexPl
 });
 
 test("ComplexPlot3D reads the same spellings", () => {
-  const domain = (src: string) => complexPlot3dSettingsOf(parseExpression(src).json as never)?.domain;
+  const domain = (src: string) => graphics3dSettingsOf(parseExpression(src).json as never)?.domain;
   expect(domain("ComplexPlot3D(z, (z, -2 - 2*I, 2 + 2*I))")).toBe("-2,2,-2,2");
   expect(domain("ComplexPlot3D(z, (z, -2 - 2*I, 2 + 2*I))")).toBe("-2,2,-2,2");
   expect(domain("ComplexPlot3D(z, (z, 2 + 2*I, -2 - 2*I))")).toBeUndefined();

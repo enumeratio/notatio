@@ -29,7 +29,7 @@ import type { Edge } from "./graphics-rules.ts";
 import { categoryColors, COLOR_SCALE, type ColorOptions, onPage, plotPalette, rampColor } from "./plot-color.ts";
 import { type GraphicsLook, pixels } from "./directives.ts";
 import type { Point, Primitive } from "./primitives.ts";
-import { leftMarginFor, logTicks, paddedWindow, sampleWeights, windowValues } from "./plot-range.ts";
+import { leftMarginFor, logTicks, xMarginsFor, paddedWindow, sampleWeights, windowValues } from "./plot-range.ts";
 import { isLinear, scale } from "./scales.ts";
 import { svg } from "./svg-draw.ts";
 import type { DisplayList, GraphicsPrimitive, MarkItem } from "./tiles-canvas.ts";
@@ -248,6 +248,18 @@ function axisTicks(name: string, lo: number, hi: number): AxisTicks {
 
 /** The most integers a dot plot labels one by one; a longer axis labels the round ones. */
 const INTEGER_TICKS_MAX = 12;
+
+/**
+ * The ticks of an axis whose window is padded around data: the integers the data stands at (every one, or the round ones
+ * past `INTEGER_TICKS_MAX`), never the padding's ends, which no value stands at. Undefined where the data is not at
+ * integers, which a plot labels as it labels any window.
+ */
+function sampledTicks(xs: readonly number[]): TickMark[] | undefined {
+  const at = [...new Set(xs.filter(Number.isFinite))].toSorted((a, b) => a - b);
+  if (at.length === 0 || !at.every(Number.isInteger)) return undefined;
+  const major = at.length <= INTEGER_TICKS_MAX ? at : niceTicks(at[0]!, at.at(-1)!).filter(Number.isInteger);
+  return major.map((v): TickMark => [v]);
+}
 
 /** One axis' ticks as its `Ticks` option reads: undefined for `None`, a list's own positions and labels, else the default. */
 function axisTicksFor(spec: unknown, name: string, lo: number, hi: number): AxisTicks | undefined {
@@ -554,8 +566,18 @@ export function plotBox(input: readonly PlotPoint[] | readonly PlotSeries[], opt
   // `ColorFunction` by x runs over the data's extent, not over the padding around it.
   const [colorX0, colorX1] = [txmin, txmax];
   // Data and dots stand clear of the frame so a marker at the end is whole; a curve runs to its domain's ends.
-  if (!opts.xRange && !opts.tight && series.every((s) => s.given === true || s.style === "points"))
+  if (!opts.xRange && !opts.tight && series.every((s) => s.given === true || s.style === "points")) {
     [txmin, txmax] = paddedWindow(txmin, txmax, opts.padding);
+    const sampled = sampledTicks(points.map((p) => p.x));
+    const [xSpec, ySpec] = Array.isArray(options["Ticks"]) ? (options["Ticks"] as OptionValue[]) : [];
+    if (
+      sampled &&
+      opts.ticks !== false &&
+      isLinear(opts.xScale) &&
+      (xSpec === undefined || xSpec === "Automatic" || xSpec === "Integers")
+    )
+      options["Ticks"] = [sampled.map((t) => [...t]), ySpec ?? "Automatic"];
+  }
   let tymin: number;
   let tymax: number;
   // An explicit `PlotRange` clips, on every route; `tight` and the automatic window apply without one.
@@ -607,9 +629,16 @@ export function plotBox(input: readonly PlotPoint[] | readonly PlotSeries[], opt
     options["ImageSize"] = sizeFor((tymax - tymin) / (txmax - txmin));
   }
   const span = tymax - tymin;
+  // A bound the reader or the samples gave is stated as it was: `exp(log(1000))` is 999.9999999999998.
+  const asGiven = (name: string | undefined, t: number, known: readonly number[]): number => {
+    const S = scale(name);
+    return isLinear(name) ? t : (known.find((v) => S.fwd(v) === t) ?? S.inv(t));
+  };
+  const xKnown = [...(opts.xRange ?? []), ...points.map((p) => p.x)];
+  const yKnown = [...(opts.plotRange ?? []), ...points.map((p) => p.y)];
   options["PlotRange"] = [
-    [X.inv(txmin), X.inv(txmax)],
-    [Y.inv(tymin), Y.inv(tymax)],
+    [asGiven(opts.xScale, txmin, xKnown), asGiven(opts.xScale, txmax, xKnown)],
+    [asGiven(opts.yScale, tymin, yKnown), asGiven(opts.yScale, tymax, yKnown)],
   ];
 
   const visible = (p: PlotPoint): boolean => {
@@ -1030,11 +1059,21 @@ export function drawPlot(box: BoxNode, hover?: number): PlotDrawing {
   const xTicks = range && numbered ? axisTicksFor(xSpec, xs, range[0]![0]!, range[0]![1]!) : undefined;
   const yTicks = range && numbered ? axisTicksFor(ySpec, ys, range[1]![0]!, range[1]![1]!) : undefined;
   // The left margin holds the widest number of the y axis whole.
-  const [mL, mR, mB] = [
+  const mB = M_BOTTOM + NOTE_LINE * notes.length + outsideH;
+  // The x labels stand centred on their ticks, so the ends' labels also get half their width.
+  const xLabels =
+    range && xTicks && !xTicks.ends
+      ? xTicks.major.map((v) => ({
+          text: xTicks.text(v),
+          fraction: (X.fwd(v) - X.fwd(range[0]![0]!)) / (X.fwd(range[0]![1]!) - X.fwd(range[0]![0]!) || 1),
+        }))
+      : [];
+  const [mL, mR] = xMarginsFor(
+    xLabels,
+    W,
     leftMarginFor(yTicks?.major.map(yTicks.text) ?? [], M_LEFT),
     (bar ? M_RIGHT_BAR : M_RIGHT) + outsideW,
-    M_BOTTOM + NOTE_LINE * notes.length + outsideH,
-  ];
+  );
   const plotW = W - mL - mR;
   const plotH = H - mT - mB;
   const clip = [mL - 3, mT, plotW + 6, plotH] as const;

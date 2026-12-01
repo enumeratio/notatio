@@ -5792,3 +5792,5 @@ symbol	/reference/symbol/SphericalPlot3D
 symbol	/reference/symbol/ListLogLogPlot
 symbol	/reference/symbol/ListLogPlot
 symbol	/reference/symbol/LogPlot
+symbol	/reference/symbol/LogLinearPlot
+symbol	/reference/symbol/LogLogPlot

@@ -54,6 +54,8 @@ const SURFACE = {
   PlotStyle: "Red",
 };
 
+const CHART_LABELS = '["a", "b", "c"]';
+
 const PROBES: Readonly<Record<string, Probe>> = {
   Plot: {
     call: "Plot([Sin(x) + 2, Cos(x) + 2], (x, 0, 3))",
@@ -73,7 +75,7 @@ const PROBES: Readonly<Record<string, Probe>> = {
   },
   PolarPlot: {
     call: "PolarPlot(1 + Sin(t), (t, 0, 6))",
-    options: { Filled: "True", PlotLabel: '"title"', PlotPoints: "10", PlotStyle: "Red" },
+    options: { Axes: "False", Filled: "True", PlotLabel: '"title"', PlotPoints: "10", PlotStyle: "Red" },
   },
   VectorPlot: {
     call: "VectorPlot((x, -y), (x, -2, 2), (y, -2, 2))",
@@ -102,11 +104,20 @@ const PROBES: Readonly<Record<string, Probe>> = {
   },
   ListPlot: { call: "ListPlot([1, 3, 2, 5])", options: LIST_OPTIONS },
   ListLinePlot: { call: "ListLinePlot([1, 3, 2, 5])", options: LIST_OPTIONS },
-  ListPolarPlot: { call: "ListPolarPlot([[0, 1], [1, 2], [2, 1]])", options: { Closed: "True" } },
+  ListPolarPlot: {
+    call: "ListPolarPlot([[0, 1], [1, 2], [2, 1]])",
+    options: { Axes: "False", Closed: "True", PlotLabel: '"title"', PlotMarkers: "None", PlotStyle: "Red" },
+  },
   BarChart: {
     call: "BarChart([1, 3, 2])",
-    options: { ColorFunction: '"Magma"', GridLines: "None", PlotLabel: '"title"' },
+    options: { ChartLabels: CHART_LABELS, ColorFunction: '"Magma"', GridLines: "None", PlotLabel: '"title"' },
   },
+  PieChart: { call: "PieChart([1, 3, 2])", options: { ChartLabels: CHART_LABELS, PlotLabel: '"title"' } },
+  BoxWhiskerChart: {
+    call: "BoxWhiskerChart([[1, 2, 3, 4, 5], [2, 3, 4, 5, 9], [1, 1, 2, 8, 9]])",
+    options: { ChartLabels: CHART_LABELS, PlotLabel: '"title"' },
+  },
+  Histogram: { call: "Histogram([1, 2, 2, 3, 3, 3, 4])", options: { Bins: "2", PlotLabel: '"title"' } },
   ArrayPlot: {
     call: "ArrayPlot([[1, 2], [3, 4]])",
     // A matrix has no tiles to rule, mix or bound: those three are said, not drawn.
@@ -121,7 +132,10 @@ const PROBES: Readonly<Record<string, Probe>> = {
     call: "DiscretePlot(n^2, (n, 1, 5))",
     options: { PlotLabel: '"title"', PlotStyle: "Red" },
   },
-  Chart: { call: "Chart([1, 3, 2])", options: { ColorFunction: '"Magma"' } },
+  Chart: {
+    call: "Chart([1, 3, 2])",
+    options: { ChartLabels: CHART_LABELS, ColorFunction: '"Magma"', PlotLabel: '"title"' },
+  },
   ParametricPlot3D: { call: "ParametricPlot3D((Cos(u), Sin(u), v), (u, 0, 1), (v, 0, 1))", options: SURFACE },
   RevolutionPlot3D: { call: "RevolutionPlot3D(t^2, (t, 0, 1))", options: SURFACE },
   SphericalPlot3D: { call: "SphericalPlot3D(1, (t, 0, Pi), (p, 0, 2*Pi))", options: SURFACE },
@@ -165,4 +179,36 @@ test.each(
   const set = lowered(callWith(base, option, value));
   const reported = set.issues.some((issue) => issue.startsWith(`${option} ->`));
   expect(reported || set.box !== without.box, `${head}: ${option} -> ${value} does nothing`).toBe(true);
+});
+
+/** The names Wolfram's replaced on the chart and polar heads (BL-630): each is reported, and draws nothing. */
+const RETIRED: readonly (readonly [string, string, string])[] = [
+  ["BarChart", "Labels", CHART_LABELS],
+  ["BarChart", "Label", '"title"'],
+  ["PieChart", "Labels", CHART_LABELS],
+  ["PieChart", "Label", '"title"'],
+  ["BoxWhiskerChart", "Labels", CHART_LABELS],
+  ["BoxWhiskerChart", "Label", '"title"'],
+  ["Histogram", "Labels", CHART_LABELS],
+  ["Histogram", "Label", '"title"'],
+  ["Chart", "Labels", CHART_LABELS],
+  ["Chart", "Label", '"title"'],
+  ["PolarPlot", "Filling", "Axis"],
+  ["PolarPlot", "Label", '"title"'],
+  ["PolarPlot", "Closed", "True"],
+  ["ListPolarPlot", "Label", '"title"'],
+  ["ListPolarPlot", "Markers", "True"],
+  ["BarChart3D", "Label", '"title"'],
+];
+
+const CALLS: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(Object.entries(PROBES).map(([head, probe]) => [head, probe.call])),
+  BarChart3D: "BarChart3D([[1, 2], [3, 4]])",
+};
+
+test.each(RETIRED)("%s: %s is no option any more, and is reported", (head, option, value) => {
+  const call = CALLS[head]!;
+  const set = lowered(callWith(call, option, value));
+  expect(set.issues.some((issue) => issue.startsWith(`${option} ->`))).toBe(true);
+  expect(set.box).toBe(lowered(call).box);
 });

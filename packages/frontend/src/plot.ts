@@ -6,6 +6,7 @@
 import type { PlotPoint, PlotSeries } from "./plot-box.ts";
 import { minMax } from "./extent.ts";
 import { type Exclusions, excluded } from "./plot-exclusions.ts";
+import { isLinear, scale } from "./scales.ts";
 
 export type { Exclusions } from "./plot-exclusions.ts";
 
@@ -35,6 +36,30 @@ export interface AdaptiveOptions {
   tol?: number;
   /** Hard cap on total evaluations, so a pathological curve stays bounded. */
   maxPoints?: number;
+  /** The axes' `ScalingFunctions`: the samples are even, and the bend measured, in the scaled plane. Linear when left out. */
+  xScale?: string;
+  yScale?: string;
+}
+
+/** Whether `[lo, hi]` is sampled in the scale `name`'s coordinate: a warping scale that carries both ends (`Log` cannot carry 0). */
+export function warpsDomain(lo: number, hi: number, name?: string): boolean {
+  if (isLinear(name)) return false;
+  const [tlo, thi] = [scale(name).fwd(lo), scale(name).fwd(hi)];
+  return Number.isFinite(tlo) && Number.isFinite(thi) && tlo < thi;
+}
+
+/**
+ * `count` samples of `[lo, hi]` even in the scale `name`'s coordinate, the ends exact. A linear scale,
+ * and a domain the scale cannot carry, give the even grid of the domain itself.
+ */
+export function scaledGrid(lo: number, hi: number, count: number, name?: string): number[] {
+  const X = scale(name);
+  const warped = warpsDomain(lo, hi, name);
+  const [tlo, thi] = warped ? [X.fwd(lo), X.fwd(hi)] : [lo, hi];
+  return Array.from({ length: count }, (_, i) => {
+    if (!warped) return lo + ((hi - lo) * i) / (count - 1);
+    return i === 0 ? lo : i === count - 1 ? hi : X.inv(tlo + ((thi - tlo) * i) / (count - 1));
+  });
 }
 
 /**
@@ -55,6 +80,12 @@ export function adaptiveSample(
   const tol = opts.tol ?? 0.004;
   const maxPoints = opts.maxPoints ?? 4000;
 
+  const X = scale(opts.xScale);
+  const Y = scale(opts.yScale);
+  const x0 = scaledGrid(lo, hi, init, opts.xScale);
+  // Halving runs in the scaled coordinate; a domain the scale cannot carry is halved as it is.
+  const warped = warpsDomain(lo, hi, opts.xScale);
+
   const ys = new Map<number, number>();
   const at = (x: number): number => {
     let y = ys.get(x);
@@ -64,29 +95,30 @@ export function adaptiveSample(
     }
     return y;
   };
-
-  const x0 = Array.from({ length: init }, (_, i) => lo + ((hi - lo) * i) / (init - 1));
   for (const x of x0) at(x);
 
-  const finite = [...ys.values()].filter(Number.isFinite);
+  // The bend is read in the scaled heights: a value the scale cannot carry (`Log` of 0) is a gap.
+  const sy = (y: number): number => Y.fwd(y);
+  const finite = [...ys.values()].map(sy).filter(Number.isFinite);
   const [yLo, yHi] = minMax(finite);
   const span = finite.length > 0 ? yHi - yLo || Math.abs(finite[0]) || 1 : 1;
 
   const shouldSplit = (a: number, m: number, b: number): boolean => {
-    const fa = Number.isFinite(a);
-    const fm = Number.isFinite(m);
-    const fb = Number.isFinite(b);
+    const [ta, tm, tb] = [sy(a), sy(m), sy(b)];
+    const fa = Number.isFinite(ta);
+    const fm = Number.isFinite(tm);
+    const fb = Number.isFinite(tb);
     // A finiteness transition (a pole/edge) is worth localizing.
     if (fa !== fm || fm !== fb) return true;
     if (!fm) return false;
     // How far the midpoint sits off the straight chord, relative to the span.
-    return Math.abs(m - (a + b) / 2) > tol * span;
+    return Math.abs(tm - (ta + tb) / 2) > tol * span;
   };
 
   const rec = (xa: number, xb: number, ya: number, yb: number, depth: number): void => {
     if (depth >= maxDepth || ys.size >= maxPoints) return;
-    const xm = (xa + xb) / 2;
-    if (xm === xa || xm === xb) return; // floating-point floor
+    const xm = warped ? X.inv((X.fwd(xa) + X.fwd(xb)) / 2) : (xa + xb) / 2;
+    if (!(xm > xa && xm < xb)) return; // floating-point floor
     const ym = at(xm);
     if (shouldSplit(ya, ym, yb)) {
       rec(xa, xm, ya, ym, depth + 1);
@@ -114,6 +146,9 @@ export function adaptiveParam(
   const maxDepth = Math.max(0, opts.maxDepth ?? 6);
   const tol = opts.tol ?? 0.004;
   const maxPoints = opts.maxPoints ?? 4000;
+  const [X, Y] = [scale(opts.xScale), scale(opts.yScale)];
+  // The curve bends in the plane the axes draw: a point is read through the scales, a value they cannot carry is a gap.
+  const flat = (p: readonly [number, number]): readonly [number, number] => [X.fwd(p[0]), Y.fwd(p[1])];
 
   const pts = new Map<number, readonly [number, number]>();
   const at = (t: number): readonly [number, number] => {
@@ -128,7 +163,7 @@ export function adaptiveParam(
   for (const t of t0) at(t);
 
   // Scale the deviation test by the curve's bounding-box diagonal.
-  const finite = [...pts.values()].filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y));
+  const finite = [...pts.values()].map(flat).filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y));
   const xs = finite.map((p) => p[0]);
   const ys = finite.map((p) => p[1]);
   const [xLo, xHi] = minMax(xs);
@@ -141,6 +176,7 @@ export function adaptiveParam(
     m: readonly [number, number],
     b: readonly [number, number],
   ): boolean => {
+    [a, m, b] = [flat(a), flat(m), flat(b)];
     if (ok(a) !== ok(m) || ok(m) !== ok(b)) return true;
     if (!ok(m)) return false;
     // Distance of the midpoint from the chord's midpoint, relative to the box.
@@ -177,9 +213,20 @@ export interface SeriesOptions {
   readonly parametric?: boolean;
   /** Where a curve of x is cut (`Exclusions`); `Automatic`, the jumps the samples show, when left out. */
   readonly exclusions?: Exclusions;
+  /** Item `k`'s clause selector (a `Piecewise`'s active clause as a function of x), where it has one; `Automatic` also cuts where it jumps. */
+  readonly pieces?: (k: number) => ((x: number) => number) | undefined;
   /** Times a step may be halved where the curve bends (`MaxRecursion`); `DEFAULT_RECURSION` when left out. */
   readonly maxRecursion?: number;
+  /** The axes' `ScalingFunctions`: samples are even, and bends measured, in the scaled plane; linear when left out. */
+  readonly xScale?: string;
+  readonly yScale?: string;
 }
+
+/** The scales of `options` as the samplers read them. */
+const scalesOf = ({ xScale, yScale }: SeriesOptions): { xScale?: string; yScale?: string } => ({
+  ...(xScale !== undefined && { xScale }),
+  ...(yScale !== undefined && { yScale }),
+});
 
 /**
  * A curve of x over `[lo, hi]`: `count` samples, refined where it bends unless `refine` is off, and cut
@@ -192,29 +239,46 @@ function sampleCurve(
   options: SeriesOptions,
   refine: boolean,
   line: boolean,
+  piece?: (x: number) => number,
 ): PlotPoint[] {
   const sampled = refine
     ? adaptiveSample(f, lo, hi, {
         init: count,
         ...(options.maxRecursion !== undefined && { maxDepth: options.maxRecursion }),
+        ...scalesOf(options),
       })
-    : Array.from({ length: count }, (_, i) => {
-        const x = lo + ((hi - lo) * i) / (count - 1);
-        return { x, y: f(x) };
-      });
-  return line ? excluded(f, sampled, options.exclusions) : sampled;
+    : scaledGrid(lo, hi, count, options.xScale).map((x) => ({ x, y: f(x) }));
+  return line ? excluded(f, sampled, options.exclusions, piece) : sampled;
 }
 
 /** What a parametric plot says of a body that is not `(x(t), y(t))`: it draws nothing and names why. */
 const notPair = (count: number): string =>
   `A parametric curve is (x(t), y(t)); this has ${count} component${count === 1 ? "" : "s"}, so nothing is drawn.`;
 
+/** What a curve says when it has samples and none is a point: it would draw an empty frame. */
+const NO_REAL_VALUE = "This has no real value at any sample, so nothing is drawn for it.";
+
+/** `name`'s note that it sampled but never to a point; without a name, the sentence alone. */
+export const noRealValueNote = (name?: string): string => (name ? `${name}: ${NO_REAL_VALUE}` : NO_REAL_VALUE);
+
+/** Whether `samples` has some and none is a point (an undeclared head, a domain outside its definition). */
+export const sampledNoPoint = <T>(samples: readonly T[], isPoint: (sample: T) => boolean): boolean =>
+  samples.length > 0 && !samples.some(isPoint);
+
+/** `series` with a note on each that sampled but never to a point. */
+const notingEmpty = (series: PlotSeries[]): PlotSeries[] =>
+  series.map((s) =>
+    s.notes === undefined && sampledNoPoint(s.points, (p) => Number.isFinite(p.x) && Number.isFinite(p.y))
+      ? { ...s, notes: [noRealValueNote(s.name)] }
+      : s,
+  );
+
 /**
  * The series `<Plot>` draws: `items` sampled over the domain by `at(k)`, item `k` as a
  * function of the plot variable. A pair of items is a parametric curve when asked; items that
  * are all points are data; otherwise each item is a curve, sampled adaptively unless not.
  */
-export function plotSeries(
+function seriesOver(
   items: readonly SeriesItem[],
   at: (k: number) => (t: number) => number,
   options: SeriesOptions,
@@ -231,7 +295,7 @@ export function plotSeries(
     const fyn = at(1);
     const trace = (t: number): [number, number] => [fxn(t), fyn(t)];
     const points = useAdaptive
-      ? adaptiveParam(trace, lo, hi, { init: count })
+      ? adaptiveParam(trace, lo, hi, { init: count, ...scalesOf(options) })
       : ts.map((t) => {
           const [x, y] = trace(t);
           return { x, y };
@@ -246,7 +310,7 @@ export function plotSeries(
   return items.map((item, k) => {
     const en = at(k);
     return {
-      points: sampleCurve(en, [lo, hi], count, options, useAdaptive, style === "line"),
+      points: sampleCurve(en, [lo, hi], count, options, useAdaptive, style === "line", options.pieces?.(k)),
       style,
       label: items.length > 1 ? item.label : undefined,
       name: item.label,
@@ -343,7 +407,7 @@ export function budgeted(counts: readonly number[]): number[] {
  * is sampled over the window's x-range alone, `pixels` points wide; a parametric curve over the
  * runs of `t` that pass through the window. No window is `plotSeries` itself.
  */
-export function plotSeriesIn(
+function seriesIn(
   items: readonly SeriesItem[],
   at: (k: number) => (t: number) => number,
   options: SeriesOptions,
@@ -355,12 +419,12 @@ export function plotSeriesIn(
     (options.parametric === true && items.length !== 2) ||
     (items.length > 0 && items.every((item) => item.point !== undefined))
   )
-    return plotSeries(items, at, options);
+    return seriesOver(items, at, options);
   const [lo, hi] = options.domain;
   const style = options.mode === "points" ? "points" : "line";
   const refine = options.adaptive !== false && style === "line";
   if (options.parametric === true && items.length === 2) {
-    if (window.y === undefined) return plotSeries(items, at, options);
+    if (window.y === undefined) return seriesOver(items, at, options);
     const [fxn, fyn] = [at(0), at(1)];
     const trace = (t: number): [number, number] => [fxn(t), fyn(t)];
     const runs = runsThrough(trace, lo, hi, coarseSamples(options.samples), window as Required<PlotWindow>);
@@ -369,7 +433,7 @@ export function plotSeriesIn(
       .flatMap((run, i) => {
         const init = inits[i]!;
         const sampled = refine
-          ? adaptiveParam(trace, run.lo, run.hi, { init, maxPoints: init * 2 })
+          ? adaptiveParam(trace, run.lo, run.hi, { init, maxPoints: init * 2, ...scalesOf(options) })
           : Array.from({ length: init }, (_, i) => {
               const [x, y] = trace(run.lo + ((run.hi - run.lo) * i) / (init - 1));
               return { x, y };
@@ -384,7 +448,9 @@ export function plotSeriesIn(
   const count = clampCount(pixels);
   return items.map((item, k) => {
     const en = at(k);
-    const sampled = !(a < b) ? [] : sampleCurve(en, [a, b], count, options, refine, style === "line");
+    const sampled = !(a < b)
+      ? []
+      : sampleCurve(en, [a, b], count, options, refine, style === "line", options.pieces?.(k));
     return {
       points: sampled,
       style,
@@ -394,6 +460,12 @@ export function plotSeriesIn(
     };
   });
 }
+
+/** The series `<Plot>` draws (`seriesOver`), each that sampled to no point saying so. */
+export const plotSeries = (...args: Parameters<typeof seriesOver>): PlotSeries[] => notingEmpty(seriesOver(...args));
+
+/** `plotSeries` over a window (`seriesIn`). */
+export const plotSeriesIn = (...args: Parameters<typeof seriesIn>): PlotSeries[] => notingEmpty(seriesIn(...args));
 
 /** `iv` moved by `by`, kept within `whole`. */
 export function slideInterval(

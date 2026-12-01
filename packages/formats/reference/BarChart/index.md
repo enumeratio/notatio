@@ -6,6 +6,7 @@ summary: Wolfram's own BarChart, held inert -- the expression is what a workshee
 names:
   wolframIdentity: true
 options:
+  - ChartLabels
   - ColorFunction
   - GridLines
   - PlotLabel

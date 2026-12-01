@@ -110,24 +110,21 @@
   },
   "ComplexPlot3D(1/(z^2 + 1), (z, -2 - 2 * i, 2 + 2 * i))": {
     "rendering": {
-      "tag": "notatio-complex-plot-3d",
+      "tag": "graphics-3d-box",
       "attributes": {
-        "value": "1 / (z ^ 2 + 1)",
-        "var": "z",
-        "domain": "-2,2,-2,2"
+        "value": "ComplexPlot3D(1 / (z ^ 2 + 1), (z, -2 - 2i, 2 + 2i))"
       }
     },
-    "markup": "<notatio-complex-plot-3d value=\"1 / (z ^ 2 + 1)\" var=\"z\" domain=\"-2,2,-2,2\"></notatio-complex-plot-3d>"
+    "markup": "<graphics-3d-box value=\"ComplexPlot3D(1 / (z ^ 2 + 1), (z, -2 - 2i, 2 + 2i))\"></graphics-3d-box>"
   },
   "ComplexPlot3D(Gamma(z), z)": {
     "rendering": {
-      "tag": "notatio-complex-plot-3d",
+      "tag": "graphics-3d-box",
       "attributes": {
-        "value": "gamma(z)",
-        "var": "z"
+        "value": "ComplexPlot3D(gamma(z), z)"
       }
     },
-    "markup": "<notatio-complex-plot-3d value=\"gamma(z)\" var=\"z\"></notatio-complex-plot-3d>"
+    "markup": "<graphics-3d-box value=\"ComplexPlot3D(gamma(z), z)\"></graphics-3d-box>"
   },
   "ListPlot([1, 4, 9, 16])": {
     "rendering": {

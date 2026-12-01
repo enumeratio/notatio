@@ -1,0 +1,3 @@
+id	in
+cube-straight	LogLogPlot[Power[x, 3], List[x, 1, 100]]
+three-powers	LogLogPlot[List[x, Power[x, 2], Power[x, 3]], List[x, 1, 100]]

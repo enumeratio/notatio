@@ -171,6 +171,9 @@ const pointsOfRole = (box: Box, role: string): number[][] =>
     .filter((i) => i.role === role)
     .flatMap((i) => optionsOfBox(i.prim).Points as number[][]);
 
+/** The points marked as outliers, near and far. */
+const outlierPoints = (box: Box): number[][] => [...pointsOfRole(box, "Outliers"), ...pointsOfRole(box, "FarOutliers")];
+
 const SKEWED = [1, 2, 3, 4, 5, 6, 7, 8, 30];
 
 test("the quartiles are Wolfram's Quartiles: {11/4, 5, 29/4} of 1..8 and 30", () => {
@@ -185,7 +188,7 @@ test("without the Outliers spec the whiskers run to the minimum and maximum", ()
     [0.5, 1],
     [0.5, 30],
   ]);
-  expect(pointsOfRole(box, "Outliers")).toEqual([]);
+  expect(outlierPoints(box)).toEqual([]);
 });
 
 test('"Outliers" ends the whisker at the last point inside the fence and marks the points beyond it', () => {
@@ -197,19 +200,34 @@ test('"Outliers" ends the whisker at the last point inside the fence and marks t
     [0.5, 1],
     [0.5, 8],
   ]);
-  expect(pointsOfRole(box, "Outliers")).toEqual([[0.5, 30]]);
+  expect(outlierPoints(box)).toEqual([[0.5, 30]]);
   // Both ends of the data are in the window, the outlier too.
   expect(optionsOfBox(node(box)).PlotRange).toBeDefined();
 });
 
+test("a near outlier and a far one are the same marker in two tones", () => {
+  const data = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 25, 60];
+  const s = fiveNumberSummary(data, true)!;
+  expect([s.q1, s.median, s.q3]).toEqual([4, 15 / 2, 11]);
+  expect(s.outliers).toEqual([25, 60]);
+  expect(s.far).toEqual([60]);
+  const items = plotItems(node(boxWhiskerChartBox([data], { outliers: true })));
+  const near = items.filter((i) => i.role === "Outliers");
+  const far = items.filter((i) => i.role === "FarOutliers");
+  expect(near.map((i) => optionsOfBox(i.prim).Points)).toEqual([[[0.5, 25]]]);
+  expect(far.map((i) => optionsOfBox(i.prim).Points)).toEqual([[[0.5, 60]]]);
+  expect(near[0]!.prim[0]).toBe(far[0]!.prim[0]);
+  // The page's foreground and its half tone: a color of the page, not a literal black and gray.
+  expect(near[0]!.look.FaceForm).toBe("var(--notatio-fg, currentColor)");
+  expect(far[0]!.look.FaceForm).toBe("color-mix(in oklab, var(--notatio-fg, currentColor) 50%, transparent)");
+});
+
 test('BoxWhiskerChart(data, "Outliers") asks for it, and a list of specs may hold it', () => {
-  expect(pointsOfRole(boxOf('BoxWhiskerChart([1, 2, 3, 4, 5, 6, 7, 8, 30], "Outliers")'), "Outliers")).toEqual([
+  expect(outlierPoints(boxOf('BoxWhiskerChart([1, 2, 3, 4, 5, 6, 7, 8, 30], "Outliers")'))).toEqual([[0.5, 30]]);
+  expect(outlierPoints(boxOf('BoxWhiskerChart([1, 2, 3, 4, 5, 6, 7, 8, 30], ["Notched", "Outliers"])'))).toEqual([
     [0.5, 30],
   ]);
-  expect(
-    pointsOfRole(boxOf('BoxWhiskerChart([1, 2, 3, 4, 5, 6, 7, 8, 30], ["Notched", "Outliers"])'), "Outliers"),
-  ).toEqual([[0.5, 30]]);
-  expect(pointsOfRole(boxOf("BoxWhiskerChart([1, 2, 3, 4, 5, 6, 7, 8, 30])"), "Outliers")).toEqual([]);
+  expect(outlierPoints(boxOf("BoxWhiskerChart([1, 2, 3, 4, 5, 6, 7, 8, 30])"))).toEqual([]);
 });
 
 test("box-whisker chart labels render under each box", () => {

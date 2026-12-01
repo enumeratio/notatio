@@ -2,6 +2,7 @@
 // target. A field is evaluated by a fragment shader over a full-screen triangle into an RGBA32F target
 // (`EXT_color_buffer_float`) and read back; a portrait draws straight to its canvas. Where WebGL2 or the
 // float extension is missing, every entry point answers null or undefined and the caller takes its CPU path.
+// A program may also bring its own vertex shader (`compileProgram`'s third argument): the 3-D backend's.
 
 /** What every fragment shader starts with: GLSL ES 3.00 and full-precision floats. */
 export const GLSL_HEADER = "#version 300 es\nprecision highp float;\nprecision highp int;\n";
@@ -19,23 +20,28 @@ const BLOCK_BINDING = 0;
 const programs = new WeakMap<WebGL2RenderingContext, Map<string, WebGLProgram | null>>();
 
 /**
- * `fragment` linked with the full-screen vertex shader, or undefined when either stage does not
- * compile or the link fails (the info log goes to the debug console). The program is cached on the
- * source text, so a source that failed is not tried twice.
+ * `fragment` linked with `vertex` (the full-screen vertex shader when none is given), or undefined when
+ * either stage does not compile or the link fails (the info log goes to the debug console). The program is
+ * cached per context on the source text, so a source that failed is not tried twice.
  */
-export function compileProgram(gl: WebGL2RenderingContext, fragment: string): WebGLProgram | undefined {
+export function compileProgram(
+  gl: WebGL2RenderingContext,
+  fragment: string,
+  vertex: string = FULLSCREEN_VERTEX,
+): WebGLProgram | undefined {
   let cache = programs.get(gl);
   if (!cache) programs.set(gl, (cache = new Map()));
-  const cached = cache.get(fragment);
+  const key = vertex === FULLSCREEN_VERTEX ? fragment : `${vertex}\u0000${fragment}`;
+  const cached = cache.get(key);
   if (cached !== undefined) return cached ?? undefined;
-  const program = link(gl, fragment);
-  cache.set(fragment, program ?? null);
+  const program = link(gl, fragment, vertex);
+  cache.set(key, program ?? null);
   return program;
 }
 
-function link(gl: WebGL2RenderingContext, fragment: string): WebGLProgram | undefined {
+function link(gl: WebGL2RenderingContext, fragment: string, vertex: string): WebGLProgram | undefined {
   const stages = [
-    [gl.VERTEX_SHADER, FULLSCREEN_VERTEX],
+    [gl.VERTEX_SHADER, vertex],
     [gl.FRAGMENT_SHADER, fragment],
   ] as const;
   const shaders: WebGLShader[] = [];

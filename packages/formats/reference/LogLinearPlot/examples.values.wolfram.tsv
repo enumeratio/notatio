@@ -1,0 +1,3 @@
+id	in
+log-straight	LogLinearPlot[Log[10, x], List[x, 1, 1000]]
+log-waves	LogLinearPlot[Sin[Times[2, Pi, Log[10, x]]], List[x, 1, 10000]]

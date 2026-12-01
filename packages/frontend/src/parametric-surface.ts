@@ -6,6 +6,7 @@
 
 import { type Box, graphics3d, graphicsComplex3d, line3d, type OptionValue, polygon3d, tag } from "@notatio/boxes";
 import { chrome, emptyBox, type Graphics3dOptions } from "./graphics-3d-box.ts";
+import { MESH_LINE_OPACITY } from "./graphics-3d-frame.ts";
 import { meshOfGrid, type Vertex3 } from "./mesh.ts";
 import { plotPalette, rampColor } from "./plot-color.ts";
 
@@ -88,6 +89,7 @@ export function meshSettingOf(text: string | undefined): MeshSetting {
 /**
  * The surface of `grids` as a box. The first and last column or row that land on the same points are
  * one seam, welded; a node with no value is a hole. A surface with no face to draw is an empty frame.
+ * The color is the caller's choice: the head's plan sets the one-color default.
  */
 export function parametricSurfaceBox(grids: SurfaceGrids, o: SurfaceOptions = {}): Box {
   const { us, vs } = grids;
@@ -167,7 +169,7 @@ export function parametricSurfaceBox(grids: SurfaceGrids, o: SurfaceOptions = {}
     let run: number[] = [];
     const flush = (): void => {
       if (run.length >= 2)
-        lines.push(tag(line3d({ Indices: run, Thickness: 0.7, Opacity: 0.6, Role: "Mesh" }), "Mesh"));
+        lines.push(tag(line3d({ Indices: run, Thickness: 0.7, Opacity: MESH_LINE_OPACITY, Role: "Mesh" }), "Mesh"));
       run = [];
     };
     for (const entry of positions) {

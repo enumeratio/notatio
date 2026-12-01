@@ -6,12 +6,7 @@ import { renderingOf } from "@notatio/frontend/symbols";
 import type { ReferenceEntry, ReferenceExample } from "@notatio/reference";
 
 /** The elements that draw a picture; a control, a layout box or a readout is not one. */
-const PICTURE_TAGS: ReadonlySet<string> = new Set([
-  "graphics-box",
-  "graphics-3d-box",
-  "notatio-complex-plot",
-  "notatio-complex-plot-3d",
-]);
+const PICTURE_TAGS: ReadonlySet<string> = new Set(["graphics-box", "graphics-3d-box", "notatio-complex-plot"]);
 
 /** An example the page leaves out: a case kept as data, one waiting in triage, one that is not yet true. */
 const HIDDEN_ROLES: ReadonlySet<string> = new Set(["test", "triage", "aspirational"]);
@@ -33,6 +28,8 @@ export const FAMILIES = [
       "ListPolarPlot",
       "DiscretePlot",
       "LogPlot",
+      "LogLinearPlot",
+      "LogLogPlot",
       "ListLogPlot",
       "ListLogLogPlot",
     ],

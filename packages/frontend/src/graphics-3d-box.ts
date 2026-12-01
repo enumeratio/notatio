@@ -23,11 +23,10 @@ import {
   point3d,
   polygon3d,
 } from "@notatio/boxes";
-import { minMax } from "./extent.ts";
+import { minMax, type Triple } from "./extent.ts";
 import { type Gradient, sampleGradient } from "./palettes.ts";
-import { categoryColors, type ColorOptions, gradientOf, plotPalette, rampColor } from "./plot-color.ts";
+import { categoryColors, COLOR_SCALE, type ColorOptions, gradientOf, plotPalette, rampColor } from "./plot-color.ts";
 import { label, NOTE_LINE, noteLines } from "./plot-box.ts";
-import type { Triple } from "./plot3d.ts";
 import { scale } from "./scales.ts";
 
 const BG = "var(--notatio-bg, var(--vp-c-bg, #ffffff))";
@@ -317,6 +316,7 @@ export function scatterBox(points: readonly Triple[], o: ScatterOptions = {}): B
       point3d({
         Points: usable.map((p) => [...p]),
         PointColors: usable.map((p) => o.color ?? heightShade(sz(p[2]), gradient)),
+        ...(o.color === undefined && { [COLOR_SCALE]: true }),
         PointSize: o.size ?? 3.2,
         DepthCue: Math.max(0, Math.min(1, o.depthCue ?? 0.45)),
       }),
@@ -511,6 +511,7 @@ export function curveBox(points: readonly Triple[], o: CurveOptions = {}): Box {
       ? line3d({
           Points: loop.map((p) => [...p]),
           VertexColors: loop.map((_, i) => rampColor(palette, i / (loop.length - 1))),
+          [COLOR_SCALE]: true,
           Thickness: o.stroke ?? 2.4,
           Casing: true,
         })

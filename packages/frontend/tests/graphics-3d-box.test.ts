@@ -1,9 +1,10 @@
 import { graphics3d, graphics3dOf, graphicsComplex3d, isBox, makeBoxes, optionsOfBox, polygon3d } from "@notatio/boxes";
 import { parseExpression } from "@notatio/formats/expression";
 import { expect, test } from "vite-plus/test";
-import type { Triple } from "../src/plot3d.ts";
+import type { Triple } from "../src/extent.ts";
 import { plainJson } from "../src/graphics-rules.ts";
 import { gradientNamed, sampleGradient } from "../src/palettes.ts";
+import { onPage } from "../src/plot-color.ts";
 import { PLOT_NOTATION } from "../src/plot-notation.ts";
 import { barChart3dBox, curveBox, heightShade, meshBox, scatterBox, surfaceBox } from "../src/graphics-3d-box.ts";
 import { isGraphics3dBox, graphics3dHome, graphics3dSvg, unsampledGraphics3d } from "../src/graphics-3d-draw.ts";
@@ -116,7 +117,7 @@ test("the view rotates; elevation 90 flattens to a top view", () => {
     { elevation: 90 },
   );
   const slopedTop = surface(g, { axes: false }, { elevation: 90 });
-  const bare = (s: string): string => s.replace(/fill="[^"]*"/g, "");
+  const bare = (s: string): string => s.replace(/(fill|stroke)="[^"]*"/g, "");
   expect(bare(flatTop)).toBe(bare(slopedTop));
 });
 
@@ -438,8 +439,8 @@ test("a curve is drawn as cased arcs, nearer ones over farther", () => {
 });
 
 test("a curve in space colors along a cyclic rainbow unless told otherwise", () => {
-  expect(graphics3dSvg(curveBox(ring))).toContain(`stroke="${sampleGradient(gradientNamed("sinebow"), 0)}"`);
-  expect(graphics3dSvg(curveBox(ring, { gradient: "viridis" }))).toContain('stroke="#440154"');
+  expect(graphics3dSvg(curveBox(ring))).toContain(`stroke="${onPage(sampleGradient(gradientNamed("sinebow"), 0))}"`);
+  expect(graphics3dSvg(curveBox(ring, { gradient: "viridis" }))).toContain(`stroke="${onPage("#440154")}"`);
 });
 
 test("too few points, or non-finite ones, are dropped rather than poisoning the frame", () => {

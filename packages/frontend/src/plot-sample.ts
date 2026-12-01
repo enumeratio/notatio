@@ -22,7 +22,7 @@ import {
 } from "./plot-lowering.ts";
 import { curveBox } from "./graphics-3d-box.ts";
 import { colorOf } from "./graphics-rules.ts";
-import { graphics3dOptionsOf, gridAxis } from "./graphics-3d-lowering.ts";
+import { DEFAULT_PLOT_STYLE, graphics3dOptionsOf, gridAxis } from "./graphics-3d-lowering.ts";
 import type { Vertex3 } from "./mesh.ts";
 import { meshSettingOf, parametricSurfaceBox, type SurfaceGrids, type SurfaceOptions } from "./parametric-surface.ts";
 import { type PolarPoint, samplePolar } from "./polarplot.ts";
@@ -55,6 +55,8 @@ export interface PlotRuntime {
 export interface LoadedPlot {
   readonly plot: CompiledPlot;
   readonly samplers: readonly Sampler[];
+  /** `samplers`' clause selectors (`CompiledItem.piece`), where an item has a `Which` to cut at. */
+  readonly pieceSamplers: readonly (Sampler | undefined)[];
   /** The samplers of `plot.curves`, curve by curve and component by component. */
   readonly curveSamplers?: readonly (readonly Sampler[])[];
   /** Why an item cannot be sampled at all, when it has no code and the host has no way to sample it. */
@@ -133,15 +135,27 @@ export function loadCompiled(plot: CompiledPlot, runtime: PlotRuntime = {}): Loa
       log("no way to sample", item.label, failed);
       return () => Number.NaN;
     }
+    return compiledSampler(item.code);
+  };
+  const compiledSampler = (code: string): Sampler => {
     // oxlint-disable-next-line no-implied-eval -- the code is the compiler's output
-    const fn = new Function("_SYS", "_", `return (${item.code});`) as (sys: unknown, scope: Scope) => unknown;
+    const fn = new Function("_SYS", "_", `return (${code});`) as (sys: unknown, scope: Scope) => unknown;
     return (scope) => sampleNumber(fn(runtime.sys, scope));
   };
+  // A selector that cannot be sampled only costs the cut at a clause change; it is not a failure.
+  const pieceOf = ({ piece }: CompiledItem): Sampler | undefined =>
+    piece === undefined
+      ? undefined
+      : piece.code === undefined
+        ? runtime.evaluate?.(piece)
+        : compiledSampler(piece.code);
   const samplers = plot.items.map(samplerOf);
+  const pieceSamplers = plot.items.map(pieceOf);
   const curveSamplers = plot.curves?.map((curve) => curve.map(samplerOf));
   return {
     plot,
     samplers,
+    pieceSamplers,
     ...(curveSamplers && { curveSamplers }),
     ...(failed !== undefined && { failed }),
     scope: () => ({ ...runtime.scope }),
@@ -186,12 +200,18 @@ export function curvesOf(
       return fns[k]!(scope);
     };
   const options = {
+    pieces: (k: number): ((t: number) => number) | undefined => {
+      const piece = loaded.pieceSamplers[k];
+      return piece && ((t) => ((scope[variable] = t), piece(scope)));
+    },
     domain: spanOf(settings["domain"]) ?? DEFAULT_DOMAIN,
     samples: Number(settings["samples"]) || DEFAULT_SAMPLES,
     mode: settings["mode"],
     adaptive: settings["adaptive"] !== "false",
     parametric: settings["parametric"] !== undefined && settings["parametric"] !== "false",
     ...exclusionsOf(settings["exclusions"]),
+    ...(settings["x-scale"] && { xScale: settings["x-scale"] }),
+    ...(settings["y-scale"] && { yScale: settings["y-scale"] }),
     ...(Number.isInteger(Number(settings["max-recursion"])) &&
       settings["max-recursion"] !== "" && { maxRecursion: Number(settings["max-recursion"]) }),
   };
@@ -516,7 +536,10 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
         ...(ratios.length === 3 && ratios.every((n) => Number.isFinite(n) && n > 0)
           ? { boxRatios: ratios as unknown as [number, number, number] }
           : {}),
-        ...(style !== undefined && { color: style }),
+        // One color unless `ColorFunction` asks for a gradient: a gradient of height is arbitrary on a torus.
+        ...(style !== undefined || (settings["gradient"] === undefined && colorBy === undefined)
+          ? { color: style ?? DEFAULT_PLOT_STYLE }
+          : {}),
         ...(colorBy !== undefined && { colorArgument: colorBy }),
         ...(radius !== undefined && { radius }),
       };
