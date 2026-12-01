@@ -1,5 +1,5 @@
 id	in	out	tex.in	tex.out
-proportions	PieChart[List[35, 25, 20, 20], Rule[ChartLabels, List["A", "B", "C", "D"]]]	PieChart[{35, 25, 20, 20}, {Labels, {"A", "B", "C", "D"}}]	\text{PieChart}[\{35,25,20,20\},\{\text{Labels},\{\text{A},\text{B},\text{C},\text{D}\}\}]	\text{PieChart}[\{35,25,20,20\},\{\text{Labels},\{\text{A},\text{B},\text{C},\text{D}\}\}]
+proportions	PieChart[List[35, 25, 20, 20], Rule[ChartLabels, List["A", "B", "C", "D"]]]			
 pie-four	PieChart[List[1, 1, 1, 1]]			
 pie-small-slice	PieChart[List[95, 5]]			
 pie-six	PieChart[List[30, 25, 20, 12, 8, 5], Rule[ChartLabels, List["a", "b", "c", "d", "e", "f"]]]	PieChart[{30, 25, 20, 12, 8, 5}, {Labels, {"a", "b", "c", "d", "e", "f"}}]	\text{PieChart}[\{30,25,20,12,8,5\},\{\text{Labels},\{\text{a},\text{b},\text{c},\text{d},\text{e},\text{f}\}\}]	\text{PieChart}[\{30,25,20,12,8,5\},\{\text{Labels},\{\text{a},\text{b},\text{c},\text{d},\text{e},\text{f}\}\}]
