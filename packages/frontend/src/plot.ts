@@ -252,14 +252,21 @@ function sampleCurve(
 const notPair = (count: number): string =>
   `A parametric curve is (x(t), y(t)); this has ${count} component${count === 1 ? "" : "s"}, so nothing is drawn.`;
 
-/** What a series says when it has samples and none is a point: it would draw an empty frame. */
+/** What a curve says when it has samples and none is a point: it would draw an empty frame. */
 const NO_REAL_VALUE = "This has no real value at any sample, so nothing is drawn for it.";
 
-/** `series` with a note on each that sampled but never to a point (an undeclared head, a domain outside its definition). */
+/** `name`'s note that it sampled but never to a point; without a name, the sentence alone. */
+export const noRealValueNote = (name?: string): string => (name ? `${name}: ${NO_REAL_VALUE}` : NO_REAL_VALUE);
+
+/** Whether `samples` has some and none is a point (an undeclared head, a domain outside its definition). */
+export const sampledNoPoint = <T>(samples: readonly T[], isPoint: (sample: T) => boolean): boolean =>
+  samples.length > 0 && !samples.some(isPoint);
+
+/** `series` with a note on each that sampled but never to a point. */
 const notingEmpty = (series: PlotSeries[]): PlotSeries[] =>
   series.map((s) =>
-    s.points.length > 0 && s.notes === undefined && !s.points.some((p) => Number.isFinite(p.x) && Number.isFinite(p.y))
-      ? { ...s, notes: [s.name ? `${s.name}: ${NO_REAL_VALUE}` : NO_REAL_VALUE] }
+    s.notes === undefined && sampledNoPoint(s.points, (p) => Number.isFinite(p.x) && Number.isFinite(p.y))
+      ? { ...s, notes: [noRealValueNote(s.name)] }
       : s,
   );
 
