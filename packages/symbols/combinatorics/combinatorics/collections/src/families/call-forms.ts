@@ -27,6 +27,7 @@
 // for, confined to the one file that needs it.
 import {
   bigRationalAt,
+  canonicalCall,
   type Engine,
   type Expr,
   extendHead,
@@ -603,23 +604,17 @@ export function declareCallForms(ce: Engine): void {
   extendHead(ce, "Permutations", {
     addSignature: `(integer<0..>) -> indexed_collection<${permutationType ?? "list<integer>"}>`,
   });
-  // The joined signature types `Permutations(5)` as native's `list<list<integer>>` (0.204.5), so `At(Permutations(5), 3)`
-  // is a `list<integer>` and a statistic over a permutation (`CycleCount`) rejects it. An integer operand is the family
-  // it evaluates to, so it is written as that at canonicalization, where its type is the carrier's.
-  {
-    const operator = (ce.lookupDefinition("Permutations") as { operator?: { canonical?: unknown } } | undefined)
-      ?.operator;
-    const native = operator?.canonical as
-      | ((ops: readonly Expr[], options: unknown) => Expr | null | undefined)
-      | undefined;
-    extendHead(ce, "Permutations", {
-      canonical: (ops: readonly Expr[], options: unknown) =>
-        ops.length === 1 && (integerAt(ops[0]!) ?? -1) >= 0
-          ? ce.function("SymmetricGroup", [ce.number(integerAt(ops[0]!)!)])
-          : native?.(ops, options),
-      compile: "builtin",
-    } as never);
-  }
+  // compute-engine's `Permutations(n)` is typed `list<list<integer>>` (0.204.5), so `At(Permutations(5), 3)` is a
+  // `list<integer>` and a statistic over a permutation (`CycleCount`) rejects it. An integer operand is the family it
+  // evaluates to, so it is written as that at canonicalization, where its type is the carrier's; every other call is
+  // canonicalized as compute-engine's own.
+  extendHead(ce, "Permutations", {
+    canonical: (ops: readonly Expr[]) =>
+      ops.length === 1 && (integerAt(ops[0]!) ?? -1) >= 0
+        ? ce.function("SymmetricGroup", [ce.number(integerAt(ops[0]!)!)])
+        : canonicalCall(ce, "Permutations", ops),
+    compile: "builtin",
+  } as never);
   wrapOperator(
     ce,
     ["Permutations"],

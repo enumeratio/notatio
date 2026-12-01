@@ -6,7 +6,10 @@ import { type Engine, widenSignatureKeepingNative, wrapOperator } from "@notatio
 
 /** Declare the clamping widening on `ce`. */
 export function declareRoundingHeads(ce: Engine): void {
-  // Chop(x, tolerance) is compute-engine's own since 0.204 (a float operand gives a float zero); ours is retired.
+  // Chop(x, tolerance) is compute-engine's own since 0.204 (a float operand gives a float zero), and its evaluator is kept. Native
+  // types the operand as a number, which makes `Chop(Dot(u, Transpose(u)))` an error before the matrix is known: the signature
+  // admits any operand and hands a number to native's handler.
+  widenSignatureKeepingNative(ce, "Chop", "(any, number?) -> any");
 
   // Clamp(x, lower, upper, vLower, vUpper): Wolfram's Clip[x, {lower, upper}, {vLower,
   // vUpper}] -- replacement values outside the range, rather than the nearer bound.

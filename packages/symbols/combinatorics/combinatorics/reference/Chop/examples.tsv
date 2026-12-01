@@ -5,12 +5,12 @@ negative-values-chop-the-same-way			[Chop, -1e-11]	{num: "0.0"}	Negative values 
 chops-the-real-and-imaginary-parts-independently			[Chop, [Complex, 1e-12, 3]]	[Complex, {num: "0.0"}, {num: "3.0"}]	Chops the real and imaginary parts independently		
 chop-0p001-0p0001-keeps-a-value-inside-the		test	[Chop, 0.001, 0.0001]	0.001	A tighter tolerance keeps a value the default second-argument threshold would chop		
 chop-1e-15-with-the-default-tolerance		test	[Chop, 1e-15]	{num: "0.0"}			
-chops-parts-independently-with-a-tolerance		test	[Chop, [Complex, 0.005, 3], 0.01]	[Complex, 0, 3]	With an explicit tolerance, still chops the real and imaginary parts independently		
+chops-parts-independently-with-a-tolerance		test	[Chop, [Complex, 0.005, 3], 0.01]	[Complex, {num: "0.0"}, {num: "3.0"}]	With an explicit tolerance, still chops the real and imaginary parts independently		
 threads-element-wise-over-a-list	Scope		[Chop, [List, 1.2, 1e-11, 3.5]]	[List, 1.2, {num: "0.0"}, 3.5]	Threads element-wise over a list		
 a-negligible-imaginary-part-is-dropped-leaving-a	Scope		[Chop, [Add, 1, [Complex, 0, 1e-14]]]	{num: "1.0"}	A negligible imaginary part is dropped, leaving a real number		
 stays-symbolic	Scope		[Chop, x]	[Chop, x]	Stays symbolic	unevaluated	We leave the call unevaluated; Wolfram answers x.
 exact-numbers-not-near-zero-pass-through	Scope		[Chop, [Rational, 1, 3]]	[Rational, 1, 3]	Exact numbers not near zero pass through		
-a-second-argument-sets-the-tolerance-here	Scope		[Chop, 0.001, 0.01]	0	A second argument sets the tolerance, here chopping anything below 0.01		
+a-second-argument-sets-the-tolerance-here	Scope		[Chop, 0.001, 0.01]	{num: "0.0"}	A second argument sets the tolerance, here chopping anything below 0.01		
 and-a-tighter-tolerance-keeps-a-value-the	Scope		[Chop, 1e-15, 1e-20]	1e-15	...and a tighter tolerance keeps a value the default would chop		
 cleans-up-the-floating-point-residue-from	Applications		[Chop, [Subtract, [Multiply, 3, [N, [Divide, 1, 3]]], 1]]	{num: "0.0"}	Cleans up the floating-point residue from computing $3\times(1/3)-1$ numerically		
 only-the-value-s-own-magnitude-matters-this	Possible issues		[Chop, [Add, 1, 1e-12]]	1.000000000001	Only the value's own magnitude matters -- this stays as is since it isn't close to 0, even though it's close to the integer 1		

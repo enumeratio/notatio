@@ -140,6 +140,11 @@ function acceptsShape(n: Shape, d: Shape, resultReplaced: boolean): boolean {
   return true;
 }
 
+/** Heads whose signature is deliberately not native's, apart from the `NOT_YET_KEPT` list's domain widening: IntegerPartitions
+ *  lists IntegerPartition values (a carrier, typed as such) where compute-engine's lists lists of integers, and takes
+ *  three operands where native's takes four (how many to list). */
+const OWN_RESULT = new Set(["IntegerPartitions"]);
+
 test("a head with a native signature keeps it, or is a deliberate widening that takes every native call", () => {
   const replaced = changed.filter((n) => !keepsNative(signatureOf(bare, n)!, signatureOf(full, n)!));
   expect(
@@ -147,7 +152,9 @@ test("a head with a native signature keeps it, or is a deliberate widening that 
     "replaces the native signature and is not listed as deliberate",
   ).toEqual([]);
   expect(
-    replaced.filter((n) => !acceptsNative(signatureOf(bare, n)!, signatureOf(full, n)!, n in RESULT_REPLACED)),
+    replaced.filter(
+      (n) => !OWN_RESULT.has(n) && !acceptsNative(signatureOf(bare, n)!, signatureOf(full, n)!, n in RESULT_REPLACED),
+    ),
     "a widening that no longer takes a call the native signature takes",
   ).toEqual([]);
 });

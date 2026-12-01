@@ -297,6 +297,7 @@ export {
   type Type,
 } from "./facade.ts";
 export { applyFunction } from "./apply-function.ts";
+export { canonicalCall } from "./ce-internals.ts";
 export { latexEntries, type LatexReader, type LatexRule, type LatexWriter } from "./latex.ts";
 export { onlyForIntegers, refusing } from "./compile-guards.ts";
 export { ce0204Decline, CE_0204_DEFECTS } from "./ce-0204.ts";
