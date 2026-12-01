@@ -198,13 +198,34 @@ function compileItem(e: Expression, spec: PlotCompileSpec, unknowns: readonly st
 }
 
 /**
+ * `Piecewise({{value, cond}, …}[, default])` as compute-engine's `Which(cond, value, …, True, default)`:
+ * `Piecewise` is not one of its heads, so left alone it neither compiles nor evaluates, and the plot samples
+ * to nothing. The default is 0, as in Wolfram. Every route (compiled, interpreted, a kernel's) reads the result.
+ */
+export function lowerPiecewise(json: unknown): unknown {
+  if (!Array.isArray(json)) return json;
+  const lowered = json.map((part, k) => (k === 0 ? part : lowerPiecewise(part)));
+  if (lowered[0] !== "Piecewise") return lowered;
+  const [, cases, fallback = 0] = lowered as [string, unknown, unknown?];
+  if (
+    !Array.isArray(cases) ||
+    cases[0] !== "List" ||
+    !cases.slice(1).every((c) => Array.isArray(c) && c[0] === "List" && c.length === 3)
+  )
+    return lowered;
+  const pairs = (cases.slice(1) as unknown[][]).flatMap(([, value, cond]) => [cond, value]);
+  return ["Which", ...pairs, "True", fallback];
+}
+
+/**
  * `json` compiled as `spec` asks, on `ce`. A plot's variables are real: its samplers pass numbers, and
  * the GPU's real-only lowerings take no complex argument. So the names the expression leaves free are
  * declared real, in a scope of their own, for this compile: an engine that already inferred them
  * complex from an earlier use (`HurwitzZeta(x, y)` boxed once) would otherwise emit code reading a
  * complex value from a number, or refuse a real-only lowering, by the order the page asked in.
  */
-export function compilePlot(ce: ComputeEngine, json: unknown, spec: PlotCompileSpec): CompiledPlot {
+export function compilePlot(ce: ComputeEngine, source: unknown, spec: PlotCompileSpec): CompiledPlot {
+  const json = lowerPiecewise(source);
   ce.pushScope();
   let names: string[];
   try {
