@@ -213,6 +213,8 @@ export interface SeriesOptions {
   readonly parametric?: boolean;
   /** Where a curve of x is cut (`Exclusions`); `Automatic`, the jumps the samples show, when left out. */
   readonly exclusions?: Exclusions;
+  /** Item `k`'s clause selector (a `Piecewise`'s active clause as a function of x), where it has one; `Automatic` also cuts where it jumps. */
+  readonly pieces?: (k: number) => ((x: number) => number) | undefined;
   /** Times a step may be halved where the curve bends (`MaxRecursion`); `DEFAULT_RECURSION` when left out. */
   readonly maxRecursion?: number;
   /** The axes' `ScalingFunctions`: samples are even, and bends measured, in the scaled plane; linear when left out. */
@@ -237,6 +239,7 @@ function sampleCurve(
   options: SeriesOptions,
   refine: boolean,
   line: boolean,
+  piece?: (x: number) => number,
 ): PlotPoint[] {
   const sampled = refine
     ? adaptiveSample(f, lo, hi, {
@@ -245,7 +248,7 @@ function sampleCurve(
         ...scalesOf(options),
       })
     : scaledGrid(lo, hi, count, options.xScale).map((x) => ({ x, y: f(x) }));
-  return line ? excluded(f, sampled, options.exclusions) : sampled;
+  return line ? excluded(f, sampled, options.exclusions, piece) : sampled;
 }
 
 /** What a parametric plot says of a body that is not `(x(t), y(t))`: it draws nothing and names why. */
@@ -307,7 +310,7 @@ function seriesOver(
   return items.map((item, k) => {
     const en = at(k);
     return {
-      points: sampleCurve(en, [lo, hi], count, options, useAdaptive, style === "line"),
+      points: sampleCurve(en, [lo, hi], count, options, useAdaptive, style === "line", options.pieces?.(k)),
       style,
       label: items.length > 1 ? item.label : undefined,
       name: item.label,
@@ -445,7 +448,9 @@ function seriesIn(
   const count = clampCount(pixels);
   return items.map((item, k) => {
     const en = at(k);
-    const sampled = !(a < b) ? [] : sampleCurve(en, [a, b], count, options, refine, style === "line");
+    const sampled = !(a < b)
+      ? []
+      : sampleCurve(en, [a, b], count, options, refine, style === "line", options.pieces?.(k));
     return {
       points: sampled,
       style,
