@@ -48,10 +48,11 @@ test("exact counts exist", () => {
 
 /** The exact counts the BigInt compiler cannot take, or whose BigInt code disagreed with the interpreter in the build's cross-check:
  *  they are interpreted, which is exact. A new one here is slower than the rest, so it should be a deliberate addition; one that
- *  starts compiling should leave the list. At compute-engine 0.204.5 the shapes that remain are a power whose exponent the compiler cannot
- *  prove nonnegative (`Power(-1, j)`, `Power(2, s)`: about 20), a rational literal (`1/2`, `1/3`: 8), a list of rows given to an
- *  `Apply` parameter or built at run time (about 17), and a quotient whose numerator canonicalization has folded into a sum, so that
- *  the form `(a − Mod(a, b)) / b` is no longer read (6); a plain quotient is lowered by `bigintForm` (`generate-exact.ts`). */
+ *  starts compiling should leave the list. At compute-engine 0.204.5 the shapes that remain are a power whose exponent the compiler cannot prove nonnegative
+ *  (`Power(-1, j)`, `Power(3, l − m)`: 30), a Cartan type as the input (a tuple of a string and an integer: 10), a list of rows
+ *  given to an `Apply` parameter (11), a quotient whose numerator canonicalization has folded into a sum, so that the form
+ *  `(a − Mod(a, b)) / b` is no longer read (5), and a list of lists of run-time length (2); a plain quotient is lowered by
+ *  `bigintForm` (`generate-exact.ts`). */
 const INTERPRETED: string[] = [
   "BinaryTreeCountWithNoTwinLeavesOfOneColor@IntegerPartition",
   "BorderCount@BinaryWord",
