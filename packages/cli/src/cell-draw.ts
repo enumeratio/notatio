@@ -148,6 +148,8 @@ class Cells {
   constructor(
     readonly width: number,
     readonly height: number,
+    /** Columns dots may reach; the rest (a margin of names) takes text only. */
+    readonly inked: number = width,
   ) {
     this.dots = new Uint8Array(width * height);
     this.over = new Array<string | undefined>(width * height).fill(undefined);
@@ -155,7 +157,7 @@ class Cells {
   }
   dot(x: number, y: number, color?: Rgb): void {
     const [cx, cy] = [Math.floor(x / 2), Math.floor(y / 4)];
-    if (x < 0 || y < 0 || cx >= this.width || cy >= this.height) return;
+    if (x < 0 || y < 0 || cx >= this.inked || cy >= this.height) return;
     this.dots[cy * this.width + cx]! |= DOT[x % 2]![y % 4]!;
     if (color) this.colors[cy * this.width + cx] = color;
   }
@@ -386,9 +388,33 @@ function gutterLabel(v: number, width: number): string {
   return s.toExponential(0);
 }
 
+/** Most columns a curve's name takes; a longer one is cut with `…`. */
+const NAME_MAX = 16;
+/** A legend entry's sample of its curve, in the curve's color. */
+const SWATCH = "──";
+
+type Named = readonly [name: string, color: Rgb | undefined, x?: number, y?: number, side?: number];
+
+/** A box option listing `(name, color, numbers…)` rows (`PlotLegends`, `PlotLabels`, `Callouts`), names cut to fit. */
+function namedRows(value: unknown): Named[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((row): Named[] => {
+    if (!Array.isArray(row) || typeof row[0] !== "string") return [];
+    const chars = Array.from(row[0]);
+    const name = chars.length > NAME_MAX ? `${chars.slice(0, NAME_MAX - 1).join("")}…` : row[0];
+    const [x, y, side] = row.slice(2).filter((v): v is number => typeof v === "number");
+    return [[name, rgbOf(typeof row[1] === "string" ? row[1] : undefined), x, y, side]];
+  });
+}
+
+const columnsOf = (text: string): number => Array.from(text).length;
+const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
+
 /**
  * A plot's `GraphicsBox` on character cells: its curves and arrows on braille (2 × 4 dots a cell), its
- * `Epilog` points as `●`, the y extremes in a gutter and the x extremes under the axis.
+ * `Epilog` points as `●`, the y extremes in a gutter and the x extremes under the axis. The curves' names
+ * (`PlotLabels`) stand in a margin right of their ends, a `Callout` beside its point, and the legend where
+ * it is placed: in the margin, under the axis, or over the plot area.
  */
 export function drawPlotBox(box: BoxNode, options: CellOptions = {}): string {
   return withNotes(box, drawPlotCells(box, options));
@@ -402,11 +428,27 @@ function withNotes(box: BoxNode, text: string): string {
 
 function drawPlotCells(box: BoxNode, options: CellOptions): string {
   // The gutter and the axis come out of the width the drawing may take.
-  const [width, height] = [Math.max(4, (options.width ?? 60) - GUTTER - 2), Math.max(2, options.height ?? 12)];
-  const range = optionsOfBox(box).PlotRange;
+  const [total, height] = [Math.max(4, (options.width ?? 60) - GUTTER - 2), Math.max(2, options.height ?? 12)];
+  const o = optionsOfBox(box);
+  const range = o.PlotRange;
   if (!Array.isArray(range)) return "(nothing to plot)";
   const [[x0, x1], [y0, y1]] = range as [[number, number], [number, number]];
-  const cells = new Cells(width, height);
+  const ends = namedRows(o.PlotLabels);
+  const legend = namedRows(o.PlotLegends);
+  const placed = o.LegendPlacement;
+  // The margin holds one column of names, so a legend placed right goes under the axis when the curves are named too.
+  const beside = placed === "right" && ends.length === 0;
+  const below = placed === "below" || (placed === "right" && !beside);
+  const margin = Math.min(
+    Math.floor(total / 2),
+    Math.max(
+      0,
+      ...ends.map(([name]) => columnsOf(name) + 1),
+      ...(beside ? legend.map(([name]) => columnsOf(name) + SWATCH.length + 2) : []),
+    ),
+  );
+  const width = total - margin;
+  const cells = new Cells(total, height, width);
   const [cols, rows] = [width * 2, height * 4];
   const toDot = (p: Point): [number, number] => [
     Math.round(((p[0]! - x0) / (x1 - x0 || 1)) * (cols - 1)),
@@ -450,6 +492,47 @@ function drawPlotCells(box: BoxNode, options: CellOptions): string {
       }
     }
   }
+  const cellOf = (x: number, y: number): [number, number] => {
+    const [dx, dy] = toDot([x, y]);
+    return [clamp(Math.floor(dx / 2), 0, width - 1), clamp(Math.floor(dy / 4), 0, height - 1)];
+  };
+  // `Callout`: the name one row off its point, on the side its box names, and left of it where the right has no room.
+  for (const [name, color, x = 0, y = 0, side = 1] of namedRows(o.Callouts)) {
+    const [c, r] = cellOf(x, y);
+    const up = side > 0 ? r > 0 : r === height - 1;
+    const wide = columnsOf(name);
+    cells.text(c + 1 + wide > width ? Math.max(0, c - wide) : c + 1, r + (up ? -1 : 1), name, color);
+  }
+  // `PlotLabels`: each name in the margin on its curve's last row, moved apart where two ends share one.
+  const tags = ends.map(([name, color, x = 0, y = 0]) => ({ name, color, row: cellOf(x, y)[1] }));
+  tags.sort((a, b) => a.row - b.row);
+  tags.forEach((tag, k) => {
+    if (k > 0 && tag.row <= tags[k - 1]!.row) tag.row = tags[k - 1]!.row + 1;
+  });
+  for (let k = tags.length - 1; k >= 0; k--) tags[k]!.row = Math.min(tags[k]!.row, height - (tags.length - k));
+  for (const tag of tags) cells.text(width + 1, tag.row, tag.name, tag.color);
+  const entry = (c: number, r: number, [name, color]: Named): void => {
+    cells.text(c, r, SWATCH, color);
+    cells.text(c + SWATCH.length + 1, r, name);
+  };
+  if (beside) legend.forEach((row, k) => entry(width + 1, k, row));
+  else if (!below && legend.length > 0) {
+    // Over the plot area: its top right corner, or the scaled point the column is centered on.
+    const wide = Math.max(...legend.map(([name]) => columnsOf(name))) + SWATCH.length + 1;
+    const point = Array.isArray(placed) && placed.every((v) => typeof v === "number") ? (placed as number[]) : [];
+    const [c0, r0] =
+      point.length === 2
+        ? [
+            clamp(Math.round(point[0]! * (width - 1) - wide / 2), 0, Math.max(0, width - wide)),
+            clamp(
+              Math.round((1 - point[1]!) * (height - 1) - (legend.length - 1) / 2),
+              0,
+              Math.max(0, height - legend.length),
+            ),
+          ]
+        : [Math.max(0, width - wide), 0];
+    legend.forEach((row, k) => entry(c0, r0 + k, row));
+  }
   const body = cells.rows(options.color ?? false);
   const lines = body.map((row, r) => {
     const tag = r === 0 ? gutterLabel(y1, GUTTER) : r === height - 1 ? gutterLabel(y0, GUTTER) : "";
@@ -458,6 +541,22 @@ function drawPlotCells(box: BoxNode, options: CellOptions): string {
   lines.push(`${" ".repeat(GUTTER)} └${"─".repeat(width)}`);
   const [lo, hi] = [gutterLabel(x0, GUTTER), gutterLabel(x1, GUTTER)];
   lines.push(`${" ".repeat(GUTTER)}  ${lo}${" ".repeat(Math.max(1, width - lo.length - hi.length))}${hi}`);
+  if (below) {
+    // Under the axis' numbers, from the plot area's left edge; a row that is full starts the next.
+    let [line, used] = ["", 0];
+    const flush = (): void => {
+      if (used > 0) lines.push(`${" ".repeat(GUTTER + 2)}${line}`);
+      [line, used] = ["", 0];
+    };
+    for (const [name, color] of legend) {
+      const wide = SWATCH.length + 1 + columnsOf(name);
+      if (used > 0 && used + 2 + wide > total) flush();
+      const swatch = options.color && color ? `\x1b[${sgr(color)}m${SWATCH}\x1b[0m` : SWATCH;
+      line += `${used > 0 ? "  " : ""}${swatch} ${name}`;
+      used += (used > 0 ? 2 : 0) + wide;
+    }
+    flush();
+  }
   return lines.join("\n");
 }
 
