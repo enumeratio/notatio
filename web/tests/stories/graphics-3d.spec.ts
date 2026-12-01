@@ -445,7 +445,10 @@ test("a drag changes the picture and uploads nothing and resamples nothing", asy
   const counts = () =>
     page.evaluate(() => ({
       uploads: (window as any).__gl.uploads as number,
-      builds: performance.getEntriesByName("notatio:graphics-3d-build").length,
+      // Only this element's builds: the page's own figures may still be sampling while the drag runs.
+      builds: performance
+        .getEntriesByName("notatio:graphics-3d-build")
+        .filter((m) => (m as PerformanceMark).detail?.id === "drag").length,
       frames: Number(document.querySelector("#drag")!.getAttribute("data-frames")),
     }));
   const start = await counts();

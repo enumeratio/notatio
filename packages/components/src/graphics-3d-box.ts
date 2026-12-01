@@ -267,7 +267,8 @@ export class Graphics3DBoxElement extends LitElement {
       if (generation !== this.#generation) return;
       this._error = "";
       this.#figure = figure;
-      performance.mark(BUILD_MARK);
+      // The element's id rides along: a page holds other figures, and a reader of the marks counts one's own.
+      performance.mark(BUILD_MARK, { detail: { id: this.id } });
       await this.#choose(figure, generation);
       if (generation !== this.#generation) return;
       if (figure !== undefined && !this.#homed) {
@@ -448,6 +449,7 @@ export class Graphics3DBoxElement extends LitElement {
   async #choose(figure: Box | undefined, generation: number): Promise<void> {
     this.#free();
     this.#scene = undefined;
+    this.removeAttribute("data-triangles");
     this.#mode = "painter";
     if (figure === undefined || !drawsOnGpu(figure)) return;
     const gpu = await getGpu();
@@ -456,6 +458,7 @@ export class Graphics3DBoxElement extends LitElement {
     if (scene === undefined) return;
     this.#gpu = gpu;
     this.#scene = scene;
+    this.setAttribute("data-triangles", String(scene.indices.length / 3));
     this.#mode = "webgl";
     this.#resident();
   }
