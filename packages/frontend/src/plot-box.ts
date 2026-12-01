@@ -261,6 +261,23 @@ function sampledTicks(xs: readonly number[]): TickMark[] | undefined {
   return major.map((v): TickMark => [v]);
 }
 
+/** The most round values a padded axis labels: `niceTicks` at 5 lands 11 on a span like 5 to 7 (steps of 0.2), too many for a short axis. */
+const PADDED_TICKS_MAX = 6;
+
+/**
+ * The ticks of a padded axis whose values are not integers: round values inside the data's extent `[lo, hi]`, at most
+ * `PADDED_TICKS_MAX` of them, never the padding's ends. An extent with no round value inside (one value, or a hair's
+ * width) labels its own ends.
+ */
+function insideTicks(lo: number, hi: number): TickMark[] {
+  let nice: number[] = [];
+  for (let count = 4; count >= 1 && nice.length === 0; count--) {
+    const found = niceTicks(lo, hi, count);
+    if (found.length <= PADDED_TICKS_MAX) nice = found;
+  }
+  return (nice.length > 0 ? nice : [...new Set([lo, hi])]).map((v): TickMark => [v]);
+}
+
 /** One axis' ticks as its `Ticks` option reads: undefined for `None`, a list's own positions and labels, else the default. */
 function axisTicksFor(spec: unknown, name: string, lo: number, hi: number): AxisTicks | undefined {
   if (spec === "None") return undefined;
@@ -566,17 +583,14 @@ export function plotBox(input: readonly PlotPoint[] | readonly PlotSeries[], opt
   // `ColorFunction` by x runs over the data's extent, not over the padding around it.
   const [colorX0, colorX1] = [txmin, txmax];
   // Data and dots stand clear of the frame so a marker at the end is whole; a curve runs to its domain's ends.
-  if (!opts.xRange && !opts.tight && series.every((s) => s.given === true || s.style === "points")) {
+  const paddedAround = series.every((s) => s.given === true || s.style === "points");
+  // The ticks a padded axis takes over from `Automatic`: inside the data, never at the padding's ends.
+  let paddedXTicks: TickMark[] | undefined;
+  let paddedYTicks: TickMark[] | undefined;
+  if (!opts.xRange && !opts.tight && paddedAround) {
+    const [dataX0, dataX1] = [txmin, txmax];
     [txmin, txmax] = paddedWindow(txmin, txmax, opts.padding);
-    const sampled = sampledTicks(points.map((p) => p.x));
-    const [xSpec, ySpec] = Array.isArray(options["Ticks"]) ? (options["Ticks"] as OptionValue[]) : [];
-    if (
-      sampled &&
-      opts.ticks !== false &&
-      isLinear(opts.xScale) &&
-      (xSpec === undefined || xSpec === "Automatic" || xSpec === "Integers")
-    )
-      options["Ticks"] = [sampled.map((t) => [...t]), ySpec ?? "Automatic"];
+    if (isLinear(opts.xScale)) paddedXTicks = sampledTicks(points.map((p) => p.x)) ?? insideTicks(dataX0, dataX1);
   }
   let tymin: number;
   let tymax: number;
@@ -609,7 +623,23 @@ export function plotBox(input: readonly PlotPoint[] | readonly PlotSeries[], opt
       ),
       ...pinned,
     ];
-    [tymin, tymax] = paddedWindow(Math.min(...ys), Math.max(...ys), opts.padding);
+    const [dataY0, dataY1] = [Math.min(...ys), Math.max(...ys)];
+    [tymin, tymax] = paddedWindow(dataY0, dataY1, opts.padding);
+    if (paddedAround && isLinear(opts.yScale)) paddedYTicks = insideTicks(dataY0, dataY1);
+  }
+  // A `Ticks` the reader gave (a list, `None`) stands; the padded axes' ticks replace only `Automatic`.
+  const [xSpec, ySpec] = Array.isArray(options["Ticks"]) ? (options["Ticks"] as OptionValue[]) : [];
+  const takes = (spec: OptionValue | undefined, integers: boolean): boolean =>
+    spec === undefined || spec === "Automatic" || (integers && spec === "Integers");
+  if (
+    opts.ticks !== false &&
+    (paddedXTicks || paddedYTicks) &&
+    (options["Ticks"] === undefined || xSpec !== undefined)
+  ) {
+    const spelled = (ticks: TickMark[]): OptionValue => ticks.map((t) => [...t]);
+    const xTicks: OptionValue = paddedXTicks && takes(xSpec, true) ? spelled(paddedXTicks) : (xSpec ?? "Automatic");
+    const yTicks: OptionValue = paddedYTicks && takes(ySpec, false) ? spelled(paddedYTicks) : (ySpec ?? "Automatic");
+    if (xTicks !== "Automatic" || yTicks !== "Automatic") options["Ticks"] = [xTicks, yTicks];
   }
   // A height a series is filled to is in the window, unless `PlotRange` set it.
   if (!(given && given[0]! < given[1]!))
