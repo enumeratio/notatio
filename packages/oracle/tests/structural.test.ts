@@ -89,6 +89,33 @@ test("a Graph answer compares by vertices + edges, not by Wolfram's cached Spars
   expect(compareTrees(reduce(fewerEdges, evaluateNumbers), reduce(theirs, evaluateNumbers))).toBe("disagree");
 });
 
+// GraphComplement of the graph on 5 vertices with edges 12, 23, 45: ours answers a LabeledGraph carrier,
+// Wolfram a `Graph` object, and both are the graph with the seven edges 13 14 15 24 25 34 35. A graph-valued
+// carrier reads by the type it mints, so any head answering one compares this way, not this head alone.
+test("a LabeledGraph answer compares as the graph it holds against Wolfram's Graph object", () => {
+  const evaluateNumbers: (expr: MathJSON) => Leaf = (expr) => (typeof expr === "number" ? expr : symbolic(expr));
+  const pairs = (edges: number[][]): MathJSON => ["List", ...edges.map(([a, b]) => ["List", a, b])] as MathJSON;
+  const seven = [
+    [1, 3],
+    [1, 4],
+    [1, 5],
+    [2, 4],
+    [2, 5],
+    [3, 4],
+    [3, 5],
+  ];
+  const ours = ["LabeledGraph", ["Tuple", 5, pairs(seven)]] as MathJSON;
+  const theirs = fromWolfram(
+    'Graph[{1, 2, 3, 4, 5}, {Null, SparseArray[Automatic, {5, 5}, 0, {1, {{0, 3, 5, 8, 11, 14}, {{3}, {4}, {5}, {4}, {5}, {1}, {4}, {5}, {1}, {2}, {3}, {1}, {2}, {3}}}, Pattern}]}, {GraphLayout -> {"Dimension" -> 2, "VertexLayout" -> "CircularEmbedding"}}]',
+  ) as MathJSON;
+  expect(compareTrees(reduce(ours, evaluateNumbers), reduce(theirs, evaluateNumbers))).toBe("agree");
+  // An edge missing, or a vertex more, is still a different graph.
+  const missing = ["LabeledGraph", ["Tuple", 5, pairs(seven.slice(1))]] as MathJSON;
+  expect(compareTrees(reduce(missing, evaluateNumbers), reduce(theirs, evaluateNumbers))).toBe("disagree");
+  const larger = ["LabeledGraph", ["Tuple", 6, pairs(seven)]] as MathJSON;
+  expect(compareTrees(reduce(larger, evaluateNumbers), reduce(theirs, evaluateNumbers))).toBe("disagree");
+});
+
 // GridGraph(2, 3), Wolfram's FullForm as the scan reads it: numbered with the first dimension
 // fastest, where ours numbers the last fastest. Read through `symbolic` (the exact tree, which
 // reads a leaf as its text) the labelled graphs still compare: same numbering agrees, ours differs.

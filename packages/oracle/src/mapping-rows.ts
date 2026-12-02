@@ -7,6 +7,12 @@ export interface Mapping {
   readonly head: string;
   /** Operand count this row applies to. Omitted matches any arity. */
   readonly arity?: number;
+  /**
+   * The carriers this row is for: it applies only where the first operand is a call to one of them
+   * (`Inverse(Permutation(...))`), and a call whose operand is of none of them (a matrix) never takes it.
+   * Omitted, the row applies whatever the operand is, and a row that names the operand's carrier wins.
+   */
+  readonly on?: readonly string[];
   /** Source template per system, `$n` for the n-th operand. */
   readonly emit: Partial<Record<System, string>>;
   /**
@@ -30,6 +36,7 @@ interface MappedBinding {
   readonly origin: string;
   readonly form: string;
   readonly arity?: number;
+  readonly on?: string | readonly string[];
   readonly template?: string;
   readonly threadArg?: number;
   readonly threadArgOnly?: number | readonly number[];
@@ -49,6 +56,7 @@ export function mappingsFromBindings(
     {
       head: string;
       arity?: number;
+      on?: readonly string[];
       emit: Record<string, string>;
       threadArg?: number;
       threadArgOnly?: Record<string, number | readonly number[]>;
@@ -58,8 +66,14 @@ export function mappingsFromBindings(
   for (const entry of entries)
     for (const b of entry.bindings ?? []) {
       if (b.origin !== "mapped" || b.template === undefined) continue;
-      const key = `${entry.name}\0${b.arity ?? ""}`;
-      const row = byKey.get(key) ?? { head: entry.name, arity: b.arity, emit: {} };
+      const on = b.on === undefined ? undefined : [b.on].flat().toSorted();
+      const key = `${entry.name}\0${b.arity ?? ""}\0${on?.join(",") ?? ""}`;
+      const row = byKey.get(key) ?? {
+        head: entry.name,
+        arity: b.arity,
+        ...(on === undefined ? {} : { on }),
+        emit: {},
+      };
       row.emit[b.form] = b.template;
       if (b.threadArg !== undefined) row.threadArg = b.threadArg;
       if (b.threadArgOnly !== undefined) row.threadArgOnly = { ...row.threadArgOnly, [b.form]: b.threadArgOnly };
@@ -67,6 +81,9 @@ export function mappingsFromBindings(
       byKey.set(key, row);
     }
   return [...byKey.values()].toSorted(
-    (a, b) => a.head.localeCompare(b.head) || (a.arity ?? -1) - (b.arity ?? -1),
+    (a, b) =>
+      a.head.localeCompare(b.head) ||
+      (a.arity ?? -1) - (b.arity ?? -1) ||
+      (a.on?.join(",") ?? "").localeCompare(b.on?.join(",") ?? ""),
   ) as Mapping[];
 }

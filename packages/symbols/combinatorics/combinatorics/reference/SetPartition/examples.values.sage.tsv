@@ -1,2 +1,2 @@
-id	in	out	verdict
-from-its-growth-string	[0, 1, 0, 2]	[0, 1, 0, 2]	disagree
+id	in	out
+from-its-growth-string	enumeratio_convert("SetPartition", "RestrictedGrowthString", [0, 1, 0, 2])	[[1, 3], [2], [4]]

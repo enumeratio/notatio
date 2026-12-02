@@ -35,16 +35,25 @@ export const MAPPINGS: readonly Mapping[] = MAPPINGS_DATA;
  * The mapping `system` has for a head at a given arity: its own arity-specific row, else its own
  * general (no-arity) row, else none. Another system's arity-specific row never counts (Rust's `Max/2`
  * must not hide the variadic `Max` of sage, sympy and julia), so the rows are narrowed to ones that emit
- * for `system` before an arity is preferred. `extra` (a library's own, `mappingsFromBindings`) goes first.
+ * for `system` before an arity is preferred. A row `on` carriers applies only when `carrier` (the head of the
+ * first operand, when it is a call) is one of them, and then wins over a row with none. `extra` (a library's own, `mappingsFromBindings`) goes first.
  */
 export function mappingFor(
   head: string,
   arity: number,
   extra: readonly Mapping[],
   system: System,
+  carrier?: string,
 ): Mapping | undefined {
   for (const table of [extra, MAPPINGS]) {
-    const rows = table.filter((mapping) => mapping.head === head && mapping.emit[system] !== undefined);
+    const rows = table
+      .filter(
+        (mapping) =>
+          mapping.head === head &&
+          mapping.emit[system] !== undefined &&
+          (mapping.on === undefined || (carrier !== undefined && mapping.on.includes(carrier))),
+      )
+      .toSorted((a, b) => Number(b.on !== undefined) - Number(a.on !== undefined));
     const found = rows.find((mapping) => mapping.arity === arity) ?? rows.find((m) => m.arity === undefined);
     if (found !== undefined) return found;
   }

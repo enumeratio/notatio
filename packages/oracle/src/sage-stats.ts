@@ -59,6 +59,16 @@ export const SAGE_STATS: Readonly<Record<string, Readonly<Record<string, string>
     Returns: "x.number_of_touch_points()",
     TouchPointCount: "x.number_of_touch_points()",
   },
+  // A word with repeated letters descends where its standardization does (equal letters ranked left to right).
+  Word: {
+    Descents: "x.standard_permutation().number_of_descents()",
+  },
+  BinaryWord: {
+    Descents: "x.standard_permutation().number_of_descents()",
+  },
+  ParkingFunction: {
+    Descents: "x.standard_permutation().number_of_descents()",
+  },
   BinaryTree: {
     TreeFactorial: "x.tree_factorial()",
   },
@@ -75,4 +85,35 @@ export function sageStatsPython(): string {
     ),
   );
   return `_enumeratio_stats = {\n${rows.join("\n")}\n}`;
+}
+
+/**
+ * The conversions between carriers Sage has its own method for, by the carrier asked for and the
+ * carrier given. `Outer(Inner(x))` goes through `enumeratio_convert`, which builds the Sage object `Inner`
+ * names and applies the body here (`x` being that object), so Sage is asked the conversion and not handed
+ * the bare list back. A pair not listed has no Sage counterpart and stays unmapped. A body answers plain
+ * lists, which is how every carrier's value is written.
+ */
+export const SAGE_CONVERSIONS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  BinaryTree: { DyckPath: "_enumeratio_tree_data(x.to_binary_tree())" },
+  DyckPath: { BinaryTree: "list(x.to_dyck_word())" },
+  IntegerComposition: {
+    BinaryWord: "list(Compositions().from_subset([i + 1 for i, b in enumerate(x) if b], len(x) + 1))",
+  },
+  RestrictedGrowthString: { SetPartition: "list(x.to_restricted_growth_word())" },
+  SetComposition: { Surjection: "[sorted(b) for b in OrderedSetPartitions().from_finite_word(x)]" },
+  SetPartition: {
+    RestrictedGrowthString: "sorted(sorted(b) for b in SetPartitions().from_restricted_growth_word(x))",
+  },
+  Surjection: { SetComposition: "list(x.to_packed_word())" },
+};
+
+/** The conversions table as the Python the Sage preamble defines it by. */
+export function sageConversionsPython(): string {
+  const rows = Object.entries(SAGE_CONVERSIONS).flatMap(([to, froms]) =>
+    Object.entries(froms).map(
+      ([from, body]) => `    (${JSON.stringify(to)}, ${JSON.stringify(from)}): lambda x: ${body},`,
+    ),
+  );
+  return `_enumeratio_conversions = {\n${rows.join("\n")}\n}`;
 }

@@ -1,2 +1,2 @@
-id	in	out	verdict
-from-a-set-composition	[[2, 4], [1], [3]]	[[2, 4], [1], [3]]	disagree
+id	in	out
+from-a-set-composition	enumeratio_convert("Surjection", "SetComposition", [[2, 4], [1], [3]])	[2, 1, 3, 1]
