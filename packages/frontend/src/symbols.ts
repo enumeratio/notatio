@@ -945,7 +945,7 @@ const filling = (value: Json): Record<string, string> => {
   if (rules === undefined || rules.length === 0 || rules.length !== (entriesOf(value)?.length ?? 1)) {
     const all = fillTarget(value);
     if (all === undefined) return unread("Filling", value, "not Axis, Bottom, Top, a height or rules by curve");
-    return all === "none" ? {} : { fill: all };
+    return { fill: all === "none" ? "false" : all };
   }
   const parts: string[] = [];
   for (const rule of rules) {
@@ -956,7 +956,7 @@ const filling = (value: Json): Record<string, string> => {
       return unread("Filling", value, "a rule is curve -> Axis, Bottom, Top, a height or [curve]");
     if (target !== "none") parts.push(`${k}:${target === "true" ? "axis" : target}`);
   }
-  return parts.length > 0 ? { fill: parts.join(",") } : {};
+  return { fill: parts.length > 0 ? parts.join(",") : "false" };
 };
 
 /** The texts a legend or the curves' labels are given: strings as they are, anything else as written. */
@@ -1209,7 +1209,7 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     head: "DiscretePlot",
     tag: "graphics-box",
     attributes: discreteAttributes,
-    options: { PlotLabel: "label", PlotStyle: written("plot-style") },
+    options: LIST_OPTIONS,
   },
   {
     // The family head: no `type`, so the chart is chosen from the data -- unless a second

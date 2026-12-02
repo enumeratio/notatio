@@ -130,7 +130,7 @@ const PROBES: Readonly<Record<string, Probe>> = {
   },
   DiscretePlot: {
     call: "DiscretePlot(n^2, (n, 1, 5))",
-    options: { PlotLabel: '"title"', PlotStyle: "Red" },
+    options: LIST_OPTIONS,
   },
   Chart: {
     call: "Chart([1, 3, 2])",
@@ -180,6 +180,15 @@ test.each(
   const reported = set.issues.some((issue) => issue.startsWith(`${option} ->`));
   expect(reported || set.box !== without.box, `${head}: ${option} -> ${value} does nothing`).toBe(true);
 });
+
+// A head that claims every Graphics option of a plot of an expression reads each one: none is only said.
+test.each(Object.entries(PROBES.DiscretePlot!.options))(
+  "DiscretePlot: %s is read, not only reported",
+  (option, value) => {
+    const set = lowered(callWith(PROBES.DiscretePlot!.call, option, value));
+    expect(set.issues.filter((issue) => issue.startsWith(`${option} ->`))).toEqual([]);
+  },
+);
 
 /** The names Wolfram's replaced on the chart and polar heads (BL-630): each is reported, and draws nothing. */
 const RETIRED: readonly (readonly [string, string, string])[] = [
