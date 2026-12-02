@@ -1,6 +1,6 @@
 id	section	role	expr	expected	caption	wolfram.kind	wolfram.note
 binormal-pdf-rho-only-form			[PDF, [BinormalDistribution, [Rational, 1, 2]], [List, 0, 0]]	[Divide, [Sqrt, 3], [Multiply, 3, Pi]]	$\approx 0.18377629847393068$, cross-checked against wolframscript's `N[PDF[BinormalDistribution[1/2],{0,0}]]`		
 binormal-mean-is-the-mean-vector			[Mean, [BinormalDistribution, [List, 1, 2], [List, 1, 1], [Rational, 1, 2]]]	[List, 1, 2]			
-binormal-variance-is-the-covariance-matrix			[Variance, [BinormalDistribution, [Rational, 1, 2]]]	[List, 1, 1]	Variance of a multivariate distribution is the list of marginal variances; the covariance matrix is `Covariance`	convention	Ours now answers the list of marginal variances {1, 1}, as Wolfram does; this row's stored verdict predates that and the next scan drops its kind and note.
+binormal-variance-is-the-covariance-matrix			[Variance, [BinormalDistribution, [Rational, 1, 2]]]	[List, 1, 1]	Variance of a multivariate distribution is the list of marginal variances; the covariance matrix is `Covariance`		
 binormal-covariance-is-the-matrix			[Covariance, [BinormalDistribution, [Rational, 1, 2]]]	[List, [List, 1, [Rational, 1, 2]], [List, [Rational, 1, 2], 1]]	The 2 by 2 covariance matrix of the correlated pair		
 binormal-cdf-has-no-closed-form	Possible issues		[CDF, [BinormalDistribution, [Rational, 1, 2]], [List, 0, 0]]	[CDF, [BinormalDistribution, [Rational, 1, 2]], [List, 0, 0]]	Stays unevaluated — no closed form is implemented	unevaluated	Ours leaves the binormal CDF at the origin unevaluated; Wolfram answers 1/3.
