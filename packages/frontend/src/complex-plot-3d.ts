@@ -1,7 +1,13 @@
 import type { Box } from "@notatio/boxes";
 import type { Complex, ComplexFunction } from "./complex-eval.ts";
 import { type Graphics3dOptions, surfaceBox } from "./graphics-3d-box.ts";
-import { type Graphics3dSettings, graphics3dOptionsOf } from "./graphics-3d-lowering.ts";
+import {
+  type Graphics3dSettings,
+  graphics3dOptionsOf,
+  MAX_SURFACE_SAMPLES,
+  thinGrid,
+  thinIndices,
+} from "./graphics-3d-lowering.ts";
 import { DEFAULT_PHASE_GRADIENT, type Gradient, sampleGradient } from "./palettes.ts";
 import { gradientOf } from "./plot-color.ts";
 
@@ -13,9 +19,6 @@ import { gradientOf } from "./plot-color.ts";
 // them to a `Graphics3DBox`. Pure: no DOM, no engine.
 
 // --- sampling -------------------------------------------------------------------------
-
-/** Most samples a side the CPU sampler takes: 150 is ~22k faces, where 400 is ~160k, too many to hand the painter as paths. The GPU grid is not held to it. */
-export const MAX_SURFACE_SAMPLES = 150;
 
 /** The plane to sample: `[re0, re1, im0, im1]`. */
 export type ComplexDomain = readonly [number, number, number, number];
@@ -96,6 +99,17 @@ export function complexSurfaceOf(
     hues.push(cRow);
   }
   return { heights, hues, xs: [...xs], ys: [...ys] };
+}
+
+/** `surface` thinned to at most `cap` samples a side, from the samples it holds: the painter's grid for a finer one off the GPU. */
+export function thinSurface(surface: ComplexSurface, cap: number = MAX_SURFACE_SAMPLES): ComplexSurface {
+  const [rows, cols] = [thinIndices(surface.ys.length, cap), thinIndices(surface.xs.length, cap)];
+  return {
+    heights: thinGrid(surface.heights, rows, cols),
+    hues: thinGrid(surface.hues, rows, cols),
+    xs: cols.map((i) => surface.xs[i]!),
+    ys: rows.map((j) => surface.ys[j]!),
+  };
 }
 
 /** Sample |f| and arg f over the domain. Never throws: a sample that blows up is NaN. */

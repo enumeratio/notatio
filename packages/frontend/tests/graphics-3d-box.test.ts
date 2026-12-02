@@ -8,6 +8,8 @@ import { onPage } from "../src/plot-color.ts";
 import { PLOT_NOTATION } from "../src/plot-notation.ts";
 import { barChart3dBox, curveBox, heightShade, meshBox, scatterBox, surfaceBox } from "../src/graphics-3d-box.ts";
 import { isGraphics3dBox, graphics3dHome, graphics3dSvg, unsampledGraphics3d } from "../src/graphics-3d-draw.ts";
+import { faceBrightness, shaded } from "../src/graphics-3d-lighting.ts";
+import { viewRotation } from "../src/graphics-3d-frame.ts";
 import { barBoxOfSettings, gridFromPoints, holdsGraphics3d, listBoxOfSettings } from "../src/graphics-3d-lowering.ts";
 import { graphics3dOfText, graphics3dSettingsOf } from "../src/symbols.ts";
 
@@ -179,8 +181,11 @@ test("several surfaces overlay, their cells depth-sorted across all, each its ow
 
 test("a lone surface takes the gradient; several keep a color each", () => {
   const g = grid(4, 4, (x, y) => x + y);
-  expect(surface(g, { axes: false })).not.toContain("color-mix");
-  expect(graphics3dSvg(surfaceBox([g, g], indices(4), indices(4), { axes: false }))).toContain("color-mix");
+  // The base colors under the light's shade.
+  const bases = (svg: string) =>
+    new Set([...svg.matchAll(/fill="color-mix\(in srgb, (#[0-9a-f]{6}) \d+%/g)].map((m) => m[1]));
+  expect(bases(surface(g, { axes: false })).size).toBeGreaterThan(2);
+  expect(graphics3dSvg(surfaceBox([g, g], indices(4), indices(4), { axes: false }))).toContain("in srgb");
 });
 
 test("hover marks the nearest vertex and reads out its coordinates", () => {
@@ -371,10 +376,13 @@ test("three faces per positive bar; a zero or non-finite height draws none", () 
   expect(count(bars([[0, 2, Number.NaN]], { axes: false }), "polygon")).toBe(3);
 });
 
-test("a top is the gradient's color and a side the same, darkened", () => {
+test("a bar's top and sides are the gradient's color, each lit by the shared light for how it faces", () => {
   const s = bars([[1]], { axes: false });
-  expect(s).toContain(`fill="${heightShade(1, gradientNamed("viridis"))}"`);
-  expect(s).toContain("color-mix(in srgb, #fde725 72%, black)");
+  const ink = heightShade(1, gradientNamed("viridis"));
+  const home = graphics3dHome(barChart3dBox([[1]], { axes: false }));
+  const rotation = viewRotation(home.azimuth, home.elevation);
+  expect(s).toContain(`fill="${shaded(ink, faceBrightness([0, 0, 1], rotation))}"`);
+  expect(s).toContain("color-mix(in srgb, #fde725");
 });
 
 test("gap insets each bar inside its cell", () => {
@@ -583,7 +591,7 @@ test("what a box holds never leaves its attribute: a description and colors come
   expect(s).not.toContain('" onload');
   expect(s).not.toContain("' onclick");
   expect(s).toContain('aria-label="&quot; onmouseover=&quot;x"');
-  expect(s).toContain('fill="currentColor"');
+  expect(s).toContain("in srgb, currentColor");
   expect(s).toContain("&lt;b&gt;");
 });
 

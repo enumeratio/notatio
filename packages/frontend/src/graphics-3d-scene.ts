@@ -32,8 +32,6 @@ export interface TriangleBatch {
   readonly first: number;
   readonly count: number;
   readonly opacity: number;
-  /** Whether the shader lights it: a face whose color the lowering has already shaded is drawn as it is. */
-  readonly lit: boolean;
   /** The mean of its vertices in the unit cube: what a transparent batch is ordered by. */
   readonly centroid: Triple;
 }
@@ -218,8 +216,6 @@ export function sceneOfFrame(frame: Graphics3dFrame): Scene {
     const vertexColors =
       entry.colors !== undefined && entry.vertices !== undefined && entry.colors.length === entry.vertices.length;
     const shared = smoothNormals && vertexColors && rings.length > 0;
-    // A face whose color the lowering has already shaded (its own `Points`, one `FaceForm`) is drawn as it is.
-    const lit = !(rings.length === 0 && o.FaceForm !== undefined);
     const first = indices.length;
     let sum: Triple = [0, 0, 0];
     let count = 0;
@@ -261,7 +257,6 @@ export function sceneOfFrame(frame: Graphics3dFrame): Scene {
         first,
         count: indices.length - first,
         opacity: typeof o.Opacity === "number" ? Math.max(0, Math.min(1, o.Opacity)) : 1,
-        lit,
         centroid: mean(sum, count),
       });
   };
@@ -300,7 +295,7 @@ export function sceneOfFrame(frame: Graphics3dFrame): Scene {
         indices.push(...triangulate([at(0, 0), at(1, 0), at(1, 1), at(0, 1)].map((p) => vertex(p, normal, color))));
       }
     const centroid: Triple = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
-    triangles.push({ first, count: indices.length - first, opacity: 1, lit: true, centroid });
+    triangles.push({ first, count: indices.length - first, opacity: 1, centroid });
     // The twelve edges are the bar's own geometry, a darkened bar color, and lie on its faces: pushed like a mesh line.
     const edge = paletteIndex(
       `color-mix(in srgb, ${typeof o.FaceForm === "string" ? o.FaceForm : INK} ${BAR_EDGE_SHARE}%, #000000)`,

@@ -106,8 +106,11 @@ test("series take the discrete scheme, one color each", () => {
 });
 
 test("a lone surface takes the gradient; several keep a color each", () => {
-  expect(graphics3dSvg(surfaceBox([ramp], xs, xs, { axes: false }))).not.toContain("color-mix");
-  expect(graphics3dSvg(surfaceBox([ramp, ramp], xs, xs, { axes: false }))).toContain("color-mix");
+  // The base colors under the light's shade.
+  const bases = (svg: string) =>
+    new Set([...svg.matchAll(/fill="color-mix\(in srgb, (#[0-9a-f]{6}) \d+%/g)].map((m) => m[1]));
+  expect(bases(graphics3dSvg(surfaceBox([ramp], xs, xs, { axes: false }))).size).toBeGreaterThan(2);
+  expect(graphics3dSvg(surfaceBox([ramp, ramp], xs, xs, { axes: false }))).toContain("in srgb");
 });
 
 test("the argument of a complex surface is colored on the phase wheel by default", () => {
@@ -126,8 +129,10 @@ test("the argument of a complex surface is colored on the phase wheel by default
     xs: [0, 1],
     ys: [0, 1],
   };
-  expect(graphics3dSvg(complexSurfaceBox(surface, { axes: false }))).toContain('fill="#ff0000"');
-  expect(graphics3dSvg(complexSurfaceBox(surface, { axes: false, gradient: "sinebow" }))).toContain('fill="#ff4040"');
+  expect(graphics3dSvg(complexSurfaceBox(surface, { axes: false }))).toContain("in srgb, #ff0000 ");
+  expect(graphics3dSvg(complexSurfaceBox(surface, { axes: false, gradient: "sinebow" }))).toContain(
+    "in srgb, #ff4040 ",
+  );
 });
 
 // ── The GLSL domain coloring ──────────────────────────────────────────────────────────────

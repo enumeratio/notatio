@@ -7,7 +7,7 @@
 
 import type { Gpu } from "./gpu.ts";
 import { type Graphics3dFrame, cameraMatrix } from "./graphics-3d-frame.ts";
-import { lightingGlsl } from "./graphics-3d-lighting.ts";
+import { LIT_GLSL, lightingGlsl } from "./graphics-3d-lighting.ts";
 import type { MarkBatch, Scene, TriangleBatch } from "./graphics-3d-scene.ts";
 import { compileProgram } from "./webgl.ts";
 
@@ -78,7 +78,6 @@ ${lightingGlsl()}
 ${body}`;
 
 const SURFACE_FRAGMENT = FLAT_FRAGMENT(`uniform float uOpacity;
-uniform float uLit;
 in vec3 vNormal;
 in vec4 vColor;
 out vec4 outColor;
@@ -86,7 +85,7 @@ void main() {
   vec3 n = normalize(vNormal);
   // Both sides of a surface are lit: the normal is turned to face the viewer.
   if (n.z < 0.0) n = -n;
-  float lit = mix(1.0, AMBIENT + DIFFUSE * max(dot(n, LIGHT), 0.0), uLit);
+  float lit = ${LIT_GLSL};
   float a = vColor.a * uOpacity;
   outColor = vec4(vColor.rgb * lit * a, a);
 }`);
@@ -470,7 +469,6 @@ export class Graphics3dRenderer {
     gl.bindVertexArray(resources.vertexArray);
     for (const batch of batches) {
       gl.uniform1f(shader.uniform("uOpacity"), batch.opacity);
-      gl.uniform1f(shader.uniform("uLit"), batch.lit ? 1 : 0);
       gl.drawElements(gl.TRIANGLES, batch.count, gl.UNSIGNED_INT, batch.first * 4);
     }
   }

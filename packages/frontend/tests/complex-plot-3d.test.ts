@@ -13,7 +13,9 @@ import {
   hueOf,
   parseComplexDomain,
   sampleComplexSurface,
+  thinSurface,
 } from "../src/complex-plot-3d.ts";
+import { MAX_SURFACE_SAMPLES } from "../src/graphics-3d-lowering.ts";
 
 const ce = new ComputeEngine();
 
@@ -108,7 +110,7 @@ test("the domain attribute is four ordered numbers", () => {
 test("the painter draws one hue-filled face per cell", () => {
   const s = sampleComplexSurface(fn("z"), { samples: 4 });
   const svg = graphics3dSvg(complexSurfaceBox(s, { axes: false }));
-  const faces = svg.match(/<polygon[^>]*fill="#/g) ?? [];
+  const faces = svg.match(/<polygon[^>]*fill="color-mix\(in srgb, #/g) ?? [];
   expect(faces.length).toBe(3 * 3);
   // z itself: arg on the positive real axis is hue 0 -- red -- and the face just
   // above the axis on the right leans that way.
@@ -141,4 +143,18 @@ test("the complex compute shader binds the grid and the literal slots", () => {
   expect(code).toContain("vec4 p[16];");
   expect(code).toContain("prm.p[0].xy");
   expect(code).toContain("vec2 cdiv(");
+});
+
+test("a grid the GPU sampled finer than the painter takes is thinned to the cap: at most cap squared polygons", () => {
+  const n = 400;
+  const { xs, ys } = complexGrid({ domain: [-2, 2, -2, 2], samples: n });
+  const values = Array.from({ length: n * n }, (_, k): [number, number] => [xs[k % n]!, ys[Math.floor(k / n)]!]);
+  const fine = complexSurfaceOf(values, xs, ys);
+  const thin = thinSurface(fine);
+  expect(thin.xs.length).toBe(MAX_SURFACE_SAMPLES);
+  expect(thin.xs[0]).toBe(xs[0]);
+  expect(thin.xs.at(-1)).toBe(xs.at(-1));
+  const polygons = (graphics3dSvg(complexSurfaceBox(thin, { axes: false })).match(/<polygon /g) ?? []).length;
+  expect(polygons).toBeLessThanOrEqual(MAX_SURFACE_SAMPLES ** 2);
+  expect(thinSurface(complexSurfaceOf(values.slice(0, 16), xs.slice(0, 4), ys.slice(0, 4))).xs).toHaveLength(4);
 });

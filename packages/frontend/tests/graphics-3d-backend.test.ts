@@ -17,7 +17,15 @@ import {
   viewRotation,
 } from "../src/graphics-3d-frame.ts";
 import { clipMatrix, DEPTH_SCALE, rotationMatrix, SHADER_SOURCES } from "../src/graphics-3d-gl.ts";
-import { brightness, LIGHTING, lightDirection, lightingGlsl } from "../src/graphics-3d-lighting.ts";
+import {
+  brightness,
+  faceBrightness,
+  LIGHTING,
+  lightDirection,
+  LIT_GLSL,
+  lightingGlsl,
+  shaded,
+} from "../src/graphics-3d-lighting.ts";
 import {
   BAR_EDGE_SHARE,
   BAR_EDGE_WIDTH,
@@ -65,7 +73,7 @@ test("a height field's quads become two triangles each, on vertices of their own
   // No `VertexNormals`: every face is flat, so its corners are its own vertices.
   expect(scene.colors.length).toBe(quads * 4);
   expect(scene.triangles).toHaveLength(1);
-  expect(scene.triangles[0]).toMatchObject({ first: 0, count: quads * 6, opacity: 1, lit: true });
+  expect(scene.triangles[0]).toMatchObject({ first: 0, count: quads * 6, opacity: 1 });
 });
 
 test("a parametric surface uploads one color, and a ColorFunction a gradient, whichever backend reads the box", () => {
@@ -345,18 +353,61 @@ test("a gradient-colored thin mark is the same color on the painter and the back
   for (const hex of ["#440154", "#21918c", "#fde725"]) expect(palette).toContain(onPage(hex));
 });
 
-test("a polygon whose lowering has already shaded its color is drawn as it is", () => {
-  const tri = graphics3d([
-    polygon3d({
-      Points: [
-        [0, 0, 0],
-        [1, 0, 0],
-        [0, 1, 0],
-      ],
-      FaceForm: "color-mix(in srgb, red 70%, #000000)",
-    }),
+test("a filled face with its own points, which the lowering used to leave flat, is lit by the painter", () => {
+  const tilted = (Points: number[][]) => graphics3dSvg(graphics3d([polygon3d({ Points, FaceForm: "#ff0000" })]), {});
+  const flat = tilted([
+    [0, 0, 0],
+    [1, 0, 0],
+    [0, 1, 0],
   ]);
-  expect(sceneOfBox(tri)!.triangles[0]!.lit).toBe(false);
+  const steep = tilted([
+    [0, 0, 0],
+    [1, 0, 0],
+    [0, 0, 1],
+  ]);
+  const fillOf = (svg: string) => /<polygon points="[^"]+" fill="([^"]+)"/.exec(svg)![1];
+  expect(fillOf(flat)).toContain("color-mix");
+  expect(fillOf(flat)).not.toBe(fillOf(steep));
+});
+
+test("the painter and the shader use the same light", () => {
+  // The shader's lit expression is the table's `LIT_GLSL`; it is run here with the constants the shader declares.
+  const source = SHADER_SOURCES.surface;
+  expect(source).toContain(`float lit = ${LIT_GLSL};`);
+  expect(LIT_GLSL).toBe("AMBIENT + DIFFUSE * max(dot(n, LIGHT), 0.0)");
+  const constant = (name: string): number => Number(new RegExp(`const float ${name} = ([-\\d.e]+);`).exec(source)![1]);
+  const LIGHT = /const vec3 LIGHT = vec3\(([^)]+)\);/.exec(source)![1]!.split(",").map(Number) as [
+    number,
+    number,
+    number,
+  ];
+  const shader = (n: Triple): number => {
+    const length = Math.hypot(...n);
+    const turn = n[2] < 0 ? -1 : 1;
+    const along = (turn * (n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2])) / length;
+    return constant("AMBIENT") + constant("DIFFUSE") * Math.max(along, 0);
+  };
+  const normals: Triple[] = [
+    [0, 0, 1],
+    [0.3, -0.4, 0.8],
+    [-1, 0.2, 0.1],
+    [0.5, 0.5, -0.7],
+    [0, 1, 0],
+    [0.9, 0.1, -0.2],
+  ];
+  const identity = [
+    [1, 0, 0],
+    [0, 1, 0],
+    [0, 0, 1],
+  ] as const;
+  for (const n of normals) {
+    expect(brightness(n)).toBeCloseTo(shader(n), 6);
+    expect(faceBrightness(n, identity)).toBeCloseTo(shader(n), 6);
+    // The painter's color is that share, in whole percent.
+    expect(shaded("red", faceBrightness(n, identity))).toBe(
+      shader(n) >= 0.995 ? "red" : `color-mix(in srgb, red ${Math.round(shader(n) * 100)}%, #000000)`,
+    );
+  }
 });
 
 test("thin marks colored from a gradient are mixed toward the foreground, as the plot drawers do; faces are not", () => {

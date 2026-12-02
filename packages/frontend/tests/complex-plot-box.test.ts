@@ -129,7 +129,9 @@ test("a complex surface is one polygon complex, each face colored by its hue", (
   const box = complexSurfaceBox(surface) as BoxNode;
   expect(box[0]).toBe("Graphics3DBox");
   const svg = graphics3dSvg(box);
-  const fills = new Set([...svg.matchAll(/fill="(#[0-9a-f]{6}|hsl\([^"]*\))"/g)].map((m) => m[1]));
+  const fills = new Set(
+    [...svg.matchAll(/fill="color-mix\(in srgb, (#[0-9a-f]{6}|hsl\([^)]*\)) \d+%/g)].map((m) => m[1]),
+  );
   expect(fills.size).toBeGreaterThan(4);
   expect(svg).not.toContain("<script");
 });
