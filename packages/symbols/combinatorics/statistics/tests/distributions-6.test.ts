@@ -343,3 +343,25 @@ describe("a float point or parameter", () => {
     expect(JSON.stringify(evalOf(["CDF", dist, 5]).json)).toBe('{"num":"0.00000226866144378318082688"}');
   });
 });
+
+describe("BinormalDistribution: Variance is the marginal variances, Covariance the matrix", () => {
+  test("rho-only form, exact", () => {
+    const dist = ["BinormalDistribution", ["Rational", 1, 2]];
+    expect(evalOf(["Variance", dist]).json).toEqual(["List", 1, 1]);
+    expect(evalOf(["Covariance", dist]).json).toEqual([
+      "List",
+      ["List", 1, ["Rational", 1, 2]],
+      ["List", ["Rational", 1, 2], 1],
+    ]);
+  });
+
+  test("a float rho makes the covariance a float and leaves the variances exact", () => {
+    const dist = ["BinormalDistribution", ["List", 2, 3], 0.5];
+    expect(evalOf(["Variance", dist]).json).toEqual(["List", 4, 9]);
+    expect(evalOf(["Covariance", dist]).json).toEqual([
+      "List",
+      ["List", 4, { num: "3.0" }],
+      ["List", { num: "3.0" }, 9],
+    ]);
+  });
+});

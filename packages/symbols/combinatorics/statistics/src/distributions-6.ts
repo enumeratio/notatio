@@ -8,7 +8,7 @@ import {
   widenSignatureKeepingNative,
   wrapOperator,
 } from "@notatio/engine";
-import { bindingOf, finish, mentions, normal01, numAt, uniform01 } from "./distributions.ts";
+import { bindingOf, binormalCovariance, finish, mentions, normal01, numAt, uniform01 } from "./distributions.ts";
 import { add, div, exp, mul, neg, pow, sub } from "./distributions-2.ts";
 
 // The sixth wave of Wolfram-frontier probability heads, deferred from earlier waves (see
@@ -728,12 +728,13 @@ const KINDS6 = new Set([
   "HistogramDistribution",
 ]);
 
-/** The three kinds `Covariance` is widened for — never `ProbabilityDistribution`/
+/** The vector kinds `Covariance` is widened for — never `ProbabilityDistribution`/
  *  `ParameterMixtureDistribution`/`HistogramDistribution`, which are univariate. */
 const VECTOR_KINDS6 = new Set([
   "MultinomialDistribution",
   "MultinormalDistribution",
   "MultivariatePoissonDistribution",
+  "BinormalDistribution",
 ]);
 
 function declareConstructors6(ce: Engine): void {
@@ -889,7 +890,9 @@ function extendCovariance6(ce: Engine): void {
             ? multinormalCovariance(ce, dist, options)
             : dist.operator === "MultivariatePoissonDistribution"
               ? multivariatePoissonCovariance(ce, dist, options)
-              : undefined;
+              : dist.operator === "BinormalDistribution"
+                ? binormalCovariance(ce, dist, options)
+                : undefined;
       return result ?? native?.(ops, options);
     },
     1,

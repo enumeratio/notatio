@@ -87,17 +87,10 @@ describe("BinormalDistribution", () => {
       2,
     ]);
     // 1-argument form (rho only) — mu defaults to {0, 0}, sigma to {1, 1}.
-    expect(evalOf(["Variance", ["BinormalDistribution", ["Rational", 1, 2]]]).json).toEqual([
-      "List",
-      ["List", 1, ["Rational", 1, 2]],
-      ["List", ["Rational", 1, 2], 1],
-    ]);
-    // A float rho makes the covariance a float, `3.0`.
-    expect(evalOf(["Variance", ["BinormalDistribution", ["List", 2, 3], 0.5]]).json).toEqual([
-      "List",
-      ["List", 4, { num: "3.0" }],
-      ["List", { num: "3.0" }, 9],
-    ]);
+    // Variance is the list of marginal variances; Covariance is the matrix.
+    expect(evalOf(["Variance", ["BinormalDistribution", ["Rational", 1, 2]]]).json).toEqual(["List", 1, 1]);
+    expect(evalOf(["Variance", ["BinormalDistribution", ["List", 2, 3], 0.5]]).json).toEqual(["List", 4, 9]);
+    // Covariance (declared with the sixth wave) is tested in distributions-6.test.ts.
   });
 
   test("CDF has no closed form here — stays unevaluated", () => {
