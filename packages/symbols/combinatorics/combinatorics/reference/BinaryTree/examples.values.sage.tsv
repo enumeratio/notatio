@@ -1,3 +1,3 @@
 id	in	out
 from-a-dyck-path	enumeratio_convert("BinaryTree", "DyckPath", [1, 1, 0, 0, 1, 0])	[[0, 0], [0, 0]]
-from-a-parent-array	[2, 0, 2, 3]	
+from-a-parent-array		

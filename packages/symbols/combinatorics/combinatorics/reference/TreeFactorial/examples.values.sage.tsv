@@ -1,6 +1,6 @@
 id	in	out
-the-binary-tree		
-the-ordered-tree		
+the-binary-tree	enumeratio_stat("BinaryTree", [[0, 0], [[0, 0], 0]], "TreeFactorial")	8
+the-ordered-tree	enumeratio_stat("OrderedTree", [[], [[]], []], "TreeFactorial")	10
 findstat-st000411-1	enumeratio_stat("BinaryTree", [0, [0, 0]], "TreeFactorial")	2
 findstat-st000411-2	enumeratio_stat("BinaryTree", [[0, 0], 0], "TreeFactorial")	2
 findstat-st000411-3	enumeratio_stat("BinaryTree", [0, [0, [0, 0]]], "TreeFactorial")	6

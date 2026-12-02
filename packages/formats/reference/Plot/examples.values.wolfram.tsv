@@ -20,7 +20,7 @@ axes-off	Plot[Sin[x], List[x, -6.283, 6.283], List[Axes, "false"]]	Plot[Sin[x], 
 plot-style-colors	Plot[List[Sin[x], Cos[x]], List[x, 0, 6.283], Rule[PlotStyle, List[Red, Blue]]]			
 plot-range-window	Plot[Times[x, Sin[x]], List[x, -10, 10], Rule[PlotRange, List[-5, 5]]]			
 grid-lines	Plot[Divide[Sin[x], x], List[x, -15, 15], Rule[GridLines, True]]			
-plot-label	Plot[Power[Sin[x], 2], List[x, 0, 6.283], Plot[enumeratio`Label, "sin squared"]]	Plot[Sin[x]^2, {x, 0, 6.283}, Plot[enumeratio`Label, "sin squared"]]	\text{Plot}\left[\sin ^2(x),\{x,0,6.283\},\text{Plot}[\text{enumeratio$\grave{ }$Label},\text{sin squared}]\right]	\text{Plot}\left[\sin ^2(x),\{x,0,6.283\},\text{Plot}[\text{enumeratio$\grave{ }$Label},\text{sin squared}]\right]
+plot-label	Plot[Power[Sin[x], 2], List[x, 0, 6.283], Rule[PlotLabel, "sin squared"]]	Plot[Sin[x]^2, {x, 0, 6.283}, Plot[enumeratio`Label, "sin squared"]]	\text{Plot}\left[\sin ^2(x),\{x,0,6.283\},\text{Plot}[\text{enumeratio$\grave{ }$Label},\text{sin squared}]\right]	\text{Plot}\left[\sin ^2(x),\{x,0,6.283\},\text{Plot}[\text{enumeratio$\grave{ }$Label},\text{sin squared}]\right]
 legend-two	Plot[List[Sin[x], Sin[Times[2, x]]], List[x, 0, 6.283], Rule[PlotLegends, True]]			
 frame-on	Plot[Sin[x], List[x, 0, 6.283], Rule[Frame, True]]			
 axes-origin	Plot[Power[x, 2], List[x, -2, 2], Rule[AxesOrigin, List[-2, 0]]]			
