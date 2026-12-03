@@ -41,6 +41,8 @@ const CORE = [
   // MatrixDeterminant (St000187) is the determinant of an alternating sign matrix.
   "Determinant",
   "Divide",
+  // The poset Moebius rows are seeded with a placeholder row and drop it after.
+  "Drop",
   "Equal",
   // The permutations of the vertices by rank 0 .. n! - 1 (`lexUnrank`): the digits of a rank are its quotients by (n - j)!.
   "Factorial",
@@ -78,6 +80,8 @@ const CORE = [
   "Power",
   "Product",
   "Range",
+  // A minimum written as a `Reduce` of a list that ends in the bound: the compiler types `Min` of that list too loosely.
+  "Reduce",
   "ReplaceAt",
   "Rest",
   "Sort",

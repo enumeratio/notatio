@@ -59,9 +59,6 @@ const INTERPRETED: string[] = [
   "BorderLength@BinaryWord",
   "BraceletCount@IntegerPartition",
   "CartanParkingFunctionCount@CartanType",
-  "ColoredCycleMultisetCount@IntegerPartition",
-  "ColoredRootedTreeCount@IntegerPartition",
-  "ColoredTreeCount@IntegerPartition",
   "CoxeterElementFactorizationCount@CartanType",
   "CubeRootCount@IntegerPartition",
   "DescentWordPreimageCount@BinaryWord",
@@ -74,13 +71,10 @@ const INTERPRETED: string[] = [
   "Flex@BinaryWord",
   "GammaNumber@CartanType",
   "HurwitzNumber@IntegerPartition",
-  "IncreasingTreeCountWithNoLeafOfItsParentsColor@IntegerPartition",
   "InvariantGraphCount@IntegerPartition",
   "InvariantOrientedCycleCount@IntegerPartition",
   "InvariantSetPartitionCount@IntegerPartition",
   "InverseByConjugationCount@IntegerPartition",
-  "LeafLabeledTreeCountWithNoTwinLeavesOfOneColor@IntegerPartition",
-  "LehmerCodeMultiplicityPermutationCount@IntegerPartition",
   "LongestPalindromicFactor@BinaryWord",
   "LongestPalindromicFactorStartingWithOne@BinaryWord",
   "LongestPalindromicPrefix@BinaryWord",
@@ -111,7 +105,6 @@ const INTERPRETED: string[] = [
   "WeylGroupConnectedElementCount@CartanType",
   "WeylGroupInvolutionCount@CartanType",
   "WeylGroupParabolicSubgroupCount@CartanType",
-  "YoungLatticeCoveringRelationCount@IntegerPartition",
 ];
 
 test("exactly these exact counts fall back to the interpreter", () => {

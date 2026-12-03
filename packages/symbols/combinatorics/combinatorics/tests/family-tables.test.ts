@@ -96,7 +96,7 @@ test("the hash changes with the tables", () => {
 
 // The families whose tables compute-engine's compiler declines at the pin, which the interpreter runs; each leaves the
 // list when its definition compiles (census `dxbump204-census`, family operations).
-const TABLES_DECLINED: string[] = ["SkewStandardTableaux"]; // At of a tuple whose parts have different lanes at a run-time index
+const TABLES_DECLINED: string[] = [];
 
 test("every operation of a family with tables is compiled, tables included, but the declined ones", () => {
   const tabled = allFamilies.filter(isEpsilFamily).filter((f) => f.epsil.tables !== undefined);
