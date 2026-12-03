@@ -1325,12 +1325,15 @@ const rookCoverage: MathJSON = forEach(
 const coloringProfile: MathJSON = forEach(upTo(longerSide), subtract(at(add("i", 1), "m"), at("i", "m")));
 
 /** The digit of `value` at part i in the mixed radix whose digit i runs 0 .. part i; reads the bound place values `pl` and radices `rd`. */
-const radixDigit = (value: MathJSON, i: MathJSON): MathJSON => [
-  "Mod",
-  // `Floor` of the exact quotient: the compiler reads a row of integers only from entries it proves integers.
-  ["Floor", ["Divide", subtract(value, ["Mod", value, at(i, "pl")]), at(i, "pl")]],
-  at(i, "rd"),
-];
+const radixDigit = (value: MathJSON, i: MathJSON): MathJSON =>
+  // The quotient is of a bound integer, not a sum: compute-engine 0.208's bigint mode takes `Divide(a, b)` as an integer
+  // division only while `a` is a symbol, and declines the pre-written `(a - Mod(a, b)) / b` of a sum.
+  bind(
+    "rq",
+    subtract(value, ["Mod", value, at(i, "pl")]),
+    ["Mod", ["Divide", "rq", at(i, "pl")], at(i, "rd")],
+    "integer",
+  );
 /** The vectors below the multiplicities, each a number in that mixed radix. */
 const multisetVectors: MathJSON = ["Product", "rd"];
 /** The axes of the box: one per radix. */
@@ -1364,13 +1367,13 @@ const overVectors = (radices: MathJSON, body: MathJSON): MathJSON =>
       // Flat, not a list of rows: compute-engine 0.208's bigint mode declines a `list<list<integer>>` parameter.
       bind(
         "dg",
-        forEach(
-          ["Range", 0, subtract(["Multiply", multisetVectors, length("rd")], 1), 1],
-          radixDigit(
-            ["Floor", ["Divide", subtract("w", ["Mod", "w", length("rd")]), length("rd")]],
-            add(["Mod", "w", length("rd")], 1),
-          ),
+        typedFold(
+          ["Join", "dga", forEach(axes, radixDigit("w", "i"))],
+          "dga",
           "w",
+          ["List"],
+          ["Range", 0, subtract(multisetVectors, 1), 1],
+          "list<integer>",
         ),
         body,
         "list<integer>",
@@ -3823,7 +3826,7 @@ export const PARTITION_STATISTICS: readonly Definition[] = [
         "t",
         distinctWeightTable,
         floored(["Sum", forEach(["Range", 0, length(), 1], at(add(total, 1), at(add("r", 1), "t")), "r")]),
-        "list<integer>",
+        "list<list<integer>>",
       ),
       1,
     ),
