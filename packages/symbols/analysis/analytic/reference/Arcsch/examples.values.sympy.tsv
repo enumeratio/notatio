@@ -1,5 +1,8 @@
 id	in	out	verdict
 n-arcsch-2	N(acsch(2), 30)	0.481211825059603447497758913424	
+arcsch-neg-i	acsch((0 + -1*I))	I*pi/2	
+arcsch-3i-goes-through-arccsc	acsch((0 + 3*I))	acsch(3*I)	
+arcsch-neg-3i-both-signs	acsch((0 + -3*I))	-acsch(3*I)	
 a-pole-at-0	acsch(0)	zoo	
 arcsch-positiveinfinity	acsch(oo)	0	
 a-float-argument-evaluates-directly	acsch(1.5)	0.625145117250417	

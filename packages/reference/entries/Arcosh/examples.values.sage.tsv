@@ -1,5 +1,6 @@
 id	in	out	verdict
 arcosh-of-a-pure-imaginary-argument	arccosh((sqrt(-13) / 3))	arccosh(1/3*sqrt(-13))	
+trigtoexp-arcosh-z	SR(arccosh(SR.var("z"))).exponentialize()	arccosh(z)	
 arcosh-infinity-is-infinity-not-infinity-the	arccosh(-oo)	+Infinity	
 n-arcosh-5-50	enumeratio_n(arccosh(5), 50)	2.29243166956118	
 arcosh-list-list-1-sqrt-2-over-2-list-0-neg-sqrt	[[arccosh(1), arccosh((sqrt(2) / 2))], [arccosh(0), arccosh((-(sqrt(2) / 2)))]]	[[0, arccosh(1/2*sqrt(2))], [1/2*I*pi, arccosh(-1/2*sqrt(2))]]	

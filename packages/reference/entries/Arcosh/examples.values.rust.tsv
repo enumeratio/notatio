@@ -1,5 +1,6 @@
 id	in	out	verdict
 arcosh-of-a-pure-imaginary-argument	acosh((sqrt(n(-13)) / n(3)))	panic: non-finite result: NaN	error
+trigtoexp-arcosh-z			
 arcosh-infinity-is-infinity-not-infinity-the			
 n-arcosh-5-50	nf(acosh(n(5)))	2.2924316695611777	
 arcosh-list-list-1-sqrt-2-over-2-list-0-neg-sqrt	list(vec![list(vec![acosh(n(1)), acosh((sqrt(n(2)) / n(2)))]), list(vec![acosh(n(0)), acosh((-((sqrt(n(2)) / n(2)))))])])	panic: non-finite result: NaN	error

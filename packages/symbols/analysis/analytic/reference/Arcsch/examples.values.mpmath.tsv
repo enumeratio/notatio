@@ -1,5 +1,8 @@
 id	in	out	verdict
 n-arcsch-2	(acsch(2))	0.481211825059603447497758913424	
+arcsch-neg-i	acsch(mpc(0, -1))	(0.0 + 1.57079632679489661923132169164j)	
+arcsch-3i-goes-through-arccsc	acsch(mpc(0, 3))	(0.0 - 0.339836909454121937096392513392j)	
+arcsch-neg-3i-both-signs	acsch(mpc(0, -3))	(0.0 + 0.339836909454121937096392513392j)	
 a-pole-at-0	acsch(0)	ZeroDivisionError: 	error
 arcsch-positiveinfinity	acsch(inf)	0.0	
 a-float-argument-evaluates-directly	acsch(1.5)	0.625145117250416687634251673226	

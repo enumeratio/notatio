@@ -25,6 +25,7 @@ cn-0-3-0-2i-0-7	(ellipfun('cn', mpc(0.3, 0.2), m=-0.7))	(0.975830356552470346719
 cn-0-5-0-3i-3-2	(ellipfun('cn', mpc(0.5, -0.3), m=-3))	(0.949629189769531238254311264398 + 0.195693097379751629291353301995j)	
 series-jacobicn-z-m-z-0-7			
 series-jacobicn-z-m-m-0-1			
+cn-3-k-over-2			
 m-greater-than-1-via-the-reciprocal-modulus	(ellipfun('cn', 0.3, m=1.5))	(0.957262699025984881405916963229 - 1.21110704277090073437123442315e-35j)	
 m-less-than-0-via-the-imaginary-modulus	(ellipfun('cn', 0.3, m=-2))	(0.95266456979110184325784654581 + 0.0j)	
 a-complex-argument-u	(ellipfun('cn', mpc(0.3, 0.4), m=0.5))	(1.02799287200799046990931414724 - 0.123775864136755885537755906775j)	

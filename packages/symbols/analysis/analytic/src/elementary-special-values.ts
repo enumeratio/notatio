@@ -1,6 +1,7 @@
 import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
 import { operandsOf, wrapOperator } from "@notatio/engine";
 import type { EvalOptions } from "@notatio/ce-patches";
+import { isExactJson } from "./exact-json.ts";
 
 // A few elementary special values Wolfram folds and compute-engine's native handlers
 // leave symbolic: the hyperbolic functions at a purely imaginary argument (rewritten
@@ -140,7 +141,64 @@ function declareReciprocalInversePoles(ce: ComputeEngine): void {
   }
 }
 
+/** t, given op = i*t, when t is an exact real number (no float anywhere in it); else undefined. */
+function exactImaginaryPart(ce: ComputeEngine, op: Expression | undefined): Expression | undefined {
+  if (op === undefined || op.isNumber !== true) return undefined;
+  const t = ce.function("Divide", [op, "ImaginaryUnit"]).evaluate();
+  return (t.isPositive === true || t.isNegative === true) && isExactJson(t.json) ? t : undefined;
+}
+
+/**
+ * An exact purely imaginary argument i*y goes to the circular function of the real y (DLMF 4.37.14,
+ * 4.37.16 with arsinh(1/z), artanh(1/z)): Arcsch(i*y) = -i*Arccsc(y) and Arcoth(i*y) = -i*Arctan(1/y).
+ * y is real, so neither Arccsc (cut on the real line, taken as Arcsin(1/y)) nor Arctan (cut on the
+ * imaginary axis) is evaluated on a cut it is not defined on; checked against N on a grid of y.
+ */
+function declareInverseHyperbolicAtImaginary(ce: ComputeEngine): void {
+  const rewrites: Record<string, (y: Expression) => Expression> = {
+    Arcsch: (y) => ce.function("Arccsc", [y]),
+    Arcoth: (y) => ce.function("Arctan", [ce.function("Divide", [1, y])]),
+  };
+  for (const [head, circular] of Object.entries(rewrites)) {
+    // compile builtin: exact imaginary arguments only; the lowering is complex-aware
+    wrapOperator(
+      ce,
+      [head, 1],
+      (ops) => exactImaginaryPart(ce, ops[0]) !== undefined,
+      () => (ops, options) =>
+        finish(
+          ce.function("Negate", [
+            ce.function("Multiply", ["ImaginaryUnit", circular(exactImaginaryPart(ce, ops[0])!)]),
+          ]),
+          options,
+        ),
+      { arity: 1, compile: "builtin" },
+    );
+  }
+}
+
+/** Arccsc(-x) = -Arccsc(x) for an exact negative real x (it is odd: Arcsin(1/x) is). Native first, so a fold stays. */
+function declareArccscOdd(ce: ComputeEngine): void {
+  // compile builtin: identities, exact folds and ComplexInfinity: the built-in lowering gives the same value
+  wrapOperator(
+    ce,
+    ["Arccsc", 1],
+    (ops) => ops[0]?.isNegative === true && isExactJson(ops[0].json),
+    (native) => (ops, options) => {
+      const nativeResult = native?.(ops, options);
+      if (nativeResult !== undefined && nativeResult.operator !== "Arccsc") return nativeResult;
+      return finish(
+        ce.function("Negate", [ce.function("Arccsc", [ce.function("Negate", [ops[0]!]).evaluate()])]),
+        options,
+      );
+    },
+    { arity: 1, compile: "builtin" },
+  );
+}
+
 export function declareElementarySpecialValues(ce: ComputeEngine): void {
+  declareInverseHyperbolicAtImaginary(ce);
+  declareArccscOdd(ce);
   declareHyperbolicAtImaginary(ce);
   declareHyperbolicPoles(ce);
   declareLnImaginaryUnit(ce);

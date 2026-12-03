@@ -1,6 +1,8 @@
 id	in	out	verdict
 n-arcoth-2	N(acoth(2), 30)	0.549306144334054845697622618461	
 series-arcoth-x-x-positiveinfinity-5	series(acoth(Symbol("x")), Symbol("x"), oo, 5 + 1)	PoleError: 	error
+arcoth-neg-i	acoth((0 + -1*I))	I*pi/4	
+arcoth-2i-is-minus-i-arctan-1-2	acoth((0 + 2*I))	-I*acot(2)	
 a-logarithmic-singularity-at-1	acoth(1)	oo	
 arcoth-positiveinfinity	acoth(oo)	0	
 a-float-argument-evaluates-directly	acoth(3.5)	0.293893332451060	

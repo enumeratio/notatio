@@ -1,6 +1,8 @@
 id	in	out	verdict
 n-arcoth-2	nf(atanh(n(1) / n(2)))	0.5493061443340548	
 series-arcoth-x-x-positiveinfinity-5			
+arcoth-neg-i			
+arcoth-2i-is-minus-i-arctan-1-2			
 a-logarithmic-singularity-at-1	atanh(n(1) / n(1))	panic: non-finite result: inf	error
 arcoth-positiveinfinity			
 a-float-argument-evaluates-directly	atanh(n(1) / x(3.5))	0.2938933324510595	
