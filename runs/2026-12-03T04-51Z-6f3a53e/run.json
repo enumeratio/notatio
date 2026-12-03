@@ -1,0 +1,17 @@
+{
+  "id": "2026-12-03T04-51Z-6f3a53e",
+  "sha": "6f3a53ed105fa15bbdd88f286e1988c0e1c102ed",
+  "date": "2026-12-03T04:51:17.654Z",
+  "trigger": "nightly",
+  "url": "https://github.com/enumeratio/notatio/actions/runs/47038122740",
+  "job": "nightly",
+  "suite": "standard",
+  "systems": [
+    "julia",
+    "mpmath",
+    "rust",
+    "sympy",
+    "ts"
+  ],
+  "machine": "sha256:bcebfd69f530476e"
+}
