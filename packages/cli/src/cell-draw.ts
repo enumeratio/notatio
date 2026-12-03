@@ -407,6 +407,20 @@ function namedRows(value: unknown): Named[] {
   });
 }
 
+/** A color bar's cell: one full block a row, in the color of the value that row stands at. */
+const BAR = "█";
+
+/** A box's color bar (`BarLegend`): its colors from the least value up and the values its ends stand at. */
+function barOf(value: unknown): { colors: Rgb[]; range: readonly [number, number] } | undefined {
+  if (!Array.isArray(value) || !Array.isArray(value[0])) return undefined;
+  const colors = value[0].flatMap((c): Rgb[] => {
+    const rgb = rgbOf(typeof c === "string" ? c : undefined);
+    return rgb ? [rgb] : [];
+  });
+  const range = pointOf(value[1]);
+  return colors.length > 0 && range ? { colors, range: [range[0]!, range[1]!] } : undefined;
+}
+
 const columnsOf = (text: string): number => Array.from(text).length;
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 
@@ -414,7 +428,8 @@ const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.m
  * A plot's `GraphicsBox` on character cells: its curves and arrows on braille (2 × 4 dots a cell), its
  * `Epilog` points as `●`, the y extremes in a gutter and the x extremes under the axis. The curves' names
  * (`PlotLabels`) stand in a margin right of their ends, a `Callout` beside its point, and the legend where
- * it is placed: in the margin, under the axis, or over the plot area.
+ * it is placed: in the margin, under the axis, or over the plot area. A color bar (`BarLegend`) is a
+ * column of blocks at the right with its two ends numbered, drawn only in color: without it a bar says nothing.
  */
 export function drawPlotBox(box: BoxNode, options: CellOptions = {}): string {
   return withNotes(box, drawPlotCells(box, options));
@@ -439,14 +454,16 @@ function drawPlotCells(box: BoxNode, options: CellOptions): string {
   // The margin holds one column of names, so a legend placed right goes under the axis when the curves are named too.
   const beside = placed === "right" && ends.length === 0;
   const below = placed === "below" || (placed === "right" && !beside);
-  const margin = Math.min(
-    Math.floor(total / 2),
-    Math.max(
-      0,
-      ...ends.map(([name]) => columnsOf(name) + 1),
-      ...(beside ? legend.map(([name]) => columnsOf(name) + SWATCH.length + 2) : []),
-    ),
+  const names = Math.max(
+    0,
+    ...ends.map(([name]) => columnsOf(name) + 1),
+    ...(beside ? legend.map(([name]) => columnsOf(name) + SWATCH.length + 2) : []),
   );
+  const bar = options.color ? barOf(o.BarLegend) : undefined;
+  const barEnds = bar ? [gutterLabel(bar.range[1], GUTTER), gutterLabel(bar.range[0], GUTTER)] : [];
+  // A gap, the blocks, a gap, and the wider of the two numbers.
+  const barWide = bar ? 3 + Math.max(...barEnds.map(columnsOf)) : 0;
+  const margin = Math.min(Math.floor(total / 2), names + barWide);
   const width = total - margin;
   const cells = new Cells(total, height, width);
   const [cols, rows] = [width * 2, height * 4];
@@ -532,6 +549,16 @@ function drawPlotCells(box: BoxNode, options: CellOptions): string {
           ]
         : [Math.max(0, width - wide), 0];
     legend.forEach((row, k) => entry(c0, r0 + k, row));
+  }
+  if (bar) {
+    // Right of the names: the greatest value's color on the top row, the least on the bottom one.
+    const at = width + 1 + names;
+    for (let r = 0; r < height; r++) {
+      const share = height > 1 ? 1 - r / (height - 1) : 1;
+      cells.put(at, r, BAR, bar.colors[Math.round(share * (bar.colors.length - 1))]);
+    }
+    cells.text(at + 2, 0, barEnds[0]!);
+    cells.text(at + 2, height - 1, barEnds[1]!);
   }
   const body = cells.rows(options.color ?? false);
   const lines = body.map((row, r) => {
