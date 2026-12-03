@@ -23,9 +23,11 @@ const ledger = provenanceLedger(bare, ours, entries);
  * call of theirs tells apart: the call stays inert on both engines and the difference shows only when
  * another head reads it. `IntegerPartitions` is the typed, lazy family (the `integer_partition` carrier,
  * fast counts, the FindStat statistics other heads build on); `At(IntegerPartitions(6), 1)` is
- * `IntegerPartition({6})` here and `{6}` in compute-engine.
+ * `IntegerPartition({6})` here and `{6}` in compute-engine. `HermiteH` answers alike on every example row
+ * since 0.205 (#669); it is kept for its operand type (a free x stays real, native's is complex) and for a float
+ * operand (`HermiteH(200, 3.7)` is a machine float here, a bignum there), which no row shows.
  */
-const KEPT_FOR_THEIR_TYPES = ["IntegerPartitions"];
+const KEPT_FOR_THEIR_TYPES = ["IntegerPartitions", "HermiteH"];
 
 test("every documented head's provenance matches what its entry claims", () => {
   // The claim is the `library` field; the answer is what a bare engine actually does with

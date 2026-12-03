@@ -774,7 +774,7 @@
     "axisDomain": "complex",
     "window": [-4, 4, -4, 4],
     "body": "ChebyshevT(degree, z)",
-    "params": "{{degree, 1}, -10, 10, 1, Slider}",
+    "params": "{{degree, 1}, -10, 10, 0.05, Slider}",
     "views": [
       {
         "head": "Plot",
@@ -794,7 +794,7 @@
     "axisDomain": "complex",
     "window": [-4, 4, -4, 4],
     "body": "ChebyshevU(degree, z)",
-    "params": "{{degree, 1}, -10, 10, 1, Slider}",
+    "params": "{{degree, 1}, -10, 10, 0.05, Slider}",
     "views": [
       {
         "head": "Plot",
@@ -2289,21 +2289,23 @@
   },
   "HermiteH": {
     "axis": {
-      "name": "x",
+      "name": "z",
       "position": 1
     },
-    "axisDomain": "real",
-    "window": [-10, 10],
-    "body": "HermiteH(n, x)",
-    "params": "{{n, 1}, -10, 10, 0.05, Slider}",
+    "axisDomain": "complex",
+    "window": [-4, 4, -4, 4],
+    "body": "HermiteH(degree, z)",
+    "params": "{{degree, 1}, -10, 10, 0.05, Slider}",
     "views": [
       {
         "head": "Plot",
         "variable": "x",
-        "window": "(x, -10, 10)",
-        "body": "HermiteH(n, x)"
+        "window": "(x, -4, 4)",
+        "body": "Re(HermiteH(degree, x))",
+        "note": "real slice"
       }
-    ]
+    ],
+    "reason": "the complex plot cannot lower HermiteH"
   },
   "HopfDegree": {
     "axis": {
@@ -3329,21 +3331,23 @@
   },
   "LaguerreL": {
     "axis": {
-      "name": "x",
+      "name": "z",
       "position": 1
     },
-    "axisDomain": "real",
-    "window": [-10, 10],
-    "body": "LaguerreL(n, x)",
-    "params": "{{n, 1}, -10, 10, 0.05, Slider}",
+    "axisDomain": "complex",
+    "window": [-4, 4, -4, 4],
+    "body": "LaguerreL(degree, z)",
+    "params": "{{degree, 1}, -10, 10, 0.05, Slider}",
     "views": [
       {
         "head": "Plot",
         "variable": "x",
-        "window": "(x, -10, 10)",
-        "body": "LaguerreL(n, x)"
+        "window": "(x, -4, 4)",
+        "body": "Re(LaguerreL(degree, x))",
+        "note": "real slice"
       }
-    ]
+    ],
+    "reason": "the complex plot cannot lower LaguerreL"
   },
   "LambertW": {
     "axis": {
@@ -3414,7 +3418,7 @@
     "axisDomain": "complex",
     "window": [-4, 4, -4, 4],
     "body": "LegendreP(degree, z)",
-    "params": "{{degree, 1}, -10, 10, 1, Slider}",
+    "params": "{{degree, 1}, -10, 10, 0.05, Slider}",
     "views": [
       {
         "head": "Plot",
