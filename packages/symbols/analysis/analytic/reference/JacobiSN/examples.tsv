@@ -23,6 +23,8 @@ sn-0-3-0-2i-1-5		test	[N, [JacobiSN, [Complex, 0.3, 0.2], 1.5]]	[Complex, 0.3025
 sn-0-5-0-3i-3		test	[N, [JacobiSN, [Complex, 0.5, -0.3], 3]]	[Complex, 0.48617046829372695, -0.1832852020075058]	[Complex, 0.4861704682937269, -0.1832852020075058]	1e-13	mpmath 1.3.0 ellipfun									
 sn-0-3-0-2i-0-7		test	[N, [JacobiSN, [Complex, 0.3, 0.2], -0.7]]	[Complex, 0.30086118981868426, 0.19761157875926225]	[Complex, 0.30086118981868437, 0.19761157875926222]	1e-13	mpmath 1.3.0 ellipfun									
 sn-0-5-0-3i-3-2		test	[N, [JacobiSN, [Complex, 0.5, -0.3], -3]]	[Complex, 0.5159674784493796, -0.36016974958714465]	[Complex, 0.5159674784493796, -0.36016974958714465]	1e-13	mpmath 1.3.0 ellipfun									
+sn-k-over-2		test	[JacobiSN, [Multiply, [Rational, 1, 2], [EllipticK, m]], m]	[Divide, 1, [Sqrt, [Add, [Sqrt, [Add, [Negate, m], 1]], 1]]]												
+sn-i-k-of-1-m-is-a-pole		test	[JacobiSN, [Multiply, [Complex, 0, 1], [EllipticK, [Subtract, 1, m]]], m]	ComplexInfinity							domain	Ours answers ComplexInfinity at the pole i K(1 - m); Sage leaves jacobi_sn unevaluated.				
 m-greater-than-1-via-the-reciprocal-modulus	Scope		[N, [JacobiSN, 0.3, 1.5]]	0.2892198559115308	[Complex, 0.2892198559115309, -5.9178232399888067e-36]	1e-13	mpmath 1.3.0 ellipfun	m greater than 1, via the reciprocal-modulus transformation								
 m-less-than-0-via-the-imaginary-modulus	Scope		[N, [JacobiSN, 0.3, -2]]	0.30402338308875987	{num: "0.30402338308875987"}	1e-13	mpmath 1.3.0 ellipfun	m less than 0, via the imaginary-modulus transformation								
 a-complex-argument-u	Scope		[N, [JacobiSN, [Complex, 0.3, 0.4], 0.5]]	[Complex, 0.3289270041825039, 0.38683569436766435]	[Complex, 0.3289270041825039, 0.38683569436766424]	1e-13	mpmath 1.3.0 ellipfun	A complex argument u								

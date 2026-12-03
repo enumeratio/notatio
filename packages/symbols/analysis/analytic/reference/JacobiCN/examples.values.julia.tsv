@@ -25,6 +25,7 @@ cn-0-3-0-2i-0-7	(enumeratio_jacobi(:cn, enumeratio_complex(enumeratio_decimal("0
 cn-0-5-0-3i-3-2	(enumeratio_jacobi(:cn, enumeratio_complex(enumeratio_decimal("0.5"), enumeratio_decimal("-0.3")), -3))	(0.9496291897695312458397304908957837315897403154214207477223475121490837992746731+0.1956930973797516347842749712863895729801317326490078088578626334061824398650253j)	
 series-jacobicn-z-m-z-0-7			
 series-jacobicn-z-m-m-0-1			
+cn-3-k-over-2			
 m-greater-than-1-via-the-reciprocal-modulus	(enumeratio_jacobi(:cn, enumeratio_decimal("0.3"), enumeratio_decimal("1.5")))	0.9572626990259848784031256686453495135066532124349499423332701785471117149934153	
 m-less-than-0-via-the-imaginary-modulus	(enumeratio_jacobi(:cn, enumeratio_decimal("0.3"), -2))	0.952664569791101839583747869809683278119642356035365499093707009168044329294727	
 a-complex-argument-u	(enumeratio_jacobi(:cn, enumeratio_complex(enumeratio_decimal("0.3"), enumeratio_decimal("0.4")), enumeratio_decimal("0.5")))	(1.027992872007990457707017980532707803397378344436552492132222025937714039123159-0.1237758641367558817225907835252610033125100922860822245437548605713071030944472j)	

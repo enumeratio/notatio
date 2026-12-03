@@ -1,6 +1,8 @@
 id	in	out	shown	tex.in	tex.out	verdict
 n-arcoth-2	N[ArcCoth[2]]	0.5493061443340549		N\left[\coth ^{-1}(2)\right]	0.549306	
 series-arcoth-x-x-positiveinfinity-5	Series[ArcCoth[x], List[x, Infinity, 5]]	SeriesData[x, Infinity, {1, 0, 1/3, 0, 1/5}, 1, 6, 1]		\text{Series}\left[\coth ^{-1}(x),\{x,\infty ,5\}\right]	\frac{1}{x}+\frac{1}{3 x^3}+\frac{1}{5 x^5}+O\left(\left(\frac{1}{x}\right)^6\right)	
+arcoth-neg-i	ArcCoth[Complex[0, -1]]					
+arcoth-2i-is-minus-i-arctan-1-2	ArcCoth[Complex[0, 2]]					
 a-logarithmic-singularity-at-1	ArcCoth[1]	Infinity		\coth ^{-1}(1)	\infty	
 arcoth-positiveinfinity	ArcCoth[Infinity]	0		\coth ^{-1}(\infty )	0	
 a-float-argument-evaluates-directly	ArcCoth[3.5]	0.2938933324510595		\coth ^{-1}(3.5)	0.293893	

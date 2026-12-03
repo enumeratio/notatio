@@ -1,5 +1,8 @@
 id	in	out	shown	tex.in	tex.out	verdict
 n-arcsch-2	N[ArcCsch[2]]	0.48121182505960347		N\left[\text{csch}^{-1}(2)\right]	0.481212	
+arcsch-neg-i	ArcCsch[Complex[0, -1]]					
+arcsch-3i-goes-through-arccsc	ArcCsch[Complex[0, 3]]					
+arcsch-neg-3i-both-signs	ArcCsch[Complex[0, -3]]					
 a-pole-at-0	ArcCsch[0]	ComplexInfinity		\text{csch}^{-1}(0)	\text{ComplexInfinity}	
 arcsch-positiveinfinity	ArcCsch[Infinity]	0		\text{csch}^{-1}(\infty )	0	
 a-float-argument-evaluates-directly	ArcCsch[1.5]	0.6251451172504167		\text{csch}^{-1}(1.5)	0.625145	

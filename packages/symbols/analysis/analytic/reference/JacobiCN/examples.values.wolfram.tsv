@@ -25,6 +25,7 @@ cn-0-3-0-2i-0-7	N[JacobiCN[Complex[0.3, 0.2], -0.7]]	0.9758303565524703 - 0.0609
 cn-0-5-0-3i-3-2	N[JacobiCN[Complex[0.5, -0.3], -3]]	0.9496291897695314 + 0.19569309737975166*I		N[\text{cn}(0.5\, -0.3 i|-3)]	0.949629\, +0.195693 i	
 series-jacobicn-z-m-z-0-7	Series[JacobiCN[z, m], List[z, 0, 7]]	SeriesData[z, 0, {1, 0, -1/2, 0, (1 + 4*m)/24, 0, (-1 - 44*m - 16*m^2)/720}, 0, 8, 1]		\text{Series}[\text{cn}(z|m),\{z,0,7\}]	1-\frac{z^2}{2}+\frac{1}{24} (4 m+1) z^4+\frac{1}{720} \left(-16 m^2-44 m-1\right) z^6+O\left(z^8\right)	
 series-jacobicn-z-m-m-0-1	Series[JacobiCN[z, m], List[m, 0, 1]]	SeriesData[m, 0, {Cos[z], -1/8*(Sin[z]*(-2*z + Sin[2*z]))}, 0, 2, 1]		\text{Series}[\text{cn}(z|m),\{m,0,1\}]	\cos (z)-\frac{1}{8} m (\sin (z) (\sin (2 z)-2 z))+O\left(m^2\right)	
+cn-3-k-over-2	JacobiCN[Times[Rational[3, 2], EllipticK[m]], m]					
 m-greater-than-1-via-the-reciprocal-modulus	N[JacobiCN[0.3, 1.5]]	0.9572626990259849		N[\text{cn}(0.3|1.5)]	0.957263	
 m-less-than-0-via-the-imaginary-modulus	N[JacobiCN[0.3, -2]]	0.9526645697911019		N[\text{cn}(0.3|-2)]	0.952665	
 a-complex-argument-u	N[JacobiCN[Complex[0.3, 0.4], 0.5]]	1.0279928720079905 - 0.12377586413675586*I		N[\text{cn}(0.3\, +0.4 i|0.5)]	1.02799\, -0.123776 i	

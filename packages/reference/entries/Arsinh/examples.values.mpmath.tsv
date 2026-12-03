@@ -1,4 +1,5 @@
 id	in	out
+trigtoexp-arsinh-z		
 n-arsinh-1-100	enumeratio_n(lambda: (asinh(1)), 100)	0.8813735870195430252326093249797923090281603282616354107532956086533771842220260878337068919102560429
 arsinh-positiveinfinity	asinh(inf)	+inf
 arsinh-0	asinh(0)	0.0

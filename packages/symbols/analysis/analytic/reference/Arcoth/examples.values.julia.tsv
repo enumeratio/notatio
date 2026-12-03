@@ -1,6 +1,8 @@
 id	in	out	verdict
 n-arcoth-2	(enumeratio_ball(_acoth, 2))	0.5493061443340548456976226184612628523237452789113747258673471668187471466093016	
 series-arcoth-x-x-positiveinfinity-5			
+arcoth-neg-i	enumeratio_ball(_acoth, enumeratio_complex(0, -1))		
+arcoth-2i-is-minus-i-arctan-1-2	enumeratio_ball(_acoth, enumeratio_complex(0, 2))		
 a-logarithmic-singularity-at-1	enumeratio_ball(_acoth, 1)	ball not finite	error
 arcoth-positiveinfinity	enumeratio_ball(_acoth, Inf)	non-finite argument	error
 a-float-argument-evaluates-directly	enumeratio_ball(_acoth, enumeratio_decimal("3.5"))	0.2938933324510595040948655703094318848846898806884905907783703879004047993647762	

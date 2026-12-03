@@ -1,5 +1,6 @@
 id	in	out	verdict
 a-floating-point-argument-evaluates-directly-to	(ellipfun('sc', 0.6, m=0.4))	0.664744322732858735101216813396	
+sc-k-over-2-and-5-k-over-2			
 m-greater-than-1-via-the-reciprocal-modulus	(ellipfun('sc', 1.2, m=3))	(0.666077181942274088223694283659 + 6.59378144178480113188680666059e-36j)	
 d-jacobisc-u-m-m			
 series-jacobisc-u-m-u-0-5			

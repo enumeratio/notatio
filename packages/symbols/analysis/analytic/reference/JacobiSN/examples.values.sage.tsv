@@ -23,6 +23,8 @@ sn-0-3-0-2i-1-5	enumeratio_n(jacobi_sn((RealField(200)("0.3") + RealField(200)("
 sn-0-5-0-3i-3	enumeratio_n(jacobi_sn((0.5 + RealField(200)("-0.3")*I), 3))	0.486170468293727 - 0.183285202007506*I	
 sn-0-3-0-2i-0-7	enumeratio_n(jacobi_sn((RealField(200)("0.3") + RealField(200)("0.2")*I), RealField(200)("-0.7")))	0.300861189818684 + 0.197611578759262*I	
 sn-0-5-0-3i-3-2	enumeratio_n(jacobi_sn((0.5 + RealField(200)("-0.3")*I), -3))	0.515967478449380 - 0.360169749587145*I	
+sn-k-over-2	jacobi_sn(((1/2) * elliptic_kc(SR.var("m"))), SR.var("m"))	jacobi_sn(1/2*elliptic_kc(m), m)	
+sn-i-k-of-1-m-is-a-pole	jacobi_sn(((0 + 1*I) * elliptic_kc((1 - SR.var("m")))), SR.var("m"))	jacobi_sn(I*elliptic_kc(-m + 1), m)	disagree
 m-greater-than-1-via-the-reciprocal-modulus	enumeratio_n(jacobi_sn(RealField(200)("0.3"), 1.5))	0.289219855911531 + 2.90541693405070e-21*I	
 m-less-than-0-via-the-imaginary-modulus	enumeratio_n(jacobi_sn(RealField(200)("0.3"), -2))	0.304023383088760	
 a-complex-argument-u	enumeratio_n(jacobi_sn((RealField(200)("0.3") + RealField(200)("0.4")*I), 0.5))	0.328927004182504 + 0.386835694367664*I	

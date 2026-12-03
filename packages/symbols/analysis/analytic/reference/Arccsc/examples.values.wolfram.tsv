@@ -1,6 +1,7 @@
 id	in	out	shown	tex.in	tex.out	verdict
 arccsc-1	ArcCsc[1]	Pi/2		\csc ^{-1}(1)	\frac{\pi }{2}	
 arccsc-2	ArcCsc[2]	Pi/6		\csc ^{-1}(2)	\frac{\pi }{6}	
+arccsc-neg-3-is-odd	ArcCsc[-3]					
 arccsc-sqrt-2-pi-4	ArcCsc[Sqrt[2]]	Pi/4		\csc ^{-1}\left(\sqrt{2}\right)	\frac{\pi }{4}	
 an-odd-function	ArcCsc[-2]	-1/6*Pi		\csc ^{-1}(-2)	-\frac{\pi }{6}	
 inside-1-1-the-value-is-complex	ArcCsc[0.5]	1.5707963267948966 - 1.3169578969248166*I		\csc ^{-1}(0.5)	1.5708\, -1.31696 i	

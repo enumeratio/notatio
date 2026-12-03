@@ -1,6 +1,7 @@
 id	section	role	expr	expected	known	source	caption	epsil.back	wolfram.kind	wolfram.note	sage.kind	sage.note	sympy.kind	sympy.note	mpmath.kind	mpmath.note	julia.kind	julia.note	rust.kind	rust.note
 arccsc-1			[Arccsc, 1]	[Multiply, [Rational, 1, 2], Pi]																
 arccsc-2			[Arccsc, 2]	[Multiply, [Rational, 1, 6], Pi]																
+arccsc-neg-3-is-odd		test	[Arccsc, -3]	[Negate, [Arccsc, 3]]																
 arccsc-sqrt-2-pi-4	Scope		[Arccsc, [Sqrt, 2]]	[Multiply, [Rational, 1, 4], Pi]			$\operatorname{arccsc}\sqrt2 = \pi/4$													
 an-odd-function	Scope		[Arccsc, -2]	[Multiply, [Rational, -1, 6], Pi]			An odd function													
 inside-1-1-the-value-is-complex	Scope		[Arccsc, 0.5]	[Complex, 1.5707963267948966, -1.3169578969248166]			Inside $(-1, 1)$ the value is complex												domain	std's asin of the reciprocal is real-only: past the real domain it gives NaN, which the lane reports as an error and never as agreement; compute-engine continues to the principal complex value.
