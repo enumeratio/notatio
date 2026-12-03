@@ -39,7 +39,7 @@ export function withAssumed<T>(ce: Engine, conds: readonly Expr[], body: () => T
   }
 }
 
-const assumedBy = (ce: Engine): readonly Expr[] => (stacks.get(ce) ?? []).flat();
+export const assumedBy = (ce: Engine): readonly Expr[] => (stacks.get(ce) ?? []).flat();
 
 // -- Numbers that stay exact while they can ---------------------------------------------------------
 
@@ -150,6 +150,11 @@ function constraintOf(
   return { constraint: { lin, strict: op === "Less" || op === "Greater" } };
 }
 
+/** A symbol, or the real part of one (`Re(x)`, canonically `Real(x)`): what a bound can be on. */
+const isUnknown = (atom: Json): boolean =>
+  typeof atom === "string" ||
+  (Array.isArray(atom) && (atom[0] === "Re" || atom[0] === "Real") && atom.length === 2 && typeof atom[1] === "string");
+
 /** A single unknown raised to an integer power, as `linear` reads it: `Power(x, n)`. */
 function powerAtom(atom: Json): { symbol: string; n: number } | undefined {
   if (!Array.isArray(atom) || atom[0] !== "Power" || atom.length !== 3) return undefined;
@@ -242,7 +247,7 @@ export function learn(ce: Engine, conds: readonly Expr[], base: Knowledge = none
       // Power(x, n) against a constant: x between the roots, or past one of them.
       const power = atoms.length === 1 ? powerAtom(atoms[0].atom) : undefined;
       if (power) solvePower(boxed, power, atoms[0].coeff, made.constraint);
-      else if (atoms.length > 0 && atoms.every((a) => typeof a.atom === "string")) constraints.push(made.constraint);
+      else if (atoms.length > 0 && atoms.every((a) => isUnknown(a.atom))) constraints.push(made.constraint);
     }
   }
   if (constraints.length === 0 && boxed.size === 0) return none;
@@ -277,6 +282,12 @@ function solvePower(
 export function knowledgeOf(ce: Engine, extra: readonly Expr[] = []): Knowledge {
   const conds = [...assumedBy(ce), ...extra];
   return conds.length === 0 ? none : learn(ce, conds);
+}
+
+/** The interval the linear form `e` ranges over under `k`, each end `±Infinity` when unbounded. */
+export function boundsOf(ce: Engine, k: Knowledge, e: Expr): Interval | undefined {
+  const made = constraintOf("Less", e, box(ce, 0), (atom) => constantValue(box(ce, atom.atom)));
+  return made ? rangeOf(made.constraint.lin, k.box) : undefined;
 }
 
 /** The interval `symbol` ranges over, when it is bounded on both sides. */

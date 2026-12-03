@@ -1,60 +1,60 @@
-id	in	out	shown	tex.in	tex.out	verdict
-exp-0	Exp[0]	1		\exp (0)	1	
-stays-the-exact-constant-rather-than	Exp[1]	E		\exp (1)	e	
-compute-engine-represents-exp-x-as-e-x-once-the	Exp[x]	E^x		\exp (x)	e^x	
-a-machine-precision-argument-evaluates	Exp[3.4]	29.96410004739701		\exp (3.4)	29.9641	
-series-exponentiale-pow-x-x-0-10	Series[Power[E, x], List[x, 0, 10]]	SeriesData[x, 0, {1, 1, 1/2, 1/6, 1/24, 1/120, 1/720, 1/5040, 1/40320, 1/362880, 1/3628800}, 0, 11, 1]		\text{Series}\left[e^x,\{x,0,10\}\right]	1+x+\frac{x^2}{2}+\frac{x^3}{6}+\frac{x^4}{24}+\frac{x^5}{120}+\frac{x^6}{720}+\frac{x^7}{5040}+\frac{x^8}{40320}+\frac{x^9}{362880}+\frac{x^{10}}{3628800}+O\left(x^{11}\right)	
-broadcasts-element-wise-giving-begin-pmatrix-1-e	Exp[List[List[0, 1], List[1, 0]]]	{{1, E}, {E, 1}}		\exp \left(\left( \begin{array}{cc}  0 & 1 \\  1 & 0 \\ \end{array} \right)\right)	\left( \begin{array}{cc}  1 & e \\  e & 1 \\ \end{array} \right)	
-arbitrary-precision-via-n	N[Exp[Rational[8, 5]]]	4.953032424395115		N\left[\exp \left(\frac{8}{5}\right)\right]	4.95303	
-evaluates-at-a-complex-argument	Exp[Complex[2.5, 1]]	6.5822295781927735 + 10.251215190529404*I		\exp (2.5\, +i)	6.58223\, +10.2512 i	
-euler-s-identity-e-i-pi-1	Exp[Times[I, Pi]]	-1		\exp (i \pi )	-1	
-exp-imaginaryunit-times-pi-over-2	Exp[Times[I, Divide[Pi, 2]]]	I		\exp \left(i \frac{\pi }{2}\right)	i	
-a-special-imaginary-argument-folds-through-e-i	Exp[Times[I, Divide[Pi, 5]]]	E^((I/5)*Pi)		\exp \left(i \frac{\pi }{5}\right)	e^{\frac{i \pi }{5}}	
-exp-ln-2	Exp[Log[2]]	2		\exp (\log (2))	2	
-exp-ln-neg-1	Exp[Log[-1]]	-1		\exp (\log (-1))	-1	
-inverse-of-ln-symbolically	Exp[Log[x]]	x		\exp (\log (x))	x	
-exp-ln-of-a-complex-argument-is-that-argument	Exp[Log[Complex[1, 2]]]	1 + 2*I		\exp (\log (1+2 i))	1+2 i	
-exp-negativeinfinity	Exp[-Infinity]	0		\exp (-\infty )	0	
-exp-positiveinfinity	Exp[Infinity]	Infinity		\exp (\infty )	\infty	
-element-wise-over-a-matrix-not-the-matrix	Exp[List[List[1, Times[I, Divide[Pi, 2]]], List[0, 1]]]	{{E, I}, {1, E}}		\exp \left(\left( \begin{array}{cc}  1 & i \frac{\pi }{2} \\  0 & 1 \\ \end{array} \right)\right)	\left( \begin{array}{cc}  e & i \\  1 & e \\ \end{array} \right)	
-interval-arithmetic-exp-1-ln-2-e-1-2	Exp[Interval[List[-1, Log[2]]]]	Interval[{E^(-1), 2}]		\exp (\text{Interval}[\{-1,\log (2)\}])	\text{Interval}\left[\left\{\frac{1}{e},2\right\}\right]	
-uncertainty-propagation-e-2-pm-0-01-approx-7-389	Exp[Around[2, 0.01]]	Around[7.38905609893065, 0.0738905609893065]		\exp (2\pm 0.010)	7.39\pm 0.07	
-around-0-still-fires-the-e-base-power-rule	N[Exp[Around[0, 0.1]]]	Around[1., 0.1]		N[\exp (0.00\pm 0.10)]	1.00\pm 0.10	
-its-own-derivative	D[Exp[x], x]	E^x		\frac{\partial }{\partial x}\exp (x)	e^x	
-its-own-antiderivative	Integrate[Exp[x], x]	E^x		\int \exp (x) \, dx	e^x	
-taylor-series-about-0	Series[Exp[x], List[x, 0, 4]]	SeriesData[x, 0, {1, 1, 1/2, 1/6, 1/24}, 0, 5, 1]		\text{Series}[\exp (x),\{x,0,4\}]	1+x+\frac{x^2}{2}+\frac{x^3}{6}+\frac{x^4}{24}+O\left(x^5\right)	
-n-decimalizes-a-combined-product	N[Times[Exp[1], Exp[2]]]	20.085536923187668		N[\exp (1) \exp (2)]	20.0855	
-agrees-numerically-at-a-complex-point	N[Times[Exp[Complex[1.3, 0.7]], Exp[Complex[-0.4, 2.1]]]]	-2.3174930005102152 + 0.8239378963241751*I		N[\exp (1.3\, +0.7 i) \exp (-0.4+2.1 i)]	-2.31749+0.823938 i	
-to-50-significant-digits-every-one-correctly	N[Exp[1], 50]	2.71828182845904523536028747135266249775724709369995957495841999330501070030685`50.	2.7182818284590452353602874713526624977572470937000	N[\exp (1),50]	2.7182818284590452353602874713526624977572470937000	
-to-1-significant-digit	N[Exp[1], 1]	2.7182818284590452354`1.	3.	N[\exp (1),1]	3.	
-matrixfunction-exp-list-list-1-1-over-2-times-i	MatrixFunction[Exp, List[List[1, Times[Complex[0, Rational[1, 2]], Pi]], List[0, 1]]]	{{E, (I/2)*E*Pi}, {0, E}}		\text{MatrixFunction}\left[\text{Exp},\left( \begin{array}{cc}  1 & (\text{Rational}[1,2] i) \pi  \\  0 & 1 \\ \end{array} \right)\right]	\left( \begin{array}{cc}  e & \frac{i e \pi }{2} \\  0 & e \\ \end{array} \right)	
-functiondomain-exp-x-x	FunctionDomain[Exp[x], x]	True		\text{FunctionDomain}[\exp (x),x]	\text{True}	
-functionrange-exp-x-x-y	FunctionRange[Exp[x], x, y]	y > 0		\text{FunctionRange}[\exp (x),x,y]	y>0	
-functionanalytic-exp-x-x	FunctionAnalytic[Exp[x], x]	True		\text{FunctionAnalytic}[\exp (x),x]	\text{True}	
-functionmonotonicity-exp-x-x	FunctionMonotonicity[Exp[x], x]	1		\text{FunctionMonotonicity}[\exp (x),x]	1	
-functioninjective-exp-x-x	FunctionInjective[Exp[x], x]	True		\text{FunctionInjective}[\exp (x),x]	\text{True}	
-functionsurjective-exp-x-x	FunctionSurjective[Exp[x], x]	False		\text{FunctionSurjective}[\exp (x),x]	\text{False}	
-functionsign-exp-x-x	FunctionSign[Exp[x], x]	1		\text{FunctionSign}[\exp (x),x]	1	
-functionsingularities-exp-x-x	FunctionSingularities[Exp[x], x]	False		\text{FunctionSingularities}[\exp (x),x]	\text{False}	
-functiondiscontinuities-exp-x-x	FunctionDiscontinuities[Exp[x], x]	False		\text{FunctionDiscontinuities}[\exp (x),x]	\text{False}	
-functionconvexity-exp-x-x	FunctionConvexity[Exp[x], x]	1		\text{FunctionConvexity}[\exp (x),x]	1	
-n-exponentiale-pow-8-over-5-50	N[Power[E, Rational[8, 5]], 50]	4.95303242439511480365428635642396425641303112355664964787158190112430166743033`50.	4.9530324243951148036542863564239642564130311235566	N\left[e^{\frac{8}{5}},50\right]	4.9530324243951148036542863564239642564130311235566	
-exponentiale-pow-9-over-2-times-i-times-pi	Power[E, Times[Complex[0, Rational[9, 2]], Pi]]	I		e^{(\text{Rational}[9,2] i) \pi }	i	
-exptotrig-exponentiale-pow-1-over-5-times-i	ExpToTrig[Power[E, Times[Complex[0, Rational[1, 5]], Pi]]]	1/4 + Sqrt[5]/4 + I*Sqrt[5/8 - Sqrt[5]/8]		\text{ExpToTrig}\left[e^{(\text{Rational}[1,5] i) \pi }\right]	\frac{1}{4}+\frac{\sqrt{5}}{4}+i \sqrt{\frac{5}{8}-\frac{\sqrt{5}}{8}}	
-assuming-n-in-integers-refine-exp-2-times-pi	Assuming[Element[n, Integers], FullSimplify[Refine[Exp[Times[2, Pi, I, n]]]]]	1		\text{Assuming}[n\in \mathbb{Z},\text{FullSimplify}[\text{Refine}[\exp (2 \pi  i n)]]]	1	disagree
-assuming-n-in-integers-refine-exp-2-times-pi-2	Assuming[Element[n, Integers], FullSimplify[Refine[Exp[Times[2, Pi, I, Plus[n, Times[1, Power[2, -1]]]]]]]]	-1		\text{Assuming}\left[n\in \mathbb{Z},\text{FullSimplify}\left[\text{Refine}\left[\exp \left(2 \pi  i \left(n+\frac{1}{2}\right)\right)\right]\right]\right]	-1	disagree
-exp-ln-0	Exp[Log[0]]	0		\exp (\log (0))	0	
-threads-element-wise-over-a-list	Exp[List[0, 1]]	{1, E}		\exp (\{0,1\})	\{1,e\}	
-inverse-of-ln-e-ln-x-x	(Exp[Log[5]] == 5)	True		\exp (\log (5))=5	\text{True}	
-e-a-e-b-e-a-b	(Times[Exp[2], Exp[3]] == Exp[5])	True		\exp (2) \exp (3)=\exp (5)	\text{True}	
-e-as-the-limit-lim-x-to-infty-1-1-x-x	Limit[Power[Plus[1, Divide[1, x]], x], Rule[x, Infinity]]	E		\underset{x\to \infty }{\text{lim}}\left(1+\frac{1}{x}\right)^x	e	
-lim-x-to-0-frac-e-x-1-x-1	Limit[Divide[Subtract[Exp[x], 1], x], Rule[x, 0]]	1		\underset{x\to 0}{\text{lim}}\frac{\exp (x)-1}{x}	1	
-a-product-of-exponentials-should-combine-e-x-e-y	Times[Exp[x], Exp[y]]	E^(x + y)		\exp (x) \exp (y)	e^{x+y}	
-combines-past-two-factors	Times[Exp[a], Exp[b], Exp[c]]	E^(a + b + c)		\exp (a) \exp (b) \exp (c)	e^{a+b+c}	
-combines-past-extra-non-exponential-factors	Times[2, Exp[x], Exp[y], z]	2*E^(x + y)*z		2 \exp (x) \exp (y) z	2 z e^{x+y}	
-e-x-e-x-cancels-to-1	Times[Exp[x], Exp[Minus[x]]]	1		\exp (x) \exp (-x)	1	
-euler-s-formula-e-ix-cos-x-i-sin-x-via-exptotrig	ExpToTrig[Exp[Times[I, x]]]	Cos[x] + I*Sin[x]		\text{ExpToTrig}[\exp (i x)]	\cos (x)+i \sin (x)	
-exp-ln-of-a-negative-real-is-left-unevaluated	Exp[Log[-2]]	-2		\exp (\log (-2))	-2	
-a-lone-exp-factor-is-untouched	Times[Exp[x], y]	E^x*y		\exp (x) y	e^x y	
-same-base-non-e-powers-are-left-alone	Times[Power[2, x], Power[2, y]]	2^(x + y)		2^x 2^y	2^{x+y}	
-exp-complexinfinity-is-indeterminate-via	Exp[ComplexInfinity]	Indeterminate		\exp (\text{ComplexInfinity})	\text{Indeterminate}	
+id	in	out	shown	tex.in	tex.out
+exp-0	Exp[0]	1		\exp (0)	1
+stays-the-exact-constant-rather-than	Exp[1]	E		\exp (1)	e
+compute-engine-represents-exp-x-as-e-x-once-the	Exp[x]	E^x		\exp (x)	e^x
+a-machine-precision-argument-evaluates	Exp[3.4]	29.96410004739701		\exp (3.4)	29.9641
+series-exponentiale-pow-x-x-0-10	Series[Power[E, x], List[x, 0, 10]]	SeriesData[x, 0, {1, 1, 1/2, 1/6, 1/24, 1/120, 1/720, 1/5040, 1/40320, 1/362880, 1/3628800}, 0, 11, 1]		\text{Series}\left[e^x,\{x,0,10\}\right]	1+x+\frac{x^2}{2}+\frac{x^3}{6}+\frac{x^4}{24}+\frac{x^5}{120}+\frac{x^6}{720}+\frac{x^7}{5040}+\frac{x^8}{40320}+\frac{x^9}{362880}+\frac{x^{10}}{3628800}+O\left(x^{11}\right)
+broadcasts-element-wise-giving-begin-pmatrix-1-e	Exp[List[List[0, 1], List[1, 0]]]	{{1, E}, {E, 1}}		\exp \left(\left( \begin{array}{cc}  0 & 1 \\  1 & 0 \\ \end{array} \right)\right)	\left( \begin{array}{cc}  1 & e \\  e & 1 \\ \end{array} \right)
+arbitrary-precision-via-n	N[Exp[Rational[8, 5]]]	4.953032424395115		N\left[\exp \left(\frac{8}{5}\right)\right]	4.95303
+evaluates-at-a-complex-argument	Exp[Complex[2.5, 1]]	6.5822295781927735 + 10.251215190529404*I		\exp (2.5\, +i)	6.58223\, +10.2512 i
+euler-s-identity-e-i-pi-1	Exp[Times[I, Pi]]	-1		\exp (i \pi )	-1
+exp-imaginaryunit-times-pi-over-2	Exp[Times[I, Divide[Pi, 2]]]	I		\exp \left(i \frac{\pi }{2}\right)	i
+a-special-imaginary-argument-folds-through-e-i	Exp[Times[I, Divide[Pi, 5]]]	E^((I/5)*Pi)		\exp \left(i \frac{\pi }{5}\right)	e^{\frac{i \pi }{5}}
+exp-ln-2	Exp[Log[2]]	2		\exp (\log (2))	2
+exp-ln-neg-1	Exp[Log[-1]]	-1		\exp (\log (-1))	-1
+inverse-of-ln-symbolically	Exp[Log[x]]	x		\exp (\log (x))	x
+exp-ln-of-a-complex-argument-is-that-argument	Exp[Log[Complex[1, 2]]]	1 + 2*I		\exp (\log (1+2 i))	1+2 i
+exp-negativeinfinity	Exp[-Infinity]	0		\exp (-\infty )	0
+exp-positiveinfinity	Exp[Infinity]	Infinity		\exp (\infty )	\infty
+element-wise-over-a-matrix-not-the-matrix	Exp[List[List[1, Times[I, Divide[Pi, 2]]], List[0, 1]]]	{{E, I}, {1, E}}		\exp \left(\left( \begin{array}{cc}  1 & i \frac{\pi }{2} \\  0 & 1 \\ \end{array} \right)\right)	\left( \begin{array}{cc}  e & i \\  1 & e \\ \end{array} \right)
+interval-arithmetic-exp-1-ln-2-e-1-2	Exp[Interval[List[-1, Log[2]]]]	Interval[{E^(-1), 2}]		\exp (\text{Interval}[\{-1,\log (2)\}])	\text{Interval}\left[\left\{\frac{1}{e},2\right\}\right]
+uncertainty-propagation-e-2-pm-0-01-approx-7-389	Exp[Around[2, 0.01]]	Around[7.38905609893065, 0.0738905609893065]		\exp (2\pm 0.010)	7.39\pm 0.07
+around-0-still-fires-the-e-base-power-rule	N[Exp[Around[0, 0.1]]]	Around[1., 0.1]		N[\exp (0.00\pm 0.10)]	1.00\pm 0.10
+its-own-derivative	D[Exp[x], x]	E^x		\frac{\partial }{\partial x}\exp (x)	e^x
+its-own-antiderivative	Integrate[Exp[x], x]	E^x		\int \exp (x) \, dx	e^x
+taylor-series-about-0	Series[Exp[x], List[x, 0, 4]]	SeriesData[x, 0, {1, 1, 1/2, 1/6, 1/24}, 0, 5, 1]		\text{Series}[\exp (x),\{x,0,4\}]	1+x+\frac{x^2}{2}+\frac{x^3}{6}+\frac{x^4}{24}+O\left(x^5\right)
+n-decimalizes-a-combined-product	N[Times[Exp[1], Exp[2]]]	20.085536923187668		N[\exp (1) \exp (2)]	20.0855
+agrees-numerically-at-a-complex-point	N[Times[Exp[Complex[1.3, 0.7]], Exp[Complex[-0.4, 2.1]]]]	-2.3174930005102152 + 0.8239378963241751*I		N[\exp (1.3\, +0.7 i) \exp (-0.4+2.1 i)]	-2.31749+0.823938 i
+to-50-significant-digits-every-one-correctly	N[Exp[1], 50]	2.71828182845904523536028747135266249775724709369995957495841999330501070030685`50.	2.7182818284590452353602874713526624977572470937000	N[\exp (1),50]	2.7182818284590452353602874713526624977572470937000
+to-1-significant-digit	N[Exp[1], 1]	2.7182818284590452354`1.	3.	N[\exp (1),1]	3.
+matrixfunction-exp-list-list-1-1-over-2-times-i	MatrixFunction[Exp, List[List[1, Times[Complex[0, Rational[1, 2]], Pi]], List[0, 1]]]	{{E, (I/2)*E*Pi}, {0, E}}		\text{MatrixFunction}\left[\text{Exp},\left( \begin{array}{cc}  1 & (\text{Rational}[1,2] i) \pi  \\  0 & 1 \\ \end{array} \right)\right]	\left( \begin{array}{cc}  e & \frac{i e \pi }{2} \\  0 & e \\ \end{array} \right)
+functiondomain-exp-x-x	FunctionDomain[Exp[x], x]	True		\text{FunctionDomain}[\exp (x),x]	\text{True}
+functionrange-exp-x-x-y	FunctionRange[Exp[x], x, y]	y > 0		\text{FunctionRange}[\exp (x),x,y]	y>0
+functionanalytic-exp-x-x	FunctionAnalytic[Exp[x], x]	True		\text{FunctionAnalytic}[\exp (x),x]	\text{True}
+functionmonotonicity-exp-x-x	FunctionMonotonicity[Exp[x], x]	1		\text{FunctionMonotonicity}[\exp (x),x]	1
+functioninjective-exp-x-x	FunctionInjective[Exp[x], x]	True		\text{FunctionInjective}[\exp (x),x]	\text{True}
+functionsurjective-exp-x-x	FunctionSurjective[Exp[x], x]	False		\text{FunctionSurjective}[\exp (x),x]	\text{False}
+functionsign-exp-x-x	FunctionSign[Exp[x], x]	1		\text{FunctionSign}[\exp (x),x]	1
+functionsingularities-exp-x-x	FunctionSingularities[Exp[x], x]	False		\text{FunctionSingularities}[\exp (x),x]	\text{False}
+functiondiscontinuities-exp-x-x	FunctionDiscontinuities[Exp[x], x]	False		\text{FunctionDiscontinuities}[\exp (x),x]	\text{False}
+functionconvexity-exp-x-x	FunctionConvexity[Exp[x], x]	1		\text{FunctionConvexity}[\exp (x),x]	1
+n-exponentiale-pow-8-over-5-50	N[Power[E, Rational[8, 5]], 50]	4.95303242439511480365428635642396425641303112355664964787158190112430166743033`50.	4.9530324243951148036542863564239642564130311235566	N\left[e^{\frac{8}{5}},50\right]	4.9530324243951148036542863564239642564130311235566
+exponentiale-pow-9-over-2-times-i-times-pi	Power[E, Times[Complex[0, Rational[9, 2]], Pi]]	I		e^{(\text{Rational}[9,2] i) \pi }	i
+exptotrig-exponentiale-pow-1-over-5-times-i	ExpToTrig[Power[E, Times[Complex[0, Rational[1, 5]], Pi]]]	1/4 + Sqrt[5]/4 + I*Sqrt[5/8 - Sqrt[5]/8]		\text{ExpToTrig}\left[e^{(\text{Rational}[1,5] i) \pi }\right]	\frac{1}{4}+\frac{\sqrt{5}}{4}+i \sqrt{\frac{5}{8}-\frac{\sqrt{5}}{8}}
+assuming-n-in-integers-refine-exp-2-times-pi	Assuming[Element[n, Integers], FullSimplify[Refine[Exp[Times[2, Pi, I, n]]]]]	1		\text{Assuming}[n\in \mathbb{Z},\text{FullSimplify}[\text{Refine}[\exp (2 \pi  i n)]]]	1
+assuming-n-in-integers-refine-exp-2-times-pi-2	Assuming[Element[n, Integers], FullSimplify[Refine[Exp[Times[2, Pi, I, Plus[n, Times[1, Power[2, -1]]]]]]]]	-1		\text{Assuming}\left[n\in \mathbb{Z},\text{FullSimplify}\left[\text{Refine}\left[\exp \left(2 \pi  i \left(n+\frac{1}{2}\right)\right)\right]\right]\right]	-1
+exp-ln-0	Exp[Log[0]]	0		\exp (\log (0))	0
+threads-element-wise-over-a-list	Exp[List[0, 1]]	{1, E}		\exp (\{0,1\})	\{1,e\}
+inverse-of-ln-e-ln-x-x	(Exp[Log[5]] == 5)	True		\exp (\log (5))=5	\text{True}
+e-a-e-b-e-a-b	(Times[Exp[2], Exp[3]] == Exp[5])	True		\exp (2) \exp (3)=\exp (5)	\text{True}
+e-as-the-limit-lim-x-to-infty-1-1-x-x	Limit[Power[Plus[1, Divide[1, x]], x], Rule[x, Infinity]]	E		\underset{x\to \infty }{\text{lim}}\left(1+\frac{1}{x}\right)^x	e
+lim-x-to-0-frac-e-x-1-x-1	Limit[Divide[Subtract[Exp[x], 1], x], Rule[x, 0]]	1		\underset{x\to 0}{\text{lim}}\frac{\exp (x)-1}{x}	1
+a-product-of-exponentials-should-combine-e-x-e-y	Times[Exp[x], Exp[y]]	E^(x + y)		\exp (x) \exp (y)	e^{x+y}
+combines-past-two-factors	Times[Exp[a], Exp[b], Exp[c]]	E^(a + b + c)		\exp (a) \exp (b) \exp (c)	e^{a+b+c}
+combines-past-extra-non-exponential-factors	Times[2, Exp[x], Exp[y], z]	2*E^(x + y)*z		2 \exp (x) \exp (y) z	2 z e^{x+y}
+e-x-e-x-cancels-to-1	Times[Exp[x], Exp[Minus[x]]]	1		\exp (x) \exp (-x)	1
+euler-s-formula-e-ix-cos-x-i-sin-x-via-exptotrig	ExpToTrig[Exp[Times[I, x]]]	Cos[x] + I*Sin[x]		\text{ExpToTrig}[\exp (i x)]	\cos (x)+i \sin (x)
+exp-ln-of-a-negative-real-is-left-unevaluated	Exp[Log[-2]]	-2		\exp (\log (-2))	-2
+a-lone-exp-factor-is-untouched	Times[Exp[x], y]	E^x*y		\exp (x) y	e^x y
+same-base-non-e-powers-are-left-alone	Times[Power[2, x], Power[2, y]]	2^(x + y)		2^x 2^y	2^{x+y}
+exp-complexinfinity-is-indeterminate-via	Exp[ComplexInfinity]	Indeterminate		\exp (\text{ComplexInfinity})	\text{Indeterminate}
