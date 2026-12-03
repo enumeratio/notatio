@@ -29,7 +29,12 @@ export function integerOf(json: unknown): bigint | undefined {
 /**
  * `expr` in the form the BigInt compiler takes, the same function: a `Sum`, `Product`, `Max` or `Min` of a list is a fold
  * whose first value is a literal or an element (compute-engine's own lowering starts it from a double, which a bigint
- * cannot be combined with), and a `Range` states its step (the compiler counts an unstated one in doubles beside a bigint start).
+ * cannot be combined with), a `Range` states its step (the compiler counts an unstated one in doubles beside a bigint start), and a
+ * `Divide` is the quotient `(a - Mod(a, b)) / b`: compute-engine's bigint mode lowers that form as an integer division
+ * (0.204.4) and declines a plain quotient, and a `Floor(a / b)` unless `b` is a literal (which it takes as it is, as the form (a − Mod(a, b)) / b is read only while `a` is not a sum), because it cannot prove the
+ * value an integer. An exact count's quotients are integers (a hook-length product over its hooks, an lcm over a gcd), and
+ * the check against the interpreter on the sizes of `compile-exact.ts` holds each count to that: a count with a
+ * fractional intermediate disagrees there and stays interpreted.
  */
 export function bigintForm(expr: unknown): unknown {
   if (!Array.isArray(expr)) return expr;
@@ -42,6 +47,10 @@ export function bigintForm(expr: unknown): unknown {
   if ((head === "Max" || head === "Min") && operands.length === 1)
     return ["Fold", ["Function", [head, "foldA", "foldB"], "foldA", "foldB"], ["At", operands[0], 1], operands[0]];
   if (head === "Range" && operands.length === 2) return ["Range", ...operands, 1];
+  if (head === "Divide" && operands.length === 2)
+    return typeof operands[1] === "number"
+      ? ["Floor", ["Divide", ...operands]]
+      : ["Divide", ["Subtract", operands[0], ["Mod", operands[0], operands[1]]], operands[1]];
   return [head, ...operands];
 }
 

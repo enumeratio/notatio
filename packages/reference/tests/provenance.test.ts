@@ -18,6 +18,17 @@ const bare = new ComputeEngine();
 const ours = declaredEngine();
 const ledger = provenanceLedger(bare, ours, entries);
 
+/**
+ * Heads compute-engine answers on every call form of their own that we redeclare on purpose, and which no
+ * call of theirs tells apart: the call stays inert on both engines and the difference shows only when
+ * another head reads it. `IntegerPartitions` is the typed, lazy family (the `integer_partition` carrier,
+ * fast counts, the FindStat statistics other heads build on); `At(IntegerPartitions(6), 1)` is
+ * `IntegerPartition({6})` here and `{6}` in compute-engine. `HermiteH` answers alike on every example row
+ * since 0.205 (#669); it is kept for its operand type (a free x stays real, native's is complex) and for a float
+ * operand (`HermiteH(200, 3.7)` is a machine float here, a bignum there), which no row shows.
+ */
+const KEPT_FOR_THEIR_TYPES = ["IntegerPartitions", "HermiteH"];
+
 test("every documented head's provenance matches what its entry claims", () => {
   // The claim is the `library` field; the answer is what a bare engine actually does with
   // the head. `StirlingS1` sat documented as ours long after it was compute-engine's, and
@@ -27,7 +38,7 @@ test("every documented head's provenance matches what its entry claims", () => {
     row.provenance === "compute-engine" && row.declared !== undefined
       ? `compute-engine now ships ${row.name}: delete our redeclaration in ${row.declared}`
       : `${row.name}: computed ${row.provenance}, declared ${row.declared ?? "compute-engine"}`;
-  expect(ledger.filter((row) => !row.agrees).map(why)).toEqual([]);
+  expect(ledger.filter((row) => !row.agrees && !KEPT_FOR_THEIR_TYPES.includes(row.name)).map(why)).toEqual([]);
 });
 
 test("the catalogue is mostly compute-engine's, and we know which part is not", () => {
@@ -223,6 +234,8 @@ const OVERRIDDEN = [
   "CarmichaelLambda",
   "CatalanNumber",
   "Ceil",
+  "ChebyshevT",
+  "ChebyshevU",
   "ChineseRemainder",
   "Chop",
   "Clamp",
@@ -272,6 +285,10 @@ const OVERRIDDEN = [
   "Gamma",
   "GammaLn",
   "GammaRegularized",
+  // compute-engine's own HarmonicNumber answers integers, floats and large arguments; ours adds the
+  // exact closed forms (H(1/2) = 2 - 2 ln 2), a complex argument and the exact two-argument form.
+  "HarmonicNumber",
+  "HermiteH",
   "Histogram",
   "Hypergeometric1F1",
   // #340: HurwitzZeta/Zeta's own declarations landed in compute-engine 0.139, but only in
@@ -288,6 +305,7 @@ const OVERRIDDEN = [
   "IsSquareFree",
   "Join",
   "LCM",
+  "LaguerreL",
   "LambertW",
   "Last",
   "Lb",
@@ -327,6 +345,7 @@ const OVERRIDDEN = [
   "Numerator",
   "Ordering",
   "Partition",
+  "PiecewiseExpand",
   "PolyGamma",
   "PolyLog",
   "Position",
@@ -659,6 +678,7 @@ const NOVEL = [
   "FromSternBrocotPath",
   "GelfandTsetlin",
   "GeometricProduct",
+  "GeometricVector",
   "GlobalMaxima",
   "Grade",
   "GradeInvolution",
@@ -848,7 +868,6 @@ const NOVEL = [
   "PlanarPartitionAlgebra",
   "PlanePartitions",
   "PolygonalNumbers",
-  "PolynomialRoot",
   "PosetElements",
   "PosetInterval",
   "PosetSumDown",
@@ -2046,6 +2065,7 @@ const NOVEL = [
   "CenterSize",
   "PrimaryDinversionPairCount",
   "SecondaryDinversionPairCount",
+  "Segment",
   "ParkingFunctionDinv",
   "ParkingMajorIndex",
   "BoxCount",
@@ -2572,8 +2592,6 @@ test("every head we invented is either novel or known to exist elsewhere", () =>
       "AdjacencyGraph",
       "AdjacencyMatrix",
       "AlgebraicIntegerQ",
-      "AlgebraicNumberNorm",
-      "AlgebraicNumberTrace",
       "AlternatingGroup",
       "AnimatorBox",
       "AppendTo",
@@ -2602,8 +2620,6 @@ test("every head we invented is either novel or known to exist elsewhere", () =>
       "CellularAutomaton",
       "CenteredInterval",
       "CharacterRange",
-      "ChebyshevT",
-      "ChebyshevU",
       "CheckboxBox",
       "CircleTimes",
       "CirculantGraph",
@@ -2650,7 +2666,6 @@ test("every head we invented is either novel or known to exist elsewhere", () =>
       "EllipticTheta",
       "EllipticThetaPrime",
       "ErrorBox",
-      "EulerE",
       "ExpIntegralE",
       "ExpToTrig",
       "ExponentialGeneratingFunction",
@@ -2722,12 +2737,10 @@ test("every head we invented is either novel or known to exist elsewhere", () =>
       "HankelTransform",
       "HararyGraph",
       "HarmonicMean",
-      "HarmonicNumber",
       "HeavisideLambda",
       "HeavisidePi",
       "HeavisideTheta",
       "HermiteDecomposition",
-      "HermiteH",
       "HilbertMatrix",
       "HypercubeGraph",
       "Hyperfactorial",
@@ -2748,7 +2761,6 @@ test("every head we invented is either novel or known to exist elsewhere", () =>
       "IntegerExponent",
       "IntegerLength",
       "IntegerPart",
-      "IntegerPartitions",
       "IntegerReverse",
       "InterpretationBox",
       "InverseBetaRegularized",
@@ -2798,7 +2810,6 @@ test("every head we invented is either novel or known to exist elsewhere", () =>
       "Key",
       "KleinInvariantJ",
       "KroneckerSymbol",
-      "LaguerreL",
       "LaplaceTransform",
       "LegendrePolynomial",
       "LetterNumber",
@@ -2827,7 +2838,6 @@ test("every head we invented is either novel or known to exist elsewhere", () =>
       "MersennePrimeExponent",
       "Midpoint",
       "MinValue",
-      "MinimalPolynomial",
       "Minimize",
       "MixedRadix",
       "MixedRadixNumerals",
@@ -2846,9 +2856,6 @@ test("every head we invented is either novel or known to exist elsewhere", () =>
       "NorlundB",
       "Normalize",
       "NumberExpand",
-      "NumberFieldDiscriminant",
-      "NumberFieldIntegralBasis",
-      "NumberFieldSignature",
       "NumberQ",
       "Outer",
       "OverscriptBox",
@@ -2857,7 +2864,6 @@ test("every head we invented is either novel or known to exist elsewhere", () =>
       "PaneBox",
       "PaneSelectorBox",
       "PanelBox",
-      "PartitionsQ",
       "PascalBinomial",
       "PathGraph",
       "PerfectNumber",
@@ -2869,7 +2875,6 @@ test("every head we invented is either novel or known to exist elsewhere", () =>
       "PetersenGraph",
       "Pick",
       "Piecewise",
-      "PiecewiseExpand",
       "PointBox",
       "PolygonBox",
       "PolyhedronBox",

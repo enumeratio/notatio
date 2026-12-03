@@ -265,23 +265,11 @@ const REMAINING: readonly {
     count: 6,
   },
   {
-    name: "a `Boole` reads as a bracketed list",
-    mentions: /"Boole"/,
-    lost: (_, got) => !got.includes("Boole("),
-    count: 5,
-  },
-  {
     name: "a step of a `Sum` or `Product` iterator is dropped",
     mentions: /"(Sum|Product)"/,
     lost: (want, got) =>
       /\(\w+, [^,()]+, [^,()]+, [^,()]+\)/.test(want) && !/\(\w+, [^,()]+, [^,()]+, [^,()]+\)/.test(got),
     count: 2,
-  },
-  {
-    name: "an `Apply` of an `Apply` reads as an error",
-    mentions: /"Apply"/,
-    lost: (_, got) => got.includes("Error("),
-    count: 4,
   },
   {
     name: "a `ResidueClass` reads as a subscripted conjugate",

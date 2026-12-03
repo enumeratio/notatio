@@ -10,7 +10,7 @@ signatures:
   - call: DirichletL(k, j, s)
     description: widened past the native handler.
     library: enumeratio-analytic
-    type: (integer, integer, number) -> number
+    type: "(k: integer, j: integer, s: number) -> number"
     overrides: compute-engine
     on:
       - Around

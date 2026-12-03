@@ -2,9 +2,8 @@ import { expect, test } from "vite-plus/test";
 import { registerModularKernel } from "../src/index.ts";
 import { bareEngine } from "../src/testing.ts";
 
-// modular.ts wraps `evaluate` and `evaluateAsync` on the prototype compute-engine's function nodes
-// share (ce-internals.ts checks it still can). Each test counts kernel calls, so it shows whether the
-// registry was consulted and not only what came back.
+// modular.ts attaches an `evaluateMod` handler to the head (compute-engine 0.204.4). Each test counts kernel calls, so it
+// shows whether the kernel was consulted and not only what came back.
 
 /** A head the engine has no handler for, so only the registry can ever evaluate it. */
 const engine = () => {
@@ -18,17 +17,18 @@ const engine = () => {
   return { ce, calls };
 };
 
-test("Mod(head(args), m) is answered by the registered kernel, with Mod's own sign convention", () => {
+test("Mod(head(args), m) is answered by the registered kernel", () => {
   const { ce, calls } = engine();
   expect(ce.box(["Mod", ["Triple", 10], 7]).evaluate().json).toBe(2);
   expect(calls).toEqual([[10n]]);
-  expect(ce.box(["Mod", ["Triple", 10], -7]).evaluate().json).toBe(-5);
+  // compute-engine asks a handler only for a modulus of at least 2: a negative one is left to evaluation.
+  expect(ce.box(["Mod", ["Triple", 10], -7]).evaluate().json).toEqual(["Mod", ["Triple", 10], -7]);
   expect(ce.box(["Mod", ["Triple", 7], 7]).evaluate().json).toBe(0);
   expect(ce.box(["Mod", ["Add", ["Triple", 10], ["Triple", 1]], 9]).evaluate().json).toBe(6);
   expect(ce.box(["Mod", ["Power", ["Triple", 2], 1000], 1000007]).evaluate().json).toBe(
     ce.box(["PowerMod", 6, 1000, 1000007]).evaluate().json,
   );
-  expect(calls.length).toBe(6);
+  expect(calls.length).toBe(5);
 });
 
 test("it answers under evaluateAsync too", async () => {
@@ -63,24 +63,6 @@ test("an inner Mod is a ring element only under a modulus that is a multiple of 
   expect(ce.box(["Mod", ["Add", ["Mod", ["Triple", 10], 63], 5], 7]).evaluate().json).toBe(0);
   expect(calls).toEqual([[10n]]);
   expect(ce.box(["Mod", ["Add", ["Mod", ["Triple", 10], 10], 5], 7]).evaluate().json).toBe(5);
-});
-
-test("a second instance of the module shares the registry and does not wrap again", async () => {
-  const ce = bareEngine();
-  ce.declare("Triple", { signature: "(integer) -> integer" });
-  ce.declare("Quad", { signature: "(integer) -> integer" });
-  let consulted = 0;
-  registerModularKernel(ce, "Triple", () => {
-    consulted++;
-    return undefined;
-  });
-  const specifier = "../src/modular.ts?second";
-  const second = (await import(/* @vite-ignore */ specifier)) as typeof import("../src/modular.ts");
-  expect(second.registerModularKernel).not.toBe(registerModularKernel);
-  second.registerModularKernel(ce, "Quad", ([n], m) => (4n * n!) % m);
-  ce.box(["Mod", ["Triple", 10], 7]).evaluate();
-  expect(consulted).toBe(1); // one wrapper, so one consultation
-  expect(ce.box(["Mod", ["Quad", 10], 7]).evaluate().json).toBe(5);
 });
 
 test("a rational part declines: Mod of a rational is its rational remainder, never a modular inverse", () => {

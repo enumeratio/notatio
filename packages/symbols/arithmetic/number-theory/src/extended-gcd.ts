@@ -22,10 +22,11 @@ export function extendedGcdResult(ce: Engine, gcd: Expr, coefficients: readonly 
  */
 export const compileConstantExtendedGcd =
   (ce: Engine): CompileHandler =>
-  (args, compile, context) => {
+  (args, _compile, context) => {
     if (context.language !== "javascript" || args.length === 0 || !args.every((arg) => bigIntegerAt(arg) !== undefined))
       return undefined;
-    return compile(ce.function("ExtendedGCD", [...args]).evaluate());
+    // The compiler lowers the expression a handler answers with (compute-engine 0.194 and after).
+    return ce.function("ExtendedGCD", [...args]).evaluate();
   };
 
 /** A flat `Tuple(g, x₁, …, xₙ)` (compute-engine's two-integer answer) as `(g, (x₁, …, xₙ))`;

@@ -1,6 +1,6 @@
 // compute-engine writes LaTeX for MathLive, and some of it only MathLive knows: `\imaginaryI`,
-// `\exponentialE`, `\Z`, `\degree`, and the `\error{…}` / `\mathtip{…}{…}` markup it wraps
-// round an operand that fails its type check. Exported TeX is for a LaTeX document, so it is
+// `\exponentialE`, `\Z`, `\degree`, the `\constant{c_{1}}` it writes for an arbitrary constant, and
+// the `\error{…}` / `\mathtip{…}{…}` markup it wraps round an operand that fails its type check. Exported TeX is for a LaTeX document, so it is
 // rewritten into commands amsmath and amssymb provide.
 
 import { setMathSymbols } from "@notatio/boxes/render";
@@ -48,11 +48,11 @@ function group(text: string, start: number): [string, number] | undefined {
   return undefined;
 }
 
-/** `\error{x}` → `x`, `\mathtip{x}{tip}` → `x`, innermost first. */
+/** `\error{x}` → `x`, `\constant{x}` → `x`, `\mathtip{x}{tip}` → `x`, innermost first. */
 function unwrapMarkup(text: string): string {
   let out = text;
   for (;;) {
-    const match = /\\(error|mathtip)(?![a-zA-Z])/.exec(out);
+    const match = /\\(error|constant|mathtip)(?![a-zA-Z])/.exec(out);
     if (match === null) return out;
     const first = group(out, match.index + match[0].length);
     if (first === undefined) return out;

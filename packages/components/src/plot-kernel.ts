@@ -7,7 +7,6 @@ import type { CompiledItem, CompiledPlot, PlotCompileSpec } from "@notatio/front
 import {
   analyticScopeOf,
   callsAnalytic,
-  loadBareEngine,
   loadCompiled,
   type LoadedPlot,
   interpretedSampler,
@@ -60,14 +59,12 @@ async function compileOnce(text: string, spec: PlotCompileSpec): Promise<Compile
   return compilePlot(engine, parsed.json, spec);
 }
 
-// compute-engine's helpers for compiled JavaScript (`_SYS`: integer powers, gamma, …) come
-// only with an engine, so a bare one (no libraries) lends them: the first compiled function
-// carries them. An upstream candidate: an engine-free runtime entry.
+// compute-engine's helpers for compiled JavaScript (`_SYS`: integer powers, gamma, …) come from its
+// engine-free runtime, loaded only for code that reads them.
 let helpers: Promise<unknown> | undefined;
 const systemHelpers = (): Promise<unknown> =>
-  (helpers ??= Promise.all([loadBareEngine(), import("@cortex-js/compute-engine/compile")]).then(
-    ([ce, { JavaScriptTarget }]) =>
-      (new JavaScriptTarget().compile(ce.box(["Power", "x", 3])).run as unknown as { SYS: unknown }).SYS,
+  (helpers ??= import("@cortex-js/compute-engine/runtime").then(({ createJavaScriptRuntime }) =>
+    createJavaScriptRuntime(),
   ));
 
 // The analytic kernels the JavaScript target emits calls to, read from the scope

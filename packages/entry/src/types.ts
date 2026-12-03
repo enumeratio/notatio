@@ -206,7 +206,7 @@ export type Environment = "engine" | "browser" | "gpu" | "node" | "external";
  *   oracle for every other row (https://github.com/enumeratio/notatio/wiki/Namespaces §6)
  * - `native`    authored by us in TypeScript — what actually runs; stored as a POINTER,
  *   because the source lives in the repo and a copy here would rot
- * - `compiled`  produced by a compute-engine compile target (numpy, glsl, js);
+ * - `compiled`  produced by a compute-engine compile target (glsl, js);
  *   derivable live from the expression, so normally not stored at all
  * - `component` bottoms out in a web component — the head's meaning IS the rendered element
  * - `mapped`    the equivalent call in an external system; the table lives in
@@ -217,7 +217,7 @@ export type BindingOrigin = "reference" | "native" | "compiled" | "component" | 
 /** One of the several things a head is "made of". */
 export interface ReferenceBinding {
   readonly origin: BindingOrigin;
-  /** Target or language: "notatio", "typescript", "glsl", "numpy", "<graphics-box>", … */
+  /** Target or language: "notatio", "typescript", "glsl", "<graphics-box>", … */
   readonly form: string;
   readonly environment?: Environment;
   /**
@@ -363,9 +363,15 @@ export interface ReferenceEntry {
   /**
    * How the head is drawn over its numeric argument (the function view): `axis` names the
    * parameter to plot over (default the last numeric one), `window` its range, `[min, max]`
-   * for a real or integer axis, `[reMin, reMax, imMin, imMax]` for a complex one.
+   * for a real or integer axis, `[reMin, reMax, imMin, imMax]` for a complex one. `integer` names the
+   * other parameters whose control steps by whole numbers though their type is wider (a degree typed
+   * `real` that only whole values make sense for).
    */
-  readonly plot?: { readonly axis?: string; readonly window?: readonly number[] };
+  readonly plot?: {
+    readonly axis?: string;
+    readonly window?: readonly number[];
+    readonly integer?: readonly string[];
+  };
   /**
    * The options the head declares, by name (`Axes`, `PlotStyle`). An argument `Name -> v` is an
    * option of the head exactly when `Name` is listed here; any other rule is an argument. A reader

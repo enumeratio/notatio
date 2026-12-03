@@ -7,7 +7,7 @@ signatures:
   - call: FixedPoint(f, x, maxIterations?)
     description: iterates $f$ starting from $x$ until two successive values are equal, or for at most $maxIterations$ steps.
     library: enumeratio-combinatorics
-    type: "(function, initial: any, maxIterations: integer?) -> unknown"
+    type: "(f: function, initial: any, maxIterations: integer?) -> unknown"
     overrides: compute-engine
 seeAlso:
   - Nest

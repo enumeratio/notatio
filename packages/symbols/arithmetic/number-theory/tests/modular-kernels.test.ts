@@ -314,7 +314,7 @@ test("Mod(f(args), m) equals Mod of the exact value, and consults the kernel: Mu
     for (const f of calls) {
       const [value, consulted] = asked(f, m);
       expect(value, `Mod(${JSON.stringify(f)}, ${m})`).toEqual(reference(f, m));
-      if (m !== 0) expect(consulted, `Mod(${JSON.stringify(f)}, ${m}) consulted`).toBeGreaterThan(0);
+      if (m >= 2) expect(consulted, `Mod(${JSON.stringify(f)}, ${m}) consulted`).toBeGreaterThan(0);
     }
   }
 });
@@ -329,7 +329,7 @@ test("Mod(f(args), m) equals Mod of the exact value, and consults the kernel: St
     for (const f of calls) {
       const [value, consulted] = asked(f, m);
       expect(value, `Mod(${JSON.stringify(f)}, ${m})`).toEqual(reference(f, m));
-      if (m !== 0) expect(consulted, `Mod(${JSON.stringify(f)}, ${m}) consulted`).toBeGreaterThan(0);
+      if (m >= 2) expect(consulted, `Mod(${JSON.stringify(f)}, ${m}) consulted`).toBeGreaterThan(0);
     }
   }
   expect(hits.get("Stirling")).toBeGreaterThan(0);

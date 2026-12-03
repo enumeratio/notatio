@@ -118,7 +118,7 @@ jobs:
       - run: pnpm -r --filter @notatio/analytic run test
       # Hand-written kernels against the interpreter, and each family's Epsil counts past 2^53.
       - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: pnpm --filter @notatio/combinatorics exec vp test run tests/fast-kernels.test.ts tests/map-kernels.test.ts
+        run: pnpm --filter @notatio/combinatorics exec vp test run tests/fast-kernels.test.ts tests/map-kernels.test.ts tests/statistics-carrier-restriction.test.ts
       - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm --filter @notatio/combinatorics exec vp test run tests/lattice-orders.test.ts
       - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
@@ -249,11 +249,17 @@ jobs:
       # Every example through a bare and a declared engine: the exact list of heads we override.
       - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm --filter @notatio/reference exec vp test run tests/provenance.test.ts
+      # Every example, with the rows the standard run leaves to the deep run (`INTERPRETED_ROWS`) under their own cap.
+      - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm --filter @notatio/reference exec vp test run tests/entries.test.ts
       # Every declaration order of the packages that extend one head (BL-13).
       - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm --filter @notatio/census exec vp test run tests/declaration-order.test.ts
       - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm --filter @notatio/ce-patches exec vp test run tests/algebraic-numbers.test.ts
+      # Every derived explorer column, and every statOn claim, where the standard run asks a sample.
+      - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm --filter @notatio/frontend exec vp test run tests/explorer.test.ts tests/stat-on.test.ts
       - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm --filter @notatio/cli exec vp test run tests/table.test.ts
       # π(x) by the combinatorial count against Lucy_Hedgehog, then 10^14 … 10^17 (minutes at the top).

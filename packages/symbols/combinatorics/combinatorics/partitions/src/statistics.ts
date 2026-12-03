@@ -1238,42 +1238,49 @@ const distinctWeightTable: MathJSON = bind(
       ["Range", 0, length(), 1],
       forEach(
         ["Range", 0, total, 1],
-        floored([
-          "Sum",
-          forEach(
-            ["Range", 0, "r", 1],
-            [
-              "If",
-              atMostValue(["Multiply", "k", distinctWeightValue], "s"),
+        // `Floor` of the floored sum: the compiler reads a row of integers only from entries it proves integers.
+        [
+          "Floor",
+          floored([
+            "Sum",
+            forEach(
+              ["Range", 0, "r", 1],
               [
-                "Multiply",
-                at(add(subtract("s", ["Multiply", "k", distinctWeightValue]), 1), at(add(subtract("r", "k"), 1), "a")),
-                binomialOf(subtract(length(), subtract("r", "k")), "k"),
+                "If",
+                atMostValue(["Multiply", "k", distinctWeightValue], "s"),
                 [
-                  "If",
-                  equals("k", 0),
-                  1,
+                  "Multiply",
+                  at(
+                    add(subtract("s", ["Multiply", "k", distinctWeightValue]), 1),
+                    at(add(subtract("r", "k"), 1), "a"),
+                  ),
+                  binomialOf(subtract(length(), subtract("r", "k")), "k"),
                   [
                     "If",
-                    atMostValue("s", at("r", "p")),
+                    equals("k", 0),
+                    1,
                     [
                       "If",
-                      atMostValue(
-                        add(subtract("s", ["Multiply", "k", distinctWeightValue]), distinctWeightValue),
-                        at(add(subtract("r", "k"), 1), "p"),
-                      ),
-                      1,
+                      atMostValue("s", at("r", "p")),
+                      [
+                        "If",
+                        atMostValue(
+                          add(subtract("s", ["Multiply", "k", distinctWeightValue]), distinctWeightValue),
+                          at(add(subtract("r", "k"), 1), "p"),
+                        ),
+                        1,
+                        0,
+                      ],
                       0,
                     ],
-                    0,
                   ],
                 ],
+                0,
               ],
-              0,
-            ],
-            "k",
-          ),
-        ]),
+              "k",
+            ),
+          ]),
+        ],
         "s",
       ),
       "r",
@@ -1318,21 +1325,25 @@ const rookCoverage: MathJSON = forEach(
 const coloringProfile: MathJSON = forEach(upTo(longerSide), subtract(at(add("i", 1), "m"), at("i", "m")));
 
 /** The digit of `value` at part i in the mixed radix whose digit i runs 0 .. part i; reads the bound place values `pl` and radices `rd`. */
-const radixDigit = (value: MathJSON, i: MathJSON): MathJSON => [
-  "Mod",
-  ["Divide", subtract(value, ["Mod", value, at(i, "pl")]), at(i, "pl")],
-  at(i, "rd"),
-];
+const radixDigit = (value: MathJSON, i: MathJSON): MathJSON =>
+  // The quotient is of a bound integer, not a sum: compute-engine 0.208's bigint mode takes `Divide(a, b)` as an integer
+  // division only while `a` is a symbol, and declines the pre-written `(a - Mod(a, b)) / b` of a sum.
+  bind(
+    "rq",
+    subtract(value, ["Mod", value, at(i, "pl")]),
+    ["Mod", ["Divide", "rq", at(i, "pl")], at(i, "rd")],
+    "integer",
+  );
 /** The vectors below the multiplicities, each a number in that mixed radix. */
 const multisetVectors: MathJSON = ["Product", "rd"];
 /** The axes of the box: one per radix. */
 const axes: MathJSON = upTo(length("rd"));
 /** The radices of the box of a partition's own parts: one more than each part, so each digit runs 0 .. part. */
 const partRadices: MathJSON = forEach(positions, add(at("i"), 1));
-/** The digit of vector `value` at part i, from the bound table of digits `dg` (entry value + 1). */
-const vectorDigit = (value: MathJSON, i: MathJSON): MathJSON => at(i, at(add(value, 1), "dg"));
+/** The digit of vector `value` at part i, from the bound table of digits `dg`: one flat list, the digits of each vector in turn. */
+const vectorDigit = (value: MathJSON, i: MathJSON): MathJSON => at(add(["Multiply", value, length("rd")], i), "dg");
 /** The sum of the digits of vector `value`: the number of elements it holds. */
-const vectorSize = (value: MathJSON): MathJSON => ["Sum", at(add(value, 1), "dg")];
+const vectorSize = (value: MathJSON): MathJSON => ["Sum", forEach(axes, vectorDigit(value, "vs"), "vs")];
 /** 1 when the vector `value` has every digit divisible by `k`, else 0 (the zero vector is divisible by all). */
 const divisibleBy = (value: MathJSON, k: MathJSON): MathJSON => [
   "If",
@@ -1353,11 +1364,19 @@ const overVectors = (radices: MathJSON, body: MathJSON): MathJSON =>
     bind(
       "pl",
       forEach(axes, ["Product", forEach(axes, ["If", less("j", "i"), at("j", "rd"), 1], "j")]),
+      // Flat, not a list of rows: compute-engine 0.208's bigint mode declines a `list<list<integer>>` parameter.
       bind(
         "dg",
-        forEach(["Range", 0, subtract(multisetVectors, 1), 1], forEach(axes, radixDigit("w", "i")), "w"),
+        typedFold(
+          ["Join", "dga", forEach(axes, radixDigit("w", "i"))],
+          "dga",
+          "w",
+          ["List"],
+          ["Range", 0, subtract(multisetVectors, 1), 1],
+          "list<integer>",
+        ),
         body,
-        "list<list<integer>>",
+        "list<integer>",
       ),
       "list<integer>",
     ),
@@ -1976,40 +1995,39 @@ const formalGroupLawCoefficient = (
   tables: (body: MathJSON) => MathJSON = (body) => body,
 ): MathJSON =>
   tables(
+    // The table is one flat list, a row of largest + 1 entries after another: compute-engine 0.208's bigint mode declines a
+    // `list<list<integer>>` parameter.
     bind(
       "bt",
       typedFold(
         [
           "Join",
           "a",
-          [
-            "List",
-            forEach(
-              ["Range", 0, largest, 1],
-              [
-                "If",
-                equals("j", 0),
-                0,
-                signedSumOver(
-                  upTo("k"),
-                  [
-                    "Multiply",
-                    ["Binomial", subtract("k", 1), subtract("m", 1)],
-                    a("m"),
-                    at("j", at(add(subtract("k", "m"), 1), "a")),
-                  ],
-                  "m",
-                ),
-              ],
-              "j",
-            ),
-          ],
+          forEach(
+            ["Range", 0, largest, 1],
+            [
+              "If",
+              equals("j", 0),
+              0,
+              signedSumOver(
+                upTo("k"),
+                [
+                  "Multiply",
+                  ["Binomial", subtract("k", 1), subtract("m", 1)],
+                  a("m"),
+                  at(add(["Multiply", subtract("k", "m"), add(largest, 1)], "j"), "a"),
+                ],
+                "m",
+              ),
+            ],
+            "j",
+          ),
         ],
         "a",
         "k",
-        ["List", forEach(["Range", 0, largest, 1], ["If", equals("j", 0), 1, 0], "j")],
+        forEach(["Range", 0, largest, 1], ["If", equals("j", 0), 1, 0], "j"),
         upTo(largest),
-        "list<list<integer>>",
+        "list<integer>",
       ),
       bind(
         "pl",
@@ -2021,7 +2039,11 @@ const formalGroupLawCoefficient = (
               [
                 "If",
                 atMostValue("j", "d"),
-                ["Multiply", at(add(subtract("d", "j"), 1), "a"), at(add("j", 1), at(add("b", 1), "bt"))],
+                [
+                  "Multiply",
+                  at(add(subtract("d", "j"), 1), "a"),
+                  at(add(add(["Multiply", "b", add(largest, 1)], "j"), 1), "bt"),
+                ],
                 0,
               ],
               "j",
@@ -2037,7 +2059,7 @@ const formalGroupLawCoefficient = (
         floored(["Sum", forEach(["Range", 0, total, 1], ["Multiply", at(add("d", 1), "pl"), gOf("d")], "d")]),
         "list<integer>",
       ),
-      "list<list<integer>>",
+      "list<integer>",
     ),
   );
 /** 1 when the digits of vector `w` weakly decrease: the vector is a partition. */
@@ -3427,20 +3449,22 @@ export const PARTITION_STATISTICS: readonly Definition[] = [
     "YoungLatticeCoveringRelationCount",
     "The covering relations of Young's lattice among the partitions contained in this one: the sum of their corners.",
     nonEmpty(
+      // The state is two rows of largest + 1 entries, joined into one flat list: compute-engine 0.208's bigint mode declines a
+      // `list<list<integer>>` parameter.
       bind(
         "t",
         fold(
           ["Rest", x],
-          ["List", forEach(upTo(add(largest, 1)), 1), forEach(upTo(add(largest, 1)), 0)],
+          ["Join", forEach(upTo(add(largest, 1)), 1), forEach(upTo(add(largest, 1)), 0)],
           [
-            "List",
-            subpartitionRow(["At", "a", 1], 0, "b"),
+            "Join",
+            subpartitionRow("a", 0, "b"),
             forEach(upTo(add(largest, 1)), [
               "If",
               atMostValue("i", add("b", 1)),
               sumOver(
                 ["Range", "i", add(largest, 1)],
-                add(at("k", ["At", "a", 2]), ["If", greater("k", "i"), at("k", ["At", "a", 1]), 0]),
+                add(at(add(add("k", largest), 1), "a"), ["If", greater("k", "i"), at("k", "a"), 0]),
                 "k",
               ),
               0,
@@ -3449,10 +3473,13 @@ export const PARTITION_STATISTICS: readonly Definition[] = [
         ),
         [
           "Max",
-          add(["Sum", ["At", "t", 2]], ["Sum", forEach(["Range", 2, add(largest, 1)], at("i", ["At", "t", 1]))]),
+          add(
+            ["Sum", forEach(["Range", add(largest, 2), ["Multiply", 2, add(largest, 1)], 1], at("i", "t"))],
+            ["Sum", forEach(["Range", 2, add(largest, 1)], at("i", "t"))],
+          ),
           0,
         ],
-        "list<list<integer>>",
+        "list<integer>",
       ),
       0,
     ),

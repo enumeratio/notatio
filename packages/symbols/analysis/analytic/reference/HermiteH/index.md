@@ -3,11 +3,15 @@ name: HermiteH
 domain: Special functions
 signature: HermiteH(n, x)
 summary: The physicists' Hermite polynomial $H_n(x)$, orthogonal on the real line with weight $e^{-x^2}$. Provided by `@notatio/analytic`.
+plot:
+  integer:
+    - degree
 signatures:
   - call: HermiteH(n, x)
     description: the degree-$n$ Hermite polynomial at $x$, for an integer $n \ge 0$.
     library: "@notatio/analytic"
-    type: (number, number) -> number
+    type: "((degree: real, x: complex) -> number) & ((number, number) -> number)"
+    overrides: compute-engine
 bindings:
   - origin: reference
     form: notatio

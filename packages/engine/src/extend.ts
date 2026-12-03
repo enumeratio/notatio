@@ -32,6 +32,8 @@ export interface HeadPatch {
   /** A call shape of its own: the head's signature becomes `old & this`, as an overload. */
   addSignature?: string;
   collection?: OperatorDefinition["collection"];
+  /** The residue of a call modulo an integer `>= 2`, without forming its value (`Mod`, `PowerMod` read it). */
+  evaluateMod?: OperatorDefinition["evaluateMod"];
   broadcastable?: boolean;
   broadcastExemptions?: OperatorDefinition["broadcastExemptions"];
   canonical?: OperatorDefinition["canonical"];
@@ -77,7 +79,7 @@ function stanceOf(ce: ComputeEngine, name: string): Stance {
         }
         for (const handler of record.handlers) {
           const lowered = handler(args, compile, context);
-          if (lowered !== undefined && lowered !== "") return lowered;
+          if (lowered !== undefined) return lowered;
         }
         return record.inherited?.(args, compile, context);
       },
@@ -126,8 +128,10 @@ export const isExtension = (definition: unknown): boolean =>
  * operator by that name.
  *
  * `evaluate` is the exception: it is set on the visible definition, not passed to `extend`.
- * Extending with a handler makes compute-engine treat the head as a user definition, and
- * `Add` (or any head a package wraps) then stops compiling. The patch's other fields go
+ * Extending with a handler makes compute-engine treat the head as a user definition: `D` and the
+ * canonical folds (`Series`, `Integrate`'s tables, the derivative table) then skip it, whatever the
+ * `compile` field of the patch says (0.204.4's `compile: 'inherit'` keeps the library lowering only,
+ * and measured at 0.204.5 a head patched that way loses 1200 reference rows to this). The patch's other fields go
  * through `extend`, which is what keeps a library head a library head. A handler named here
  * replaces the earlier one, so callers that mean to layer capture the current one first
  * (`wrapOperator`). `addSignature` goes through the head's table (`addHeadOverload`), so

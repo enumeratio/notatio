@@ -12,7 +12,7 @@
 
 import { ComputeEngine } from "@cortex-js/compute-engine";
 import { compile } from "@cortex-js/compute-engine/compile";
-import { ce0187Decline } from "@notatio/engine";
+import { ce0204Decline } from "@notatio/engine";
 import { type Declarable, declarationOf } from "../src/declaration.ts";
 import type { LibraryIndex } from "../src/libraries/format.ts";
 import { type Definition, type Example, pinnedHead, qualifiedNamesOf, withHeads } from "../src/registry.ts";
@@ -124,10 +124,15 @@ export async function entryOf(input: EntryInput): Promise<Entry> {
     let code: string | undefined;
     try {
       const boxed = ce.box(body as never);
-      // A shape of a wrong compiled answer (`ce0187Decline`) ships no compiled code.
-      if (ce0187Decline(boxed.json) !== undefined) continue;
-      const result = compile(boxed as never) as { success: boolean; code: string };
-      if (result.success && !/\b_SYS\b|\b_\./.test(result.code)) code = result.code;
+      // A shape of a wrong compiled answer (`ce0204Decline`) ships no compiled code.
+      if (ce0204Decline(boxed.json) !== undefined) continue;
+      const result = compile(boxed as never, { fallback: false }) as {
+        success: boolean;
+        code: string;
+        preamble?: string;
+      };
+      // A preamble holds helpers the code reads, which a module of the code alone would lack.
+      if (result.success && !result.preamble && !/\b_SYS\b|\b_\./.test(result.code)) code = result.code;
     } catch {
       code = undefined;
     }

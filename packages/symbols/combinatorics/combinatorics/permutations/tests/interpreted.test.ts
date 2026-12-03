@@ -6,6 +6,8 @@ import { COMPILED } from "../src/statistics.compiled.generated.js";
 // definition that lands here is slower than the rest, so it should be a deliberate addition;
 // one that starts compiling should leave the list. A bound value read by `At`, `Count`, `Sum` or
 // `Min` needs a `list<…>` type on its `bind`: the default `collection` is not indexable to the compiler.
+//
+// At compute-engine 0.208.0 every one compiles (a `Fold` seeded with a tuple of a number and a list was the last).
 const INTERPRETED: string[] = [];
 
 // The compiled file is built, and empty until the package's build has run.

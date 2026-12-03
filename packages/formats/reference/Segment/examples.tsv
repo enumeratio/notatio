@@ -1,0 +1,2 @@
+id	section	role	expr	expected	caption
+segment	Basic		[Segment, [Tuple, 0, 0], [Tuple, 1, 1]]	[Segment, [Tuple, 0, 0], [Tuple, 1, 1]]	A segment between two points

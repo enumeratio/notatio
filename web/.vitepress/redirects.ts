@@ -84,6 +84,9 @@ const retiredStubs: [string, string][] = Object.entries({
   NaturalNumbers: "NonNegativeIntegers",
 }).map(([old, head]) => [`/reference/symbol/${old}`, `/reference/symbol/${head}`]);
 
+// A code output form that was dropped leads to the output forms.
+const retiredForms: [string, string][] = [["/reference/formats/output/numpy", "/reference/formats/output/"]];
+
 // Stub carriers (and the stub families on them) retired with no meaning stated lead to the reference index.
 const retiredCarriers: [string, string][] = [
   "FiniteSetElement",
@@ -112,7 +115,14 @@ const retiredStatistics: [string, string][] = [
  */
 export function redirects(): Redirect[] {
   const rules = new Map<string, string>();
-  for (const [from, to] of [...moved(), ...renamedSymbols, ...retiredStubs, ...retiredCarriers, ...retiredStatistics]) {
+  for (const [from, to] of [
+    ...moved(),
+    ...renamedSymbols,
+    ...retiredStubs,
+    ...retiredForms,
+    ...retiredCarriers,
+    ...retiredStatistics,
+  ]) {
     rules.set(from, to);
     if (from.length > 1 && from.endsWith("/")) rules.set(from.slice(0, -1), to);
   }

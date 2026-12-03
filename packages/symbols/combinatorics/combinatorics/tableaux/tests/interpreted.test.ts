@@ -7,7 +7,11 @@ import { COMPILED } from "../src/statistics.compiled.generated.js";
 // one that starts compiling should leave the list. A tableau is a list of rows: the definitions
 // only map over the rows and flatten them, and index the integer lists that come out, since the
 // compiler cannot index a list of lists.
-const INTERPRETED: string[] = [];
+//
+// At compute-engine 0.208.0 three do not compile (census `dxbump208`): `IndexOf` of a value the interpreter may hold
+// exactly (PathLengthToLargestEntry, RowOfLargestEntry) and `Determinant` of a list of lists of run-time length
+// (MatrixDeterminant). They leave the list when the compiler takes the shape.
+const INTERPRETED: string[] = ["MatrixDeterminant", "PathLengthToLargestEntry", "RowOfLargestEntry"];
 
 // The compiled file is built, and empty until the package's build has run.
 test.skipIf(Object.keys(COMPILED).length === 0)(

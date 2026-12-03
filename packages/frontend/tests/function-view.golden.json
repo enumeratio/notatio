@@ -12,13 +12,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "AGM(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(AGM(x))",
         "note": "real slice"
       }
@@ -37,7 +37,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "Abundance(n)"
       }
     ]
@@ -55,7 +55,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(AiryAi(x))",
         "note": "real slice"
       }
@@ -75,7 +75,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(AiryAiPrime(x))",
         "note": "real slice"
       }
@@ -95,7 +95,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(AiryBi(x))",
         "note": "real slice"
       }
@@ -115,7 +115,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(AiryBiPrime(x))",
         "note": "real slice"
       }
@@ -135,7 +135,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "AlgebraNorm(x)"
       }
     ]
@@ -153,7 +153,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "AlgebraicNumberNorm(x)"
       }
     ]
@@ -171,7 +171,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "AlgebraicNumberTrace(x)"
       }
     ]
@@ -189,7 +189,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "AliquotSum(n)"
       }
     ]
@@ -207,7 +207,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Antipode(x)"
       }
     ]
@@ -219,18 +219,54 @@
     },
     "axisDomain": "complex",
     "window": [-4, 4, -4, 4],
-    "body": "AppellF1(p1, p2, p3, p4, p5, z)",
-    "params": "{{p1, 1}, -10, 10, 0.05, Slider}; {{p2, 1}, -10, 10, 0.05, Slider}; {{p3, 1}, -10, 10, 0.05, Slider}; {{p4, 1}, -10, 10, 0.05, Slider}; {{p5, 1}, -10, 10, 0.05, Slider}",
+    "body": "AppellF1(a, b1, b2, c, x, z)",
+    "params": "{{a, 1}, -10, 10, 0.05, Slider}; {{b1, 1}, -10, 10, 0.05, Slider}; {{b2, 1}, -10, 10, 0.05, Slider}; {{c, 1}, -10, 10, 0.05, Slider}; {{x, 1}, -10, 10, 0.05, Slider}",
     "views": [
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
-        "body": "Re(AppellF1(p1, p2, p3, p4, p5, x))",
+        "window": "(x, -4, 4)",
+        "body": "Re(AppellF1(a, b1, b2, c, x, x))",
         "note": "real slice"
       }
     ],
     "reason": "the complex plot cannot lower AppellF1"
+  },
+  "ArbitraryConstant": {
+    "axis": {
+      "name": "n",
+      "position": 0
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "ArbitraryConstant(n)",
+    "params": "",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "(n, -10, 10)",
+        "body": "ArbitraryConstant(n)"
+      }
+    ]
+  },
+  "ArbitraryInteger": {
+    "axis": {
+      "name": "n",
+      "position": 0
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "ArbitraryInteger(n)",
+    "params": "",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "(n, -10, 10)",
+        "body": "ArbitraryInteger(n)"
+      }
+    ]
   },
   "Arctan2": {
     "axis": {
@@ -245,7 +281,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Arctan2(y, x)"
       }
     ]
@@ -263,13 +299,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "Arg(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(Arg(x))",
         "note": "real slice"
       }
@@ -288,13 +324,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "Argument(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(Argument(x))",
         "note": "real slice"
       }
@@ -313,7 +349,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Around(x)"
       }
     ]
@@ -331,33 +367,15 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "BarnesG(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(BarnesG(x))",
         "note": "real slice"
-      }
-    ]
-  },
-  "BellNumber": {
-    "axis": {
-      "name": "n",
-      "position": 0
-    },
-    "axisDomain": "integer",
-    "window": [-10, 10],
-    "body": "BellNumber(n)",
-    "params": "",
-    "views": [
-      {
-        "head": "DiscretePlot",
-        "variable": "n",
-        "window": "{n, -10, 10}",
-        "body": "BellNumber(n)"
       }
     ]
   },
@@ -386,7 +404,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "BernoulliB(n)"
       }
     ]
@@ -404,7 +422,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "BernoulliPolynomial(n, x)"
       }
     ]
@@ -422,13 +440,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "BesselI(order, z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(BesselI(order, x))",
         "note": "real slice"
       }
@@ -447,13 +465,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "BesselJ(order, z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(BesselJ(order, x))",
         "note": "real slice"
       }
@@ -472,7 +490,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "BesselJZero(nu, n)"
       }
     ]
@@ -490,7 +508,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(BesselK(order, x))",
         "note": "real slice"
       }
@@ -510,7 +528,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(BesselY(order, x))",
         "note": "real slice"
       }
@@ -519,21 +537,23 @@
   },
   "Beta": {
     "axis": {
-      "name": "x",
+      "name": "z",
       "position": 1
     },
-    "axisDomain": "real",
-    "window": [-10, 10],
-    "body": "Beta(a, x)",
+    "axisDomain": "complex",
+    "window": [-4, 4, -4, 4],
+    "body": "Beta(a, z)",
     "params": "{{a, 1}, -10, 10, 0.05, Slider}",
     "views": [
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
-        "body": "Beta(a, x)"
+        "window": "(x, -4, 4)",
+        "body": "Re(Beta(a, x))",
+        "note": "real slice"
       }
-    ]
+    ],
+    "reason": "the complex plot cannot lower Beta"
   },
   "BetaRegularized": {
     "axis": {
@@ -548,7 +568,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "BetaRegularized(p1, a, x)"
       }
     ]
@@ -566,13 +586,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "Binomial(n, z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(Binomial(n, x))",
         "note": "real slice"
       }
@@ -591,7 +611,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "CarlsonRC(p1, x)"
       }
     ]
@@ -609,7 +629,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "CarlsonRD(p1, p2, x)"
       }
     ]
@@ -627,7 +647,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "CarlsonRF(p1, p2, x)"
       }
     ]
@@ -645,7 +665,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "CarlsonRG(p1, p2, x)"
       }
     ]
@@ -663,7 +683,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "CarlsonRJ(p1, p2, p3, x)"
       }
     ]
@@ -681,26 +701,26 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "CarmichaelLambda(n)"
       }
     ]
   },
   "CatalanNumber": {
     "axis": {
-      "name": "n",
+      "name": "x",
       "position": 0
     },
-    "axisDomain": "integer",
+    "axisDomain": "real",
     "window": [-10, 10],
-    "body": "CatalanNumber(n)",
+    "body": "CatalanNumber(x)",
     "params": "",
     "views": [
       {
-        "head": "DiscretePlot",
-        "variable": "n",
-        "window": "{n, -10, 10}",
-        "body": "CatalanNumber(n)"
+        "head": "Plot",
+        "variable": "x",
+        "window": "(x, -10, 10)",
+        "body": "CatalanNumber(x)"
       }
     ]
   },
@@ -717,7 +737,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "CenteredInterval(c, x)"
       }
     ]
@@ -748,39 +768,43 @@
   },
   "ChebyshevT": {
     "axis": {
-      "name": "x",
+      "name": "z",
       "position": 1
     },
-    "axisDomain": "real",
-    "window": [-10, 10],
-    "body": "ChebyshevT(n, x)",
-    "params": "{{n, 1}, -10, 10, 1, Slider}",
+    "axisDomain": "complex",
+    "window": [-4, 4, -4, 4],
+    "body": "ChebyshevT(degree, z)",
+    "params": "{{degree, 1}, -10, 10, 1, Slider}",
     "views": [
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
-        "body": "ChebyshevT(n, x)"
+        "window": "(x, -4, 4)",
+        "body": "Re(ChebyshevT(degree, x))",
+        "note": "real slice"
       }
-    ]
+    ],
+    "reason": "the complex plot cannot lower ChebyshevT"
   },
   "ChebyshevU": {
     "axis": {
-      "name": "x",
+      "name": "z",
       "position": 1
     },
-    "axisDomain": "real",
-    "window": [-10, 10],
-    "body": "ChebyshevU(n, x)",
-    "params": "{{n, 1}, -10, 10, 1, Slider}",
+    "axisDomain": "complex",
+    "window": [-4, 4, -4, 4],
+    "body": "ChebyshevU(degree, z)",
+    "params": "{{degree, 1}, -10, 10, 1, Slider}",
     "views": [
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
-        "body": "ChebyshevU(n, x)"
+        "window": "(x, -4, 4)",
+        "body": "Re(ChebyshevU(degree, x))",
+        "note": "real slice"
       }
-    ]
+    ],
+    "reason": "the complex plot cannot lower ChebyshevU"
   },
   "Choose": {
     "axis": {
@@ -795,13 +819,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "Choose(n, z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(Choose(n, x))",
         "note": "real slice"
       }
@@ -814,14 +838,14 @@
     },
     "axisDomain": "real",
     "window": [-10, 10],
-    "body": "ClausenCl(p1, x)",
-    "params": "{{p1, 1}, -10, 10, 1, Slider}",
+    "body": "ClausenCl(n, x)",
+    "params": "{{n, 1}, -10, 10, 1, Slider}",
     "views": [
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
-        "body": "ClausenCl(p1, x)"
+        "window": "(x, -10, 10)",
+        "body": "ClausenCl(n, x)"
       }
     ]
   },
@@ -838,7 +862,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "CliffordConjugate(x)"
       }
     ]
@@ -856,7 +880,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Closed(x)"
       }
     ]
@@ -874,7 +898,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Complex(real, x)"
       }
     ]
@@ -892,7 +916,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Coproduct(x)"
       }
     ]
@@ -910,13 +934,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "CosIntegral(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(CosIntegral(x))",
         "note": "real slice"
       }
@@ -935,13 +959,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "CoshIntegral(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(CoshIntegral(x))",
         "note": "real slice"
       }
@@ -960,7 +984,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Counit(x)"
       }
     ]
@@ -978,7 +1002,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Csgn(x)"
       }
     ]
@@ -996,7 +1020,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "CubeRoot(x)"
       }
     ]
@@ -1026,7 +1050,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "DMS(x)"
       }
     ]
@@ -1044,7 +1068,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(DedekindEta(x))",
         "note": "real slice"
       }
@@ -1064,7 +1088,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "DedekindSum(h, n)"
       }
     ]
@@ -1082,7 +1106,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Degrees(x)"
       }
     ]
@@ -1100,7 +1124,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Denominator(x)"
       }
     ]
@@ -1118,13 +1142,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "Digamma(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(Digamma(x))",
         "note": "real slice"
       }
@@ -1143,7 +1167,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "DigammaFunctionZero(n)"
       }
     ]
@@ -1161,7 +1185,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "DigitSum(n)"
       }
     ]
@@ -1179,7 +1203,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "DiracDelta(x)"
       }
     ]
@@ -1197,13 +1221,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "DirichletBeta(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(DirichletBeta(x))",
         "note": "real slice"
       }
@@ -1222,7 +1246,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "DirichletCharacter(k, j, n)"
       }
     ]
@@ -1240,13 +1264,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "DirichletEta(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(DirichletEta(x))",
         "note": "real slice"
       }
@@ -1265,7 +1289,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "DirichletL(k, j, x)"
       }
     ]
@@ -1283,7 +1307,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "DiscreteDelta(x)"
       }
     ]
@@ -1301,7 +1325,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(Divide(x))",
         "note": "real slice"
       }
@@ -1310,19 +1334,19 @@
   },
   "DivisorSigma": {
     "axis": {
-      "name": "n",
+      "name": "x",
       "position": 1
     },
-    "axisDomain": "integer",
+    "axisDomain": "real",
     "window": [-10, 10],
-    "body": "DivisorSigma(k, n)",
-    "params": "{{k, 1}, -10, 10, 1, Slider}",
+    "body": "DivisorSigma(k, x)",
+    "params": "{{k, 1}, -10, 10, 0.05, Slider}",
     "views": [
       {
-        "head": "DiscretePlot",
-        "variable": "n",
-        "window": "{n, -10, 10}",
-        "body": "DivisorSigma(k, n)"
+        "head": "Plot",
+        "variable": "x",
+        "window": "(x, -10, 10)",
+        "body": "DivisorSigma(k, x)"
       }
     ]
   },
@@ -1357,14 +1381,14 @@
     },
     "axisDomain": "complex",
     "window": [-4, 4, -4, 4],
-    "body": "EisensteinE(p1, z)",
-    "params": "{{p1, 1}, -10, 10, 0.05, Slider}",
+    "body": "EisensteinE(s, z)",
+    "params": "{{s, 1}, -10, 10, 0.05, Slider}",
     "views": [
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
-        "body": "Re(EisensteinE(p1, x))",
+        "window": "(x, -4, 4)",
+        "body": "Re(EisensteinE(s, x))",
         "note": "real slice"
       }
     ],
@@ -1383,7 +1407,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "EisensteinG(k, x)"
       }
     ]
@@ -1401,7 +1425,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "ElementMax(x)"
       }
     ]
@@ -1419,7 +1443,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "ElementMin(x)"
       }
     ]
@@ -1437,13 +1461,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "EllipticE(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(EllipticE(x))",
         "note": "real slice"
       }
@@ -1456,20 +1480,20 @@
     },
     "axisDomain": "complex",
     "window": [-4, 4, -4, 4],
-    "body": "EllipticF(p1, z)",
-    "params": "{{p1, 1}, -10, 10, 0.05, Slider}",
+    "body": "EllipticF(phi, z)",
+    "params": "{{phi, 1}, -10, 10, 0.05, Slider}",
     "views": [
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
-        "body": "EllipticF(p1, z)"
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
+        "body": "EllipticF(phi, z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
-        "body": "Re(EllipticF(p1, x))",
+        "window": "(x, -4, 4)",
+        "body": "Re(EllipticF(phi, x))",
         "note": "real slice"
       }
     ]
@@ -1487,13 +1511,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "EllipticK(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(EllipticK(x))",
         "note": "real slice"
       }
@@ -1512,7 +1536,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(EllipticPi(p1, x))",
         "note": "real slice"
       }
@@ -1532,7 +1556,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "EllipticTheta(a, u, x)"
       }
     ]
@@ -1550,7 +1574,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "EllipticThetaPrime(a, u, x)"
       }
     ]
@@ -1568,7 +1592,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -3, 3}",
+        "window": "(x, -3, 3)",
         "body": "Erf(x)"
       }
     ]
@@ -1586,7 +1610,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "ErfInv(x)"
       }
     ]
@@ -1604,13 +1628,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "Erfc(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(Erfc(x))",
         "note": "real slice"
       }
@@ -1629,15 +1653,33 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "Erfi(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(Erfi(x))",
         "note": "real slice"
+      }
+    ]
+  },
+  "EulerE": {
+    "axis": {
+      "name": "n",
+      "position": 0
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "EulerE(n)",
+    "params": "",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "(n, -10, 10)",
+        "body": "EulerE(n)"
       }
     ]
   },
@@ -1654,7 +1696,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "EulerPhi(n)"
       }
     ]
@@ -1672,7 +1714,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "Eulerian(p1, n)"
       }
     ]
@@ -1702,7 +1744,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Exp(x)"
       }
     ]
@@ -1720,7 +1762,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Exp2(x)"
       }
     ]
@@ -1738,7 +1780,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "ExpIntegralE(n, x)"
       }
     ]
@@ -1756,13 +1798,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "ExpIntegralEi(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(ExpIntegralEi(x))",
         "note": "real slice"
       }
@@ -1781,13 +1823,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "Factorial(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(Factorial(x))",
         "note": "real slice"
       }
@@ -1806,7 +1848,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(Factorial2(x))",
         "note": "real slice"
       }
@@ -1838,7 +1880,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "FactorialPower(p1, x)"
       }
     ]
@@ -1856,7 +1898,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "FallingFactorial(p1, x)"
       }
     ]
@@ -1874,7 +1916,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "FormClassNumber(n)"
       }
     ]
@@ -1892,7 +1934,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "FractionalPart(x)"
       }
     ]
@@ -1910,13 +1952,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "FresnelC(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(FresnelC(x))",
         "note": "real slice"
       }
@@ -1935,13 +1977,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "FresnelS(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(FresnelS(x))",
         "note": "real slice"
       }
@@ -1960,13 +2002,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -5 - 3*I, 5 + 3*I}",
+        "window": "(z, -5 - 3*I, 5 + 3*I)",
         "body": "Gamma(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -5, 5}",
+        "window": "(x, -5, 5)",
         "body": "Re(Gamma(x))",
         "note": "real slice"
       }
@@ -1985,13 +2027,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "GammaLn(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(GammaLn(x))",
         "note": "real slice"
       }
@@ -2010,7 +2052,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(GammaRegularized(a, x))",
         "note": "real slice"
       }
@@ -2030,7 +2072,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Grade(x)"
       }
     ]
@@ -2048,7 +2090,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "GradeInvolution(x)"
       }
     ]
@@ -2066,7 +2108,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "GradePart(x, n)"
       }
     ]
@@ -2084,7 +2126,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Gudermannian(x)"
       }
     ]
@@ -2102,7 +2144,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "HarmonicNumber(x)"
       }
     ]
@@ -2120,7 +2162,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Haversine(x)"
       }
     ]
@@ -2138,7 +2180,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Heaviside(x)"
       }
     ]
@@ -2156,7 +2198,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "HeavisideLambda(x)"
       }
     ]
@@ -2174,7 +2216,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "HeavisidePi(x)"
       }
     ]
@@ -2192,7 +2234,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "HeavisideTheta(x)"
       }
     ]
@@ -2210,7 +2252,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "HeckeIdentity(n, x)"
       }
     ]
@@ -2228,7 +2270,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "HeckeSpecialize(element, x)"
       }
     ]
@@ -2247,21 +2289,23 @@
   },
   "HermiteH": {
     "axis": {
-      "name": "x",
+      "name": "z",
       "position": 1
     },
-    "axisDomain": "real",
-    "window": [-10, 10],
-    "body": "HermiteH(n, x)",
-    "params": "{{n, 1}, -10, 10, 0.05, Slider}",
+    "axisDomain": "complex",
+    "window": [-4, 4, -4, 4],
+    "body": "HermiteH(degree, z)",
+    "params": "{{degree, 1}, -10, 10, 1, Slider}",
     "views": [
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
-        "body": "HermiteH(n, x)"
+        "window": "(x, -4, 4)",
+        "body": "Re(HermiteH(degree, x))",
+        "note": "real slice"
       }
-    ]
+    ],
+    "reason": "the complex plot cannot lower HermiteH"
   },
   "HopfDegree": {
     "axis": {
@@ -2276,7 +2320,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "HopfDegree(x)"
       }
     ]
@@ -2294,7 +2338,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "HopfTensor(left, x)"
       }
     ]
@@ -2312,13 +2356,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "HurwitzZeta(s, z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(HurwitzZeta(s, x))",
         "note": "real slice"
       }
@@ -2337,7 +2381,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Hyperfactorial(x)"
       }
     ]
@@ -2355,7 +2399,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Hypergeometric0F1(b, x)"
       }
     ]
@@ -2373,7 +2417,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Hypergeometric0F1Regularized(b, x)"
       }
     ]
@@ -2385,20 +2429,20 @@
     },
     "axisDomain": "complex",
     "window": [-4, 4, -4, 4],
-    "body": "Hypergeometric1F1(p1, p2, z)",
-    "params": "{{p1, 1}, -10, 10, 0.05, Slider}; {{p2, 1}, -10, 10, 0.05, Slider}",
+    "body": "Hypergeometric1F1(a, b, z)",
+    "params": "{{a, 1}, -10, 10, 0.05, Slider}; {{b, 1}, -10, 10, 0.05, Slider}",
     "views": [
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
-        "body": "Hypergeometric1F1(p1, p2, z)"
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
+        "body": "Hypergeometric1F1(a, b, z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
-        "body": "Re(Hypergeometric1F1(p1, p2, x))",
+        "window": "(x, -4, 4)",
+        "body": "Re(Hypergeometric1F1(a, b, x))",
         "note": "real slice"
       }
     ]
@@ -2416,7 +2460,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Hypergeometric1F1Regularized(a, b, x)"
       }
     ]
@@ -2428,14 +2472,14 @@
     },
     "axisDomain": "complex",
     "window": [-4, 4, -4, 4],
-    "body": "Hypergeometric2F1(p1, p2, p3, z)",
-    "params": "{{p1, 1}, -10, 10, 0.05, Slider}; {{p2, 1}, -10, 10, 0.05, Slider}; {{p3, 1}, -10, 10, 0.05, Slider}",
+    "body": "Hypergeometric2F1(a, b, c, z)",
+    "params": "{{a, 1}, -10, 10, 0.05, Slider}; {{b, 1}, -10, 10, 0.05, Slider}; {{c, 1}, -10, 10, 0.05, Slider}",
     "views": [
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
-        "body": "Re(Hypergeometric2F1(p1, p2, p3, x))",
+        "window": "(x, -4, 4)",
+        "body": "Re(Hypergeometric2F1(a, b, c, x))",
         "note": "real slice"
       }
     ],
@@ -2454,7 +2498,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Hypergeometric2F1Regularized(a, b, c, x)"
       }
     ]
@@ -2472,7 +2516,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Hypergeometric3F2Regularized(a1, a2, a3, b1, b2, x)"
       }
     ]
@@ -2502,7 +2546,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "HypergeometricU(a, b, x)"
       }
     ]
@@ -2520,7 +2564,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "HypergeometricUStar(a, b, x)"
       }
     ]
@@ -2538,13 +2582,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "Im(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(Im(x))",
         "note": "real slice"
       }
@@ -2563,13 +2607,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "Imaginary(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(Imaginary(x))",
         "note": "real slice"
       }
@@ -2588,7 +2632,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "InCompleteBasis(x)"
       }
     ]
@@ -2606,7 +2650,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "InDiagramBasis(x)"
       }
     ]
@@ -2624,7 +2668,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "InFundamentalBasis(x)"
       }
     ]
@@ -2642,7 +2686,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "InMonomialBasis(x)"
       }
     ]
@@ -2660,7 +2704,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "InOrbitBasis(x)"
       }
     ]
@@ -2678,7 +2722,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "InRibbonBasis(x)"
       }
     ]
@@ -2696,7 +2740,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "IncompleteEllipticE(p1, x)"
       }
     ]
@@ -2714,7 +2758,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "IncompleteEllipticF(p1, x)"
       }
     ]
@@ -2732,7 +2776,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "IncompleteEllipticPi(n, phi, x)"
       }
     ]
@@ -2750,7 +2794,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "IntegerExponent(x)"
       }
     ]
@@ -2768,7 +2812,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "IntegerLength(n)"
       }
     ]
@@ -2786,7 +2830,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "IntegerPart(x)"
       }
     ]
@@ -2804,7 +2848,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "IntegerReverse(n)"
       }
     ]
@@ -2822,7 +2866,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "IntegerSqrt(n)"
       }
     ]
@@ -2852,7 +2896,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "InverseBetaRegularized(s, a, x)"
       }
     ]
@@ -2882,7 +2926,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "InverseErfc(x)"
       }
     ]
@@ -2900,7 +2944,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "InverseGammaRegularized(a, x)"
       }
     ]
@@ -2918,7 +2962,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "InverseHaversine(x)"
       }
     ]
@@ -2936,7 +2980,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "JacobiAmplitude(u, x)"
       }
     ]
@@ -2954,7 +2998,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "JacobiCD(u, x)"
       }
     ]
@@ -2972,7 +3016,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "JacobiCN(u, x)"
       }
     ]
@@ -2990,7 +3034,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "JacobiCS(u, x)"
       }
     ]
@@ -3008,7 +3052,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "JacobiDC(u, x)"
       }
     ]
@@ -3026,7 +3070,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "JacobiDN(u, x)"
       }
     ]
@@ -3044,7 +3088,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "JacobiDS(u, x)"
       }
     ]
@@ -3062,7 +3106,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "JacobiNC(u, x)"
       }
     ]
@@ -3080,7 +3124,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "JacobiND(u, x)"
       }
     ]
@@ -3098,7 +3142,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "JacobiNS(u, x)"
       }
     ]
@@ -3116,7 +3160,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "JacobiSC(u, x)"
       }
     ]
@@ -3134,7 +3178,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "JacobiSD(u, x)"
       }
     ]
@@ -3152,7 +3196,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "JacobiSN(u, x)"
       }
     ]
@@ -3164,14 +3208,14 @@
     },
     "axisDomain": "integer",
     "window": [-10, 10],
-    "body": "JacobiSymbol(p1, n)",
-    "params": "{{p1, 1}, -10, 10, 1, Slider}",
+    "body": "JacobiSymbol(a, n)",
+    "params": "{{a, 1}, -10, 10, 1, Slider}",
     "views": [
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
-        "body": "JacobiSymbol(p1, n)"
+        "window": "(n, -10, 10)",
+        "body": "JacobiSymbol(a, n)"
       }
     ]
   },
@@ -3182,14 +3226,14 @@
     },
     "axisDomain": "complex",
     "window": [-4, 4, -4, 4],
-    "body": "JacobiTheta(p1, p2, z)",
-    "params": "{{p1, 1}, -10, 10, 0.05, Slider}; {{p2, 1}, -10, 10, 0.05, Slider}",
+    "body": "JacobiTheta(j, p2, z)",
+    "params": "{{j, 1}, -10, 10, 0.05, Slider}; {{p2, 1}, -10, 10, 0.05, Slider}",
     "views": [
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
-        "body": "Re(JacobiTheta(p1, p2, x))",
+        "window": "(x, -4, 4)",
+        "body": "Re(JacobiTheta(j, p2, x))",
         "note": "real slice"
       }
     ],
@@ -3208,7 +3252,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "JacobiZN(u, x)"
       }
     ]
@@ -3220,14 +3264,14 @@
     },
     "axisDomain": "integer",
     "window": [-10, 10],
-    "body": "Julia(p1, p2, n)",
-    "params": "{{p1, 1}, -10, 10, 0.05, Slider}; {{p2, 1}, -10, 10, 0.05, Slider}",
+    "body": "Julia(z, c, n)",
+    "params": "{{z, 1}, -10, 10, 0.05, Slider}; {{c, 1}, -10, 10, 0.05, Slider}",
     "views": [
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
-        "body": "Julia(p1, p2, n)"
+        "window": "(n, -10, 10)",
+        "body": "Julia(z, c, n)"
       }
     ]
   },
@@ -3244,7 +3288,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "KeiperLiLambda(n)"
       }
     ]
@@ -3262,7 +3306,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "KleinInvariantJ(x)"
       }
     ]
@@ -3280,28 +3324,30 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "KroneckerSymbol(a, n)"
       }
     ]
   },
   "LaguerreL": {
     "axis": {
-      "name": "x",
+      "name": "z",
       "position": 1
     },
-    "axisDomain": "real",
-    "window": [-10, 10],
-    "body": "LaguerreL(n, x)",
-    "params": "{{n, 1}, -10, 10, 0.05, Slider}",
+    "axisDomain": "complex",
+    "window": [-4, 4, -4, 4],
+    "body": "LaguerreL(degree, z)",
+    "params": "{{degree, 1}, -10, 10, 1, Slider}",
     "views": [
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
-        "body": "LaguerreL(n, x)"
+        "window": "(x, -4, 4)",
+        "body": "Re(LaguerreL(degree, x))",
+        "note": "real slice"
       }
-    ]
+    ],
+    "reason": "the complex plot cannot lower LaguerreL"
   },
   "LambertW": {
     "axis": {
@@ -3316,13 +3362,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "LambertW(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(LambertW(x))",
         "note": "real slice"
       }
@@ -3341,7 +3387,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Lb(x)"
       }
     ]
@@ -3359,10 +3405,30 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "LeftContraction(a, x)"
       }
     ]
+  },
+  "LegendreP": {
+    "axis": {
+      "name": "z",
+      "position": 1
+    },
+    "axisDomain": "complex",
+    "window": [-4, 4, -4, 4],
+    "body": "LegendreP(degree, z)",
+    "params": "{{degree, 1}, -10, 10, 0.05, Slider}",
+    "views": [
+      {
+        "head": "Plot",
+        "variable": "x",
+        "window": "(x, -4, 4)",
+        "body": "Re(LegendreP(degree, x))",
+        "note": "real slice"
+      }
+    ],
+    "reason": "the complex plot cannot lower LegendreP"
   },
   "LegendrePolynomial": {
     "axis": {
@@ -3377,7 +3443,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "LegendrePolynomial(n, x)"
       }
     ]
@@ -3389,14 +3455,14 @@
     },
     "axisDomain": "integer",
     "window": [-10, 10],
-    "body": "LegendreSymbol(p1, n)",
-    "params": "{{p1, 1}, -10, 10, 1, Slider}",
+    "body": "LegendreSymbol(a, n)",
+    "params": "{{a, 1}, -10, 10, 1, Slider}",
     "views": [
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
-        "body": "LegendreSymbol(p1, n)"
+        "window": "(n, -10, 10)",
+        "body": "LegendreSymbol(a, n)"
       }
     ]
   },
@@ -3413,13 +3479,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "LerchPhi(p1, s, z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(LerchPhi(p1, s, x))",
         "note": "real slice"
       }
@@ -3438,7 +3504,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Lg(x)"
       }
     ]
@@ -3468,7 +3534,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "LiouvilleLambda(n)"
       }
     ]
@@ -3486,13 +3552,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "Ln(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(Ln(x))",
         "note": "real slice"
       }
@@ -3511,13 +3577,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "Log(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(Log(x))",
         "note": "real slice"
       }
@@ -3536,7 +3602,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Log10(x)"
       }
     ]
@@ -3554,7 +3620,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Log2(x)"
       }
     ]
@@ -3572,13 +3638,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "LogBarnesG(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(LogBarnesG(x))",
         "note": "real slice"
       }
@@ -3597,13 +3663,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "LogGamma(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(LogGamma(x))",
         "note": "real slice"
       }
@@ -3622,13 +3688,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "LogIntegral(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(LogIntegral(x))",
         "note": "real slice"
       }
@@ -3647,7 +3713,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "Lucas(n)"
       }
     ]
@@ -3665,7 +3731,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "MahonianNumber(p1, n)"
       }
     ]
@@ -3683,7 +3749,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "Mandelbrot(c, n)"
       }
     ]
@@ -3701,7 +3767,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "MangoldtLambda(n)"
       }
     ]
@@ -3731,7 +3797,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "MersennePrimeExponent(n)"
       }
     ]
@@ -3749,7 +3815,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Mod(a, x)"
       }
     ]
@@ -3767,7 +3833,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "ModularInverse(a, n)"
       }
     ]
@@ -3785,7 +3851,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "ModularJ(x)"
       }
     ]
@@ -3803,7 +3869,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "ModularLambda(x)"
       }
     ]
@@ -3821,7 +3887,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "MoebiusMu(n)"
       }
     ]
@@ -3863,7 +3929,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "MultiZetaValue(s1, n)"
       }
     ]
@@ -3917,7 +3983,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "NPartition(n)"
       }
     ]
@@ -3935,13 +4001,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "Negate(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(Negate(x))",
         "note": "real slice"
       }
@@ -3960,7 +4026,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "NextPrime(x)"
       }
     ]
@@ -3978,7 +4044,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "NorlundB(n, x)"
       }
     ]
@@ -3996,7 +4062,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "NthPrime(n)"
       }
     ]
@@ -4014,7 +4080,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "NumberFieldDiscriminant(x)"
       }
     ]
@@ -4032,7 +4098,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Numerator(x)"
       }
     ]
@@ -4050,7 +4116,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Open(x)"
       }
     ]
@@ -4080,7 +4146,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "OverBar(x)"
       }
     ]
@@ -4098,7 +4164,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "PartitionMobius(p1, x)"
       }
     ]
@@ -4116,7 +4182,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "PartitionsP(n)"
       }
     ]
@@ -4134,7 +4200,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "PartitionsQ(n)"
       }
     ]
@@ -4152,7 +4218,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "PascalBinomial(n, x)"
       }
     ]
@@ -4170,7 +4236,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "PerfectNumber(n)"
       }
     ]
@@ -4182,20 +4248,20 @@
     },
     "axisDomain": "complex",
     "window": [-4, 4, -4, 4],
-    "body": "Pochhammer(a, z)",
-    "params": "{{a, 1}, -10, 10, 0.05, Slider}",
+    "body": "Pochhammer(x, z)",
+    "params": "{{x, 1}, -10, 10, 0.05, Slider}",
     "views": [
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
-        "body": "Pochhammer(a, z)"
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
+        "body": "Pochhammer(x, z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
-        "body": "Re(Pochhammer(a, x))",
+        "window": "(x, -4, 4)",
+        "body": "Re(Pochhammer(x, x))",
         "note": "real slice"
       }
     ]
@@ -4213,7 +4279,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "PolyGamma(x)"
       }
     ]
@@ -4231,7 +4297,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "PolyLog(s, x)"
       }
     ]
@@ -4246,7 +4312,7 @@
     "body": "PolynomialRoot(n)",
     "params": "",
     "views": [],
-    "reason": "argument p of type any has no control"
+    "reason": "argument polynomial of type any has no control"
   },
   "Power": {
     "axis": {
@@ -4261,13 +4327,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "Power(p1, z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(Power(p1, x))",
         "note": "real slice"
       }
@@ -4286,7 +4352,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "PowerMod(a, b, x)"
       }
     ]
@@ -4304,7 +4370,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "PreDecrement(x)"
       }
     ]
@@ -4322,7 +4388,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "PreIncrement(x)"
       }
     ]
@@ -4340,7 +4406,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "PrimeNu(n)"
       }
     ]
@@ -4358,7 +4424,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "PrimeNumber(n)"
       }
     ]
@@ -4376,7 +4442,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "PrimeOmega(n)"
       }
     ]
@@ -4394,7 +4460,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "PrimePi(x)"
       }
     ]
@@ -4412,7 +4478,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "PrimeZetaP(x)"
       }
     ]
@@ -4430,7 +4496,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "PrimitiveRoot(n)"
       }
     ]
@@ -4448,7 +4514,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(QBinomial(n, k, x))",
         "note": "real slice"
       }
@@ -4468,7 +4534,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(QFactorial(n, x))",
         "note": "real slice"
       }
@@ -4488,7 +4554,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "QPochhammer(a, q, n)"
       }
     ]
@@ -4542,7 +4608,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Quotient(m, x)"
       }
     ]
@@ -4560,7 +4626,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "Radical(n)"
       }
     ]
@@ -4578,7 +4644,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "RamanujanTau(n)"
       }
     ]
@@ -4596,7 +4662,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Ramp(x)"
       }
     ]
@@ -4614,7 +4680,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "RandomPrime(n)"
       }
     ]
@@ -4632,7 +4698,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "RationalReconstruction(a, n)"
       }
     ]
@@ -4650,13 +4716,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "Re(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(Re(x))",
         "note": "real slice"
       }
@@ -4675,13 +4741,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "Real(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(Real(x))",
         "note": "real slice"
       }
@@ -4700,7 +4766,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "RealAbs(x)"
       }
     ]
@@ -4718,7 +4784,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "RealSign(x)"
       }
     ]
@@ -4736,7 +4802,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Reversion(x)"
       }
     ]
@@ -4754,7 +4820,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "RiemannSiegelTheta(x)"
       }
     ]
@@ -4772,7 +4838,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "RiemannSiegelZ(x)"
       }
     ]
@@ -4790,7 +4856,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "RiemannZetaZero(n)"
       }
     ]
@@ -4808,7 +4874,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "RightContraction(a, x)"
       }
     ]
@@ -4826,7 +4892,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "RisingFactorial(a, x)"
       }
     ]
@@ -4844,13 +4910,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "Root(x, z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(Root(x, x))",
         "note": "real slice"
       }
@@ -4869,7 +4935,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Sandwich(versor, x)"
       }
     ]
@@ -4887,7 +4953,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "SawtoothWave(p1, x)"
       }
     ]
@@ -4905,7 +4971,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "ScalarProduct(a, x)"
       }
     ]
@@ -4935,7 +5001,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "Sigma0(n)"
       }
     ]
@@ -4953,7 +5019,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "Sigma1(n)"
       }
     ]
@@ -4971,7 +5037,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "SigmaMinus1(n)"
       }
     ]
@@ -4989,13 +5055,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "SinIntegral(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(SinIntegral(x))",
         "note": "real slice"
       }
@@ -5014,13 +5080,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "Sinc(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(Sinc(x))",
         "note": "real slice"
       }
@@ -5039,13 +5105,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "SinhIntegral(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(SinhIntegral(x))",
         "note": "real slice"
       }
@@ -5076,13 +5142,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "Sqrt(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(Sqrt(x))",
         "note": "real slice"
       }
@@ -5101,7 +5167,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Square(x)"
       }
     ]
@@ -5119,7 +5185,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "SquareFreePart(n)"
       }
     ]
@@ -5137,7 +5203,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "SquarePartRoot(n)"
       }
     ]
@@ -5155,7 +5221,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "SquareWave(p1, x)"
       }
     ]
@@ -5173,7 +5239,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "SquaresR(d, n)"
       }
     ]
@@ -5191,7 +5257,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "StieltjesGamma(n)"
       }
     ]
@@ -5209,7 +5275,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "Stirling(p1, n)"
       }
     ]
@@ -5227,7 +5293,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "StirlingS1(p1, n)"
       }
     ]
@@ -5245,7 +5311,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "StirlingS2(p1, n)"
       }
     ]
@@ -5263,7 +5329,7 @@
       {
         "head": "DiscretePlot",
         "variable": "n",
-        "window": "{n, -10, 10}",
+        "window": "(n, -10, 10)",
         "body": "Subfactorial(n)"
       }
     ]
@@ -5281,7 +5347,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Surd(p1, x)"
       }
     ]
@@ -5299,13 +5365,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "Tanh(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(Tanh(x))",
         "note": "real slice"
       }
@@ -5324,7 +5390,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "Totient(x)"
       }
     ]
@@ -5342,7 +5408,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "TriangleWave(p1, x)"
       }
     ]
@@ -5360,13 +5426,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -4 - 4*I, 4 + 4*I}",
+        "window": "(z, -4 - 4*I, 4 + 4*I)",
         "body": "Trigamma(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -4, 4}",
+        "window": "(x, -4, 4)",
         "body": "Re(Trigamma(x))",
         "note": "real slice"
       }
@@ -5385,7 +5451,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "UnitBox(x)"
       }
     ]
@@ -5403,7 +5469,7 @@
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -10, 10}",
+        "window": "(x, -10, 10)",
         "body": "UnitTriangle(x)"
       }
     ]
@@ -5433,13 +5499,13 @@
       {
         "head": "ComplexPlot",
         "variable": "z",
-        "window": "{z, -5 - 20*I, 5 + 20*I}",
+        "window": "(z, -5 - 20*I, 5 + 20*I)",
         "body": "Zeta(z)"
       },
       {
         "head": "Plot",
         "variable": "x",
-        "window": "{x, -5, 5}",
+        "window": "(x, -5, 5)",
         "body": "Re(Zeta(x))",
         "note": "real slice"
       }

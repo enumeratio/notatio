@@ -3,11 +3,15 @@ name: ChebyshevU
 domain: Special functions
 signature: ChebyshevU(n, x)
 summary: The Chebyshev polynomial of the second kind $U_n(x)$, defined by $U_n(\cos\theta)\sin\theta = \sin((n+1)\theta)$. Provided by `@notatio/analytic`.
+plot:
+  integer:
+    - degree
 signatures:
   - call: ChebyshevU(n, x)
     description: the degree-$n$ Chebyshev polynomial of the second kind at $x$, for an integer $n$.
     library: "@notatio/analytic"
-    type: (integer, number) -> number
+    type: "((degree: real, x: complex) -> number) & ((integer, number) -> number)"
+    overrides: compute-engine
 primitive: kernel
 bindings:
   - origin: native

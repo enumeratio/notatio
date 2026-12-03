@@ -1,0 +1,2 @@
+id	section	role	expr	expected	caption
+geometricvector	Basic		[GeometricVector, [Tuple, 1, 2]]	[GeometricVector, [Tuple, 1, 2]]	A vector with components $1$ and $2$

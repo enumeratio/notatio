@@ -4,10 +4,10 @@
 // engine is threaded in via opts only where a decoder needs to parse (TeX).
 
 import type { Expression } from "@cortex-js/compute-engine";
-import { compile, GLSLTarget, PythonTarget } from "@cortex-js/compute-engine/compile";
+import { compile } from "@cortex-js/compute-engine/compile";
 import { parseEpsil, serializeEpsil } from "@cortex-js/compute-engine/epsil";
 import { MATHJSON_MIME } from "@notatio/boxes/render";
-import { ce0187Decline } from "@notatio/engine";
+import { ce0204Decline } from "@notatio/engine";
 import { fromWolfram, toWolfram } from "@notatio/wolfram";
 import { toFullForm } from "./fullform.ts";
 import { toInputForm } from "./inputform.ts";
@@ -15,15 +15,15 @@ import { makeBoxes } from "@notatio/boxes";
 import { toText } from "@notatio/boxes/render";
 import { fromAsciiMath, toAsciiMath } from "./asciimath.ts";
 import { fromMathML, type MathMLOptions, toMathML } from "./mathml.ts";
-import { parseExpression, ruleAsPair, rulesInCalls } from "./expression.ts";
+import { parseExpression, ruleAsPair, rulesInCalls, withoutProgram } from "./expression.ts";
 import { portableTeX } from "./tex.ts";
 import { type FormatOptions, type ImageValue, registerFileFormat } from "./registry.ts";
 
 const asExpr = (v: unknown): Expression => v as Expression;
-/** `v` for a compile target: an expression with a shape of a wrong compiled answer (`ce0187Decline`) has no source. */
+/** `v` for a compile target: an expression with a shape of a wrong compiled answer (`ce0204Decline`) has no source. */
 const asSource = (v: unknown): Expression => {
   const expr = asExpr(v);
-  const reason = ce0187Decline(expr.json);
+  const reason = ce0204Decline(expr.json);
   if (reason !== undefined) throw new Error(`no source: ${reason}`);
   return expr;
 };
@@ -52,8 +52,9 @@ const epsilDecode = (d: string | Uint8Array, o?: FormatOptions): unknown => {
   const [expr, diagnostics] = parseEpsil(text(d), undefined, options);
   const errors = diagnostics.filter((x) => x.severity === "error");
   if (errors.length) throw new Error(`Epsil: ${errors.map((e) => diagText(e.message)).join("; ")}`);
-  rulesInCalls(expr);
-  return expr;
+  const json = withoutProgram(expr);
+  rulesInCalls(json);
+  return json;
 };
 
 // InputForm is the default display form: Epsil through the same serializer, with the
@@ -177,21 +178,13 @@ registerFileFormat({
 });
 
 registerFileFormat({
-  name: "Python",
-  aliases: ["python", "numpy", "py"],
-  mimeTypes: ["text/x-python"],
-  extensions: ["py"],
-  binary: false,
-  encode: (v) => new PythonTarget().compileToSource(asSource(v)),
-});
-
-registerFileFormat({
   name: "GLSL",
   aliases: ["glsl"],
   mimeTypes: ["x-shader/x-fragment"],
   extensions: ["glsl", "frag"],
   binary: false,
-  encode: (v) => new GLSLTarget().compileToSource(asSource(v)),
+  // `fallback: false` makes a decline throw, where the default gives an empty `code`.
+  encode: (v) => compile(asSource(v), { to: "glsl", fallback: false }).code,
 });
 
 registerFileFormat({

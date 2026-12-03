@@ -13,6 +13,7 @@ import {
   bindList,
   equals,
   floored,
+  fold,
   forEach,
   greater,
   length,
@@ -102,7 +103,8 @@ const adjacent = (u: MathJSON, w: MathJSON): MathJSON => entry("adjacency", u, w
 const unitRow = (v: MathJSON): MathJSON => forEach(vertices, one(equals("t", v)), "t");
 /**
  * The rank of the adjacency matrix with `row` as an extra first row. `MatrixRank` takes a literal
- * matrix, not a lazy `Map`, so the rows are appended one at a time.
+ * matrix, not a lazy `Map`, so the rows are appended one at a time. The fold starts from a zero row, which leaves the
+ * rank alone: compute-engine 0.208 declines the empty seed of a typed list of rows.
  */
 const rankWith = (row: MathJSON): MathJSON => [
   "MatrixRank",
@@ -110,7 +112,7 @@ const rankWith = (row: MathJSON): MathJSON => [
     ["Join", "rows", ["List", ["If", equals("k", 0), row, at("k", "adjacency")]]],
     "rows",
     "k",
-    ["List"],
+    ["List", forEach(vertices, 0, "t")],
     ["Range", 0, "n"],
     "list<list<integer>>",
   ),
@@ -220,7 +222,11 @@ const isClique = (mask: MathJSON): MathJSON =>
 const overMasks = (body: MathJSON): MathJSON => floored(sumOver(masks, body, "m"));
 const largestMask = (member: MathJSON): MathJSON => ["Max", forEach(masks, times(one(member), total("m")), "m")];
 
-/** Each subset's connection, by mask + 1: 1 where the vertices induce a connected subgraph. */
+/**
+ * Each subset's connection, by mask + 1: 1 where the vertices induce a connected subgraph. The fold reads
+ * the vertex count as the subject's first entry, not as the bound `n`: a lazy `Range` over a bound
+ * parameter stays unevaluated inside the fold under the bindings of `withMasks` in compute-engine's interpreter.
+ */
 const connectedMasks: MathJSON = typedFolding(
   [
     "Join",
@@ -236,7 +242,7 @@ const connectedMasks: MathJSON = typedFolding(
           1,
           floored(
             sumOver(
-              vertices,
+              ["Range", 1, at(1)],
               [
                 "If",
                 hasBit("b", "v"),
@@ -256,7 +262,7 @@ const connectedMasks: MathJSON = typedFolding(
   "a",
   "b",
   ["List", 0],
-  ["Range", 1, subtract(["Power", 2, "n"], 1)],
+  ["Range", 1, subtract(["Power", 2, at(1)], 1)],
 );
 /** The lowest vertex of the subset `mask`. */
 const lowest = (mask: MathJSON): MathJSON => [
@@ -798,19 +804,26 @@ const characteristicCoefficients = (name: string): MathJSON =>
           vertices,
           forEach(
             vertices,
-            signedSum(sumOver(vertices, times(entry(name, "i", "l"), entry("state", "l", "j")), "l")),
+            // A fold, not `signedSum`: a row of the product is an argument the compiler reads as a row of integers only when
+            // its entries are provably integers, and it types the `Max` of `signedSum` a number.
+            fold(vertices, 0, add("a", times(entry(name, "i", "l"), entry("state", "l", "j"))), "a", "l"),
             "j",
           ),
           "i",
         ),
         bind(
           "coefficient",
-          add(
-            ["Divide", subtract(0, signedSum(sumOver(vertices, entry("product", "i", "i"), "i"))), "k"],
-            rangeGuard(
-              times(times(2, times("n", "n")), times(largestEntry(name, "i", "l"), largestEntry("state", "i", "l"))),
+          // Exact, and a `Floor` of it, so the compiler reads the coefficient as an integer (a quotient, and a sum with the
+          // guard, are numbers to it).
+          [
+            "Floor",
+            add(
+              ["Divide", subtract(0, signedSum(sumOver(vertices, entry("product", "i", "i"), "i"))), "k"],
+              rangeGuard(
+                times(times(2, times("n", "n")), times(largestEntry(name, "i", "l"), largestEntry("state", "i", "l"))),
+              ),
             ),
-          ),
+          ],
           [
             "Join",
             forEach(
@@ -942,7 +955,7 @@ const gcdRound: MathJSON = bindList(
                   bind(
                     "content",
                     add(
-                      ["Max", ["GCD", forEach(polynomialPositions, ["Abs", at("j", "cancelled")], "j")], 1],
+                      ["Max", fold(polynomialPositions, 0, ["GCD", "a", ["Abs", at("j", "cancelled")]], "a", "j"), 1],
                       rangeGuard(
                         add(
                           times(
@@ -956,7 +969,12 @@ const gcdRound: MathJSON = bindList(
                         ),
                       ),
                     ),
-                    ["List", forEach(polynomialPositions, ["Divide", at("j", "cancelled"), "content"], "j"), "back"],
+                    // Exact, and a `Floor` of it: the compiler reads a row of integers only from integer entries.
+                    [
+                      "List",
+                      forEach(polynomialPositions, ["Floor", ["Divide", at("j", "cancelled"), "content"]], "j"),
+                      "back",
+                    ],
                     "integer",
                   ),
                 ),
@@ -1127,19 +1145,25 @@ const modularCoefficients = (name: string): MathJSON =>
             times(
               ["Mod", subtract(0, sumOver(vertices, entry("product", "i", "i"), "i")), "prime"],
               [
-                "Divide",
-                add(
-                  times(
-                    sumOver(
-                      ["Range", 1, "k"],
-                      times("t", times(one(less("t", "k")), one(equals(["Mod", add(times("t", "prime"), 1), "k"], 0)))),
-                      "t",
+                "Floor",
+                [
+                  "Divide",
+                  add(
+                    times(
+                      sumOver(
+                        ["Range", 1, "k"],
+                        times(
+                          "t",
+                          times(one(less("t", "k")), one(equals(["Mod", add(times("t", "prime"), 1), "k"], 0))),
+                        ),
+                        "t",
+                      ),
+                      "prime",
                     ),
-                    "prime",
+                    1,
                   ),
-                  1,
-                ),
-                "k",
+                  "k",
+                ],
               ],
             ),
             "prime",
@@ -1688,7 +1712,9 @@ const automorphisms: MathJSON = forEach(
     permutationRanks,
     ["Function", bindList("p", permutationOfRank("q"), equals(edgesPreserved, length("edges"))), "q"],
   ],
-  bindList("p", permutationOfRank("q"), "p"),
+  // Read back entry by entry through `Floor`, so that a row of the list `auts` has entries the compiler proves integers: the
+  // digits of `lexUnrank` are quotients, whose lane a typed parameter does not change.
+  bindList("p", permutationOfRank("q"), forEach(vertices, ["Floor", at("j", "p")], "j")),
   "q",
 );
 /** `body` reading the list of automorphisms as `auts`; the graph with no vertices gives `otherwise`. */

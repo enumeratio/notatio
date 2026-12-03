@@ -1,15 +1,8 @@
 import type { ComputeEngine } from "@cortex-js/compute-engine";
 import { applyPatch, applyPatches, symbols as symbolsOf } from "./patch.ts";
-import { integratePolynomialPowers } from "./patches/integrate-polynomial-powers.ts";
-import { seriesInverseFunctions } from "./patches/series-inverse-functions.ts";
 import { seriesHypergeometricAtZeroPatch } from "./patches/series-hypergeometric-at-zero.ts";
 import { iteratorUpperBound } from "./patches/iterator-upper-bound.ts";
-import { steppedIterator } from "./patches/stepped-iterator.ts";
-import { replaceAllCompoundPatternsPatch } from "./patches/replace-all-compound-patterns.ts";
 import { agmComplex } from "./patches/agm-complex.ts";
-import { betaAtPole } from "./patches/beta-at-pole.ts";
-import { ellipticOverflow } from "./patches/elliptic-overflow.ts";
-import { shapeOfUnknownElements } from "./patches/shape-of-unknown-elements.ts";
 import { matrixRankCompiles } from "./patches/matrix-rank-compiles.ts";
 import { solveDeclines } from "./patches/solve-declines.ts";
 import { solveDomains } from "./patches/solve-domains.ts";
@@ -103,16 +96,10 @@ export { barnesGBig, barnesGBall, pi as barnesGPi } from "./compute-engine/numer
 export { logGamma, logGammaReal, logGammaBig } from "./compute-engine/numerics/log-gamma.ts";
 export { solveDeclines, evaluateSolveDeclines } from "./patches/solve-declines.ts";
 export { solveDomains, evaluateSolveDomains } from "./patches/solve-domains.ts";
-export { integratePolynomialPowers, integrateExpandsPolynomials } from "./patches/integrate-polynomial-powers.ts";
 export { iteratorUpperBound } from "./patches/iterator-upper-bound.ts";
-export { steppedIterator } from "./patches/stepped-iterator.ts";
-export { replaceAllCompoundPatternsPatch } from "./patches/replace-all-compound-patterns.ts";
-export { shapeOfUnknownElements, evaluateShapeOfUnknownElements } from "./patches/shape-of-unknown-elements.ts";
 export { dictionaryOf, entriesOf } from "./compute-engine/library/core.ts";
 export { matrixRankCompiles, compileMatrixRank, matrixRank } from "./patches/matrix-rank-compiles.ts";
 export { valuesAtZero } from "./patches/values-at-zero.ts";
-export { betaAtPole };
-export { ellipticOverflow };
 export { clausen } from "./compute-engine/numerics/clausen.ts";
 export { stieltjesGamma, stieltjesGammaReal, STIELTJES_MAX_ORDER } from "./compute-engine/numerics/stieltjes.ts";
 export { stieltjesGammaBall, stieltjesGammaBig } from "./compute-engine/numerics/stieltjes-big.ts";
@@ -173,7 +160,7 @@ export {
   clearKernelZero,
   wantsNumber,
   declined,
-  realCompile,
+  local,
 } from "./support/box.ts";
 export {
   type Rat,
@@ -242,17 +229,10 @@ export function symbols(): readonly string[] {
 export function applyNativeHeadPatches(ce: ComputeEngine): void {
   for (const patch of [
     agmComplex,
-    betaAtPole,
-    ellipticOverflow,
     solveDeclines,
     solveDomains,
     iteratorUpperBound,
-    steppedIterator,
-    replaceAllCompoundPatternsPatch,
-    shapeOfUnknownElements,
     matrixRankCompiles,
-    integratePolynomialPowers,
-    seriesInverseFunctions,
     seriesHypergeometricAtZeroPatch,
   ])
     applyPatch(ce, patch);

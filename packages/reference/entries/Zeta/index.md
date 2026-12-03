@@ -94,7 +94,7 @@ signatures:
   - call: Zeta(s, a)
     description: the two-argument generalized (Hurwitz-type) zeta $\zeta(s, a)$; see [[HurwitzZeta]] for the difference.
     library: enumeratio-analytic
-    type: (complex | infinity, (complex | infinity)?) -> number
+    type: "(s: complex | infinity, a: (complex | infinity)?) -> number"
     overrides: compute-engine
 seeAlso:
   - HurwitzZeta

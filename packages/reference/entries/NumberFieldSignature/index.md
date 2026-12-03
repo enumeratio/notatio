@@ -7,13 +7,7 @@ summary: 'The signature $(r_1, r_2)$ of $\mathbb{Q}(a)$: its real embeddings, an
 signatures:
   - call: NumberFieldSignature(a)
     description: $(r_1, r_2)$ with $r_1 + 2r_2$ the degree, $r_1$ counted by a Sturm sequence
-    library: enumeratio-number-theory
-    type: (number) -> list<integer>
 bindings:
-  - origin: native
-    form: typescript
-    environment: engine
-    source: packages/ce-patches/src/compute-engine/library/algebraic-numbers.ts
   - origin: mapped
     form: wolfram
     template: NumberFieldSignature[$1]

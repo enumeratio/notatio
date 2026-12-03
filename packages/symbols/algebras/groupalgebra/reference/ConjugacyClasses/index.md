@@ -27,6 +27,8 @@ bindings:
     checked:
       version: 15.0.0
       on: 2026-10-23
+attributes:
+  - HoldAll
 ---
 
 - An abelian group has one class per element, so $\dim Z(k[G]) = |G|$

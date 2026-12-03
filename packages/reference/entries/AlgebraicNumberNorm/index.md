@@ -7,13 +7,7 @@ summary: 'The norm of $a$ over $\mathbb{Q}$ in the field $\mathbb{Q}(a)$: the pr
 signatures:
   - call: AlgebraicNumberNorm(a)
     description: the product of $a$'s conjugates, $(-1)^d$ times its minimal polynomial's constant term over its leading one
-    library: enumeratio-number-theory
-    type: (number) -> number
 bindings:
-  - origin: native
-    form: typescript
-    environment: engine
-    source: packages/ce-patches/src/compute-engine/library/algebraic-numbers.ts
   - origin: mapped
     form: wolfram
     template: AlgebraicNumberNorm[$1]

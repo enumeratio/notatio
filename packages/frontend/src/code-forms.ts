@@ -1,37 +1,38 @@
-// A value's source in each code form compute-engine compiles to: Python and GLSL
-// through their targets, JavaScript through `compile()`. Each only takes a numeric or
+// A value's source in each code form compute-engine compiles to: GLSL and
+// JavaScript, through `compile()`. Each only takes a numeric or
 // function expression, so a list or a comparison simply has no source in that form.
 // GPUShaderForm is the whole shader one of our GPU paths runs for the expression.
 
-import { type ComputeEngine, compile, type Expression, GLSLTarget, PythonTarget } from "@cortex-js/compute-engine";
+import type { ComputeEngine, Expression } from "@cortex-js/compute-engine";
+import { compile } from "@cortex-js/compute-engine/compile";
 import { emitComplexGLSL } from "@notatio/ce-patches/glsl-complex";
-import { ce0187Decline, isCompileDecline } from "@notatio/engine/compiled";
+import { ce0204Decline, isCompileDecline } from "@notatio/engine/compiled";
 import { portraitShader } from "./complex-plot.ts";
 import { computeShader } from "./gpu-eval.ts";
 import { toGlslFn } from "./plot-compile.ts";
 
-export type CodeForm = "python" | "glsl" | "javascript" | "gpushader";
+export type CodeForm = "glsl" | "javascript" | "gpushader";
 
-const TARGETS = { python: PythonTarget, glsl: GLSLTarget } as const;
-
-/** `json`'s source in each code form that can compile it. */
+/** `json`'s source in each code form that can compile it. A decline throws (`fallback: false`), where the default hands
+ *  back an interpreter with no `code`. */
 export function codeForms(ce: ComputeEngine, json: unknown): Partial<Record<CodeForm, string>> {
   const out: Partial<Record<CodeForm, string>> = {};
   const expr = ce.box(json as never);
   const shader = gpuShader(expr);
   if (shader !== undefined) out.gpushader = shader;
-  // Source that would compute a wrong value is no source (`ce0187Decline`).
-  if (ce0187Decline(expr.json) !== undefined) return out;
-  for (const [form, Target] of Object.entries(TARGETS)) {
+  // Source that would compute a wrong value is no source (`ce0204Decline`).
+  if (ce0204Decline(expr.json) !== undefined) return out;
+  for (const [form, to] of [
+    ["glsl", "glsl"],
+    ["javascript", "javascript"],
+  ] as const) {
     try {
-      const source = (new Target() as unknown as { compileToSource(e: unknown): unknown }).compileToSource(expr);
-      if (typeof source === "string") out[form as CodeForm] = source;
+      const code = (compile(expr, { to, fallback: false }) as { code?: unknown } | undefined)?.code;
+      if (typeof code === "string" && code !== "") out[form] = code;
     } catch {
       // this target can't compile this expression
     }
   }
-  const javascript = javascriptSource(ce, json);
-  if (javascript !== undefined) out.javascript = javascript;
   return out;
 }
 
@@ -42,9 +43,9 @@ export function codeForms(ce: ComputeEngine, json: unknown): Partial<Record<Code
  */
 export function javascriptSource(ce: ComputeEngine, json: unknown): string | undefined {
   try {
-    if (ce0187Decline(json) !== undefined) return undefined;
-    const code = (compile(json as never, { engine: ce, fallback: false } as never) as { code?: unknown } | undefined)
-      ?.code;
+    const expr = ce.box(json as never);
+    if (ce0204Decline(expr.json) !== undefined) return undefined;
+    const code = (compile(expr, { fallback: false }) as { code?: unknown } | undefined)?.code;
     return typeof code === "string" ? code : undefined;
   } catch (error) {
     if (!isCompileDecline(error)) console.warn("JavaScript code form failed:", error);

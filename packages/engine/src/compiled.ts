@@ -4,27 +4,27 @@
 // compiler.
 
 import { type Expression, type ComputeEngine, version } from "@cortex-js/compute-engine";
-import { JavaScriptTarget } from "@cortex-js/compute-engine/compile";
-import { ce0187Decline } from "./ce-0187.ts";
-import { FastTarget } from "./compiled-target.ts";
+import { compile } from "@cortex-js/compute-engine/compile";
+import { createJavaScriptRuntime } from "@cortex-js/compute-engine/runtime";
+import { ce0204Decline } from "./ce-0204.ts";
 
 export type MathJSON = number | string | boolean | readonly MathJSON[] | { readonly [key: string]: unknown };
 
 export {
   atPath,
-  ce0187Decline,
-  CE_0187_DECLINED,
-  CE_0187_DEFECTS,
-  type Ce0187Defect,
-  type Ce0187Hit,
-  findCe0187Defects,
-} from "./ce-0187.ts";
+  ce0204Decline,
+  CE_0204_DECLINED,
+  CE_0204_DEFECTS,
+  type Ce0204Defect,
+  type Ce0204Hit,
+  findCe0204Defects,
+} from "./ce-0204.ts";
 export type Js = number | boolean | readonly Js[];
 
 /** A compiled definition: its free variables in, a plain JS value out. */
 export type CompiledRun = (vars: Record<string, unknown>) => unknown;
 
-/** Generated code's shape: compute-engine's runtime helpers and the free variables. */
+/** Generated code's shape: compute-engine's runtime helpers (`_SYS`) and the free variables (`_`). */
 export type GeneratedRun = (sys: unknown, vars: Record<string, unknown>) => unknown;
 
 /** MathJSON integers, and lists and tuples of them, as plain JS (a tuple as an array: compiled
@@ -110,7 +110,7 @@ interface Compilation {
 }
 
 /** Compile `expression` with each free variable typed; undefined when the compiler declines, or when the expression
- *  has the shape of a wrong answer of compute-engine 0.187.1's compiler (`ce0187Decline`) and is left to the interpreter. */
+ *  has the shape of a wrong answer of compute-engine 0.187.1's compiler (`ce0204Decline`) and is left to the interpreter. */
 export function compileTyped(
   ce: ComputeEngine,
   expression: unknown,
@@ -120,8 +120,9 @@ export function compileTyped(
   try {
     for (const [name, type] of Object.entries(types)) ce.declare(name, type);
     const boxed = ce.box(expression as never) as Expression;
-    if (ce0187Decline(boxed.json, types) !== undefined) return undefined;
-    const result = new FastTarget().compile(boxed) as {
+    if (ce0204Decline(boxed.json) !== undefined) return undefined;
+    // `fallback: false` makes a decline throw; the default logs it and hands back an interpreter.
+    const result = compile(boxed, { fallback: false }) as {
       success?: boolean;
       run?: Compilation["run"];
       code?: string;
@@ -151,12 +152,12 @@ export function isCompileDecline(error: unknown): boolean {
 }
 
 /** `expr` compiled to a plain JS function of its free variables, or undefined when the compiler
- *  has no lowering for something in it, or the expression has a shape `ce0187Decline` names. For a hot loop that
+ *  has no lowering for something in it, or the expression has a shape `ce0204Decline` names. For a hot loop that
  *  would otherwise `subs` and `N` per point; the caller keeps the symbolic route as its fallback. */
 export function compileExpression(expr: Expression): CompiledRun | undefined {
   try {
-    if (ce0187Decline(expr.canonical.json) !== undefined) return undefined;
-    const result = new JavaScriptTarget().compile(expr.canonical) as { success?: boolean; run?: CompiledRun };
+    if (ce0204Decline(expr.canonical.json) !== undefined) return undefined;
+    const result = compile(expr.canonical, { fallback: false }) as { success?: boolean; run?: CompiledRun };
     return result.success === true && typeof result.run === "function" ? result.run : undefined;
   } catch {
     return undefined;
@@ -165,14 +166,14 @@ export function compileExpression(expr: Expression): CompiledRun | undefined {
 
 const helpersByEngine = new WeakMap<ComputeEngine, unknown>();
 
-/** compute-engine's runtime helpers (`_SYS`), which generated code calls into. They belong to an
- *  engine (its random source, its streams), so each engine gets its own. Not exported by
- *  compute-engine, so taken from a function compiled on that engine. */
+/** compute-engine's runtime helpers (`_SYS`), which generated code calls into: the standalone
+ *  runtime, which is the helper table `run()` uses (compute-engine types only `load()` and keeps
+ *  the helpers' names to itself). Each engine gets its own, so random frames and loop counts are
+ *  not shared. */
 export function runtimeHelpers(ce: ComputeEngine): unknown {
   let helpers = helpersByEngine.get(ce);
   if (helpers === undefined) {
-    helpers = compileTyped(ce, ["Add", "_h", 1], { _h: "integer" })?.run.SYS;
-    if (helpers === undefined) throw new Error("compute-engine's compiled-code helpers are unavailable");
+    helpers = createJavaScriptRuntime();
     helpersByEngine.set(ce, helpers);
   }
   return helpers;

@@ -10,6 +10,8 @@ import { COMPILED } from "../src/statistics.compiled.generated.js";
 // one that starts compiling should leave the list. A bound value read by `At`, `Count`, `Sum` or
 // `Min` needs a `list<…>` type on its `bind`: the default `collection` is not indexable to the compiler.
 // The exact counts (`Definition.exact`) compile over BigInts elsewhere: tests/statistics-exact.test.ts lists those that do not.
+//
+// At compute-engine 0.208.0 every one compiles.
 const INTERPRETED: string[] = [];
 
 // The compiled file is built, and empty until the package's build has run.

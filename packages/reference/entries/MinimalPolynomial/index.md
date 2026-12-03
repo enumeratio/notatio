@@ -7,13 +7,7 @@ summary: 'The minimal polynomial of the algebraic number $a$ in $x$: the irreduc
 signatures:
   - call: MinimalPolynomial(a, x)
     description: the minimal polynomial of $a$, for $a$ written in one radical of a rational, $i$, the golden ratio or one [[PolynomialRoot]]
-    library: enumeratio-number-theory
-    type: (number, any) -> expression
 bindings:
-  - origin: native
-    form: typescript
-    environment: engine
-    source: packages/ce-patches/src/compute-engine/library/algebraic-numbers.ts
   - origin: mapped
     form: wolfram
     template: MinimalPolynomial[$1, $2]

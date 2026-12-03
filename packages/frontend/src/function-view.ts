@@ -24,6 +24,8 @@ export interface PlotHints {
   readonly axis?: string;
   /** `[min, max]` for a real or integer axis, `[reMin, reMax, imMin, imMax]` for a complex one. */
   readonly window?: readonly number[];
+  /** Other parameters, by name, whose control steps by whole numbers though their type is wider (a degree typed `real`). */
+  readonly integer?: readonly string[];
 }
 
 export interface FunctionViewContext {
@@ -105,9 +107,9 @@ const num = (n: number): string => String(n);
 
 /** An axis range as the plot's range tuple. */
 function rangeTuple(variable: string, domain: NumericDomain, w: readonly number[]): string {
-  if (domain !== "complex") return `{${variable}, ${num(w[0]!)}, ${num(w[1]!)}}`;
+  if (domain !== "complex") return `(${variable}, ${num(w[0]!)}, ${num(w[1]!)})`;
   const corner = (re: number, im: number): string => `${num(re)} ${im < 0 ? "-" : "+"} ${Math.abs(im)}*I`;
-  return `{${variable}, ${corner(w[0]!, w[2]!)}, ${corner(w[1]!, w[3]!)}}`;
+  return `(${variable}, ${corner(w[0]!, w[2]!)}, ${corner(w[1]!, w[3]!)})`;
 }
 
 /** A hint's window if it fits the axis's domain (two ends, four for a complex axis), else the default. */
@@ -187,7 +189,8 @@ export function functionViewOf(
     const name = taken.has(p.name) ? `p${p.position + 1}` : p.name;
     taken.add(name);
     // A complex side argument is moved along the real line: a 2-D pad per argument is no way to scrub.
-    const drawn = numericDomainOf(type) === "complex" ? "real" : type;
+    const whole = record?.plot?.integer?.includes(p.name) === true;
+    const drawn = whole ? "integer" : numericDomainOf(type) === "complex" ? "real" : type;
     const spec = inferControl(name, { hints: { [name]: { type: drawn } } });
     const tuple = paramsOf(spec);
     if (tuple === undefined) {

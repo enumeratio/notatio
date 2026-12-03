@@ -82,6 +82,21 @@ export function declareSpecialValues(ce: Engine): void {
     { arity: 2, compile: "builtin" },
   );
 
+  // compute-engine's `Apply(Derivative(EllipticK, n), 0)` is exact since 0.193, but it differentiates
+  // the closed form n times: 5 s at n = 4 and 50 s at n = 10. The call stays inert, and the rule above
+  // gives its exact value at 0 at once.
+  // compile builtin: an inert call compiles as compute-engine's lowering does
+  wrapOperator(
+    ce,
+    ["Derivative", "EllipticK", 1],
+    (ops) => {
+      const n = symbolNameOf(ops[0]) === "EllipticK" ? bigIntegerAt(ops[1]) : undefined;
+      return n !== undefined && n >= 1n && n <= 10_000n;
+    },
+    () => () => undefined,
+    { arity: 2, compile: "builtin" },
+  );
+
   // compile builtin: the reduction at matching exact parameters; the numeric kernel answers the rest
   wrapOperator(
     ce,

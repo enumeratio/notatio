@@ -1,5 +1,5 @@
 import { isNumber, isSymbol, type Expression, type ComputeEngine } from "@cortex-js/compute-engine";
-import { type Json, operandsOf } from "@notatio/engine";
+import { type Json, operandsOf, widenSignatureKeepingNative, wrapOperator } from "@notatio/engine";
 import { type Knowledge, knowledgeOf, narrowPiecewise, withAssumed } from "./piecewise-assumptions.ts";
 import { compose } from "./piecewise-compose.ts";
 import { equation, type Relation, relation } from "./piecewise-linear.ts";
@@ -154,10 +154,14 @@ function expand(ce: ComputeEngine, e: Expression, allReal: boolean, kn: Knowledg
 }
 
 export function declarePiecewiseExpand(ce: ComputeEngine): void {
-  ce.declare("PiecewiseExpand", {
-    signature: "(expression, expression?) -> expression",
-    lazy: true,
-    evaluate: (ops: readonly Expression[]) => {
+  // compute-engine declares `PiecewiseExpand(value) -> value` without a rewrite; the second
+  // argument (the assumptions) and the rewrite are ours, on top of its head.
+  widenSignatureKeepingNative(ce, "PiecewiseExpand", "(expression, expression?) -> expression");
+  wrapOperator(
+    ce,
+    ["PiecewiseExpand"],
+    () => true,
+    () => (ops) => {
       const [expr, assumptions] = ops;
       if (!expr) return undefined;
       if (!assumptions) return expand(ce, expr.evaluate(), false, knowledgeOf(ce));
@@ -174,5 +178,5 @@ export function declarePiecewiseExpand(ce: ComputeEngine): void {
         ce.popScope();
       }
     },
-  });
+  );
 }

@@ -12,7 +12,7 @@ signatures:
   - call: StieltjesGamma(n, a)
     description: widened past the native handler.
     library: enumeratio-analytic
-    type: (integer, number?) -> number
+    type: "(n: integer, a: number?) -> number"
     overrides: compute-engine
 primitive: numeric
 bindings:

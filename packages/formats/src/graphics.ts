@@ -181,6 +181,10 @@ export const GRAPHICS_HEADS: readonly string[] = [
   "Disk",
   "Polygon",
   "Rectangle",
+  // compute-engine took these out of its library in 0.204.1 and 0.204.3 (CE-1912: a host declares them).
+  "Segment",
+  "GeometricVector",
+  "Sphere",
   "Text",
   // What a `Graphics` reads besides: more primitives, the transforms, and the directives that style them.
   "AbsoluteDashing",

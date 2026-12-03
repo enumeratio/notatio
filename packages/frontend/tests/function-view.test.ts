@@ -14,6 +14,7 @@ import {
   type FunctionView,
   returnTypeOf,
 } from "../src/function-view.ts";
+import { parseControls } from "../src/manipulate.ts";
 import { inferPlotOver, numericDomainOf } from "../src/infer-controls.ts";
 
 /** Every head with a numeric result: its view, or none where it has no numeric argument. */
@@ -60,7 +61,7 @@ const NO_VIEW: Readonly<Record<string, string>> = {
   NIntegrate: "argument f of type function has no control",
   NLimit: "argument p1 of type function has no control",
   OrbitInventory: "argument p2 of type list has no control",
-  PolynomialRoot: "argument p of type any has no control",
+  PolynomialRoot: "argument polynomial of type any has no control",
   QuiverCompose: "argument quiver of type expression<LinearQuiver> | expression<Quiver> | symbol has no control",
   QuiverPath: "argument arrows of type list<integer> has no control",
   QuiverPathEnd: "argument quiver of type expression<LinearQuiver> | expression<Quiver> | symbol has no control",
@@ -85,7 +86,8 @@ test("each view is a plot its axis's domain allows, over a body that parses", ()
         expect(parseExpression(source).errors, `${head}: ${source}`).toEqual([]);
       }
     }
-    if (view.params !== "") expect(parseExpression(`[${view.params.replaceAll("; ", ", ")}]`).errors, head).toEqual([]);
+    // The params are a Manipulate control spec (Wolfram tuples, our own reader), not Epsil: every control reads.
+    if (view.params !== "") expect(parseControls(view.params), head).toHaveLength(view.params.split("; ").length);
   }
 });
 

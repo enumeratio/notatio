@@ -7,13 +7,7 @@ summary: 'The trace of $a$ over $\mathbb{Q}$ in the field $\mathbb{Q}(a)$: the s
 signatures:
   - call: AlgebraicNumberTrace(a)
     description: the sum of $a$'s conjugates
-    library: enumeratio-number-theory
-    type: (number) -> number
 bindings:
-  - origin: native
-    form: typescript
-    environment: engine
-    source: packages/ce-patches/src/compute-engine/library/algebraic-numbers.ts
   - origin: mapped
     form: wolfram
     template: AlgebraicNumberTrace[$1]

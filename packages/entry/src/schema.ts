@@ -306,6 +306,7 @@ export const REFERENCE_ENTRY_SCHEMA: JsonSchema = {
       properties: {
         axis: { type: "string" },
         window: { type: "array", items: { type: "number" } },
+        integer: { type: "array", items: { type: "string" } },
       },
       additionalProperties: false,
     },

@@ -47,6 +47,8 @@ const AREAS = [
   { name: "cartan", compiled: CARTAN_COMPILED },
 ] as const;
 
+// Every area compiles some of its statistics. compute-engine 0.200.1 takes a list of lists as an input (set-partitions,
+// tableaux, graphs, posets) and a tuple with a string part (cartan), which 0.194 declined in full.
 for (const area of AREAS) {
   test(`${area.name}: the build compiled definitions`, () => {
     expect(Object.keys(area.compiled).length).toBeGreaterThan(0);
@@ -477,55 +479,87 @@ for (const definition of compiledDefinitions) {
   });
 }
 
-// The 5-vertex graph whose Euclid steps on the distance Laplacian's characteristic polynomial pass 2^53 over the
-// integers: the spectrum heads work modulo primes, and their compiled code answers it (the interpreter takes
-// tens of seconds, so the values are pinned; reference's `known.test.ts` holds the examples).
-test("the spectrum heads' compiled code answers a graph whose gcd passes 2^53 over the integers", () => {
-  const subject = ["Tuple", 5, list([list([1, 2]), list([1, 4]), list([2, 3]), list([2, 5]), list([3, 5])])];
-  const answers = {
-    "DistinctLaplacianEigenvalueCount@LabeledGraph": 5,
-    "MaximumLaplacianEigenvalueMultiplicity@LabeledGraph": 1,
-    "DistinctDistanceLaplacianEigenvalueCount@LabeledGraph": 5,
-    "MaximumDistanceLaplacianEigenvalueMultiplicity@LabeledGraph": 1,
-  };
-  for (const [signature, answer] of Object.entries(answers)) {
-    const definition = compiledDefinitions.find((d) => signatureOf(d) === signature)!;
-    expect(compiledStatistic(ce, definition)!(subject), signature).toEqual(answer);
-  }
+// The spectrum heads (the distinct eigenvalue count and the top multiplicity of the Laplacian and of the distance
+// Laplacian) work modulo primes in their compiled code, so they answer past 2^53 in a moment. Interpreted they take
+// tens of seconds each, even on 4 vertices: the answers run when the heads compile (compute-engine 0.208.0 does, once
+// the matrix they build is a typed list of rows), or under DEEP_TESTS.
+const SPECTRUM_HEADS = [
+  "DistinctLaplacianEigenvalueCount",
+  "MaximumLaplacianEigenvalueMultiplicity",
+  "DistinctDistanceLaplacianEigenvalueCount",
+  "MaximumDistanceLaplacianEigenvalueMultiplicity",
+];
+const spectrumDefinition = (head: string) => ALL_STATISTICS.find((d) => signatureOf(d) === `${head}@LabeledGraph`)!;
+const spectrumCompiled = SPECTRUM_HEADS.every((head) => compiledStatistic(ce, spectrumDefinition(head)) !== undefined);
+/** The head's answer on a graph, from its compiled code where there is some and the interpreter otherwise. */
+const spectrumAnswer = (head: string, subject: unknown): unknown => {
+  const definition = spectrumDefinition(head);
+  const run = compiledStatistic(ce, definition);
+  return run !== undefined ? run(subject) : interpretDefinition(ce, definition, ce.box(subject as never)).json;
+};
+const graphOf = (n: number, edges: number[][]) => ["Tuple", n, list(edges.map(([u, v]) => list([u!, v!])))];
+const pairsOf = (n: number) => Array.from({ length: n * n }, (_, k) => [Math.floor(k / n) + 1, (k % n) + 1]);
+const completeGraph = (n: number) =>
+  graphOf(
+    n,
+    pairsOf(n).filter(([u, v]) => u! < v!),
+  );
+const pathGraph = (n: number) =>
+  graphOf(
+    n,
+    pairsOf(n).filter(([u, v]) => v === u! + 1),
+  );
+
+test("the spectrum heads compile", () => {
+  expect(spectrumCompiled).toBe(true);
 });
 
-// The characteristic polynomial's integer coefficients pass 2^53 on the complete graph from 14 vertices and on a path's
-// distance Laplacian from 10, and a compiled decline there leaves the interpreter minutes of work. The spectrum heads
-// reduce it mod primes instead, so these sizes answer, promptly and as the closed forms say.
-test("the spectrum heads' compiled code answers the complete graph and a path past the integer range", () => {
-  const graph = (n: number, edges: number[][]) => ["Tuple", n, list(edges.map(([u, v]) => list([u!, v!])))];
-  const pairs = (n: number) => Array.from({ length: n * n }, (_, k) => [Math.floor(k / n) + 1, (k % n) + 1]);
-  const complete = (n: number) =>
-    graph(
-      n,
-      pairs(n).filter(([u, v]) => u! < v!),
-    );
-  const path = (n: number) =>
-    graph(
-      n,
-      pairs(n).filter(([u, v]) => v === u! + 1),
-    );
+test.runIf(DEEP || spectrumCompiled)("the spectrum heads answer the complete graph and the path on 4 vertices", () => {
   const cases: [string, unknown, number][] = [
-    ["DistinctLaplacianEigenvalueCount", complete(14), 2],
-    ["MaximumLaplacianEigenvalueMultiplicity", complete(14), 13],
-    ["DistinctDistanceLaplacianEigenvalueCount", complete(14), 2],
-    ["MaximumDistanceLaplacianEigenvalueMultiplicity", complete(14), 13],
-    ["DistinctLaplacianEigenvalueCount", path(16), 16],
-    ["MaximumLaplacianEigenvalueMultiplicity", path(16), 1],
-    ["DistinctDistanceLaplacianEigenvalueCount", path(11), 11],
-    ["MaximumDistanceLaplacianEigenvalueMultiplicity", path(11), 1],
+    ["DistinctLaplacianEigenvalueCount", completeGraph(4), 2],
+    ["MaximumLaplacianEigenvalueMultiplicity", completeGraph(4), 3],
+    ["DistinctDistanceLaplacianEigenvalueCount", completeGraph(4), 2],
+    ["MaximumDistanceLaplacianEigenvalueMultiplicity", completeGraph(4), 3],
+    ["DistinctLaplacianEigenvalueCount", pathGraph(4), 4],
+    ["MaximumLaplacianEigenvalueMultiplicity", pathGraph(4), 1],
+  ];
+  for (const [head, subject, answer] of cases) expect(spectrumAnswer(head, subject), head).toEqual(answer);
+});
+
+// The 5-vertex graph whose Euclid steps on the distance Laplacian's characteristic polynomial pass 2^53 over the
+// integers (reference's `known.test.ts` holds the examples).
+test.runIf(DEEP || spectrumCompiled)(
+  "the spectrum heads answer a graph whose gcd passes 2^53 over the integers",
+  () => {
+    const subject = ["Tuple", 5, list([list([1, 2]), list([1, 4]), list([2, 3]), list([2, 5]), list([3, 5])])];
+    const answers: Record<string, number> = {
+      DistinctLaplacianEigenvalueCount: 5,
+      MaximumLaplacianEigenvalueMultiplicity: 1,
+      DistinctDistanceLaplacianEigenvalueCount: 5,
+      MaximumDistanceLaplacianEigenvalueMultiplicity: 1,
+    };
+    for (const [head, answer] of Object.entries(answers)) expect(spectrumAnswer(head, subject), head).toEqual(answer);
+  },
+);
+
+// The characteristic polynomial's integer coefficients pass 2^53 on the complete graph from 14 vertices and on a path's
+// distance Laplacian from 10, and a decline there leaves the interpreter hours of work (it does not finish within the
+// test's timeout). The compiled code reduces it mod primes instead, so these sizes answer, promptly and as the closed
+// forms say: they run when the graphs compile, and not while they are interpreted.
+test.runIf(spectrumCompiled)("the spectrum heads answer the complete graph and a path past the integer range", () => {
+  const cases: [string, unknown, number][] = [
+    ["DistinctLaplacianEigenvalueCount", completeGraph(14), 2],
+    ["MaximumLaplacianEigenvalueMultiplicity", completeGraph(14), 13],
+    ["DistinctDistanceLaplacianEigenvalueCount", completeGraph(14), 2],
+    ["MaximumDistanceLaplacianEigenvalueMultiplicity", completeGraph(14), 13],
+    ["DistinctLaplacianEigenvalueCount", pathGraph(16), 16],
+    ["MaximumLaplacianEigenvalueMultiplicity", pathGraph(16), 1],
+    ["DistinctDistanceLaplacianEigenvalueCount", pathGraph(11), 11],
+    ["MaximumDistanceLaplacianEigenvalueMultiplicity", pathGraph(11), 1],
   ];
   const started = performance.now();
   for (const [head, subject, answer] of cases) {
-    const definition = compiledDefinitions.find((d) => signatureOf(d) === `${head}@LabeledGraph`)!;
-    expect(compiledStatistic(ce, definition)!(subject), `${head} on ${JSON.stringify(subject).slice(0, 20)}`).toEqual(
-      answer,
-    );
+    expect(spectrumAnswer(head, subject), `${head} on ${JSON.stringify(subject).slice(0, 20)}`).toEqual(answer);
   }
   expect(performance.now() - started).toBeLessThan(10_000);
 });

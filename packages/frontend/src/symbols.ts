@@ -1875,7 +1875,6 @@ const FORM_IDS: Readonly<Record<string, string>> = {
   AsciiMathForm: "asciimath",
   MathMLForm: "mathml",
   WolframFullForm: "wolfram",
-  PythonForm: "python",
   JavaScriptForm: "javascript",
 };
 const formId = (value: Json): string | undefined => {
@@ -2004,9 +2003,7 @@ export function lowerOptions(
       if (own !== undefined) issues.push(own);
       Object.assign(attributes, read);
       if (headOf(value) === "Set" && Object.keys(read).length === 0) {
-        issues.push(
-          `${name} -> ${epsil(value)}: a brace set is unordered, so it is not read; write it as [...] or (...)`,
-        );
+        issues.push(`${name} -> ${epsil(value)}: a set is unordered, so it is not read; write it as [...] or (...)`);
       }
       continue;
     }

@@ -76,6 +76,11 @@ const DELIBERATE: readonly Deliberate[] = [
     skip: (call) => (call[0] === "First" || call[0] === "Last") && call.length === 3,
   },
   {
+    why: "First(u + v) in a lambda applied to lists: compute-engine 0.204 types the body as an error before it is applied, and threads the parameters over the lists; ours is asked of each element and answers native's error for a number (never a part of the wrong operand)",
+    skip: (call) =>
+      (call[0] === "First" || call[0] === "Last") && JSON.stringify(call[1]) === JSON.stringify(["Add", "u", "v"]),
+  },
+  {
     why: "At(c, All, …) is every part, Span(1, −1); the native reads All as a head and fails typing",
     skip: (call) => call[0] === "At" && call[2] === "All",
   },

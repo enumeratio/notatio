@@ -13,7 +13,7 @@ it("Out[n]= sits on a fraction's bar, the other rows indented by the label", () 
 });
 
 it("Out[n]= sits on a sum's middle row, not its top", () => {
-  expect(out("Sum(1/k^2, {k, 1, n})")).toBe(["          n", "Out[1]=   ∑  k⁻²", "        k = 1"].join("\n"));
+  expect(out("Sum(1/k^2, (k, 1, n))")).toBe(["          n", "Out[1]=   ∑  k⁻²", "        k = 1"].join("\n"));
 });
 
 it("indents by the label's visible width under color", () => {

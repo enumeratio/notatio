@@ -9,7 +9,7 @@ signatures:
   - call: "BesselY(order: complex, complex | infinity) -> number"
     description: As native, and keeps its digits past a double's for integer order and positive real argument (N(BesselY(0, 1), 50)).
     library: enumeratio-analytic
-    type: "(order: complex, complex | infinity) -> number"
+    type: "(order: complex, z: complex | infinity) -> number"
     overrides: compute-engine
 references:
   - system: wikipedia

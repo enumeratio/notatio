@@ -29,6 +29,7 @@ import {
   map,
   mul,
   quotient,
+  rowsEmptiedIf,
   sub,
   upTo,
 } from "../../../collections/src/families/tables.ts";
@@ -204,9 +205,10 @@ const unrank = (() => {
     join(list(at(row, 1), sub(p, at(strides, at(row, 2)))), replaceAt(drop(u, 2), t, sub(at(row, 2), 1))),
   );
   const walk = fold(step, u, t, join(list(at(found, 1), sub(size, 1)), zeros(n)), upTo(1, n));
-  return iff(
+  // Three empty rows below 1: not `If(n < 1, List(List(), …), …)`, whose arms compute-engine 0.208 can't join.
+  return rowsEmptiedIf(
     less(n, 1),
-    list(list(), list(), list()),
+    list(list(0), list(0), list(0)),
     lets(
       [[found, findShape, "list<integer>"]],
       lets(

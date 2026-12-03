@@ -19,7 +19,7 @@ const CASES: Record<string, string> = {
   fraction: "(a + b)/(c + d)",
   radical: "Sqrt(x + 1)",
   nested: "1/(1 + 1/x)",
-  sum: "Sum(1/k^2, {k, 1, n})",
+  sum: "Sum(1/k^2, (k, 1, n))",
   binomial: "Binomial(n, k) + 1",
   matrix: "Matrix([[1, 2], [3, 4]])",
   functions: "Sin(x)^2 + Exp(-x^2)",

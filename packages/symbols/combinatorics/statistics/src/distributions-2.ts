@@ -931,18 +931,14 @@ const drawOne2 = (ce: Engine, dist: Expr): Expr | undefined => {
 // --- constructors ------------------------------------------------------------------------------
 
 function declareConstructors2(ce: Engine): void {
-  // `distribution` (not `expression<Head>`) — same reasoning `distributions.ts`'s own
-  // constructors document: only the nominal `distribution` return type lets PDF/CDF/Mean/
-  // Variance widen to include a new head at all.
-  ce.declare("GeometricDistribution", { signature: "(real<0..1>) -> distribution" });
+  // The heads compute-engine declares itself (Geometric, ChiSquare, StudentT, NegativeBinomial, Hypergeometric,
+  // with Beta and Gamma in `distributions.ts`) are members of its nominal `distribution` type; the ones declared here
+  // return `distribution` itself, the only way a head of ours reaches PDF/CDF/Mean/Variance (an `expression<Head>`
+  // for a head it does not know does not match).
   ce.declare("BernoulliDistribution", { signature: "(real<0..1>) -> distribution" });
   ce.declare("DiscreteUniformDistribution", { signature: "(list<integer>) -> distribution" });
   ce.declare("TriangularDistribution", { signature: "(list<real>, real?) -> distribution" });
-  ce.declare("ChiSquareDistribution", { signature: "(real<0..>) -> distribution" });
   ce.declare("LogNormalDistribution", { signature: "(real, real<0..>) -> distribution" });
-  ce.declare("NegativeBinomialDistribution", {
-    signature: "(real<0..>, real<0..1>) -> distribution",
-  });
   ce.declare("CauchyDistribution", { signature: "(real?, real<0..>?) -> distribution" });
   // Wolfram's `CauchyDistribution[]` (no args) is the standard Cauchy(0, 1) — same
   // zero-argument default idiom as `distributions.ts`'s `extendUniformDistribution`.
@@ -950,12 +946,8 @@ function declareConstructors2(ce: Engine): void {
     canonical: (ops: readonly Expr[]) =>
       ops.length === 0 ? ce.function("CauchyDistribution", [ce.Zero, ce.One]) : null,
   });
-  ce.declare("StudentTDistribution", { signature: "(real<0..>) -> distribution" });
   ce.declare("WeibullDistribution", { signature: "(real<0..>, real<0..>) -> distribution" });
   ce.declare("LaplaceDistribution", { signature: "(real, real<0..>) -> distribution" });
-  ce.declare("HypergeometricDistribution", {
-    signature: "(real<0..>, real<0..>, real<0..>) -> distribution",
-  });
   ce.declare("RayleighDistribution", { signature: "(real<0..>) -> distribution" });
   ce.declare("ParetoDistribution", { signature: "(real<0..>, real<0..>) -> distribution" });
   ce.declare("LogisticDistribution", { signature: "(real, real<0..>) -> distribution" });

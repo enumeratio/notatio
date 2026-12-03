@@ -80,21 +80,52 @@ async function answers(collection: string, carrier: string, statistic: string): 
 // compute on any small collection of the carrier; `untested` are carriers no collection opens here.
 const GOLDEN = fileURLToPath(new URL("./stat-on.golden.json", import.meta.url));
 
-test("every statOn claim answers on its carrier, or is a known gap", async () => {
-  const unanswered: string[] = [];
-  const untested: string[] = [];
-  for (const r of records.filter((r) => r.statOn !== undefined))
-    for (const carrier of r.statOn!) {
-      const exprs = collectionsOf.get(carrier) ?? [];
-      if (exprs.length === 0) {
-        untested.push(`${r.name} on ${carrier}`);
-        continue;
+/**
+ * The standard run answers this many claims per carrier, evenly spaced through the carrier's sorted list; the whole sweep
+ * runs under `DEEP_TESTS=1`. Each claim opens a collection and asks a statistic of its rows, and where compute-engine's
+ * compiler declines a definition (the set-partition, tableau and graph families build lists of rows in the program) the
+ * interpreter answers, which takes seconds a claim: the full sweep took 114 s on 0.200.1, 60 s being the cap.
+ */
+const STANDARD_CLAIMS_PER_CARRIER = 2;
+const deep = process.env.DEEP_TESTS === "1";
+
+test(
+  "every statOn claim answers on its carrier, or is a known gap",
+  async () => {
+    const golden = JSON.parse(readFileSync(GOLDEN, "utf8")) as { unanswered: string[]; untested: string[] };
+    const unanswered: string[] = [];
+    const untested: string[] = [];
+    const asked: string[] = [];
+    for (const [carrier, exprs] of [...collectionsOf].toSorted(([a], [b]) => (a < b ? -1 : 1))) {
+      const claims = records
+        .filter((r) => r.statOn?.includes(carrier) === true)
+        .map((r) => r.name)
+        .toSorted();
+      const chosen = deep
+        ? claims
+        : Array.from(
+            new Set(
+              Array.from({ length: Math.min(STANDARD_CLAIMS_PER_CARRIER, claims.length) }, (_, i) =>
+                Math.floor((i * claims.length) / STANDARD_CLAIMS_PER_CARRIER),
+              ),
+            ),
+          ).map((i) => claims[i]!);
+      for (const name of chosen) {
+        asked.push(`${name} on ${carrier}`);
+        let answered = false;
+        for (const expr of exprs) if ((answered = await answers(expr, carrier, name))) break;
+        if (!answered) unanswered.push(`${name} on ${carrier}`);
       }
-      let answered = false;
-      for (const expr of exprs) if ((answered = await answers(expr, carrier, r.name))) break;
-      if (!answered) unanswered.push(`${r.name} on ${carrier}`);
     }
-  const fresh = { unanswered: unanswered.toSorted(), untested: untested.toSorted() };
-  if (process.env.UPDATE_STAT_ON === "1") writeFileSync(GOLDEN, `${JSON.stringify(fresh, null, 2)}\n`);
-  expect(fresh).toEqual(JSON.parse(readFileSync(GOLDEN, "utf8")));
-}, 60_000);
+    // A carrier no collection opens holds no claim to ask.
+    for (const r of records.filter((r) => r.statOn !== undefined))
+      for (const carrier of r.statOn!)
+        if ((collectionsOf.get(carrier) ?? []).length === 0) untested.push(`${r.name} on ${carrier}`);
+    const fresh = { unanswered: unanswered.toSorted(), untested: untested.toSorted() };
+    if (deep && process.env.UPDATE_STAT_ON === "1") writeFileSync(GOLDEN, `${JSON.stringify(fresh, null, 2)}\n`);
+    // The sample answers as the golden says; the golden's own list is the whole sweep's.
+    expect(fresh.unanswered).toEqual(golden.unanswered.filter((claim) => deep || asked.includes(claim)).toSorted());
+    expect(fresh.untested).toEqual(golden.untested);
+  },
+  deep ? 600_000 : 60_000,
+);

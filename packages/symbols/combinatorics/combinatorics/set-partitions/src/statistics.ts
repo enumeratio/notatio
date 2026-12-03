@@ -1046,7 +1046,8 @@ const FINDSTAT_PERFECT_MATCHING_STATISTICS_2: readonly Definition[] = [
           lasts,
           bindList(
             "form",
-            // Built a row at a time: `MatrixRank` takes a literal matrix, not a lazy `Map`.
+            // Built a row at a time: `MatrixRank` takes a literal matrix, not a lazy `Map`. Seeded with a zero row, which
+            // leaves the rank alone: compute-engine 0.208 declines an empty seed of a typed list of rows.
             typedFold(
               [
                 "Join",
@@ -1055,7 +1056,7 @@ const FINDSTAT_PERFECT_MATCHING_STATISTICS_2: readonly Definition[] = [
               ],
               "rows",
               "k",
-              ["List"],
+              ["List", forEach(positions, 0, "j")],
               positions,
               "list<list<integer>>",
             ) as MathJSON,

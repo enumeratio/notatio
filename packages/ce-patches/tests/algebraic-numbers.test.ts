@@ -1,5 +1,4 @@
-import { CancellationError, ComputeEngine } from "@cortex-js/compute-engine";
-import { compile } from "@cortex-js/compute-engine/compile";
+import { ComputeEngine } from "@cortex-js/compute-engine";
 import { describe, expect, test } from "vite-plus/test";
 import { algebraicNumbers } from "../src/patches/algebraic-numbers.ts";
 import {
@@ -97,42 +96,25 @@ test("a polynomial no prime certifies is left undecided, and a reducible one is 
   expect(maximalOrder([-6n, 1n, 1n])).toBeDefined();
 });
 
-describe("the heads", () => {
+describe("AlgebraicIntegerQ", () => {
   const ce = new ComputeEngine();
   algebraicNumbers.apply(ce);
   const run = (json: unknown): unknown => ce.box(json as never).evaluate().json;
-  const dedekind = [
-    "PolynomialRoot",
-    ["Add", ["Power", "x", 3], ["Negate", ["Power", "x", 2]], ["Multiply", -2, "x"], -8],
-    "x",
-    1,
-  ];
 
-  test("read a generator from a radical, i, the golden ratio or a root", () => {
-    expect(run(["MinimalPolynomial", ["Multiply", "ImaginaryUnit", ["Sqrt", 3]], "x"])).toEqual([
-      "Add",
-      ["Power", "x", 2],
-      3,
-    ]);
-    expect(run(["NumberFieldDiscriminant", "GoldenRatio"])).toBe(5);
-    expect(run(["NumberFieldDiscriminant", dedekind])).toBe(-503);
-    expect(run(["NumberFieldSignature", ["Root", 2, 5]])).toEqual(["List", 1, 2]);
-    // compute-engine writes (−4)^(1/4) as 1 + i, so its field is ℚ(i).
-    expect(run(["NumberFieldDiscriminant", ["Power", -4, ["Rational", 1, 4]]])).toBe(-4);
+  test("reads a generator from a radical, the golden ratio or a root", () => {
+    expect(run(["AlgebraicIntegerQ", ["Root", 2, 3]])).toBe("True");
+    expect(run(["AlgebraicIntegerQ", ["Divide", ["Add", 1, ["Sqrt", 5]], 2]])).toBe("True");
+    expect(run(["AlgebraicIntegerQ", ["Divide", ["Add", 1, ["Sqrt", 3]], 2]])).toBe("False");
   });
 
-  test("leave what isn't one generator's, or isn't algebraic, unevaluated", () => {
-    expect(run(["NumberFieldDiscriminant", ["Add", ["Sqrt", 2], ["Sqrt", 3]]])).toEqual([
-      "NumberFieldDiscriminant",
-      ["Add", ["Sqrt", 2], ["Sqrt", 3]],
-    ]);
+  test("leaves what is not algebraic, or not one generator's, unevaluated, with the operands evaluated", () => {
     expect(run(["AlgebraicIntegerQ", "y"])).toEqual(["AlgebraicIntegerQ", "y"]);
-    expect(run(["MinimalPolynomial", "Pi", "x"])).toEqual(["MinimalPolynomial", "Pi", "x"]);
-  });
-
-  test("norm and trace agree with the minimal polynomial's coefficients", () => {
-    expect(run(["AlgebraicNumberNorm", ["Add", 1, ["Root", 2, 3]]])).toBe(3);
-    expect(run(["AlgebraicNumberTrace", ["Add", 1, ["Root", 2, 3]]])).toBe(3);
+    ce.assign("y", 5);
+    expect(run(["AlgebraicIntegerQ", ["Add", "y", ["Sqrt", "z"]]])).toEqual([
+      "AlgebraicIntegerQ",
+      ["Add", ["Sqrt", "z"], 5],
+    ]);
+    ce.assign("y", ce.symbol("y"));
   });
 });
 
@@ -165,15 +147,6 @@ describe("the ring of integers", () => {
     expect(orderDiscriminant(maximalOrder(binomial(12, 3n))!)).toBe(-(12n ** 12n) * 3n ** 11n);
     expect(Date.now() - t).toBeLessThan(2000);
   });
-
-  test("is cut off by the engine's time limit", () => {
-    const ce = new ComputeEngine();
-    algebraicNumbers.apply(ce);
-    const arg = ["NumberFieldDiscriminant", ["Root", 12, 12]];
-    expect(() => ce.withTimeLimit(0, () => ce.box(arg as never).evaluate())).toThrow(CancellationError);
-    // Without a limit it answers.
-    expect(ce.box(arg as never).evaluate().json).not.toEqual(arg);
-  });
 });
 
 describe("the roots of a polynomial", () => {
@@ -203,137 +176,5 @@ describe("the roots of a polynomial", () => {
     expect(orderedRoots([1n, 2n, 1n])).toBeUndefined();
     const [root] = orderedRoots([-2n, 0n, 0n, 1n])!;
     expect(refineRoot([-2n, 0n, 0n, 1n], root!, 30)?.re).toBe("125992104989487316476721060728e-29");
-  });
-});
-
-describe("the heads on every route", () => {
-  const ce = new ComputeEngine();
-  algebraicNumbers.apply(ce);
-  const cubic = ["Add", ["Power", "x", 3], -2];
-  const root = (k: unknown): unknown[] => ["PolynomialRoot", cubic, "x", k];
-  const run = (json: unknown): unknown => ce.box(json as never).evaluate().json;
-
-  test("different roots of one polynomial are different generators", () => {
-    const call = ["MinimalPolynomial", ["Subtract", root(1), root(2)], "x"];
-    // Not "x" (the difference read as 0), and not an answer either.
-    expect((run(call) as unknown[])[0]).toBe("MinimalPolynomial");
-    expect((run(["MinimalPolynomial", ["Add", root(1), root(2)], "x"]) as unknown[])[0]).toBe("MinimalPolynomial");
-    expect(run(["MinimalPolynomial", root(2), "x"])).toEqual(cubic);
-  });
-
-  test("an index outside the degree declines, with the operands evaluated", () => {
-    expect(run(root(7))).toEqual(root(7));
-    expect(run(["NumberFieldDiscriminant", root(7)])).toEqual(["NumberFieldDiscriminant", root(7)]);
-    ce.assign("y", 5);
-    expect(run(["AlgebraicIntegerQ", ["Add", "y", ["Sqrt", "z"]]])).toEqual([
-      "AlgebraicIntegerQ",
-      ["Add", ["Sqrt", "z"], 5],
-    ]);
-    ce.assign("y", ce.symbol("y"));
-  });
-
-  test("a radical of a negative base is the number compute-engine means", () => {
-    expect(run(["MinimalPolynomial", ["Root", -2, 3], "x"])).toEqual(["Add", ["Power", "x", 3], 2]);
-    const mixed = ["MinimalPolynomial", ["Add", ["Root", -2, 6], ["Root", -2, 3]], "x"];
-    expect((run(mixed) as unknown[])[0]).toBe("MinimalPolynomial");
-    // (−1)^(3/2) = −i, which is not i: this cancels.
-    expect(run(["MinimalPolynomial", ["Add", ["Power", -1, ["Rational", 3, 2]], "ImaginaryUnit"], "x"])).toBe("x");
-  });
-
-  test("a huge radical index or a degree past the cap declines at once", () => {
-    const t = Date.now();
-    for (const j of [
-      ["MinimalPolynomial", ["Root", ["Rational", 1, 2], 10 ** 12], "x"],
-      ["NumberFieldDiscriminant", ["Root", 2, 13]],
-      ["NumberFieldDiscriminant", ["PolynomialRoot", ["Add", ["Power", "x", 13], -2], "x", 1]],
-    ]) {
-      expect((run(j) as unknown[])[0]).toBe((j as unknown[])[0]);
-    }
-    expect(Date.now() - t).toBeLessThan(2000);
-  });
-
-  test("a subfield's generator gives the subfield's invariants", () => {
-    const sqrt2 = ["Power", ["PolynomialRoot", ["Add", ["Power", "x", 4], -2], "x", 1], 2];
-    expect(run(["NumberFieldDiscriminant", sqrt2])).toBe(8);
-    expect(run(["NumberFieldSignature", sqrt2])).toEqual(["List", 2, 0]);
-    expect(run(["NumberFieldIntegralBasis", 3])).toEqual(["List", 1]);
-  });
-
-  test("N of a root is a number in the documented order, evaluate keeps the name", () => {
-    const n = (k: number) => ce.box(root(k) as never).N();
-    expect(ce.box(root(1) as never).evaluate().json).toEqual(root(1));
-    expect(n(1).re).toBeCloseTo(2 ** (1 / 3), 14);
-    expect([n(2).re, n(2).im]).toEqual([
-      expect.closeTo(-(2 ** (1 / 3)) / 2, 14),
-      expect.closeTo(-1.0911236359717214, 14),
-    ]);
-    expect(n(3).im).toBeGreaterThan(0);
-    // A quadratic's root is a number too, not √2.
-    expect(ce.box(["PolynomialRoot", ["Add", ["Power", "x", 2], -2], "x", 2] as never).N().re).toBeCloseTo(
-      Math.SQRT2,
-      14,
-    );
-  });
-
-  test("N doesn't turn a head's argument into a float", () => {
-    const n = ce.box(["MinimalPolynomial", ["Root", -2, 3], "x"] as never).N();
-    expect(n.json).toEqual(["Add", ["Power", "x", 3], 2]);
-  });
-
-  test("compile agrees with N: a real root as a number, a complex one through the fallback", () => {
-    const real = compile(ce.box(root(1) as never), { to: "javascript" });
-    expect(real.run?.()).toBeCloseTo(ce.box(root(1) as never).N().re, 12);
-    const complex = compile(ce.box(root(2) as never), { to: "javascript" });
-    expect(complex.success).toBe(false);
-    const n = ce.box(root(2) as never).N();
-    expect(complex.run?.()).toMatchObject({ re: expect.closeTo(n.re, 12), im: expect.closeTo(n.im, 12) });
-  });
-});
-
-describe("PolynomialRoot's variable is bound", () => {
-  const ce = new ComputeEngine();
-  algebraicNumbers.apply(ce);
-  const call = ["PolynomialRoot", ["Add", ["Power", "x", 3], -2], "x", 1];
-
-  test("a substitution for x leaves the head alone", () => {
-    expect(ce.box(call as never).subs({ x: 3 }).json).toEqual(call);
-  });
-
-  test("a value assigned to x neither changes nor blocks it", () => {
-    ce.assign("x", 3);
-    try {
-      expect(ce.box(call as never).evaluate().json).toEqual(call);
-      expect(ce.box(["MinimalPolynomial", call, "y"] as never).evaluate().json).toEqual(["Add", ["Power", "y", 3], -2]);
-      expect(ce.box(call as never).N().re).toBeCloseTo(Math.cbrt(2), 14);
-    } finally {
-      ce.assign("x", ce.symbol("x"));
-    }
-  });
-
-  test("the old two-argument form no longer matches", () => {
-    const old = ce.box(["PolynomialRoot", ["Add", ["Power", "x", 3], -2], 1] as never).evaluate();
-    expect(old.operator).toBe("Error");
-  });
-
-  test("a basis is written on the root with its variable", () => {
-    const basis = ce.box([
-      "NumberFieldIntegralBasis",
-      ["PolynomialRoot", ["Add", ["Power", "x", 3], -2], "x", 2],
-    ] as never);
-    expect(basis.evaluate().json).toEqual([
-      "List",
-      1,
-      ["PolynomialRoot", ["Add", ["Power", "x", 3], -2], "x", 2],
-      ["Power", ["PolynomialRoot", ["Add", ["Power", "x", 3], -2], "x", 2], 2],
-    ]);
-  });
-
-  test("a variable other than a symbol, or another unknown in p, declines", () => {
-    for (const j of [
-      ["PolynomialRoot", ["Add", ["Power", "x", 3], "y"], "x", 1],
-      ["PolynomialRoot", ["Add", ["Power", "x", 3], -2], ["Add", "x", 1], 1],
-    ]) {
-      expect(ce.box(j as never).N().operator).not.toBe("Number");
-    }
   });
 });

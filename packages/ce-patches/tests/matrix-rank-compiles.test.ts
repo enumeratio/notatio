@@ -1,5 +1,5 @@
 import { ComputeEngine } from "@cortex-js/compute-engine";
-import { JavaScriptTarget } from "@cortex-js/compute-engine/compile";
+import { compile } from "@cortex-js/compute-engine/compile";
 import { expect, test } from "vite-plus/test";
 import { applyPatch, matrixRank, matrixRankCompiles } from "../src/index.ts";
 
@@ -9,15 +9,16 @@ applyPatch(ce, matrixRankCompiles);
 const rows = (m: readonly (readonly unknown[])[]): unknown => ["List", ...m.map((r) => ["List", ...r])];
 const frac = (n: number, d: number): unknown => ["Rational", n, d];
 
-/** Compile `MatrixRank` of a literal matrix, and of the same matrix passed in as a variable. */
+/** Compile `MatrixRank` of a literal matrix (a rational one the compiler declines, so `run` is the interpreter's, a
+ *  fallback result), and of the same matrix passed in as a variable (integers compile by elimination). */
 const compiled = (m: unknown): unknown => {
-  const result = new JavaScriptTarget().compile(ce.box(["MatrixRank", m] as never)) as { run: () => unknown };
+  const result = compile(ce.box(["MatrixRank", m] as never)) as { run: () => unknown };
   return result.run();
 };
 const compiledVariable = (values: unknown): unknown => {
   ce.pushScope();
   ce.declare("m", Number.isInteger((values as number[][]).flat()[0]) ? "list<list<integer>>" : "list<list<real>>");
-  const result = new JavaScriptTarget().compile(ce.box(["MatrixRank", "m"] as never)) as {
+  const result = compile(ce.box(["MatrixRank", "m"] as never)) as {
     run: (vars: Record<string, unknown>) => unknown;
   };
   ce.popScope();
@@ -145,7 +146,7 @@ for (const [name, m, rank] of CASES)
 test("the parse route reads rank(A) and compiles it", () => {
   const parsed = ce.parse("\\operatorname{rank}(\\begin{pmatrix}1&2\\\\2&4\\end{pmatrix})");
   expect(parsed.evaluate().json).toBe(1);
-  const result = new JavaScriptTarget().compile(parsed) as { run: () => unknown };
+  const result = compile(parsed) as { run: () => unknown };
   expect(result.run()).toBe(1);
 });
 
@@ -176,11 +177,13 @@ test("exact rank where a float elimination loses it", () => {
   for (const n of [8, 12]) expect(evaluated(hilbert(n))).toBe(n);
   expect(numeric(hilbert(8))).toBe(8);
   expect(compiled(hilbert(8))).toBe(8);
-  // The same matrix scaled to integers reaches compiled code as a variable, eliminated exactly.
+  // The same matrix scaled to integers reaches compiled code as a variable; its entries pass 2^26, where the
+  // doubles of the compiled elimination would stop being exact, so the compiled code throws (a decline) rather
+  // than answer.
   const scale = 5354228880; // the least common multiple of 1..23
-  expect(
+  expect(() =>
     compiledVariable(Array.from({ length: 12 }, (_, i) => Array.from({ length: 12 }, (_, j) => scale / (i + j + 1)))),
-  ).toBe(12);
+  ).toThrow(RangeError);
   // Integers past a double's digits: 2^60 + 1 against 2^60 differ in the last place only.
   const big = 2n ** 60n;
   const columns = [
@@ -194,6 +197,114 @@ test("exact rank where a float elimination loses it", () => {
       [big, big],
     ]),
   ).toBe(1);
+});
+
+// Each case runs the compiled elimination on a variable and the interpreter on the same literal matrix: the two
+// agree, or the compiled code stops with a RangeError (a decline) where an entry passes 2^26.
+const interpreted = (values: readonly (readonly number[])[]): unknown => evaluated(rows(values));
+
+const AGREEING: [string, number[][], number][] = [
+  [
+    "rank deficient, entries in the thousands",
+    [
+      [1234, 2345, 3456],
+      [2468, 4690, 6912],
+      [5678, 6789, 7890],
+    ],
+    2,
+  ],
+  [
+    "wide, rank two",
+    [
+      [1, 2, 3, 4],
+      [2, 4, 6, 9],
+    ],
+    2,
+  ],
+  [
+    "tall, rank two",
+    [
+      [1, 2],
+      [2, 4],
+      [3, 7],
+      [4, 8],
+    ],
+    2,
+  ],
+  [
+    "wide, rank one",
+    [
+      [1, 2, 3, 4],
+      [2, 4, 6, 8],
+    ],
+    1,
+  ],
+  [
+    "tall, rank one",
+    [
+      [1, 2],
+      [2, 4],
+      [3, 6],
+    ],
+    1,
+  ],
+  [
+    "the zero matrix",
+    [
+      [0, 0, 0],
+      [0, 0, 0],
+      [0, 0, 0],
+    ],
+    0,
+  ],
+  ["the zero matrix, wide", [[0, 0, 0, 0]], 0],
+  ["one by one, nonzero", [[7]], 1],
+  ["one by one, zero", [[0]], 0],
+  [
+    "a zero pivot that needs a row swap",
+    [
+      [0, 0, 1],
+      [0, 2, 3],
+      [4, 5, 6],
+    ],
+    3,
+  ],
+  [
+    "a zero first column and a swap further down",
+    [
+      [0, 1],
+      [0, 0],
+      [2, 3],
+    ],
+    2,
+  ],
+];
+
+for (const [name, values, rank] of AGREEING)
+  test(`${name}: compiled and interpreted both give ${rank}`, () => {
+    expect(compiledVariable(values)).toBe(rank);
+    expect(interpreted(values)).toBe(rank);
+  });
+
+test("an elimination that crosses 2^26 stops the compiled code, and the interpreter's rank is right", () => {
+  // Every entry is below 2^26 (67108864), but the second elimination step writes about 1.1e15.
+  const m = [
+    [33554431, 1, 0],
+    [1, 33554431, 1],
+    [0, 1, 33554431],
+  ];
+  expect(() => compiledVariable(m)).toThrow(RangeError);
+  expect(interpreted(m)).toBe(3);
+});
+
+test("an input entry past 2^26 stops the compiled code, where a product would round to a wrong rank", () => {
+  // The determinant is -1, so the rank is 2; the product 1000000001 * 999999999 is not a double.
+  const m = [
+    [1000000001, 1000000000],
+    [1000000000, 999999999],
+  ];
+  expect(() => compiledVariable(m)).toThrow(RangeError);
+  expect(interpreted(m)).toBe(2);
 });
 
 test("a float operand takes the tolerance path: noise below it is no rank", () => {
@@ -248,5 +359,5 @@ test("a matrix of distinct symbols has no lowering (the evaluator reads the symb
     ["a", "b"],
     ["c", "d"],
   ]);
-  expect(() => compiled(generic)).toThrow();
+  expect(() => compile(ce.box(["MatrixRank", generic] as never), { fallback: false })).toThrow();
 });

@@ -15,3 +15,4 @@ hermiteh-10-x	HermiteH[10, x]	-30240 + 302400*x^2 - 403200*x^4 + 161280*x^6 - 23
 at-zero	HermiteH[6, 0]	-120	H_6(0)	-120
 parity	(HermiteH[5, Rational[-1, 3]] == Minus[HermiteH[5, Rational[1, 3]]])	True	H_5\left(-\frac{1}{3}\right)=-H_5\left(\frac{1}{3}\right)	\text{True}
 recurrence	Subtract[HermiteH[5, 3], Subtract[Times[6, HermiteH[4, 3]], Times[8, HermiteH[3, 3]]]]	0	H_5(3)-(6 H_4(3)-8 H_3(3))	0
+a-non-integer-degree-stays-unevaluated	HermiteH[2.5, x]			

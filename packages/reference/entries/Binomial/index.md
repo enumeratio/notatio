@@ -9,12 +9,12 @@ signatures:
   - call: Binomial(n, k)
     description: The binomial coefficient $\binom{n}{k}$, the number of k-element subsets of an n-element set.
     library: enumeratio-analytic
-    type: (complex | infinity, complex | infinity) -> number
+    type: "(n: complex | infinity, k: complex | infinity) -> number"
     overrides: compute-engine
   - call: Binomial(n, k)
     description: The binomial coefficient $\binom{n}{k}$, the number of k-element subsets of an n-element set.
     library: enumeratio-number-theory
-    type: (complex | infinity, complex | infinity) -> number
+    type: "(n: complex | infinity, k: complex | infinity) -> number"
     overrides: enumeratio-analytic
 seeAlso:
   - Factorial

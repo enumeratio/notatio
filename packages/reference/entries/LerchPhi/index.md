@@ -7,7 +7,7 @@ signatures:
   - call: LerchPhi(z, s, a)
     description: the Lerch transcendent $\Phi(z, s, a)$.
     library: enumeratio-analytic
-    type: (complex, complex, complex) -> number
+    type: "(z: complex, s: complex, a: complex) -> number"
     overrides: compute-engine
 bindings:
   - origin: reference

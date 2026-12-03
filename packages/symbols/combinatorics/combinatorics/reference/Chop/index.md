@@ -9,7 +9,7 @@ signatures:
   - call: Chop(x, tolerance)
     description: 0 if $|x|$ is smaller than `tolerance`, else x unchanged.
     library: enumeratio-combinatorics
-    type: "((T) -> T where T: number) & ((any, number?) -> any)"
+    type: "((any, number?) -> any) & ((x: T, tolerance: real<0..>?) -> T where T: number)"
     overrides: compute-engine
 seeAlso:
   - Round

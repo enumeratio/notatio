@@ -119,11 +119,39 @@ const INTERPRETED = new Set([
 ]);
 const interpreted = (family: EpsilFamily): boolean => INTERPRETED.has(family.head);
 
+const compiledOf = (family: EpsilFamily): Record<string, unknown> =>
+  (COMPILED_FAMILIES as unknown as Record<string, Record<string, unknown>>)[family.head] ?? {};
+const hasCompiled = (family: EpsilFamily, operation: string): boolean =>
+  typeof compiledOf(family)[operation] === "function";
+/** Whether an operation of the family reads its table (`_tables`), which then has to compile for the operation to run. */
+const readsTable = (family: EpsilFamily, operation: string): boolean =>
+  JSON.stringify((family.epsil as unknown as Record<string, unknown>)[operation] ?? null).includes('"_tables"');
+const runsCompiled = (family: EpsilFamily, operation: string): boolean =>
+  hasCompiled(family, operation) && (!readsTable(family, operation) || hasCompiled(family, "tables"));
+
+/**
+ * Whether the build compiled the family's count: past 2^53 compiled code gives out and the family declines at once;
+ * with none the interpreter answers, exactly and in minutes (SemistandardTableaux(19, 19): five).
+ */
+const countCompiled = (family: EpsilFamily): boolean => runsCompiled(family, "count");
+
+/**
+ * A family some of whose count, unrank or rank the build left to the interpreter, a few tenths of a second to seconds
+ * a call (a table is a fold that builds a list, which compute-engine 0.194.3's compiler declines). The standard run
+ * takes it at the small params and ranks of the nested families above; DEEP_TESTS takes the standard run's budget
+ * for a compiled family, not the wide one.
+ */
+const uncompiled = (family: EpsilFamily): boolean =>
+  !countCompiled(family) || !runsCompiled(family, "unrank") || !runsCompiled(family, "rank");
+/** Whether the standard run's smallest budget applies. */
+const tiny = (family: EpsilFamily): boolean => interpreted(family) || (!DEEP && uncompiled(family));
+
 // Epsil takes a few tenths of a second an operation near this family's edge (n = 18: some 25 seconds there alone), so
 // DEEP_TESTS gives it the standard run's ranks and near misses, at its wider params.
 const THIN_SAMPLE = new Set(["NonCrossingCycleSupportPermutations"]);
 /** Whether DEEP_TESTS takes the wide sample of ranks and near misses at each param. */
-const wide = (family: EpsilFamily): boolean => DEEP && !interpreted(family) && !THIN_SAMPLE.has(family.head);
+const wide = (family: EpsilFamily): boolean =>
+  DEEP && !interpreted(family) && !uncompiled(family) && !THIN_SAMPLE.has(family.head);
 
 // Families whose fast path stops at a table limit, a size or two past what Epsil does quickly, not at
 // 2^53: the edge scan would find the limit, and Epsil takes seconds a call there (minutes, past it).
@@ -167,9 +195,13 @@ function paramGrid(family: EpsilFamily): { grid: number[][]; above: number[][] }
           ? [0, 1, 2, 3, 4, 5]
           : [0, 1, 2, 3]
         : [0, 1, 2]
-      : DEEP
-        ? [0, 1, 2, 3, 4, 5, 6, 8, 10, 13]
-        : [0, 1, 2, 3, 5, 8];
+      : uncompiled(family)
+        ? DEEP
+          ? [0, 1, 2, 3, 5, 8]
+          : [0, 1, 2, 3]
+        : DEEP
+          ? [0, 1, 2, 3, 4, 5, 6, 8, 10, 13]
+          : [0, 1, 2, 3, 5, 8];
   const walks: ((x: number) => number[])[] = [];
   if (family.paramCount === 1) walks.push((n) => [n]);
   else
@@ -183,15 +215,17 @@ function paramGrid(family: EpsilFamily): { grid: number[][]; above: number[][] }
     .map((at) => edgeAlong(family, at))
     .filter((edge) => edge !== undefined)
     .toSorted((a, b) => size(a.below) - size(b.below))
-    .slice(0, DEEP ? (interpreted(family) ? 1 : 4) : interpreted(family) ? 0 : 1);
-  const largest = LARGEST_PARAM[family.head];
+    .slice(0, DEEP ? (interpreted(family) || uncompiled(family) ? 1 : 4) : interpreted(family) ? 0 : 1);
+  // The relabelings of every graph take the interpreter minutes at 4 vertices where nothing is compiled.
+  const limit = LARGEST_PARAM[family.head];
+  const largest = limit === undefined || !uncompiled(family) ? limit : Math.min(limit, DEEP ? 4 : 3);
   const reach = largest === undefined ? small : Array.from({ length: largest + 1 }, (_, n) => n);
   const grid: number[][] =
     family.paramCount === 1 ? reach.map((n) => [n]) : reach.flatMap((a) => reach.map((b) => [a, b]));
   const above: number[][] = [];
   for (const edge of edges) {
     // An interpreted family's edge is only for the fiber past 2^53: Epsil can't unrank or rank at its last one.
-    if (!interpreted(family)) grid.push(edge.below);
+    if (!interpreted(family) && !uncompiled(family)) grid.push(edge.below);
     if (edge.above !== undefined) above.push(edge.above);
   }
   const unique = (list: number[][]): number[][] => [...new Map(list.map((p) => [p.join(","), p])).values()];
@@ -211,7 +245,7 @@ function random(below: bigint): bigint {
  *  An interpreted family takes the standard run's ranks in DEEP, and three in the standard run. */
 function ranksOf(total: bigint, family: EpsilFamily): bigint[] {
   const full = wide(family);
-  if (!DEEP && interpreted(family) && total > 6n) return [...new Set([0n, total / 2n, total - 1n])];
+  if (!DEEP && tiny(family) && total > 6n) return [...new Set([0n, total / 2n, total - 1n])];
   if (total <= (full ? 120n : 24n)) return Array.from({ length: Number(total) }, (_, i) => BigInt(i));
   const ranks = new Set<bigint>([0n, 1n, total - 2n, total - 1n, total / 2n]);
   for (let i = 0; i < (full ? 24 : 3); i++) ranks.add(random(total));
@@ -442,7 +476,9 @@ const INDEPENDENT_COUNTS: Record<string, (p: number[]) => bigint> = {
 };
 
 for (const family of countFamilies) {
-  test(`${family.head}: the fast count agrees with Epsil, past 2^53 too`, () => {
+  // The interpreter's count at the first params past 2^53 takes minutes where no count is compiled: a deep test's own budget.
+  const budget = DEEP && !countCompiled(family) ? { timeout: 1_800_000 } : {};
+  test(`${family.head}: the fast count agrees with Epsil, past 2^53 too`, budget, () => {
     const fast = kernelOn(ce, family);
     const epsil = epsilKernelOn(ce, family);
     const side = Array.from({ length: 6 }, (_, i) => i);
@@ -464,9 +500,14 @@ for (const family of countFamilies) {
     for (const p of grid) {
       const where = labelled(family, p);
       const total = family.fastCount!(p);
-      if (family.declinePastDoubles === "count" && typeof total === "bigint" && total > MAX_SAFE) {
-        // Epsil's count declines there: the kernel's answer is held to a sum computed here instead.
-        expect(() => epsil.count(p)).toThrow(RangeError);
+      const beyond = typeof total === "bigint" && total > MAX_SAFE;
+      // Past 2^53 with no compiled count the interpreter answers, exactly and in minutes: DEEP_TESTS holds it.
+      if (beyond && !countCompiled(family) && !DEEP) continue;
+      if (family.declinePastDoubles === "count" && beyond) {
+        // Epsil's compiled count declines there (its interpreter, with none compiled, answers exactly): the kernel's
+        // answer is held to a sum computed here instead.
+        if (countCompiled(family)) expect(() => epsil.count(p)).toThrow(RangeError);
+        else expect([where, epsil.count(p)]).toEqual([where, INDEPENDENT_COUNTS[family.head]!(p)]);
         expect([where, fast.count(p)]).toEqual([where, INDEPENDENT_COUNTS[family.head]!(p)]);
       } else expect([where, fast.count(p)]).toEqual([where, epsil.count(p)]);
     }
@@ -493,7 +534,7 @@ for (const family of fastFamilies) {
         members.push(element);
       }
       for (const member of members.filter((_, i) => i % Math.ceil(members.length / 3) === 0)) {
-        for (const near of mutations(member).slice(0, wide(family) ? 60 : !DEEP && interpreted(family) ? 2 : 14)) {
+        for (const near of mutations(member).slice(0, wide(family) ? 60 : !DEEP && tiny(family) ? 2 : 14)) {
           const expected = epsil.valid(near, p);
           if (!expected) rejected++;
           expect([where, near, fast.valid(near, p)]).toEqual([where, near, expected]);
@@ -539,7 +580,8 @@ for (const family of sequenceFamilies) {
           else high = mid;
         }
       const ranks = new Set<number>();
-      for (let r = 0; r < 60; r++) ranks.add(r);
+      // Where unrank and rank are not compiled Epsil is the interpreter, a few tenths of a second a call.
+      for (let r = 0; r < (!DEEP && uncompiled(family) ? 16 : 60); r++) ranks.add(r);
       for (let r = Math.max(0, low - 3); r <= low + 3; r++) ranks.add(r);
       for (const r of [1234, 98765, 2 ** 30 + 1]) if (r <= low && holds(r)) ranks.add(r);
       // A definition may stop short of the fast path's ranks (`early.unrank`): past them it declines, and the
@@ -602,7 +644,9 @@ for (const family of scanFamilies) {
       while (reach < 3000 && !declines(reach + 1)) reach++;
       const members: number[] = [];
       // Every rank to a hundred, then a sample up to the last the definition reaches.
-      for (let r = 0; r <= reach; r += r < 100 ? 1 : 37) {
+      // Where unrank and rank are not compiled Epsil is the interpreter, a few tenths of a second a call.
+      const lean = !DEEP && uncompiled(family);
+      for (let r = 0; r <= reach; r += r < (lean ? 24 : 100) ? 1 : lean ? 151 : 37) {
         const element = fast.unrank(p, BigInt(r)) as number;
         expect([where, r, element]).toEqual([where, r, epsil.unrank(p, BigInt(r))]);
         members.push(element);
@@ -654,9 +698,11 @@ const QUICK_PAST_LIMIT = new Set([
 ]);
 // A family whose count declines past 2^53 has no answer there to compare.
 for (const family of fastFamilies.filter(
-  (f) => f.declinePastDoubles !== "count" && (DEEP || QUICK_PAST_LIMIT.has(f.head)),
+  (f) => f.declinePastDoubles !== "count" && (DEEP || (QUICK_PAST_LIMIT.has(f.head) && countCompiled(f))),
 )) {
-  test(`${family.head}: a fiber past 2^53 is answered by Epsil`, () => {
+  // Where no count is compiled the interpreter's takes minutes: a deep test's own budget.
+  const budget = DEEP && !countCompiled(family) ? { timeout: 1_800_000 } : {};
+  test(`${family.head}: a fiber past 2^53 is answered by Epsil`, budget, () => {
     const above = paramGrid(family).above;
     // Some families (a fixed small axis) never reach 2^53 within the scan.
     if (above.length === 0) return;
@@ -738,8 +784,11 @@ const BIGINT_COUNTS: [string, number[]][] = [
       ] as [string, number[]][])
     : []),
 ];
-for (const [head, p] of BIGINT_COUNTS) {
-  test(`${head}(${p.join(", ")}): the fast count past 2^53 is Epsil's`, () => {
+// With no compiled count Epsil's takes minutes at these params (the tables are a fold that builds a list, which
+// compute-engine 0.194.3 declines to compile): DEEP_TESTS holds those, each with a budget of its own.
+for (const [head, p] of BIGINT_COUNTS.filter(([h]) => DEEP || countCompiled(fastFamilies.find((f) => f.head === h)!))) {
+  const budget = DEEP && !countCompiled(fastFamilies.find((f) => f.head === head)!) ? { timeout: 1_800_000 } : {};
+  test(`${head}(${p.join(", ")}): the fast count past 2^53 is Epsil's`, budget, () => {
     const family = fastFamilies.find((f) => f.head === head)!;
     // A family that declines an Epsil count past 2^53 is interpreted for the reference.
     const { declinePastDoubles: _, ...interpreted } = family;
@@ -774,71 +823,79 @@ test("StandardTableauPairs(18): unrank and rank agree with Epsil past 2^53 − 1
 
 // DyckPathsByHeight(46, 32) once counted 6935662439694336 through compiled Epsil (the true count is
 // 6935663070725453): the table cells pass 2^53 and doubles cancelled the walks under h less those under h − 1.
-// Compiled Epsil must give the exact count or decline, never another number, on every fiber near the edge.
-test("DyckPathsByHeight: compiled Epsil's count, unrank and rank are exact or decline near 2^53", () => {
-  const family = fastFamilies.find((f) => f.head === "DyckPathsByHeight")!;
-  const epsil = epsilKernelOn(ce, family);
-  expect(epsil.count([46, 32])).toBe(6935663070725453n);
-  let safe = 0;
-  for (let n = 28; n <= 50; n++) {
-    for (let h = 0; h <= n; h++) {
-      const p = [n, h];
-      const total = family.fast!.count(p);
-      if (typeof total !== "bigint" || total > MAX_SAFE) continue;
-      safe++;
-      let compiled: unknown;
-      try {
-        compiled = epsil.count(p);
-      } catch {
-        continue; // a decline
-      }
-      expect([p, compiled]).toEqual([p, total]);
-      for (const r of [0n, total / 3n, total - 1n].filter((r) => r >= 0n && r < total)) {
-        const element = family.fast!.unrank(p, Number(r));
-        expect([p, r, epsil.unrank(p, r)]).toEqual([p, r, element]);
-        expect([p, r, epsil.rank(element, p)]).toEqual([p, r, r]);
+// Compiled Epsil must give the exact count or decline, never another number, on every fiber near the edge. It holds
+// compiled code: with none (the table is a fold that builds a list, which compute-engine 0.194.3 declines to compile)
+// Epsil is the interpreter, exact by construction and minutes a fiber, so the test runs when the count compiles.
+test.runIf(countCompiled(fastFamilies.find((f) => f.head === "DyckPathsByHeight")!))(
+  "DyckPathsByHeight: compiled Epsil's count, unrank and rank are exact or decline near 2^53",
+  () => {
+    const family = fastFamilies.find((f) => f.head === "DyckPathsByHeight")!;
+    const epsil = epsilKernelOn(ce, family);
+    expect(epsil.count([46, 32])).toBe(6935663070725453n);
+    let safe = 0;
+    for (let n = 28; n <= 50; n++) {
+      for (let h = 0; h <= n; h++) {
+        const p = [n, h];
+        const total = family.fast!.count(p);
+        if (typeof total !== "bigint" || total > MAX_SAFE) continue;
+        safe++;
+        let compiled: unknown;
+        try {
+          compiled = epsil.count(p);
+        } catch {
+          continue; // a decline
+        }
+        expect([p, compiled]).toEqual([p, total]);
+        for (const r of [0n, total / 3n, total - 1n].filter((r) => r >= 0n && r < total)) {
+          const element = family.fast!.unrank(p, Number(r));
+          expect([p, r, epsil.unrank(p, r)]).toEqual([p, r, element]);
+          expect([p, r, epsil.rank(element, p)]).toEqual([p, r, r]);
+        }
       }
     }
-  }
-  expect(safe).toBeGreaterThan(100);
-});
+    expect(safe).toBeGreaterThan(100);
+  },
+);
 
 // The Schröder table the compiled definitions read once built S(k) from (6k − 3) S(k − 1), k + 1 times the
 // result, so compiled Epsil declined SeparablePermutations(23) and (24) with counts still under 2^53 (n = 24 is
 // the last safe one). Every cell now sums terms bounded by the count: compiled Epsil answers the whole safe
-// range, exactly as the fast kernel does, or declines.
-test("SeparablePermutations: compiled Epsil answers to the last n whose count is safe, exactly", () => {
-  const family = fastFamilies.find((f) => f.head === "SeparablePermutations")!;
-  const epsil = epsilKernelOn(ce, family);
-  let last = 0;
-  for (const n of [1, 2, 3, 6, 12, 18, 22, 23, 24, 25, 26]) {
-    const p = [n];
-    const total = family.fast!.count(p);
-    if (typeof total !== "bigint" || total > MAX_SAFE) {
-      expect(() => epsil.count(p)).toThrow(RangeError); // past 2^53: declined
-      continue;
-    }
-    last = n;
-    expect([p, epsil.count(p)]).toEqual([p, total]);
-    // The fast path has no unrank here: members are checked by its membership test, the rank round trip,
-    // and the lex order of the sampled ranks (the first is the identity, the last the reversal).
-    let before: number[] | undefined;
-    for (const r of [0n, 1n, total / 3n, total / 2n, total - 1n].filter(
-      (r, i, all) => r < total && all.indexOf(r) === i,
-    )) {
-      const element = epsil.unrank(p, r) as number[];
-      expect([p, r, family.fast!.valid(element, p)]).toEqual([p, r, true]);
-      expect([p, r, epsil.rank(element, p)]).toEqual([p, r, r]);
-      if (before !== undefined) {
-        const i = before.findIndex((x, j) => x !== element[j]);
-        expect([p, r, i >= 0 && before[i] < element[i]]).toEqual([p, r, true]);
+// range, exactly as the fast kernel does, or declines. As above, it holds compiled code and runs when the count compiles.
+test.runIf(countCompiled(fastFamilies.find((f) => f.head === "SeparablePermutations")!))(
+  "SeparablePermutations: compiled Epsil answers to the last n whose count is safe, exactly",
+  () => {
+    const family = fastFamilies.find((f) => f.head === "SeparablePermutations")!;
+    const epsil = epsilKernelOn(ce, family);
+    let last = 0;
+    for (const n of [1, 2, 3, 6, 12, 18, 22, 23, 24, 25, 26]) {
+      const p = [n];
+      const total = family.fast!.count(p);
+      if (typeof total !== "bigint" || total > MAX_SAFE) {
+        expect(() => epsil.count(p)).toThrow(RangeError); // past 2^53: declined
+        continue;
       }
-      before = element;
+      last = n;
+      expect([p, epsil.count(p)]).toEqual([p, total]);
+      // The fast path has no unrank here: members are checked by its membership test, the rank round trip,
+      // and the lex order of the sampled ranks (the first is the identity, the last the reversal).
+      let before: number[] | undefined;
+      for (const r of [0n, 1n, total / 3n, total / 2n, total - 1n].filter(
+        (r, i, all) => r < total && all.indexOf(r) === i,
+      )) {
+        const element = epsil.unrank(p, r) as number[];
+        expect([p, r, family.fast!.valid(element, p)]).toEqual([p, r, true]);
+        expect([p, r, epsil.rank(element, p)]).toEqual([p, r, r]);
+        if (before !== undefined) {
+          const i = before.findIndex((x, j) => x !== element[j]);
+          expect([p, r, i >= 0 && before[i] < element[i]]).toEqual([p, r, true]);
+        }
+        before = element;
+      }
+      expect(before).toEqual(Array.from({ length: n }, (_, i) => n - i));
     }
-    expect(before).toEqual(Array.from({ length: n }, (_, i) => n - i));
-  }
-  expect(last).toBe(24);
-});
+    expect(last).toBe(24);
+  },
+);
 
 // Vexillary's Epsil table is 2^n states, out of reach past n = 14 or so: its exact count, past 2^53 too, is
 // held to Gessel's Bessel determinant (Av(2143) is Wilf-equivalent to Av(1234)) instead.

@@ -11,12 +11,12 @@ signatures:
   - call: PowerMod(u/v, b, m)
     description: a rational base, read in $\mathbb{Z}/m$ as $u \cdot v^{-1}$, a list of bases, and an exponent of 0 at any modulus
     library: enumeratio-residues
-    type: ((integer, rational, integer) -> integer) & ((number, number, number) -> number)
+    type: "((base: list<rational> | rational, exponent: list<rational> | rational, modulus: integer | list<integer>) -> integer | list<integer>) & ((number, number, number) -> number)"
     overrides: compute-engine
   - call: PowerMod(a, b, m)
     description: "Modular exponentiation: a^b mod m, computed without forming a^b directly."
     library: enumeratio-number-theory
-    type: ((integer, rational, integer) -> integer) & ((number, number, number) -> number)
+    type: "((base: list<rational> | rational, exponent: list<rational> | rational, modulus: integer | list<integer>) -> integer | list<integer>) & ((number, number, number) -> number)"
     overrides: enumeratio-residues
 seeAlso:
   - Mod

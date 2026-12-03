@@ -7,13 +7,7 @@ summary: "The $k$-th root of the polynomial $p$ in the variable $x$, in Wolfram'
 signatures:
   - call: PolynomialRoot(p, x, k)
     description: "the $k$-th root of $p$, exact: rational and quadratic roots are written as radicals, others stay a name for the root"
-    library: enumeratio-number-theory
-    type: (any, any, integer) -> number
 bindings:
-  - origin: native
-    form: typescript
-    environment: engine
-    source: packages/ce-patches/src/compute-engine/library/algebraic-numbers.ts
   - origin: mapped
     form: wolfram
     template: Root[Function[$2, $1], $3]

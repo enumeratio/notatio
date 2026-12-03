@@ -87,6 +87,29 @@ export const lets = (bindings: readonly (readonly [string, MathJSON, string?])[]
     body,
   );
 
+/** `list`, or none of it where `empty` holds: `Take` to a count, since `List()` doesn't join an arm that is a list
+ *  of lists (compute-engine 0.208, "arms of two types"). `placeholder` is a list of rows standing in for `list`
+ *  there, so `list` is only evaluated where it has an answer. */
+export const listUnless = (empty: MathJSON, placeholder: MathJSON, list: MathJSON): MathJSON =>
+  lets(
+    [["lu_l", iff(empty, lets([["lu_p", placeholder, "list<list<integer>>"]], "lu_p"), list), "list<list<integer>>"]],
+    ["Take", "lu_l", iff(empty, 0, ["Length", "lu_l"])],
+  );
+
+/** `rows` with each row emptied where `empty` holds, for the same arms `List(List(), List())` can't join;
+ *  `placeholder` stands in for `rows` there. */
+export const rowsEmptiedIf = (empty: MathJSON, placeholder: MathJSON, rows: MathJSON): MathJSON =>
+  lets(
+    [
+      [
+        "re_rows",
+        iff(empty, lets([["re_p", placeholder, "list<list<integer>>"]], "re_p"), rows),
+        "list<list<integer>>",
+      ],
+    ],
+    map(["Take", "re_r", iff(empty, 0, ["Length", "re_r"])], "re_r", "re_rows"),
+  );
+
 /** A list of integers bound once around `body`. */
 export const withTable = (name: string, table: MathJSON, body: MathJSON): MathJSON =>
   lets([[name, table, "list<integer>"]], body);

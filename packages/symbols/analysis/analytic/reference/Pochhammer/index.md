@@ -9,7 +9,7 @@ signatures:
   - call: Pochhammer(a, n)
     description: The rising factorial (a)_n = a(a+1)(a+2)…(a+n−1).
     library: enumeratio-number-theory
-    type: (complex | infinity, complex | infinity) -> number
+    type: "(x: complex | infinity, n: complex | infinity) -> number"
     overrides: compute-engine
 seeAlso:
   - Factorial

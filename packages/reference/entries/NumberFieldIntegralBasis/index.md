@@ -7,13 +7,7 @@ summary: A $\mathbb{Z}$-basis of the ring of integers of $\mathbb{Q}(a)$, writte
 signatures:
   - call: NumberFieldIntegralBasis(a)
     description: 'a basis of $\mathcal{O}_K$: the $i$-th element $a^i/d_i$ plus lower powers, each lower coefficient reduced'
-    library: enumeratio-number-theory
-    type: (number) -> list
 bindings:
-  - origin: native
-    form: typescript
-    environment: engine
-    source: packages/ce-patches/src/compute-engine/library/algebraic-numbers.ts
   - origin: mapped
     form: wolfram
     template: NumberFieldIntegralBasis[$1]

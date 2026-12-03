@@ -2,10 +2,11 @@
 // compiled-families.generated.js); operations whose compiled code disagrees with the
 // interpreter are left interpreted.
 
+import { fromBigint, toBigint } from "@notatio/engine/compiled-bigint";
 import { bareEngine } from "@notatio/engine/testing";
 import { expect, test } from "vite-plus/test";
 import { COMPILED_FAMILIES } from "../collections/src/families/compiled-families.generated.js";
-import { type EpsilFamily, isEpsilFamily } from "../collections/src/families/epsil.ts";
+import { type EpsilFamily, evaluateTables, integerOf, isEpsilFamily } from "../collections/src/families/epsil.ts";
 import { allFamilies } from "../collections/src/families/index.ts";
 import { definitions } from "../collections/src/families/sequence-definitions.ts";
 import { dyckPaths, motzkinPaths, schroederPaths } from "../lattice-paths/src/families/core.ts";
@@ -71,11 +72,13 @@ const bigFamilies: readonly (readonly [EpsilFamily, number])[] = [
 for (const [family] of bigFamilies)
   test(`the build's BigInt-compiled ${family.head} agrees with the interpreter past 2^53`, () => {
     const ce = bareEngine();
-    expect(bigDisagreements(ce, family, compileFamily(ce, family).bigRuns)).toEqual([]);
+    const verdicts = bigVerdicts(ce, family, compileFamily(ce, family).bigRuns);
+    expect(verdicts.filter((v) => v.kind === "disagree")).toEqual([]);
+    expect(verdicts.filter((v) => v.kind === "decline")).toEqual([]);
   });
 
 // Opted in from walks and stack-walk definitions whose interpreter takes seconds to minutes a call past 2^53:
-// the build's cross-check is their standard run (the generated module records its verdict), the sweep below
+// the build's cross-check was their standard run (the generated module records its verdict), the sweep below
 // repeats it here.
 const slowBigFamilies: readonly (readonly [head: string, first: readonly number[]])[] = [
   ["NonCrossingTrees", [23]],
@@ -90,12 +93,63 @@ const slowBigFamilies: readonly (readonly [head: string, first: readonly number[
 ];
 const familyOf = (head: string): EpsilFamily => allFamilies.filter(isEpsilFamily).find((f) => f.head === head)!;
 
-test.each(slowBigFamilies)("the build kept %s's BigInt-compiled code", (head) => {
+/**
+ * The operations the build keeps BigInt code for, by family (compute-engine 0.204.3's `bigint` mode). The rest are
+ * left to the interpreter, which the compiler declines: the rank and unrank of NonCrossingPartitions and
+ * NonNestingPartitions (and the rank of ShiftedStandardTableaux) take an input "of type list<list<integer>>"; the
+ * count of ParkingFunctions: "Power of an exponent that is not proved nonnegative, whose value can be a rational".
+ */
+const BIG_CODE: Readonly<Record<string, readonly string[]>> = {
+  NonCrossingTrees: ["count", "rank", "tables", "unrank"],
+  BinaryTreeParentArrays: ["count", "rank", "tables", "unrank"],
+  NonCrossingPartitions: ["count", "tables"],
+  NonNestingPartitions: ["count", "tables"],
+  PartCountBoundedCompositions: ["count", "rank", "tables", "unrank"],
+  CarlitzCompositions: ["count", "rank", "tables", "unrank"],
+  ZigzagCompositions: ["count", "rank", "tables", "unrank"],
+  ParkingFunctions: ["rank", "unrank"],
+  ShiftedStandardTableaux: ["count", "tables"],
+  SchroederPaths: ["count", "rank", "tables", "unrank"],
+  IntegerPartitions: ["count", "rank", "tables", "unrank"],
+  RestrictedGrowthStrings: ["count", "rank", "tables", "unrank"],
+};
+
+test.each(Object.entries(BIG_CODE))("the build keeps BigInt-compiled code for %s: %j", (head, operations) => {
   const entry = (COMPILED_FAMILIES as unknown as Record<string, { big?: object; bigInterpreted?: string[] }>)[head];
   // A build that stubbed the generated module has nothing to check.
   if (entry === undefined) return;
+  expect(Object.keys(entry.big ?? {}).toSorted()).toEqual([...operations].toSorted());
   expect(entry.bigInterpreted ?? []).toEqual([]);
-  expect(Object.keys(entry.big ?? {})).toEqual(expect.arrayContaining(["count", "unrank", "rank"]));
+});
+
+// BL-553: the rank of these six compiles over BigInts (the table the family check hands the compiled code is the
+// interpreter's entries as bigints), and the snapshot holds its agreement with the interpreter (verdicts.tsv: each
+// family's "(BigInt)" row; IntegerPartitions' takes minutes). The rank of a restricted growth string of length 23 is
+// 22076002927542173, past 2^53.
+test.each([
+  "CarlitzCompositions",
+  "IntegerPartitions",
+  "PartCountBoundedCompositions",
+  "RestrictedGrowthStrings",
+  "SchroederPaths",
+  "ZigzagCompositions",
+])("the build compiles the rank of %s over BigInts", (head) => {
+  const ce = bareEngine();
+  const family = familyOf(head);
+  const { bigRuns } = compileFamily(ce, family);
+  expect(Object.keys(bigRuns)).toContain("rank");
+});
+
+test("the BigInt-compiled rank of a restricted growth string of length 23 is 22076002927542173", () => {
+  const ce = bareEngine();
+  const family = familyOf("RestrictedGrowthStrings");
+  const element = [0, 1, 2, 2, 3, 4, 5, 6, 7, 4, 8, 9, 6, 3, 0, 5, 8, 1, 3, 8, 7, 4, 2];
+  const tables = evaluateTables(ce, family.epsil.tables!, { _n: 23 });
+  const entries = Array.isArray(tables) ? tables.slice(1).map((entry) => integerOf(entry)) : undefined;
+  const rank = compileFamily(ce, family).bigRuns.rank!;
+  expect(fromBigint(rank(toBigint({ _n: 23, _x: element, _tables: entries }) as Record<string, unknown>))).toBe(
+    22076002927542173n,
+  );
 });
 
 // Wider than the build checks: more fibers, more ranks each.
@@ -112,7 +166,12 @@ test.skipIf(process.env.DEEP_TESTS !== "1")(
     ];
     for (const [family, first, count, extra] of sweeps) {
       const fibers = Array.from({ length: count }, (_, i) => [first[0]! + i, ...first.slice(1)]);
-      expect(bigDisagreements(ce, family, compileFamily(ce, family).bigRuns, fibers, extra), family.head).toEqual([]);
+      const verdicts = bigVerdicts(ce, family, compileFamily(ce, family).bigRuns, fibers, extra);
+      // A decline hands over to the interpreter (the families compute-engine declines are above); only a wrong answer fails.
+      expect(
+        verdicts.filter((v) => v.kind === "disagree"),
+        family.head,
+      ).toEqual([]);
     }
   },
 );

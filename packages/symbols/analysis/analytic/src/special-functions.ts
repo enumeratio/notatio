@@ -1,5 +1,6 @@
 import { type Expression, type ComputeEngine } from "@cortex-js/compute-engine";
 import { type EvalOptions, evaluateBernoulliPolynomial, wantsBigDigits } from "@notatio/ce-patches";
+import { widenSignatureKeepingNative, wrapOperator } from "@notatio/engine";
 import { compileChebyshevT, compileChebyshevU, evaluateChebyshevT, evaluateChebyshevU } from "./chebyshev.ts";
 import { evaluateCsgn } from "./csgn.ts";
 import { evaluateCongruentMod } from "./congruent-mod.ts";
@@ -30,54 +31,49 @@ export function declareSpecialFunctions(ce: ComputeEngine): void {
     evaluate: (ops, options) => evaluateHarmonicNumber(ce, ops, wants(ops, options), options),
   });
 
-  ce.declare("ChebyshevT", {
-    signature: "(integer, number) -> number",
-    evaluate: (ops, options) =>
+  // ChebyshevT, ChebyshevU, HermiteH and LaguerreL are compute-engine's. Since 0.205 (#669) it takes a real degree
+  // (HermiteH(2.5, x) stays unevaluated) and LaguerreL's third operand, so the widening is no longer for a call to
+  // reach the handler (`orthogonal-native-signatures.test.ts` holds that); it is for the operand: native types x
+  // `complex`, so a call over a free x lowers to complex code, and ours `number` keeps it real. Ours replaces native's
+  // evaluate: the exact and arbitrary-digit kernels, and the compile lowering over a real degree.
+  const orthogonal = {
+    ChebyshevT: "(integer, number) -> number",
+    ChebyshevU: "(integer, number) -> number",
+    HermiteH: "(number, number) -> number",
+    LaguerreL: "(number, number, number?) -> number",
+  } as const;
+  for (const [head, signature] of Object.entries(orthogonal)) widenSignatureKeepingNative(ce, head, signature);
+  const evaluateOrthogonal =
+    (
+      evaluate: (
+        ce: ComputeEngine,
+        a: Expression,
+        b: Expression,
+        numeric: boolean,
+        big: boolean,
+      ) => Expression | undefined,
+    ) =>
+    (ops: readonly Expression[], options: EvalOptions): Expression | undefined =>
       ops[0] === undefined || ops[1] === undefined
         ? undefined
-        : evaluateChebyshevT(
+        : evaluate(
             ce,
             ops[0],
             ops[1],
             wants(ops, options),
             wantsBigDigits(ce, { numericApproximation: wants(ops, options) }, ops),
-          ),
-    compile: compileChebyshevT,
-  });
-
-  ce.declare("ChebyshevU", {
-    signature: "(integer, number) -> number",
-    evaluate: (ops, options) =>
-      ops[0] === undefined || ops[1] === undefined
-        ? undefined
-        : evaluateChebyshevU(
-            ce,
-            ops[0],
-            ops[1],
-            wants(ops, options),
-            wantsBigDigits(ce, { numericApproximation: wants(ops, options) }, ops),
-          ),
-    compile: compileChebyshevU,
-  });
-
-  ce.declare("HermiteH", {
-    signature: "(number, number) -> number",
-    evaluate: (ops, options) =>
-      ops[0] === undefined || ops[1] === undefined
-        ? undefined
-        : evaluateHermiteH(
-            ce,
-            ops[0],
-            ops[1],
-            wants(ops, options),
-            wantsBigDigits(ce, { numericApproximation: wants(ops, options) }, ops),
-          ),
-    compile: compileHermiteH,
-  });
-
-  ce.declare("LaguerreL", {
-    signature: "(number, number, number?) -> number",
-    evaluate: (ops, options) =>
+          );
+  const stance = {
+    ChebyshevT: compileChebyshevT(ce),
+    ChebyshevU: compileChebyshevU(ce),
+    HermiteH: compileHermiteH(ce),
+    LaguerreL: compileLaguerreL(ce),
+  };
+  const handlers = {
+    ChebyshevT: evaluateOrthogonal(evaluateChebyshevT),
+    ChebyshevU: evaluateOrthogonal(evaluateChebyshevU),
+    HermiteH: evaluateOrthogonal(evaluateHermiteH),
+    LaguerreL: (ops: readonly Expression[], options: EvalOptions): Expression | undefined =>
       ops.length < 2
         ? undefined
         : evaluateLaguerreL(
@@ -86,8 +82,15 @@ export function declareSpecialFunctions(ce: ComputeEngine): void {
             wants(ops, options),
             wantsBigDigits(ce, { numericApproximation: wants(ops, options) }, ops),
           ),
-    compile: compileLaguerreL,
-  });
+  };
+  for (const head of Object.keys(orthogonal) as (keyof typeof orthogonal)[])
+    wrapOperator(
+      ce,
+      [head],
+      () => true,
+      () => handlers[head],
+      { compile: stance[head] },
+    );
 
   ce.declare("LegendrePolynomial", {
     signature: "(integer, number) -> number",

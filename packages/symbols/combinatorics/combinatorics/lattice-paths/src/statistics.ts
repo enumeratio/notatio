@@ -732,9 +732,17 @@ const forInjectives = (dimension: (top: MathJSON, length: MathJSON) => MathJSON)
     upTo(vertexCount),
     bindList(
       "top",
+      // The least x whose syzygy reaches past v - 1. Reduced from `Join(…, [v - 1])`, not `Min`: the compiler types a `Min` of a
+      // list `integer | nan`, and a row built from it is no row of integers. The last position v - 1 reaches past itself whenever the
+      // series entry there is positive, which it always is, so the sentinel never wins.
       [
-        "Min",
-        where(["Range", 0, subtract("v", 1), 1], greater(add("x", at(add("x", 1), "series")), subtract("v", 1)), "x"),
+        "Reduce",
+        [
+          "Join",
+          where(["Range", 0, subtract("v", 1), 1], greater(add("x", at(add("x", 1), "series")), subtract("v", 1)), "x"),
+          ["List", subtract("v", 1)],
+        ],
+        ["Function", ["Min", "m", "n"], "m", "n"],
       ],
       dimension("top", subtract("v", "top")),
       "integer",
@@ -1800,28 +1808,21 @@ const socleQuotientInjectiveDimension: MathJSON = bindList(
     "Max",
     [
       "Join",
+      // The lambda's own parameter is `vertex`: an alias `Apply` of it in a `Map` leaves a lazy collection over `socleVertices` unevaluated.
       forEach(
         vertexIndices,
-        bindList(
-          "vertex",
-          "v",
-          [
-            "If",
-            equals(count("socleVertices", equals("y", "vertex"), "y"), 0),
-            bindList(
-              "reach",
-              [
-                "Min",
-                ["Join", where("socleVertices", atLeastValue("y", "vertex"), "y"), ["List", add(vertexCount, 1)]],
-              ],
-              injectiveDimension(subtract("vertex", 1), ["Min", at("vertex", "series"), subtract("reach", "vertex")]),
-              "integer",
-            ),
-            0,
-          ],
-          "integer",
-        ),
-        "v",
+        [
+          "If",
+          equals(count("socleVertices", equals("y", "vertex"), "y"), 0),
+          bindList(
+            "reach",
+            ["Min", ["Join", where("socleVertices", atLeastValue("y", "vertex"), "y"), ["List", add(vertexCount, 1)]]],
+            injectiveDimension(subtract("vertex", 1), ["Min", at("vertex", "series"), subtract("reach", "vertex")]),
+            "integer",
+          ),
+          0,
+        ],
+        "vertex",
       ),
       ["List", 0],
     ],
@@ -3369,20 +3370,16 @@ export const DYCK_STATISTICS: readonly Definition[] = [
         vertexIndices,
         [
           "Max",
+          // The lambda's own parameter is `size`: an alias `Apply` of it in a `Map` leaves the fold's lazy collections over `series` unevaluated.
           forEach(
             moduleLengths,
             bindList(
-              "size",
-              "y",
-              bindList(
-                "dominant",
-                dominantDimensionOfModule(subtract("v", 1), "size"),
-                ["If", less("dominant", vertexCount), "dominant", 0],
-                "integer",
-              ),
+              "dominant",
+              dominantDimensionOfModule(subtract("v", 1), "size"),
+              ["If", less("dominant", vertexCount), "dominant", 0],
               "integer",
             ),
-            "y",
+            "size",
           ),
         ],
         "v",
@@ -3707,17 +3704,14 @@ export const DYCK_STATISTICS: readonly Definition[] = [
     "The sum of the indegrees of the vertices of the resolution quiver of the path's linear Nakayama algebra that have indegree at least two.",
     overResolutionQuiver(
       floored(
+        // The indegree counts the preimages of `v` directly: a let of `v` between the sum's lambda and the count's
+        // predicate leaves the interpreter an error on the empty path.
         sumOver(
           vertexIndices,
           bindList(
-            "target",
-            "v",
-            bindList(
-              "indegree",
-              count("image", equals("u", "target"), "u"),
-              ["If", atLeastValue("indegree", 2), "indegree", 0],
-              "integer",
-            ),
+            "indegree",
+            count("image", equals("u", "v"), "u"),
+            ["If", atLeastValue("indegree", 2), "indegree", 0],
             "integer",
           ),
           "v",

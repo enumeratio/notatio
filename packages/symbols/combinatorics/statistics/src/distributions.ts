@@ -798,19 +798,9 @@ function declareRandomVariate(ce: Engine): void {
 // --- constructors for the distribution kinds this file adds ------------------------------------
 
 function declareDistributionConstructors(ce: Engine): void {
-  // Return type `distribution` (not `expression<BetaDistribution>`): compute-engine's own
-  // PDF/CDF/Mean/Variance type their first parameter as the nominal `distribution` type, and
-  // only the head names it declares natively (Normal/Uniform/Poisson/Binomial/…) are known
-  // members of it — an `expression<Head>` for any other head does NOT match, confirmed
-  // empirically (`.scratch/probe14.mjs`). Declaring the return type as `distribution` itself
-  // is what lets a new distribution head reach PDF/CDF/Mean/Variance at all.
-  ce.declare("BetaDistribution", {
-    signature: "(real<0..>, real<0..>) -> distribution",
-  });
-
-  ce.declare("GammaDistribution", {
-    signature: "(real<0..>, real<0..>?) -> distribution",
-  });
+  // BetaDistribution and GammaDistribution are compute-engine's, declared natively as members of its nominal
+  // `distribution` type; the constructors below return `distribution` itself, the only way a head of ours reaches
+  // PDF/CDF/Mean/Variance.
   // `canonical`, not `evaluate`: a held constructor's `evaluate` never runs — same
   // `list-stats.ts` Take/Tabulate gotcha `extendUniformDistribution` above hits. Only the one-argument
   // default gets a custom rule — returning `undefined` for every other shape (the
