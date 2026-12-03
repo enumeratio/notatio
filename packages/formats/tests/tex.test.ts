@@ -18,6 +18,10 @@ test("type-error markup is unwrapped to the operand it marked", () => {
   expect(portableTeX("\\mathrm{Clamp}(1.5, \\error{\\blacksquare})")).toBe("\\mathrm{Clamp}(1.5, {\\blacksquare})");
 });
 
+test("an arbitrary constant is its bare symbol", () => {
+  expect(portableTeX("\\constant{c_{1}} + \\constant{n_{2}}")).toBe("{c_{1}} + {n_{2}}");
+});
+
 test("portableTeX spells out the hyperbolic cosecant", () => {
   expect(portableTeX("\\csch(x)")).toBe("\\operatorname{csch}(x)");
 });
