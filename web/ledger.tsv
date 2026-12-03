@@ -5794,3 +5794,16 @@ symbol	/reference/symbol/ListLogPlot
 symbol	/reference/symbol/LogPlot
 symbol	/reference/symbol/LogLinearPlot
 symbol	/reference/symbol/LogLogPlot
+symbol	/reference/symbol/ArbitraryConstant
+symbol	/reference/symbol/ArbitraryInteger
+symbol	/reference/symbol/ArrayFrom
+symbol	/reference/symbol/ColorMatches
+symbol	/reference/symbol/ColorUpdate
+symbol	/reference/symbol/FRatioDistribution
+symbol	/reference/symbol/GroebnerBasis
+symbol	/reference/symbol/IsAlgebraicInteger
+symbol	/reference/symbol/LegendreP
+symbol	/reference/symbol/Program
+symbol	/reference/symbol/ProtocolDefault
+symbol	/reference/symbol/Rgb255
+symbol	/reference/symbol/Swap
