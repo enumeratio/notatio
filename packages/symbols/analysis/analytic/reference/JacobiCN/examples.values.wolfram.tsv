@@ -1,50 +1,50 @@
-id	in	out	shown	tex.in	tex.out	verdict
-a-floating-point-argument-evaluates-directly-to	N[JacobiCN[0.3, 0.5]]	0.9559858618277871		N[\text{cn}(0.3|0.5)]	0.955986	
-cn-1-1-0-9	N[JacobiCN[1.1, 0.9]]	0.5856854147823068		N[\text{cn}(1.1|0.9)]	0.585685	
-cn-0-7-0-2	N[JacobiCN[-0.7, 0.2]]	0.7714576886905151		N[\text{cn}(-0.7|0.2)]	0.771458	
-cn-0-3-0	N[JacobiCN[0.3, 0]]	0.955336489125606		N[\text{cn}(0.3|0)]	0.955336	
-cn-0-3-1	N[JacobiCN[0.3, 1]]	0.9566279119002483		N[\text{cn}(0.3|1)]	0.956628	
-cn-1-2-3	N[JacobiCN[1.2, 3]]	0.8322766624170146		N[\text{cn}(1.2|3)]	0.832277	
-cn-0-9-0-5	N[JacobiCN[0.9, -0.5]]	0.5800418476907171		N[\text{cn}(0.9|-0.5)]	0.580042	
-cn-0-4-0-5i-0-3	N[JacobiCN[Complex[0.4, 0.5], 0.3]]	1.0302570555642738 - 0.20531591740672292*I		N[\text{cn}(0.4\, +0.5 i|0.3)]	1.03026\, -0.205316 i	
-cn-0-4-0-5i-0-3-2	N[JacobiCN[Complex[0.4, -0.5], 0.3]]	1.0302570555642738 + 0.20531591740672292*I		N[\text{cn}(0.4\, -0.5 i|0.3)]	1.03026\, +0.205316 i	
-cn-0-4-0-5i-0-3-3	N[JacobiCN[Complex[-0.4, 0.5], 0.3]]	1.0302570555642738 + 0.20531591740672292*I		N[\text{cn}(-0.4+0.5 i|0.3)]	1.03026\, +0.205316 i	
-cn-0-4-0-5i-0-3-4	N[JacobiCN[Complex[-0.4, -0.5], 0.3]]	1.0302570555642738 - 0.20531591740672292*I		N[\text{cn}(-0.4-0.5 i|0.3)]	1.03026\, -0.205316 i	
-cn-1-1-0-7i-0-3	N[JacobiCN[Complex[1.1, -0.7], 0.3]]	0.5572329487708401 + 0.5707280407647256*I		N[\text{cn}(1.1\, -0.7 i|0.3)]	0.557233\, +0.570728 i	
-cn-1-1i-0-3	N[JacobiCN[Complex[1, 1], 0.3]]	0.701054852177762 - 0.8574509113879211*I		N[\text{cn}(1+i|0.3)]	0.701055\, -0.857451 i	
-cn-0-2-8i-0-4	N[JacobiCN[Complex[0.2, 8], 0.4]]	0.9996419059152134 - 0.04034250210054848*I		N[\text{cn}(0.2\, +8 i|0.4)]	0.999642\, -0.0403425 i	
-cn-0-2-8i-0-4-2	N[JacobiCN[Complex[0.2, -8], 0.4]]	0.9996419059152134 + 0.04034250210054848*I		N[\text{cn}(0.2\, -8 i|0.4)]	0.999642\, +0.0403425 i	
-cn-5-4i-0-6	N[JacobiCN[Complex[5, 4], 0.6]]	0.5485718390719982 - 0.2917376644239183*I		N[\text{cn}(5+4 i|0.6)]	0.548572\, -0.291738 i	
-cn-0-05-1-9753631352924692i-0-3	N[JacobiCN[Complex[0.05, 1.9753631352924692], 0.3]]	14.593774275386192 - 7.308992728292497*I		N[\text{cn}(0.05\, +1.97536 i|0.3)]	14.5938\, -7.30899 i	
-cn-0-05-2-0653631352924693i-0-3	N[JacobiCN[Complex[0.05, 2.0653631352924693], 0.3]]	7.020863651426769 - 35.116511001616594*I		N[\text{cn}(0.05\, +2.06536 i|0.3)]	7.02086\, -35.1165 i	
-cn-0-05-2-074363135292469i-0-3	N[JacobiCN[Complex[0.05, 2.074363135292469], 0.3]]	0.7298826951672125 - 36.506328374772394*I		N[\text{cn}(0.05\, +2.07436 i|0.3)]	0.729883\, -36.5063 i	
-cn-0-05-2-075263135292469i-0-3	N[JacobiCN[Complex[0.05, 2.075263135292469], 0.3]]	0.07301717758492755 - 36.520782417375564*I		N[\text{cn}(0.05\, +2.07526 i|0.3)]	0.0730172\, -36.5208 i	
-cn-0-3-0-2i-1-5	N[JacobiCN[Complex[0.3, 0.2], 1.5]]	0.9718189591992348 - 0.056401382801684684*I		N[\text{cn}(0.3\, +0.2 i|1.5)]	0.971819\, -0.0564014 i	
-cn-0-5-0-3i-3	N[JacobiCN[Complex[0.5, -0.3], 3]]	0.8983707786639181 + 0.09918828017071427*I		N[\text{cn}(0.5\, -0.3 i|3)]	0.898371\, +0.0991883 i	
-cn-0-3-0-2i-0-7	N[JacobiCN[Complex[0.3, 0.2], -0.7]]	0.9758303565524703 - 0.060926219714567215*I		N[\text{cn}(0.3\, +0.2 i|-0.7)]	0.97583\, -0.0609262 i	
-cn-0-5-0-3i-3-2	N[JacobiCN[Complex[0.5, -0.3], -3]]	0.9496291897695314 + 0.19569309737975166*I		N[\text{cn}(0.5\, -0.3 i|-3)]	0.949629\, +0.195693 i	
-series-jacobicn-z-m-z-0-7	Series[JacobiCN[z, m], List[z, 0, 7]]	SeriesData[z, 0, {1, 0, -1/2, 0, (1 + 4*m)/24, 0, (-1 - 44*m - 16*m^2)/720}, 0, 8, 1]		\text{Series}[\text{cn}(z|m),\{z,0,7\}]	1-\frac{z^2}{2}+\frac{1}{24} (4 m+1) z^4+\frac{1}{720} \left(-16 m^2-44 m-1\right) z^6+O\left(z^8\right)	
-series-jacobicn-z-m-m-0-1	Series[JacobiCN[z, m], List[m, 0, 1]]	SeriesData[m, 0, {Cos[z], -1/8*(Sin[z]*(-2*z + Sin[2*z]))}, 0, 2, 1]		\text{Series}[\text{cn}(z|m),\{m,0,1\}]	\cos (z)-\frac{1}{8} m (\sin (z) (\sin (2 z)-2 z))+O\left(m^2\right)	
-cn-3-k-over-2	JacobiCN[Times[Rational[3, 2], EllipticK[m]], m]					
-m-greater-than-1-via-the-reciprocal-modulus	N[JacobiCN[0.3, 1.5]]	0.9572626990259849		N[\text{cn}(0.3|1.5)]	0.957263	
-m-less-than-0-via-the-imaginary-modulus	N[JacobiCN[0.3, -2]]	0.9526645697911019		N[\text{cn}(0.3|-2)]	0.952665	
-a-complex-argument-u	N[JacobiCN[Complex[0.3, 0.4], 0.5]]	1.0279928720079905 - 0.12377586413675586*I		N[\text{cn}(0.3\, +0.4 i|0.5)]	1.02799\, -0.123776 i	
-matrixfunction-function-jacobicn-neg-1-over-3	MatrixFunction[Function[JacobiCN[Times[Complex[0, Rational[-1, 3]], Pi], Slot[1]]], List[List[1, 0], List[0, 1]]]	{{2, 0}, {0, 2}}		\text{MatrixFunction}\left[\text{cn}((\text{Rational}[-1,3] i) \pi |\text{$\#$1})\&,\left( \begin{array}{cc}  1 & 0 \\  0 & 1 \\ \end{array} \right)\right]	\left( \begin{array}{cc}  2 & 0 \\  0 & 2 \\ \end{array} \right)	
-list-jacobicn-z-0-jacobicn-z-1	List[JacobiCN[z, 0], JacobiCN[z, 1]]	{Cos[z], Sech[z]}		\{\text{cn}(z|0),\text{cn}(z|1)\}	\{\cos (z),\text{sech}(z)\}	
-n-jacobicn-2-1-over-3-50	N[JacobiCN[2, Rational[1, 3]], 50]	-0.21637836906745774174825957960916244242271972424401602331660429192438648475652`50.	-0.21637836906745774174825957960916244242271972424402	N\left[\text{cn}\left(2\left|\frac{1}{3}\right.\right),50\right]	-0.21637836906745774174825957960916244242271972424402	
-list-jacobicn-0-m-jacobicn-1-over-2-times	List[JacobiCN[0, m], JacobiCN[Times[Rational[1, 2], EllipticK[m]], m], JacobiCN[EllipticK[m], m]]	{1, (1 - m)^(1/4)/Sqrt[1 + Sqrt[1 - m]], 0}		\left\{\text{cn}(0|m),\text{cn}\left(\left.\frac{1}{2} K(m)\right|m\right),\text{cn}(K(m)|m)\right\}	\left\{1,\frac{\sqrt[4]{1-m}}{\sqrt{\sqrt{1-m}+1}},0\right\}	disagree
-series-jacobicn-x-1-over-3-x-0-7	Series[JacobiCN[x, Rational[1, 3]], List[x, 0, 7]]	SeriesData[x, 0, {1, 0, -1/2, 0, 7/72, 0, -157/6480}, 0, 8, 1]		\text{Series}\left[\text{cn}\left(x\left|\frac{1}{3}\right.\right),\{x,0,7\}\right]	1-\frac{x^2}{2}+\frac{7 x^4}{72}-\frac{157 x^6}{6480}+O\left(x^8\right)	
-series-jacobicn-1-m-m-0-3	Series[JacobiCN[1, m], List[m, 0, 3]]	SeriesData[m, 0, {Cos[1], -1/8*(Sin[1]*(-2 + Sin[2])), (-17*Cos[1] + 8*Cos[3] + Cos[5] + 16*Sin[1] + 12*Sin[3])/256, (-513*Cos[1] + 30*Cos[3] + 48*Cos[5] + 3*Cos[7] + 328*Sin[1] + 468*Sin[3] + 60*Sin[5])/12288}, 0, 4, 1]		\text{Series}[\text{cn}(1|m),\{m,0,3\}]	\cos (1)-\frac{1}{8} m (\sin (1) (\sin (2)-2))+\frac{1}{256} m^2 (16 \sin (1)+12 \sin (3)-17 \cos (1)+8 \cos (3)+\cos (5))+\frac{m^3 (328 \sin (1)+468 \sin (3)+60 \sin (5)-513 \cos (1)+30 \cos (3)+48 \cos (5)+3 \cos (7))}{12288}+O\left(m^4\right)	
-d-jacobicn-u-m-m	D[JacobiCN[u, m], m]	(JacobiDN[u, m]*JacobiSN[u, m]*((-1 + m)*u + JacobiEpsilon[u, m] - m*JacobiCD[u, m]*JacobiSN[u, m]))/(2*(1 - m)*m)		\frac{\partial \text{cn}(u|m)}{\partial m}	\frac{\text{dn}(u|m) \text{sn}(u|m) (-m \text{cd}(u|m) \text{sn}(u|m)+\mathcal{E}(u|m)+(m-1) u)}{2 (1-m) m}	
-u-0-is-1-for-any-m	JacobiCN[0, m]	1		\text{cn}(0|m)	1	
-m-0-reduces-to-cos-u	JacobiCN[u, 0]	Cos[u]		\text{cn}(u|0)	\cos (u)	
-the-quarter-period-u-elliptick-m-is-0	JacobiCN[EllipticK[m], m]	0		\text{cn}(K(m)|m)	0	
-jacobicn-0-0	JacobiCN[0, 0]	1		\text{cn}(0|0)	1	
-jacobicn-1-over-2-times-pi-0	JacobiCN[Times[Rational[1, 2], Pi], 0]	0		\text{cn}\left(\left.\frac{1}{2} \pi \right|0\right)	0	
-jacobicn-0-1	JacobiCN[0, 1]	1		\text{cn}(0|1)	1	
-jacobicn-1-over-2-times-i-times-pi-1	JacobiCN[Times[Complex[0, Rational[1, 2]], Pi], 1]	ComplexInfinity		\text{cn}((\text{Rational}[1,2] i) \pi |1)	\text{ComplexInfinity}	
-n-jacobicn-sqrt-2-over-4-times-i-2	N[JacobiCN[Complex[0, Divide[Sqrt[2], 4]], 2]]	1.068806917319438 + 0.*I		N\left[\text{cn}\left(\left.\frac{\sqrt{2}}{4} i\right|2\right)\right]	1.06881\, +0. i	
-n-jacobicn-1-over-2-times-1-plus-sqrt-2-over-2-1	N[JacobiCN[Times[Rational[1, 2], Plus[1, Divide[Sqrt[2], 2]]], Times[Power[Plus[1, Minus[Divide[Sqrt[2], 2]]], 2], Power[Plus[1, Divide[Sqrt[2], 2]], -2]]]]	0.659292746249578		N\left[\text{cn}\left(\frac{1}{2} \left(1+\frac{\sqrt{2}}{2}\right)|\frac{\left(1-\frac{\sqrt{2}}{2}\right)^2}{\left(1+\frac{\sqrt{2}}{2}\right)^2}\right)\right]	0.659293	
-n-jacobicn-sqrt-2-times-i-2	N[JacobiCN[Complex[0, Sqrt[2]], 2]]	-6.889282219354171 + 0.*I		N\left[\text{cn}\left(\left.\sqrt{2} i\right|2\right)\right]	-6.88928+0. i	
-n-jacobicn-2-times-1-plus-sqrt-2-over-2-1-minus	N[JacobiCN[Times[2, Plus[1, Divide[Sqrt[2], 2]]], Times[Power[Plus[1, Minus[Divide[Sqrt[2], 2]]], 2], Power[Plus[1, Divide[Sqrt[2], 2]], -2]]]]	-0.9691506644900215		N\left[\text{cn}\left(2 \left(1+\frac{\sqrt{2}}{2}\right)|\frac{\left(1-\frac{\sqrt{2}}{2}\right)^2}{\left(1+\frac{\sqrt{2}}{2}\right)^2}\right)\right]	-0.969151	
-symbolic-arguments-are-left-unevaluated-rather	JacobiCN[u, m]	JacobiCN[u, m]		\text{cn}(u|m)	\text{cn}(u|m)	
+id	in	out	shown	tex.in	tex.out
+a-floating-point-argument-evaluates-directly-to	N[JacobiCN[0.3, 0.5]]	0.9559858618277871		N[\text{cn}(0.3|0.5)]	0.955986
+cn-1-1-0-9	N[JacobiCN[1.1, 0.9]]	0.5856854147823068		N[\text{cn}(1.1|0.9)]	0.585685
+cn-0-7-0-2	N[JacobiCN[-0.7, 0.2]]	0.7714576886905151		N[\text{cn}(-0.7|0.2)]	0.771458
+cn-0-3-0	N[JacobiCN[0.3, 0]]	0.955336489125606		N[\text{cn}(0.3|0)]	0.955336
+cn-0-3-1	N[JacobiCN[0.3, 1]]	0.9566279119002483		N[\text{cn}(0.3|1)]	0.956628
+cn-1-2-3	N[JacobiCN[1.2, 3]]	0.8322766624170146		N[\text{cn}(1.2|3)]	0.832277
+cn-0-9-0-5	N[JacobiCN[0.9, -0.5]]	0.5800418476907171		N[\text{cn}(0.9|-0.5)]	0.580042
+cn-0-4-0-5i-0-3	N[JacobiCN[Complex[0.4, 0.5], 0.3]]	1.0302570555642738 - 0.20531591740672292*I		N[\text{cn}(0.4\, +0.5 i|0.3)]	1.03026\, -0.205316 i
+cn-0-4-0-5i-0-3-2	N[JacobiCN[Complex[0.4, -0.5], 0.3]]	1.0302570555642738 + 0.20531591740672292*I		N[\text{cn}(0.4\, -0.5 i|0.3)]	1.03026\, +0.205316 i
+cn-0-4-0-5i-0-3-3	N[JacobiCN[Complex[-0.4, 0.5], 0.3]]	1.0302570555642738 + 0.20531591740672292*I		N[\text{cn}(-0.4+0.5 i|0.3)]	1.03026\, +0.205316 i
+cn-0-4-0-5i-0-3-4	N[JacobiCN[Complex[-0.4, -0.5], 0.3]]	1.0302570555642738 - 0.20531591740672292*I		N[\text{cn}(-0.4-0.5 i|0.3)]	1.03026\, -0.205316 i
+cn-1-1-0-7i-0-3	N[JacobiCN[Complex[1.1, -0.7], 0.3]]	0.5572329487708401 + 0.5707280407647256*I		N[\text{cn}(1.1\, -0.7 i|0.3)]	0.557233\, +0.570728 i
+cn-1-1i-0-3	N[JacobiCN[Complex[1, 1], 0.3]]	0.701054852177762 - 0.8574509113879211*I		N[\text{cn}(1+i|0.3)]	0.701055\, -0.857451 i
+cn-0-2-8i-0-4	N[JacobiCN[Complex[0.2, 8], 0.4]]	0.9996419059152134 - 0.04034250210054848*I		N[\text{cn}(0.2\, +8 i|0.4)]	0.999642\, -0.0403425 i
+cn-0-2-8i-0-4-2	N[JacobiCN[Complex[0.2, -8], 0.4]]	0.9996419059152134 + 0.04034250210054848*I		N[\text{cn}(0.2\, -8 i|0.4)]	0.999642\, +0.0403425 i
+cn-5-4i-0-6	N[JacobiCN[Complex[5, 4], 0.6]]	0.5485718390719982 - 0.2917376644239183*I		N[\text{cn}(5+4 i|0.6)]	0.548572\, -0.291738 i
+cn-0-05-1-9753631352924692i-0-3	N[JacobiCN[Complex[0.05, 1.9753631352924692], 0.3]]	14.593774275386192 - 7.308992728292497*I		N[\text{cn}(0.05\, +1.97536 i|0.3)]	14.5938\, -7.30899 i
+cn-0-05-2-0653631352924693i-0-3	N[JacobiCN[Complex[0.05, 2.0653631352924693], 0.3]]	7.020863651426769 - 35.116511001616594*I		N[\text{cn}(0.05\, +2.06536 i|0.3)]	7.02086\, -35.1165 i
+cn-0-05-2-074363135292469i-0-3	N[JacobiCN[Complex[0.05, 2.074363135292469], 0.3]]	0.7298826951672125 - 36.506328374772394*I		N[\text{cn}(0.05\, +2.07436 i|0.3)]	0.729883\, -36.5063 i
+cn-0-05-2-075263135292469i-0-3	N[JacobiCN[Complex[0.05, 2.075263135292469], 0.3]]	0.07301717758492755 - 36.520782417375564*I		N[\text{cn}(0.05\, +2.07526 i|0.3)]	0.0730172\, -36.5208 i
+cn-0-3-0-2i-1-5	N[JacobiCN[Complex[0.3, 0.2], 1.5]]	0.9718189591992348 - 0.056401382801684684*I		N[\text{cn}(0.3\, +0.2 i|1.5)]	0.971819\, -0.0564014 i
+cn-0-5-0-3i-3	N[JacobiCN[Complex[0.5, -0.3], 3]]	0.8983707786639181 + 0.09918828017071427*I		N[\text{cn}(0.5\, -0.3 i|3)]	0.898371\, +0.0991883 i
+cn-0-3-0-2i-0-7	N[JacobiCN[Complex[0.3, 0.2], -0.7]]	0.9758303565524703 - 0.060926219714567215*I		N[\text{cn}(0.3\, +0.2 i|-0.7)]	0.97583\, -0.0609262 i
+cn-0-5-0-3i-3-2	N[JacobiCN[Complex[0.5, -0.3], -3]]	0.9496291897695314 + 0.19569309737975166*I		N[\text{cn}(0.5\, -0.3 i|-3)]	0.949629\, +0.195693 i
+series-jacobicn-z-m-z-0-7	Series[JacobiCN[z, m], List[z, 0, 7]]	SeriesData[z, 0, {1, 0, -1/2, 0, (1 + 4*m)/24, 0, (-1 - 44*m - 16*m^2)/720}, 0, 8, 1]		\text{Series}[\text{cn}(z|m),\{z,0,7\}]	1-\frac{z^2}{2}+\frac{1}{24} (4 m+1) z^4+\frac{1}{720} \left(-16 m^2-44 m-1\right) z^6+O\left(z^8\right)
+series-jacobicn-z-m-m-0-1	Series[JacobiCN[z, m], List[m, 0, 1]]	SeriesData[m, 0, {Cos[z], -1/8*(Sin[z]*(-2*z + Sin[2*z]))}, 0, 2, 1]		\text{Series}[\text{cn}(z|m),\{m,0,1\}]	\cos (z)-\frac{1}{8} m (\sin (z) (\sin (2 z)-2 z))+O\left(m^2\right)
+cn-3-k-over-2	JacobiCN[Times[Rational[3, 2], EllipticK[m]], m]	-((1 - m)^(1/4)/Sqrt[1 + Sqrt[1 - m]])		\text{cn}\left(\left.\frac{3}{2} K(m)\right|m\right)	-\frac{\sqrt[4]{1-m}}{\sqrt{\sqrt{1-m}+1}}
+m-greater-than-1-via-the-reciprocal-modulus	N[JacobiCN[0.3, 1.5]]	0.9572626990259849		N[\text{cn}(0.3|1.5)]	0.957263
+m-less-than-0-via-the-imaginary-modulus	N[JacobiCN[0.3, -2]]	0.9526645697911019		N[\text{cn}(0.3|-2)]	0.952665
+a-complex-argument-u	N[JacobiCN[Complex[0.3, 0.4], 0.5]]	1.0279928720079905 - 0.12377586413675586*I		N[\text{cn}(0.3\, +0.4 i|0.5)]	1.02799\, -0.123776 i
+matrixfunction-function-jacobicn-neg-1-over-3	MatrixFunction[Function[JacobiCN[Times[Complex[0, Rational[-1, 3]], Pi], Slot[1]]], List[List[1, 0], List[0, 1]]]	{{2, 0}, {0, 2}}		\text{MatrixFunction}\left[\text{cn}((\text{Rational}[-1,3] i) \pi |\text{$\#$1})\&,\left( \begin{array}{cc}  1 & 0 \\  0 & 1 \\ \end{array} \right)\right]	\left( \begin{array}{cc}  2 & 0 \\  0 & 2 \\ \end{array} \right)
+list-jacobicn-z-0-jacobicn-z-1	List[JacobiCN[z, 0], JacobiCN[z, 1]]	{Cos[z], Sech[z]}		\{\text{cn}(z|0),\text{cn}(z|1)\}	\{\cos (z),\text{sech}(z)\}
+n-jacobicn-2-1-over-3-50	N[JacobiCN[2, Rational[1, 3]], 50]	-0.21637836906745774174825957960916244242271972424401602331660429192438648475652`50.	-0.21637836906745774174825957960916244242271972424402	N\left[\text{cn}\left(2\left|\frac{1}{3}\right.\right),50\right]	-0.21637836906745774174825957960916244242271972424402
+list-jacobicn-0-m-jacobicn-1-over-2-times	List[JacobiCN[0, m], JacobiCN[Times[Rational[1, 2], EllipticK[m]], m], JacobiCN[EllipticK[m], m]]	{1, (1 - m)^(1/4)/Sqrt[1 + Sqrt[1 - m]], 0}		\left\{\text{cn}(0|m),\text{cn}\left(\left.\frac{1}{2} K(m)\right|m\right),\text{cn}(K(m)|m)\right\}	\left\{1,\frac{\sqrt[4]{1-m}}{\sqrt{\sqrt{1-m}+1}},0\right\}
+series-jacobicn-x-1-over-3-x-0-7	Series[JacobiCN[x, Rational[1, 3]], List[x, 0, 7]]	SeriesData[x, 0, {1, 0, -1/2, 0, 7/72, 0, -157/6480}, 0, 8, 1]		\text{Series}\left[\text{cn}\left(x\left|\frac{1}{3}\right.\right),\{x,0,7\}\right]	1-\frac{x^2}{2}+\frac{7 x^4}{72}-\frac{157 x^6}{6480}+O\left(x^8\right)
+series-jacobicn-1-m-m-0-3	Series[JacobiCN[1, m], List[m, 0, 3]]	SeriesData[m, 0, {Cos[1], -1/8*(Sin[1]*(-2 + Sin[2])), (-17*Cos[1] + 8*Cos[3] + Cos[5] + 16*Sin[1] + 12*Sin[3])/256, (-513*Cos[1] + 30*Cos[3] + 48*Cos[5] + 3*Cos[7] + 328*Sin[1] + 468*Sin[3] + 60*Sin[5])/12288}, 0, 4, 1]		\text{Series}[\text{cn}(1|m),\{m,0,3\}]	\cos (1)-\frac{1}{8} m (\sin (1) (\sin (2)-2))+\frac{1}{256} m^2 (16 \sin (1)+12 \sin (3)-17 \cos (1)+8 \cos (3)+\cos (5))+\frac{m^3 (328 \sin (1)+468 \sin (3)+60 \sin (5)-513 \cos (1)+30 \cos (3)+48 \cos (5)+3 \cos (7))}{12288}+O\left(m^4\right)
+d-jacobicn-u-m-m	D[JacobiCN[u, m], m]	(JacobiDN[u, m]*JacobiSN[u, m]*((-1 + m)*u + JacobiEpsilon[u, m] - m*JacobiCD[u, m]*JacobiSN[u, m]))/(2*(1 - m)*m)		\frac{\partial \text{cn}(u|m)}{\partial m}	\frac{\text{dn}(u|m) \text{sn}(u|m) (-m \text{cd}(u|m) \text{sn}(u|m)+\mathcal{E}(u|m)+(m-1) u)}{2 (1-m) m}
+u-0-is-1-for-any-m	JacobiCN[0, m]	1		\text{cn}(0|m)	1
+m-0-reduces-to-cos-u	JacobiCN[u, 0]	Cos[u]		\text{cn}(u|0)	\cos (u)
+the-quarter-period-u-elliptick-m-is-0	JacobiCN[EllipticK[m], m]	0		\text{cn}(K(m)|m)	0
+jacobicn-0-0	JacobiCN[0, 0]	1		\text{cn}(0|0)	1
+jacobicn-1-over-2-times-pi-0	JacobiCN[Times[Rational[1, 2], Pi], 0]	0		\text{cn}\left(\left.\frac{1}{2} \pi \right|0\right)	0
+jacobicn-0-1	JacobiCN[0, 1]	1		\text{cn}(0|1)	1
+jacobicn-1-over-2-times-i-times-pi-1	JacobiCN[Times[Complex[0, Rational[1, 2]], Pi], 1]	ComplexInfinity		\text{cn}((\text{Rational}[1,2] i) \pi |1)	\text{ComplexInfinity}
+n-jacobicn-sqrt-2-over-4-times-i-2	N[JacobiCN[Complex[0, Divide[Sqrt[2], 4]], 2]]	1.068806917319438 + 0.*I		N\left[\text{cn}\left(\left.\frac{\sqrt{2}}{4} i\right|2\right)\right]	1.06881\, +0. i
+n-jacobicn-1-over-2-times-1-plus-sqrt-2-over-2-1	N[JacobiCN[Times[Rational[1, 2], Plus[1, Divide[Sqrt[2], 2]]], Times[Power[Plus[1, Minus[Divide[Sqrt[2], 2]]], 2], Power[Plus[1, Divide[Sqrt[2], 2]], -2]]]]	0.659292746249578		N\left[\text{cn}\left(\frac{1}{2} \left(1+\frac{\sqrt{2}}{2}\right)|\frac{\left(1-\frac{\sqrt{2}}{2}\right)^2}{\left(1+\frac{\sqrt{2}}{2}\right)^2}\right)\right]	0.659293
+n-jacobicn-sqrt-2-times-i-2	N[JacobiCN[Complex[0, Sqrt[2]], 2]]	-6.889282219354171 + 0.*I		N\left[\text{cn}\left(\left.\sqrt{2} i\right|2\right)\right]	-6.88928+0. i
+n-jacobicn-2-times-1-plus-sqrt-2-over-2-1-minus	N[JacobiCN[Times[2, Plus[1, Divide[Sqrt[2], 2]]], Times[Power[Plus[1, Minus[Divide[Sqrt[2], 2]]], 2], Power[Plus[1, Divide[Sqrt[2], 2]], -2]]]]	-0.9691506644900215		N\left[\text{cn}\left(2 \left(1+\frac{\sqrt{2}}{2}\right)|\frac{\left(1-\frac{\sqrt{2}}{2}\right)^2}{\left(1+\frac{\sqrt{2}}{2}\right)^2}\right)\right]	-0.969151
+symbolic-arguments-are-left-unevaluated-rather	JacobiCN[u, m]	JacobiCN[u, m]		\text{cn}(u|m)	\text{cn}(u|m)

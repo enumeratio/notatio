@@ -1,11 +1,11 @@
-id	in	out	shown	tex.in	tex.out	verdict
-n-artanh-1-over-2-50	N[ArcTanh[Rational[1, 2]], 50]	0.54930614433405484569762261846126285232374527891137472586734716681874714660931`50.	0.54930614433405484569762261846126285232374527891137	N\left[\tanh ^{-1}\left(\frac{1}{2}\right),50\right]	0.54930614433405484569762261846126285232374527891137	
-artanh-positiveinfinity	ArcTanh[Infinity]	(-1/2*I)*Pi		\tanh ^{-1}(\infty )	-\frac{i \pi }{2}	
-artanh-0	ArcTanh[0]	0		\tanh ^{-1}(0)	0	
-d-artanh-x-x	D[ArcTanh[x], x]	(1 - x^2)^(-1)		\frac{\partial \tanh ^{-1}(x)}{\partial x}	\frac{1}{1-x^2}	
-fullsimplify-neg-1-over-x-times-y-plus-1-times-x	FullSimplify[Plus[Minus[Times[Divide[1, Plus[Times[x, y], 1]], Plus[x, y]]], Tanh[Plus[ArcTanh[x], ArcTanh[y]]]]]	0		\text{FullSimplify}\left[-\left(\frac{1}{x y+1} (x+y)\right)+\tanh \left(\tanh ^{-1}(x)+\tanh ^{-1}(y)\right)\right]	0	
-trigtoexp-artanh-z	TrigToExp[ArcTanh[z]]	-1/2*Log[1 - z] + Log[1 + z]/2		\text{TrigToExp}\left[\tanh ^{-1}(z)\right]	\frac{1}{2} \log (z+1)-\frac{1}{2} \log (1-z)	disagree
-integrate-artanh-x-x-nothing-nothing	Integrate[ArcTanh[x], x]	x*ArcTanh[x] + Log[1 - x^2]/2		\int \tanh ^{-1}(x) \, dx	\frac{1}{2} \log \left(1-x^2\right)+x \tanh ^{-1}(x)	
-artanh-2	ArcTanh[2]	ArcTanh[2]		\tanh ^{-1}(2)	\tanh ^{-1}(2)	
-artanh-neg-2	ArcTanh[-2]	-ArcTanh[2]		\tanh ^{-1}(-2)	-\tanh ^{-1}(2)	
-artanh-complexinfinity-is-indeterminate-the-sign	ArcTanh[ComplexInfinity]	Indeterminate		\tanh ^{-1}(\text{ComplexInfinity})	\text{Indeterminate}	
+id	in	out	shown	tex.in	tex.out
+n-artanh-1-over-2-50	N[ArcTanh[Rational[1, 2]], 50]	0.54930614433405484569762261846126285232374527891137472586734716681874714660931`50.	0.54930614433405484569762261846126285232374527891137	N\left[\tanh ^{-1}\left(\frac{1}{2}\right),50\right]	0.54930614433405484569762261846126285232374527891137
+artanh-positiveinfinity	ArcTanh[Infinity]	(-1/2*I)*Pi		\tanh ^{-1}(\infty )	-\frac{i \pi }{2}
+artanh-0	ArcTanh[0]	0		\tanh ^{-1}(0)	0
+d-artanh-x-x	D[ArcTanh[x], x]	(1 - x^2)^(-1)		\frac{\partial \tanh ^{-1}(x)}{\partial x}	\frac{1}{1-x^2}
+fullsimplify-neg-1-over-x-times-y-plus-1-times-x	FullSimplify[Plus[Minus[Times[Divide[1, Plus[Times[x, y], 1]], Plus[x, y]]], Tanh[Plus[ArcTanh[x], ArcTanh[y]]]]]	0		\text{FullSimplify}\left[-\left(\frac{1}{x y+1} (x+y)\right)+\tanh \left(\tanh ^{-1}(x)+\tanh ^{-1}(y)\right)\right]	0
+trigtoexp-artanh-z	TrigToExp[ArcTanh[z]]	-1/2*Log[1 - z] + Log[1 + z]/2		\text{TrigToExp}\left[\tanh ^{-1}(z)\right]	\frac{1}{2} \log (z+1)-\frac{1}{2} \log (1-z)
+integrate-artanh-x-x-nothing-nothing	Integrate[ArcTanh[x], x]	x*ArcTanh[x] + Log[1 - x^2]/2		\int \tanh ^{-1}(x) \, dx	\frac{1}{2} \log \left(1-x^2\right)+x \tanh ^{-1}(x)
+artanh-2	ArcTanh[2]	ArcTanh[2]		\tanh ^{-1}(2)	\tanh ^{-1}(2)
+artanh-neg-2	ArcTanh[-2]	-ArcTanh[2]		\tanh ^{-1}(-2)	-\tanh ^{-1}(2)
+artanh-complexinfinity-is-indeterminate-the-sign	ArcTanh[ComplexInfinity]	Indeterminate		\tanh ^{-1}(\text{ComplexInfinity})	\text{Indeterminate}

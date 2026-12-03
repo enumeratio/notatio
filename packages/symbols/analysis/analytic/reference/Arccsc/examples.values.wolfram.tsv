@@ -1,33 +1,33 @@
-id	in	out	shown	tex.in	tex.out	verdict
-arccsc-1	ArcCsc[1]	Pi/2		\csc ^{-1}(1)	\frac{\pi }{2}	
-arccsc-2	ArcCsc[2]	Pi/6		\csc ^{-1}(2)	\frac{\pi }{6}	
-arccsc-neg-3-is-odd	ArcCsc[-3]					
-arccsc-sqrt-2-pi-4	ArcCsc[Sqrt[2]]	Pi/4		\csc ^{-1}\left(\sqrt{2}\right)	\frac{\pi }{4}	
-an-odd-function	ArcCsc[-2]	-1/6*Pi		\csc ^{-1}(-2)	-\frac{\pi }{6}	
-inside-1-1-the-value-is-complex	ArcCsc[0.5]	1.5707963267948966 - 1.3169578969248166*I		\csc ^{-1}(0.5)	1.5708\, -1.31696 i	
-arccsc-positiveinfinity	ArcCsc[Infinity]	0		\csc ^{-1}(\infty )	0	
-a-pole-arccsc-0-is-complex-infinity	ArcCsc[0]	ComplexInfinity		\csc ^{-1}(0)	\text{ComplexInfinity}	
-derivative-for-real-x-1	D[ArcCsc[x], x]	-(1/(Sqrt[1 - x^(-2)]*x^2))		\frac{\partial \csc ^{-1}(x)}{\partial x}	-\frac{1}{\sqrt{1-\frac{1}{x^2}} x^2}	
-n-arccsc-5-50	N[ArcCsc[5], 50]	0.20135792079033079145512555221762341024003808140222838625725124345560937462884`50.	0.20135792079033079145512555221762341024003808140223	N\left[\csc ^{-1}(5),50\right]	0.20135792079033079145512555221762341024003808140223	
-arccsc-list-list-sqrt-2-neg-sqrt-2-list-0-neg	ArcCsc[List[List[Sqrt[2], Minus[Sqrt[2]]], List[0, Minus[Sqrt[2]]]]]	{{Pi/4, -1/4*Pi}, {ComplexInfinity, -1/4*Pi}}		\csc ^{-1}\left(\left( \begin{array}{cc}  \sqrt{2} & -\sqrt{2} \\  0 & -\sqrt{2} \\ \end{array} \right)\right)	\left( \begin{array}{cc}  \frac{\pi }{4} & -\frac{\pi }{4} \\  \text{ComplexInfinity} & -\frac{\pi }{4} \\ \end{array} \right)	
-list-arccsc-neg-sqrt-2-arccsc-neg-2-over-3-times	List[ArcCsc[Minus[Sqrt[2]]], ArcCsc[Times[Rational[-2, 3], Sqrt[3]]], ArcCsc[Times[Rational[2, 3], Sqrt[3]]], ArcCsc[Sqrt[2]]]	{-1/4*Pi, -1/3*Pi, Pi/3, Pi/4}		\left\{\csc ^{-1}\left(-\sqrt{2}\right),\csc ^{-1}\left(-\frac{2}{3} \sqrt{3}\right),\csc ^{-1}\left(\frac{2}{3} \sqrt{3}\right),\csc ^{-1}\left(\sqrt{2}\right)\right\}	\left\{-\frac{\pi }{4},-\frac{\pi }{3},\frac{\pi }{3},\frac{\pi }{4}\right\}	
-arccsc-complexinfinity	ArcCsc[ComplexInfinity]	0		\csc ^{-1}(\text{ComplexInfinity})	0	
-arccsc-list-1-neg-1-0	ArcCsc[List[1, -1, 0]]	{Pi/2, -1/2*Pi, ComplexInfinity}		\csc ^{-1}(\{1,-1,0\})	\left\{\frac{\pi }{2},-\frac{\pi }{2},\text{ComplexInfinity}\right\}	
-matrixfunction-function-arccsc-1-1-list-list	MatrixFunction[Function[ArcCsc[Slot[1]]], List[List[Sqrt[2], Minus[Sqrt[2]]], List[0, Minus[Sqrt[2]]]]]	{{Pi/4, -1/4*Pi}, {0, -1/4*Pi}}		\text{MatrixFunction}\left[\csc ^{-1}(\text{$\#$1})\&,\left( \begin{array}{cc}  \sqrt{2} & -\sqrt{2} \\  0 & -\sqrt{2} \\ \end{array} \right)\right]	\left( \begin{array}{cc}  \frac{\pi }{4} & -\frac{\pi }{4} \\  0 & -\frac{\pi }{4} \\ \end{array} \right)	
-arccsc-1-over-2	ArcCsc[Rational[1, 2]]	ArcCsc[1/2]		\csc ^{-1}\left(\frac{1}{2}\right)	\csc ^{-1}\left(\frac{1}{2}\right)	
-arccsc-neg-1-over-2	ArcCsc[Rational[-1, 2]]	-ArcCsc[1/2]		\csc ^{-1}\left(-\frac{1}{2}\right)	-\csc ^{-1}\left(\frac{1}{2}\right)	
-undoes-csc-csc-arccsc-x-x	(Csc[ArcCsc[2]] == 2)	True		\csc \left(\csc ^{-1}(2)\right)=2	\text{True}	
-arccsc-neg-1	ArcCsc[-1]	-1/2*Pi		\csc ^{-1}(-1)	-\frac{\pi }{2}	
-arccsc-neg-sqrt-2-plus-sqrt-6	ArcCsc[Plus[Minus[Sqrt[2]], Sqrt[6]]]	-ArcCsc[Sqrt[2] - Sqrt[6]]		\csc ^{-1}\left(-\sqrt{2}+\sqrt{6}\right)	-\csc ^{-1}\left(\sqrt{2}-\sqrt{6}\right)	
-arccsc-neg-sqrt-6-plus-sqrt-2	ArcCsc[Plus[Minus[Sqrt[6]], Sqrt[2]]]	ArcCsc[Sqrt[2] - Sqrt[6]]		\csc ^{-1}\left(-\sqrt{6}+\sqrt{2}\right)	\csc ^{-1}\left(\sqrt{2}-\sqrt{6}\right)	
-arccsc-2-times-sqrt-1-over-2-plus-sqrt-2	ArcCsc[Times[2, Sqrt[Divide[1, Plus[2, Sqrt[2]]]]]]	ArcCsc[2/Sqrt[2 + Sqrt[2]]]		\csc ^{-1}\left(2 \sqrt{\frac{1}{2+\sqrt{2}}}\right)	\csc ^{-1}\left(\frac{2}{\sqrt{2+\sqrt{2}}}\right)	
-arccsc-neg-2-times-sqrt-1-over-2-plus-sqrt-2	ArcCsc[Times[-2, Sqrt[Divide[1, Plus[2, Sqrt[2]]]]]]	-ArcCsc[2/Sqrt[2 + Sqrt[2]]]		\csc ^{-1}\left(-2 \sqrt{\frac{1}{2+\sqrt{2}}}\right)	-\csc ^{-1}\left(\frac{2}{\sqrt{2+\sqrt{2}}}\right)	disagree
-arccsc-2-over-3-times-sqrt-3	ArcCsc[Times[Rational[2, 3], Sqrt[3]]]	Pi/3		\csc ^{-1}\left(\frac{2}{3} \sqrt{3}\right)	\frac{\pi }{3}	
-arccsc-neg-2-over-3-times-sqrt-3	ArcCsc[Times[Rational[-2, 3], Sqrt[3]]]	-1/3*Pi		\csc ^{-1}\left(-\frac{2}{3} \sqrt{3}\right)	-\frac{\pi }{3}	
-arccsc-neg-1-plus-sqrt-5	ArcCsc[Plus[-1, Sqrt[5]]]	(3*Pi)/10		\csc ^{-1}\left(-1+\sqrt{5}\right)	\frac{3 \pi }{10}	
-arccsc-1-minus-sqrt-5	ArcCsc[Plus[1, Minus[Sqrt[5]]]]	(-3*Pi)/10		\csc ^{-1}\left(1-\sqrt{5}\right)	-\frac{3 \pi }{10}	
-arccsc-neg-sqrt-2	ArcCsc[Minus[Sqrt[2]]]	-1/4*Pi		\csc ^{-1}\left(-\sqrt{2}\right)	-\frac{\pi }{4}	
-arccsc-sqrt-2-plus-neg-2-over-5-times-sqrt-5	ArcCsc[Sqrt[Plus[2, Times[Rational[-2, 5], Sqrt[5]]]]]	ArcCsc[Sqrt[2 - 2/Sqrt[5]]]		\csc ^{-1}\left(\sqrt{2-\frac{2}{5} \sqrt{5}}\right)	\csc ^{-1}\left(\sqrt{2-\frac{2}{\sqrt{5}}}\right)	
-arccsc-neg-sqrt-2-plus-neg-2-over-5-times-sqrt-5	ArcCsc[Minus[Sqrt[Plus[2, Times[Rational[-2, 5], Sqrt[5]]]]]]	-ArcCsc[Sqrt[2 - 2/Sqrt[5]]]		\csc ^{-1}\left(-\sqrt{2-\frac{2}{5} \sqrt{5}}\right)	-\csc ^{-1}\left(\sqrt{2-\frac{2}{\sqrt{5}}}\right)	
-arccsc-sqrt-2-plus-2-over-5-times-sqrt-5	ArcCsc[Sqrt[Plus[2, Times[Rational[2, 5], Sqrt[5]]]]]	ArcCsc[Sqrt[2 + 2/Sqrt[5]]]		\csc ^{-1}\left(\sqrt{2+\frac{2}{5} \sqrt{5}}\right)	\csc ^{-1}\left(\sqrt{2+\frac{2}{\sqrt{5}}}\right)	
-arccsc-neg-sqrt-2-plus-2-over-5-times-sqrt-5	ArcCsc[Minus[Sqrt[Plus[2, Times[Rational[2, 5], Sqrt[5]]]]]]	-ArcCsc[Sqrt[2 + 2/Sqrt[5]]]		\csc ^{-1}\left(-\sqrt{2+\frac{2}{5} \sqrt{5}}\right)	-\csc ^{-1}\left(\sqrt{2+\frac{2}{\sqrt{5}}}\right)	
+id	in	out	shown	tex.in	tex.out
+arccsc-1	ArcCsc[1]	Pi/2		\csc ^{-1}(1)	\frac{\pi }{2}
+arccsc-2	ArcCsc[2]	Pi/6		\csc ^{-1}(2)	\frac{\pi }{6}
+arccsc-neg-3-is-odd	ArcCsc[-3]	-ArcCsc[3]		\csc ^{-1}(-3)	-\csc ^{-1}(3)
+arccsc-sqrt-2-pi-4	ArcCsc[Sqrt[2]]	Pi/4		\csc ^{-1}\left(\sqrt{2}\right)	\frac{\pi }{4}
+an-odd-function	ArcCsc[-2]	-1/6*Pi		\csc ^{-1}(-2)	-\frac{\pi }{6}
+inside-1-1-the-value-is-complex	ArcCsc[0.5]	1.5707963267948966 - 1.3169578969248166*I		\csc ^{-1}(0.5)	1.5708\, -1.31696 i
+arccsc-positiveinfinity	ArcCsc[Infinity]	0		\csc ^{-1}(\infty )	0
+a-pole-arccsc-0-is-complex-infinity	ArcCsc[0]	ComplexInfinity		\csc ^{-1}(0)	\text{ComplexInfinity}
+derivative-for-real-x-1	D[ArcCsc[x], x]	-(1/(Sqrt[1 - x^(-2)]*x^2))		\frac{\partial \csc ^{-1}(x)}{\partial x}	-\frac{1}{\sqrt{1-\frac{1}{x^2}} x^2}
+n-arccsc-5-50	N[ArcCsc[5], 50]	0.20135792079033079145512555221762341024003808140222838625725124345560937462884`50.	0.20135792079033079145512555221762341024003808140223	N\left[\csc ^{-1}(5),50\right]	0.20135792079033079145512555221762341024003808140223
+arccsc-list-list-sqrt-2-neg-sqrt-2-list-0-neg	ArcCsc[List[List[Sqrt[2], Minus[Sqrt[2]]], List[0, Minus[Sqrt[2]]]]]	{{Pi/4, -1/4*Pi}, {ComplexInfinity, -1/4*Pi}}		\csc ^{-1}\left(\left( \begin{array}{cc}  \sqrt{2} & -\sqrt{2} \\  0 & -\sqrt{2} \\ \end{array} \right)\right)	\left( \begin{array}{cc}  \frac{\pi }{4} & -\frac{\pi }{4} \\  \text{ComplexInfinity} & -\frac{\pi }{4} \\ \end{array} \right)
+list-arccsc-neg-sqrt-2-arccsc-neg-2-over-3-times	List[ArcCsc[Minus[Sqrt[2]]], ArcCsc[Times[Rational[-2, 3], Sqrt[3]]], ArcCsc[Times[Rational[2, 3], Sqrt[3]]], ArcCsc[Sqrt[2]]]	{-1/4*Pi, -1/3*Pi, Pi/3, Pi/4}		\left\{\csc ^{-1}\left(-\sqrt{2}\right),\csc ^{-1}\left(-\frac{2}{3} \sqrt{3}\right),\csc ^{-1}\left(\frac{2}{3} \sqrt{3}\right),\csc ^{-1}\left(\sqrt{2}\right)\right\}	\left\{-\frac{\pi }{4},-\frac{\pi }{3},\frac{\pi }{3},\frac{\pi }{4}\right\}
+arccsc-complexinfinity	ArcCsc[ComplexInfinity]	0		\csc ^{-1}(\text{ComplexInfinity})	0
+arccsc-list-1-neg-1-0	ArcCsc[List[1, -1, 0]]	{Pi/2, -1/2*Pi, ComplexInfinity}		\csc ^{-1}(\{1,-1,0\})	\left\{\frac{\pi }{2},-\frac{\pi }{2},\text{ComplexInfinity}\right\}
+matrixfunction-function-arccsc-1-1-list-list	MatrixFunction[Function[ArcCsc[Slot[1]]], List[List[Sqrt[2], Minus[Sqrt[2]]], List[0, Minus[Sqrt[2]]]]]	{{Pi/4, -1/4*Pi}, {0, -1/4*Pi}}		\text{MatrixFunction}\left[\csc ^{-1}(\text{$\#$1})\&,\left( \begin{array}{cc}  \sqrt{2} & -\sqrt{2} \\  0 & -\sqrt{2} \\ \end{array} \right)\right]	\left( \begin{array}{cc}  \frac{\pi }{4} & -\frac{\pi }{4} \\  0 & -\frac{\pi }{4} \\ \end{array} \right)
+arccsc-1-over-2	ArcCsc[Rational[1, 2]]	ArcCsc[1/2]		\csc ^{-1}\left(\frac{1}{2}\right)	\csc ^{-1}\left(\frac{1}{2}\right)
+arccsc-neg-1-over-2	ArcCsc[Rational[-1, 2]]	-ArcCsc[1/2]		\csc ^{-1}\left(-\frac{1}{2}\right)	-\csc ^{-1}\left(\frac{1}{2}\right)
+undoes-csc-csc-arccsc-x-x	(Csc[ArcCsc[2]] == 2)	True		\csc \left(\csc ^{-1}(2)\right)=2	\text{True}
+arccsc-neg-1	ArcCsc[-1]	-1/2*Pi		\csc ^{-1}(-1)	-\frac{\pi }{2}
+arccsc-neg-sqrt-2-plus-sqrt-6	ArcCsc[Plus[Minus[Sqrt[2]], Sqrt[6]]]	-ArcCsc[Sqrt[2] - Sqrt[6]]		\csc ^{-1}\left(-\sqrt{2}+\sqrt{6}\right)	-\csc ^{-1}\left(\sqrt{2}-\sqrt{6}\right)
+arccsc-neg-sqrt-6-plus-sqrt-2	ArcCsc[Plus[Minus[Sqrt[6]], Sqrt[2]]]	ArcCsc[Sqrt[2] - Sqrt[6]]		\csc ^{-1}\left(-\sqrt{6}+\sqrt{2}\right)	\csc ^{-1}\left(\sqrt{2}-\sqrt{6}\right)
+arccsc-2-times-sqrt-1-over-2-plus-sqrt-2	ArcCsc[Times[2, Sqrt[Divide[1, Plus[2, Sqrt[2]]]]]]	ArcCsc[2/Sqrt[2 + Sqrt[2]]]		\csc ^{-1}\left(2 \sqrt{\frac{1}{2+\sqrt{2}}}\right)	\csc ^{-1}\left(\frac{2}{\sqrt{2+\sqrt{2}}}\right)
+arccsc-neg-2-times-sqrt-1-over-2-plus-sqrt-2	ArcCsc[Times[-2, Sqrt[Divide[1, Plus[2, Sqrt[2]]]]]]	-ArcCsc[2/Sqrt[2 + Sqrt[2]]]		\csc ^{-1}\left(-2 \sqrt{\frac{1}{2+\sqrt{2}}}\right)	-\csc ^{-1}\left(\frac{2}{\sqrt{2+\sqrt{2}}}\right)
+arccsc-2-over-3-times-sqrt-3	ArcCsc[Times[Rational[2, 3], Sqrt[3]]]	Pi/3		\csc ^{-1}\left(\frac{2}{3} \sqrt{3}\right)	\frac{\pi }{3}
+arccsc-neg-2-over-3-times-sqrt-3	ArcCsc[Times[Rational[-2, 3], Sqrt[3]]]	-1/3*Pi		\csc ^{-1}\left(-\frac{2}{3} \sqrt{3}\right)	-\frac{\pi }{3}
+arccsc-neg-1-plus-sqrt-5	ArcCsc[Plus[-1, Sqrt[5]]]	(3*Pi)/10		\csc ^{-1}\left(-1+\sqrt{5}\right)	\frac{3 \pi }{10}
+arccsc-1-minus-sqrt-5	ArcCsc[Plus[1, Minus[Sqrt[5]]]]	(-3*Pi)/10		\csc ^{-1}\left(1-\sqrt{5}\right)	-\frac{3 \pi }{10}
+arccsc-neg-sqrt-2	ArcCsc[Minus[Sqrt[2]]]	-1/4*Pi		\csc ^{-1}\left(-\sqrt{2}\right)	-\frac{\pi }{4}
+arccsc-sqrt-2-plus-neg-2-over-5-times-sqrt-5	ArcCsc[Sqrt[Plus[2, Times[Rational[-2, 5], Sqrt[5]]]]]	ArcCsc[Sqrt[2 - 2/Sqrt[5]]]		\csc ^{-1}\left(\sqrt{2-\frac{2}{5} \sqrt{5}}\right)	\csc ^{-1}\left(\sqrt{2-\frac{2}{\sqrt{5}}}\right)
+arccsc-neg-sqrt-2-plus-neg-2-over-5-times-sqrt-5	ArcCsc[Minus[Sqrt[Plus[2, Times[Rational[-2, 5], Sqrt[5]]]]]]	-ArcCsc[Sqrt[2 - 2/Sqrt[5]]]		\csc ^{-1}\left(-\sqrt{2-\frac{2}{5} \sqrt{5}}\right)	-\csc ^{-1}\left(\sqrt{2-\frac{2}{\sqrt{5}}}\right)
+arccsc-sqrt-2-plus-2-over-5-times-sqrt-5	ArcCsc[Sqrt[Plus[2, Times[Rational[2, 5], Sqrt[5]]]]]	ArcCsc[Sqrt[2 + 2/Sqrt[5]]]		\csc ^{-1}\left(\sqrt{2+\frac{2}{5} \sqrt{5}}\right)	\csc ^{-1}\left(\sqrt{2+\frac{2}{\sqrt{5}}}\right)
+arccsc-neg-sqrt-2-plus-2-over-5-times-sqrt-5	ArcCsc[Minus[Sqrt[Plus[2, Times[Rational[2, 5], Sqrt[5]]]]]]	-ArcCsc[Sqrt[2 + 2/Sqrt[5]]]		\csc ^{-1}\left(-\sqrt{2+\frac{2}{5} \sqrt{5}}\right)	-\csc ^{-1}\left(\sqrt{2+\frac{2}{\sqrt{5}}}\right)
