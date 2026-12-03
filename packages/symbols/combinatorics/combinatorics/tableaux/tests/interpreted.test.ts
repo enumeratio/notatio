@@ -8,15 +8,10 @@ import { COMPILED } from "../src/statistics.compiled.generated.js";
 // only map over the rows and flatten them, and index the integer lists that come out, since the
 // compiler cannot index a list of lists.
 //
-// At compute-engine 0.204.5 four do not compile (census `dxbump204-census`): `IndexOf` of a value the interpreter may hold
-// exactly (PathLengthToLargestEntry, RowOfLargestEntry, TopToRandomEigenvalue) and `Determinant` of a list of lists of
-// run-time length (MatrixDeterminant). They leave the list when the compiler takes the shape.
-const INTERPRETED: string[] = [
-  "MatrixDeterminant",
-  "PathLengthToLargestEntry",
-  "RowOfLargestEntry",
-  "TopToRandomEigenvalue",
-];
+// At compute-engine 0.208.0 three do not compile (census `dxbump208`): `IndexOf` of a value the interpreter may hold
+// exactly (PathLengthToLargestEntry, RowOfLargestEntry) and `Determinant` of a list of lists of run-time length
+// (MatrixDeterminant). They leave the list when the compiler takes the shape.
+const INTERPRETED: string[] = ["MatrixDeterminant", "PathLengthToLargestEntry", "RowOfLargestEntry"];
 
 // The compiled file is built, and empty until the package's build has run.
 test.skipIf(Object.keys(COMPILED).length === 0)(

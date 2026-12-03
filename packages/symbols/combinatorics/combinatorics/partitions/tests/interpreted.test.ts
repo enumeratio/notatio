@@ -11,24 +11,8 @@ import { COMPILED } from "../src/statistics.compiled.generated.js";
 // `Min` needs a `list<…>` type on its `bind`: the default `collection` is not indexable to the compiler.
 // The exact counts (`Definition.exact`) compile over BigInts elsewhere: tests/statistics-exact.test.ts lists those that do not.
 //
-// At compute-engine 0.204.5 twelve do not compile: a list of rows given to an `Apply` parameter typed as a list of
-// integers (census bucket U2d: MultisetPartitionCount, ChompGrundyValue, SquareRemovalGrundyValue, ...) and a row at an
-// index known at run time (U2e: OrderedRefinementCount, ...). The census ('dxbump204-census') names them; they leave the
-// list when compute-engine's compiler takes the shape (a fix on its main, after 0.204.5).
-const INTERPRETED: string[] = [
-  "ChompGrundyValue",
-  "ColoredEndofunctionCount",
-  "MultisetPartitionCount",
-  "NonnegativeIntegerMatrixCountWithDecreasingColumnSums",
-  "OrderedRefinementCount",
-  "OrderedSetPartitionCountWithDecreasingBlockSums",
-  "SemistandardTableauCountWithContent",
-  "SmallestOddRestrictionDepth",
-  "SquareRemovalGrundyValue",
-  "StandardTableauCountWithNoConsecutiveEntriesInOneRow",
-  "WordCountWithoutThreeConsecutiveIncreasingLetters",
-  "ZeroOneMatrixCountWithDecreasingColumnSums",
-];
+// At compute-engine 0.208.0 every one compiles.
+const INTERPRETED: string[] = [];
 
 // The compiled file is built, and empty until the package's build has run.
 test.skipIf(Object.keys(COMPILED).length === 0)(

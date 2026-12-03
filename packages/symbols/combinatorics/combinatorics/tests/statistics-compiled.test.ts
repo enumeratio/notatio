@@ -481,8 +481,8 @@ for (const definition of compiledDefinitions) {
 
 // The spectrum heads (the distinct eigenvalue count and the top multiplicity of the Laplacian and of the distance
 // Laplacian) work modulo primes in their compiled code, so they answer past 2^53 in a moment. Interpreted they take
-// tens of seconds each, even on 4 vertices: the answers run when the heads compile (compute-engine 0.200.1 takes their
-// graph input, a tuple with a list of pairs, but declines the matrix they build), or under DEEP_TESTS.
+// tens of seconds each, even on 4 vertices: the answers run when the heads compile (compute-engine 0.208.0 does, once
+// the matrix they build is a typed list of rows), or under DEEP_TESTS.
 const SPECTRUM_HEADS = [
   "DistinctLaplacianEigenvalueCount",
   "MaximumLaplacianEigenvalueMultiplicity",
@@ -510,9 +510,8 @@ const pathGraph = (n: number) =>
     pairsOf(n).filter(([u, v]) => v === u! + 1),
   );
 
-test("the spectrum heads are interpreted: the compiler declines the matrix they build", () => {
-  // compute-engine 0.200.1: "a list of lists of run-time length" (the Laplacian is built in the program).
-  expect(spectrumCompiled).toBe(false);
+test("the spectrum heads compile", () => {
+  expect(spectrumCompiled).toBe(true);
 });
 
 test.runIf(DEEP || spectrumCompiled)("the spectrum heads answer the complete graph and the path on 4 vertices", () => {
