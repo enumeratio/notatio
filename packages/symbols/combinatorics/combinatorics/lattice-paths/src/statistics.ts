@@ -732,9 +732,17 @@ const forInjectives = (dimension: (top: MathJSON, length: MathJSON) => MathJSON)
     upTo(vertexCount),
     bindList(
       "top",
+      // The least x whose syzygy reaches past v - 1. Reduced from `Join(…, [v - 1])`, not `Min`: the compiler types a `Min` of a
+      // list `integer | nan`, and a row built from it is no row of integers. The last position v - 1 reaches past itself whenever the
+      // series entry there is positive, which it always is, so the sentinel never wins.
       [
-        "Min",
-        where(["Range", 0, subtract("v", 1), 1], greater(add("x", at(add("x", 1), "series")), subtract("v", 1)), "x"),
+        "Reduce",
+        [
+          "Join",
+          where(["Range", 0, subtract("v", 1), 1], greater(add("x", at(add("x", 1), "series")), subtract("v", 1)), "x"),
+          ["List", subtract("v", 1)],
+        ],
+        ["Function", ["Min", "m", "n"], "m", "n"],
       ],
       dimension("top", subtract("v", "top")),
       "integer",

@@ -13,6 +13,7 @@ import {
   bindList,
   equals,
   floored,
+  fold,
   forEach,
   greater,
   length,
@@ -802,19 +803,26 @@ const characteristicCoefficients = (name: string): MathJSON =>
           vertices,
           forEach(
             vertices,
-            signedSum(sumOver(vertices, times(entry(name, "i", "l"), entry("state", "l", "j")), "l")),
+            // A fold, not `signedSum`: a row of the product is an argument the compiler reads as a row of integers only when
+            // its entries are provably integers, and it types the `Max` of `signedSum` a number.
+            fold(vertices, 0, add("a", times(entry(name, "i", "l"), entry("state", "l", "j"))), "a", "l"),
             "j",
           ),
           "i",
         ),
         bind(
           "coefficient",
-          add(
-            ["Divide", subtract(0, signedSum(sumOver(vertices, entry("product", "i", "i"), "i"))), "k"],
-            rangeGuard(
-              times(times(2, times("n", "n")), times(largestEntry(name, "i", "l"), largestEntry("state", "i", "l"))),
+          // Exact, and a `Floor` of it, so the compiler reads the coefficient as an integer (a quotient, and a sum with the
+          // guard, are numbers to it).
+          [
+            "Floor",
+            add(
+              ["Divide", subtract(0, signedSum(sumOver(vertices, entry("product", "i", "i"), "i"))), "k"],
+              rangeGuard(
+                times(times(2, times("n", "n")), times(largestEntry(name, "i", "l"), largestEntry("state", "i", "l"))),
+              ),
             ),
-          ),
+          ],
           [
             "Join",
             forEach(
@@ -946,7 +954,7 @@ const gcdRound: MathJSON = bindList(
                   bind(
                     "content",
                     add(
-                      ["Max", ["GCD", forEach(polynomialPositions, ["Abs", at("j", "cancelled")], "j")], 1],
+                      ["Max", fold(polynomialPositions, 0, ["GCD", "a", ["Abs", at("j", "cancelled")]], "a", "j"), 1],
                       rangeGuard(
                         add(
                           times(
@@ -960,7 +968,12 @@ const gcdRound: MathJSON = bindList(
                         ),
                       ),
                     ),
-                    ["List", forEach(polynomialPositions, ["Divide", at("j", "cancelled"), "content"], "j"), "back"],
+                    // Exact, and a `Floor` of it: the compiler reads a row of integers only from integer entries.
+                    [
+                      "List",
+                      forEach(polynomialPositions, ["Floor", ["Divide", at("j", "cancelled"), "content"]], "j"),
+                      "back",
+                    ],
                     "integer",
                   ),
                 ),
@@ -1131,19 +1144,25 @@ const modularCoefficients = (name: string): MathJSON =>
             times(
               ["Mod", subtract(0, sumOver(vertices, entry("product", "i", "i"), "i")), "prime"],
               [
-                "Divide",
-                add(
-                  times(
-                    sumOver(
-                      ["Range", 1, "k"],
-                      times("t", times(one(less("t", "k")), one(equals(["Mod", add(times("t", "prime"), 1), "k"], 0)))),
-                      "t",
+                "Floor",
+                [
+                  "Divide",
+                  add(
+                    times(
+                      sumOver(
+                        ["Range", 1, "k"],
+                        times(
+                          "t",
+                          times(one(less("t", "k")), one(equals(["Mod", add(times("t", "prime"), 1), "k"], 0))),
+                        ),
+                        "t",
+                      ),
+                      "prime",
                     ),
-                    "prime",
+                    1,
                   ),
-                  1,
-                ),
-                "k",
+                  "k",
+                ],
               ],
             ),
             "prime",
@@ -1692,7 +1711,9 @@ const automorphisms: MathJSON = forEach(
     permutationRanks,
     ["Function", bindList("p", permutationOfRank("q"), equals(edgesPreserved, length("edges"))), "q"],
   ],
-  bindList("p", permutationOfRank("q"), "p"),
+  // Read back entry by entry through `Floor`, so that a row of the list `auts` has entries the compiler proves integers: the
+  // digits of `lexUnrank` are quotients, whose lane a typed parameter does not change.
+  bindList("p", permutationOfRank("q"), forEach(vertices, ["Floor", at("j", "p")], "j")),
   "q",
 );
 /** `body` reading the list of automorphisms as `auts`; the graph with no vertices gives `otherwise`. */

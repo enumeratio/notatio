@@ -1238,42 +1238,49 @@ const distinctWeightTable: MathJSON = bind(
       ["Range", 0, length(), 1],
       forEach(
         ["Range", 0, total, 1],
-        floored([
-          "Sum",
-          forEach(
-            ["Range", 0, "r", 1],
-            [
-              "If",
-              atMostValue(["Multiply", "k", distinctWeightValue], "s"),
+        // `Floor` of the floored sum: the compiler reads a row of integers only from entries it proves integers.
+        [
+          "Floor",
+          floored([
+            "Sum",
+            forEach(
+              ["Range", 0, "r", 1],
               [
-                "Multiply",
-                at(add(subtract("s", ["Multiply", "k", distinctWeightValue]), 1), at(add(subtract("r", "k"), 1), "a")),
-                binomialOf(subtract(length(), subtract("r", "k")), "k"),
+                "If",
+                atMostValue(["Multiply", "k", distinctWeightValue], "s"),
                 [
-                  "If",
-                  equals("k", 0),
-                  1,
+                  "Multiply",
+                  at(
+                    add(subtract("s", ["Multiply", "k", distinctWeightValue]), 1),
+                    at(add(subtract("r", "k"), 1), "a"),
+                  ),
+                  binomialOf(subtract(length(), subtract("r", "k")), "k"),
                   [
                     "If",
-                    atMostValue("s", at("r", "p")),
+                    equals("k", 0),
+                    1,
                     [
                       "If",
-                      atMostValue(
-                        add(subtract("s", ["Multiply", "k", distinctWeightValue]), distinctWeightValue),
-                        at(add(subtract("r", "k"), 1), "p"),
-                      ),
-                      1,
+                      atMostValue("s", at("r", "p")),
+                      [
+                        "If",
+                        atMostValue(
+                          add(subtract("s", ["Multiply", "k", distinctWeightValue]), distinctWeightValue),
+                          at(add(subtract("r", "k"), 1), "p"),
+                        ),
+                        1,
+                        0,
+                      ],
                       0,
                     ],
-                    0,
                   ],
                 ],
+                0,
               ],
-              0,
-            ],
-            "k",
-          ),
-        ]),
+              "k",
+            ),
+          ]),
+        ],
         "s",
       ),
       "r",
@@ -1320,7 +1327,8 @@ const coloringProfile: MathJSON = forEach(upTo(longerSide), subtract(at(add("i",
 /** The digit of `value` at part i in the mixed radix whose digit i runs 0 .. part i; reads the bound place values `pl` and radices `rd`. */
 const radixDigit = (value: MathJSON, i: MathJSON): MathJSON => [
   "Mod",
-  ["Divide", subtract(value, ["Mod", value, at(i, "pl")]), at(i, "pl")],
+  // `Floor` of the exact quotient: the compiler reads a row of integers only from entries it proves integers.
+  ["Floor", ["Divide", subtract(value, ["Mod", value, at(i, "pl")]), at(i, "pl")]],
   at(i, "rd"),
 ];
 /** The vectors below the multiplicities, each a number in that mixed radix. */
