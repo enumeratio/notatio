@@ -31,3 +31,11 @@ refine-sqrt-x-pow-2-plus-2-times-x-times-y-plus	Refine[Sqrt[Plus[Power[x, 2], Ti
 an-undecidable-inequality-is-left-alone	Refine[Greater[Power[x, 2], 0]]	x^2 > 0	\text{Refine}\left[x^2>0\right]	x^2>0	
 refine-x-in-realnumbers-x-pow-2-lt-1	Refine[Element[x, Reals], Less[Power[x, 2], 1]]	True	\text{Refine}\left[x\in \mathbb{R},x^2<1\right]	\text{True}	
 refine-neg-1-lt-x-lt-1-x-pow-2-lt-1	Refine[Less[-1, x, 1], Less[Power[x, 2], 1]]	True	\text{Refine}\left[-1<x<1,x^2<1\right]	\text{True}	disagree
+refine-sin-pi-times-m-m-in-reals	Assuming[Element[m, Reals], FullSimplify[Refine[Sin[Times[Pi, m]]]]]				
+refine-exp-2-pi-i-n-n-in-reals	Assuming[Element[n, Reals], FullSimplify[Refine[Exp[Times[2, Pi, I, n]]]]]				
+refine-cos-k-pi-pow-m-k-in-integers	Assuming[Element[k, Integers], FullSimplify[Simplify[Power[Cos[Times[k, Pi]], m]]]]				
+refine-ceil-x-inequality-2-less-x-lessequal-4	Refine[Ceiling[x], Inequality[2, Less, x, LessEqual, 4]]				
+refine-a-pow-b-pow-c-neg-1-lt-b-lt-2	Refine[Power[Power[a, b], c], Less[-1, b, 2]]				
+refine-arctan-tan-x-re-x-lt-pi	Refine[ArcTan[Tan[x]], Less[Divide[Minus[Pi], 2], Re[x], Pi]]				
+refine-heavisidetheta-b-b-a-b-gt-0	Assuming[Greater[b, 0], FullSimplify[Refine[HeavisideTheta[b, b, a]]]]				
+refine-neg-1-lt-x-lt-1-x-pow-2-lt-4	Refine[Less[-1, x, 1], Less[Power[x, 2], 4]]				
