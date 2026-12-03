@@ -1,6 +1,7 @@
 import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
 import { operandsOf } from "@notatio/engine";
 import { withAssumed } from "./piecewise-assumptions.ts";
+import { refineByAssumptions } from "./refine-rules.ts";
 
 // Assuming(cond, expr) and Refine(expr, cond?) — thin wrappers over compute-engine's own
 // assumption system (`ce.assume`/`ce.pushScope`/`ce.popScope`), which already makes several
@@ -45,12 +46,20 @@ function withAssumptions<T>(ce: ComputeEngine, conds: readonly Expression[], bod
 
 /** A finite lazy collection (`Map(f, list)`) would run once the scope has closed, without the
  * assumptions; materialize it here. */
-function evaluateInScope(body: Expression): Expression {
-  const result = body.evaluate();
+function evaluateInScope(ce: ComputeEngine, body: Expression): Expression {
+  // compute-engine's Simplify reads the assumptions only as far as its own rules do; the rewrites
+  // in refine-rules.ts that Refine applies are applied to its result here too.
+  const result = body.operator === "Simplify" ? refined(ce, body.evaluate()) : body.evaluate();
   const count = result.isCollection ? (result as { count?: unknown }).count : undefined;
   return result.operator !== "List" && typeof count === "number" && Number.isFinite(count)
     ? result.evaluate({ materialization: true })
     : result;
+}
+
+/** `e` with the rewrites the assumptions in force justify, simplified again when one fired. */
+export function refined(ce: ComputeEngine, e: Expression): Expression {
+  const next = refineByAssumptions(ce, e);
+  return next === e ? e : next.simplify();
 }
 
 function declareAssuming(ce: ComputeEngine): void {
@@ -60,7 +69,7 @@ function declareAssuming(ce: ComputeEngine): void {
     evaluate: (ops: readonly Expression[]) => {
       const [cond, body] = ops;
       if (!cond || !body) return undefined;
-      return withAssumptions(ce, flattenConditions(cond), () => evaluateInScope(body));
+      return withAssumptions(ce, flattenConditions(cond), () => evaluateInScope(ce, body));
     },
   });
 }
@@ -72,14 +81,14 @@ function declareRefine(ce: ComputeEngine): void {
     evaluate: (ops: readonly Expression[]) => {
       const [expr, cond] = ops;
       if (!expr) return undefined;
-      if (!cond) return expr.simplify();
+      if (!cond) return refined(ce, expr.simplify());
       // A membership claim is decided by `evaluate` (which reads the assumptions), not `simplify`.
       // Only a `True` is taken: a `False` there may mean "not known", and Refine never refutes.
       return withAssumptions(ce, flattenConditions(cond), () => {
-        const refined = expr.simplify();
-        if (refined.operator !== "Element") return refined;
-        const decided = refined.evaluate();
-        return decided.json === "True" ? decided : refined;
+        const simplified = refined(ce, expr.simplify());
+        if (simplified.operator !== "Element") return simplified;
+        const decided = simplified.evaluate();
+        return decided.json === "True" ? decided : simplified;
       });
     },
   });
