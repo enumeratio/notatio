@@ -774,7 +774,7 @@
     "axisDomain": "complex",
     "window": [-4, 4, -4, 4],
     "body": "ChebyshevT(degree, z)",
-    "params": "{{degree, 1}, -10, 10, 0.05, Slider}",
+    "params": "{{degree, 1}, -10, 10, 1, Slider}",
     "views": [
       {
         "head": "Plot",
@@ -794,7 +794,7 @@
     "axisDomain": "complex",
     "window": [-4, 4, -4, 4],
     "body": "ChebyshevU(degree, z)",
-    "params": "{{degree, 1}, -10, 10, 0.05, Slider}",
+    "params": "{{degree, 1}, -10, 10, 1, Slider}",
     "views": [
       {
         "head": "Plot",
@@ -2295,7 +2295,7 @@
     "axisDomain": "complex",
     "window": [-4, 4, -4, 4],
     "body": "HermiteH(degree, z)",
-    "params": "{{degree, 1}, -10, 10, 0.05, Slider}",
+    "params": "{{degree, 1}, -10, 10, 1, Slider}",
     "views": [
       {
         "head": "Plot",
@@ -3337,7 +3337,7 @@
     "axisDomain": "complex",
     "window": [-4, 4, -4, 4],
     "body": "LaguerreL(degree, z)",
-    "params": "{{degree, 1}, -10, 10, 0.05, Slider}",
+    "params": "{{degree, 1}, -10, 10, 1, Slider}",
     "views": [
       {
         "head": "Plot",

@@ -36,6 +36,8 @@ export interface Parameter {
 export interface PlotHints {
   readonly axis?: string;
   readonly window?: readonly number[];
+  /** Parameters whose control steps by whole numbers though their type is wider. */
+  readonly integer?: readonly string[];
 }
 
 export type OptionValues = Readonly<Record<string, readonly (string | number | boolean)[]>>;

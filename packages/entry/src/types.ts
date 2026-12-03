@@ -363,9 +363,15 @@ export interface ReferenceEntry {
   /**
    * How the head is drawn over its numeric argument (the function view): `axis` names the
    * parameter to plot over (default the last numeric one), `window` its range, `[min, max]`
-   * for a real or integer axis, `[reMin, reMax, imMin, imMax]` for a complex one.
+   * for a real or integer axis, `[reMin, reMax, imMin, imMax]` for a complex one. `integer` names the
+   * other parameters whose control steps by whole numbers though their type is wider (a degree typed
+   * `real` that only whole values make sense for).
    */
-  readonly plot?: { readonly axis?: string; readonly window?: readonly number[] };
+  readonly plot?: {
+    readonly axis?: string;
+    readonly window?: readonly number[];
+    readonly integer?: readonly string[];
+  };
   /**
    * The options the head declares, by name (`Axes`, `PlotStyle`). An argument `Name -> v` is an
    * option of the head exactly when `Name` is listed here; any other rule is an argument. A reader
