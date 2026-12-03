@@ -7,3 +7,6 @@ sign-alternation	DiscretePlot[Divide[Power[-1, n], n], List[n, 1, 20]]
 prime-counting	DiscretePlot[PrimePi[n], List[n, 1, 60]]
 divisor-count	DiscretePlot[DivisorSigma[0, n], List[n, 1, 50]]
 euler-phi	
+user-ticks	DiscretePlot[Power[n, 2], List[n, 1, 5], Rule[Ticks, List[List[2, 4], List[0, 10, 20]]]]
+no-ticks	DiscretePlot[Power[n, 2], List[n, 1, 5], Rule[Ticks, None]]
+plot-range	DiscretePlot[Power[n, 2], List[n, 1, 5], Rule[PlotRange, List[0, 100]]]

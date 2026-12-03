@@ -548,14 +548,14 @@ export function unsampledBox(head: string, expr: unknown): Box {
   return interpretation(graphics([], { ViewKind: "fixed", Producer: head }), expr as never);
 }
 
-/** `[[θ, r], …]` (or a bare `[r, …]`, spread evenly over `t0..t1`) as polar points. */
+/** `[[θ, r], …]` (or a bare `[r, …]`, at θ = t0 + (t1 - t0)(k - 1)/n for k = 1..n: the end angle is not reached) as polar points. */
 export function polarPointsOf(data: unknown, t0: number, t1: number): PolarPoint[] | undefined {
   if (!Array.isArray(data) || data.length === 0) return undefined;
   if (data.every((p) => Array.isArray(p) && p.length >= 2 && p.every(isNumber)))
     return (data as number[][]).map(([theta, r]) => ({ theta: theta!, r: r! }));
   if (data.every(isNumber)) {
     const n = data.length;
-    return (data as number[]).map((r, i) => ({ theta: n > 1 ? t0 + ((t1 - t0) * i) / (n - 1) : t0, r }));
+    return (data as number[]).map((r, i) => ({ theta: t0 + ((t1 - t0) * i) / n, r }));
   }
   return undefined;
 }
