@@ -55,6 +55,10 @@ export type FastKernel = {
 export interface EpsilFamily extends FamilyShape {
   /** The names the definitions give the family's params, in order. */
   readonly params: readonly string[];
+  /** `valid` answers 1 (a member), 0 (not one), or another integer where it can't tell (the kernel declines), in place
+   *  of True, False and a value that is neither: compute-engine 0.208 can't join a Boolean arm with a number (arms of
+   *  two types). Retire it once it can. */
+  readonly verdict?: true;
   /** The compiler's type for an element, where the kind's own is too loose: a fixed-length
    *  element read by position is a tuple, since `At` on a `list<list<integer>>` may be missing. */
   readonly elementType?: string;
@@ -146,7 +150,10 @@ export function operationTypes(family: EpsilFamily, operation: Operation): Recor
   if (operation !== "tables" && family.epsil.tables !== undefined) types._tables = "list<integer>";
   if (operation === "unrank") types._r = "integer";
   if (operation === "rank" || operation === "valid") {
-    const element = family.elementType ?? ELEMENT_TYPES[family.kind];
+    // Membership is asked of any element of the kind, so its length can't be assumed (a fixed-length tuple
+    // read whole, even by `Length`, declines on compute-engine 0.208).
+    const tupled = operation === "valid" && family.elementType?.startsWith("tuple<") === true;
+    const element = (tupled ? undefined : family.elementType) ?? ELEMENT_TYPES[family.kind];
     if (element === undefined) return undefined;
     types._x = element;
   }
@@ -579,6 +586,23 @@ export function kernelOn(
   const beyondDoubles = (element: unknown): boolean =>
     typeof element === "bigint" && (element > MAX_SAFE || element < -MAX_SAFE);
 
+  /** `valid`'s answer, compiled (a boolean or a number) or interpreted (`True`, `False` or a number), as a boolean; undefined
+   *  where it is neither (a verdict the definition can't give). */
+  const settledVerdict = (answer: unknown): boolean | undefined =>
+    family.verdict === true
+      ? answer === 1
+        ? true
+        : answer === 0
+          ? false
+          : undefined
+      : typeof answer === "boolean"
+        ? answer
+        : answer === "True"
+          ? true
+          : answer === "False"
+            ? false
+            : undefined;
+
   const valid = (given: unknown, p: number[]): boolean => {
     if (!wellFormed(family.kind, given)) return false;
     const element = typeof given === "bigint" && !beyondDoubles(given) ? Number(given) : given;
@@ -602,7 +626,8 @@ export function kernelOn(
       if (typeof member === "boolean") return member;
     }
     const fast = beyondDoubles(element) ? undefined : run("valid", p, { _x: element });
-    if (typeof fast === "boolean") return fast;
+    const settledFast = settledVerdict(fast);
+    if (settledFast !== undefined) return settledFast;
     // A compiled answer that isn't a boolean can't tell: decline rather than interpret the definition
     // (and its table) to find out. Only a compiled run that threw or never compiled reaches the interpreter.
     if (fast !== undefined) return decline(p);
@@ -614,7 +639,7 @@ export function kernelOn(
     } catch {
       return decline(p);
     }
-    return answer === "True" ? true : answer === "False" ? false : decline(p);
+    return settledVerdict(answer) ?? decline(p);
   };
 
   return {

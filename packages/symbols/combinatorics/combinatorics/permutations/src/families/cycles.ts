@@ -191,36 +191,34 @@ const unrankStep = lets(
   ),
 );
 
-const unrank: MathJSON = iff(
-  equal("_n", 0),
-  ["List"],
-  lets(
+// The cycles are the Range over their count, cut to none at n = 0: not `If(n = 0, List(), …)`, whose arms
+// compute-engine 0.208 can't join.
+const unrank: MathJSON = lets(
+  [
+    ["ty", typeWalk, "list<integer>"],
     [
-      ["ty", typeWalk, "list<integer>"],
-      [
-        "cend",
-        fold(
-          unrankStep,
-          "cs",
-          "ck",
-          [
-            "Join",
-            ["List", at("ty", 1), "_n", 1, zOf((k) => at("ty", add(k, 3))), 1],
-            ["Drop", "ty", 3],
-            first,
-            first,
-            first,
-          ],
-          upTo(2, "_n"),
-        ),
-        "list<integer>",
-      ],
+      "cend",
+      fold(
+        unrankStep,
+        "cs",
+        "ck",
+        [
+          "Join",
+          ["List", at("ty", 1), "_n", 1, zOf((k) => at("ty", add(k, 3))), 1],
+          ["Drop", "ty", 3],
+          first,
+          first,
+          first,
+        ],
+        upTo(2, "_n"),
+      ),
+      "list<integer>",
     ],
-    map(
-      map(at("cend", vI("ep")), "ep", ["Filter", upTo(1, "_n"), ["Function", equal(at("cend", yI("eq")), "eu"), "eq"]]),
-      "eu",
-      upTo(1, at("cend", 5)),
-    ),
+  ],
+  map(
+    map(at("cend", vI("ep")), "ep", ["Filter", upTo(1, "_n"), ["Function", equal(at("cend", yI("eq")), "eu"), "eq"]]),
+    "eu",
+    upTo(1, iff(equal("_n", 0), 0, at("cend", 5))),
   ),
 );
 

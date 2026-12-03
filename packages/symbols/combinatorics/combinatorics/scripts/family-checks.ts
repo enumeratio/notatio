@@ -183,7 +183,10 @@ export function disagreements(
         for (const candidate of [element, nearMiss(element, family.kind === "blocks")]) {
           // The kernel hands compiled code only safe integers (a neighbour of the last term may not be one).
           if (typeof candidate === "number" && !Number.isSafeInteger(candidate)) continue;
-          const expected = evaluateEpsil(ce, family.epsil.valid, { ...bind, _x: elementJson(candidate) }) === "True";
+          const expected = validAnswer(
+            family,
+            evaluateEpsil(ce, family.epsil.valid, { ...bind, _x: elementJson(candidate) }),
+          );
           if (attempt(runs.valid, { ...compiledBind, _x: candidate }) !== expected) wrong.add("valid");
         }
     }
@@ -192,6 +195,10 @@ export function disagreements(
 }
 
 /** The operations compiled over BigInts, for a family that opted in. */
+/** What `valid` answers as compiled code does: a boolean, or the number a `verdict` family gives. */
+const validAnswer = (family: { readonly verdict?: true }, answer: unknown): unknown =>
+  family.verdict === true ? answer : answer === "True";
+
 export const BIG_OPERATIONS = ["count", "unrank", "rank", "valid", "tables"] as const satisfies readonly Operation[];
 
 /** Whether the family's operation is compiled over BigInts: membership only for a family of scalars (whose elements
@@ -296,7 +303,10 @@ export function bigVerdicts(
       }
       if (runs.valid !== undefined)
         for (const candidate of [element, nearMiss(element, family.kind === "blocks")]) {
-          const expected = evaluateEpsil(ce, family.epsil.valid, { ...bind, _x: elementJson(candidate) }) === "True";
+          const expected = validAnswer(
+            family,
+            evaluateEpsil(ce, family.epsil.valid, { ...bind, _x: elementJson(candidate) }),
+          );
           differs("valid", attempt("valid", { ...compiledBind, _x: candidate }), (got) => got === expected);
         }
     }

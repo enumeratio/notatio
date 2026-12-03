@@ -208,13 +208,11 @@ const reduced: MathJSON = (() => {
 export const posetsDefinitions = {
   tables: iff(less(n, 2), list(1), permutationTable(n)),
   count: iff(less(n, 2), 1, total(iff(isMember("rc", "mc"), 1, 0), "rc", codes)),
-  unrank: iff(
-    less(n, 2),
-    iff(equal(n, 0), list(), list(list())),
-    lets(
-      [["uc", at(filter(codes, isMember("uf", "mu"), "uf"), add("_r", 1)), "integer"]],
-      lowerCovers(n, codeBelow(n, "uc"), "uv"),
-    ),
+  // Below 2 elements the only code is 0, whose covers are none (n = 0) or one empty row (n = 1): the same
+  // `lowerCovers` as above, not `If(n < 2, List() or List(List()), …)`, whose arms compute-engine 0.208 can't join.
+  unrank: lets(
+    [["uc", iff(less(n, 2), 0, at(filter(codes, isMember("uf", "mu"), "uf"), add("_r", 1))), "integer"]],
+    lowerCovers(n, codeBelow(n, "uc"), "uv"),
   ),
   rank: iff(
     less(n, 2),

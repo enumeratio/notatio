@@ -377,18 +377,19 @@ const walked = (last: MathJSON, body: MathJSON): MathJSON =>
  * Membership: a level sequence of n nodes, each depth at most one below the one before, whose
  * walk `check`s out: `bad` is how many things it found wrong, `risk` how many it couldn't tell,
  * a pair of equal subtrees (or the two halves of a free tree) at HEAVY or more nodes, ordered by
- * ranks past what a double holds. Anything wrong is False whatever it couldn't tell; otherwise a
- * risk is neither True nor False, and declines.
+ * ranks past what a double holds. Anything wrong is 0 (not a member) whatever it couldn't tell; otherwise
+ * a risk is 2, which declines, and 1 is a member: a number in each arm, not True, False and a value that is
+ * neither (the family's `verdict`).
  */
 const member = (walk: (verdict: (bad: MathJSON, risk: MathJSON) => MathJSON) => MathJSON): MathJSON =>
   iff(
     and(lessEqual(1, n), equal(len, n)),
     iff(
       shaped,
-      walk((bad, risk) => iff(less(0, bad), "False", iff(less(0, risk), 0, "True"))),
-      "False",
+      walk((bad, risk) => iff(less(0, bad), 0, iff(less(0, risk), 2, 1))),
+      0,
     ),
-    "False",
+    0,
   );
 
 /** The first `n` entries of the state [depths so far, frames] once `first` (the depths and frames
@@ -453,6 +454,7 @@ export const rootedUnlabeledTrees: EpsilFamily = {
   declinePastDoubles: "count",
   early: { pastDoubles: ([m]) => !(m < ROOTED_PAST), member: shapedMember },
   declared: declaredFor("RootedUnlabeledTree"),
+  verdict: true,
   epsil: {
     count: iff(less(n, 1), 0, T(n)),
     tables: eulerTable,
@@ -483,6 +485,7 @@ export const unlabeledFreeTrees: EpsilFamily = {
   declinePastDoubles: "count",
   early: { pastDoubles: ([m]) => !(m < FREE_PAST), member: shapedMember },
   declared: declaredFor("UnlabeledFreeTree"),
+  verdict: true,
   epsil: {
     count: iff(less(n, 1), 0, iff(odd, G(sub(n, 1), half), add(G(sub(n, 1), sub(half, 1)), pairs(half)))),
     tables: eulerTable,

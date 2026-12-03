@@ -103,7 +103,8 @@ const adjacent = (u: MathJSON, w: MathJSON): MathJSON => entry("adjacency", u, w
 const unitRow = (v: MathJSON): MathJSON => forEach(vertices, one(equals("t", v)), "t");
 /**
  * The rank of the adjacency matrix with `row` as an extra first row. `MatrixRank` takes a literal
- * matrix, not a lazy `Map`, so the rows are appended one at a time.
+ * matrix, not a lazy `Map`, so the rows are appended one at a time. The fold starts from a zero row, which leaves the
+ * rank alone: compute-engine 0.208 declines the empty seed of a typed list of rows.
  */
 const rankWith = (row: MathJSON): MathJSON => [
   "MatrixRank",
@@ -111,7 +112,7 @@ const rankWith = (row: MathJSON): MathJSON => [
     ["Join", "rows", ["List", ["If", equals("k", 0), row, at("k", "adjacency")]]],
     "rows",
     "k",
-    ["List"],
+    ["List", forEach(vertices, 0, "t")],
     ["Range", 0, "n"],
     "list<list<integer>>",
   ),
