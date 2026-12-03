@@ -901,7 +901,7 @@ compile-maps	CoriLeBorgne@dyck_path	47bebed6d317ca2b9b5549e2	46291e4065a66ae92f5
 compile-maps	CounterclockwiseRotation@alternating_sign_matrix	ba5d9281b18162e6da142293	b2b3380b12cb7d49cac326d5	agrees	0.84
 compile-maps	CounterclockwiseTriangulationRotation@dyck_path	7366261540acac3fb3e90831	79cdd26e816b4976b705497e	agrees	1.17
 compile-maps	CutOutPartition@dyck_path	7681db2cbfaa83b3f939d587	8774fca79089a77f3e185035	agrees	1.45
-compile-maps	CutWord@composition	a70107210cd0d03b4a5c3a3e	8dd07eb99c33e107748d6f52	agrees	0.34
+compile-maps	CutWord@composition	8e3ff74d87e29c40e3e82e83	02ce4ca17ab8533f16507aed	agrees	0.48
 compile-maps	CycleAsOneLineNotation@permutation	6f580d90b482a57acfa81650	02317f115aa56ab35d90f587	agrees	26.82
 compile-maps	CycleDecomposition@permutation	f95942af3155ade6a94857d7	a0bf9b61d8e600915c59aa3d	agrees	18.47
 compile-maps	CyclePartition@permutation	a3c22e0baedd47a86e3dbf23	3daccc8aea4a56cd7180a7b9	agrees	5.28
@@ -962,7 +962,7 @@ compile-maps	IncreasingCyclePermutation@set_partition	a781d8f3bea72f47d9eb5ea8	2
 compile-maps	IncreasingRotation@set_partition	a8601841714d2e86539caadc	0c04ec127932a75d2d946cec	agrees	8.25
 compile-maps	InitialTableau@integer_partition	fed4d422411a30ffd52253a0	c82511d06facde88c1336c32	agrees	2.11
 compile-maps	InnerShape@skew_partition	d7625bc17415de1faefdfb9e	f4a2e51256b54df8d3622ab9	agrees	0.01
-compile-maps	IntegerComposition@binary_word	93805d66d3279ca9cccae4da	b4dd25f1da039938e6fe5904	agrees	0.46
+compile-maps	IntegerComposition@binary_word	62d5ce49a07bebfee6cb015b	c245b19743e2b7cc65fc5c99	agrees	0.62
 compile-maps	IntegerPartition@plane_partition	2f16a7dd8dd9bc19ae280659	710e4d744a325d8deb4ca956	agrees	0.13
 compile-maps	IntertwiningToDualMajorIndex@set_partition	fbdf03e972fa87ee6fe2f384	dc90045111ad27cbd55cf385	agrees	421.19
 compile-maps	Inverse@permutation	ce6c9040b9265e54329b0a9b	2591d5f55a04cb78bbf7d8ed	agrees	0.83

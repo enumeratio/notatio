@@ -46,9 +46,10 @@ const sizeOf = (parts: MathJSON): MathJSON => [
   ["Range", 1, ["Length", parts], 1],
 ];
 
-/** A composition of n as its cut word of length n - 1: bit j is 1 when the composition is cut
- *  after position n - j. `BinaryWords(n - 1)` through `IntegerComposition(word)` lists compositions in
- *  the order of these words, which is not `IntegerCompositions`' lex order. */
+/** A composition of n as its cut word of length n - 1: letter j is 1 when j is a partial sum, the indicator
+ *  of the composition's descent set (Stanley, EC1 section 1.2; Sage's `Composition.to_subset`). `BinaryWords(n - 1)`
+ *  through `IntegerComposition(word)` lists compositions in the order of these words, which is not
+ *  `IntegerCompositions`' lex order. */
 const cutWordOf = (parts: MathJSON): MathJSON =>
   bind("cn", sizeOf(parts), [
     "If",
@@ -57,7 +58,7 @@ const cutWordOf = (parts: MathJSON): MathJSON =>
     ["List"],
     withPartialSums(
       parts,
-      forEach(["Range", 1, ["Subtract", "cn", 1], 1], ["If", ["Element", ["Subtract", "cn", "j"], "sums"], 1, 0], "j"),
+      forEach(["Range", 1, ["Subtract", "cn", 1], 1], ["If", ["Element", "j", "sums"], 1, 0], "j"),
     ),
   ]);
 
