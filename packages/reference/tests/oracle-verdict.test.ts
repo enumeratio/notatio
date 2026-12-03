@@ -29,6 +29,29 @@ test("Wolfram's value agreeing is not enough for N(x, d): its displayed digits m
   expect(verdictOf("wolfram", 0.12, { ...tie, shown: "0.12" }, 0.05, true)).toBe("agree");
 });
 
+// N(Zeta(i, 0), 10): the real part is near a cancellation, so Wolfram's value carries precision 8.05 and
+// displays 0.0033002237 where ten digits were asked. Ours promises ten and agrees at the digits shown.
+test("a Wolfram number shorter than the digits asked, by its own precision, agrees at the digits it shows", () => {
+  const ours = ["Complex", 0.003300223685, -0.4181554491] as never;
+  const answer = {
+    value:
+      "0.00330022368532413527674267362898600013`8.04770708861036 - 0.41815544914132160249391260398187048749`10.15050147237267*I",
+    numeric:
+      "0.00330022368532413527674267362898600013`8.04770708861036 - 0.41815544914132160249391260398187048749`10.15050147237267*I",
+    shown: "0.0033002237 - 0.4181554491 I",
+  };
+  expect(verdictOf("wolfram", ours, answer, undefined, true)).toBe("agree");
+  // Shown digits that round differently from ours still disagree,
+  expect(verdictOf("wolfram", ours, { ...answer, shown: "0.0033002238 - 0.4181554491 I" }, undefined, true)).toBe(
+    "disagree",
+  );
+  // and so does a short display with no precision to explain it.
+  expect(sameDigits(ours, "0.0033002237 - 0.4181554491 I")).toBe(false);
+  expect(sameDigits(ours, "0.0033002237 - 0.4181554491 I", "0.00330022368532 - 0.4181554491I")).toBe(false);
+  // A precision below the digits shown does not excuse more digits than it vouches for.
+  expect(sameDigits(ours, "0.0033002237 - 0.4181554491 I", "0.0033`3.2 - 0.4181554491`10.1*I")).toBe(false);
+});
+
 test("a Wolfram zero with no digits agrees with an exact zero, and says nothing about a nonzero answer", () => {
   const accuracyZero = { value: "0``19.8", numeric: "0``19.8", shown: "0." };
   expect(verdictOf("wolfram", { num: "0.0" }, accuracyZero, undefined, true)).toBe("agree");

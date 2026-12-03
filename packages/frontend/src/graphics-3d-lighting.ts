@@ -49,6 +49,24 @@ export function brightness(n: Triple): number {
   return LIGHTING.ambient + LIGHTING.diffuse * Math.max(0, d);
 }
 
+/** The shader's lit factor: the one expression `brightness` mirrors, held to it by a Node test. */
+export const LIT_GLSL = "AMBIENT + DIFFUSE * max(dot(n, LIGHT), 0.0)";
+
+/**
+ * How much of a face's color shows when its normal `n` is given in the drawn box's coordinates and `rotation` is
+ * the view's turn (`Graphics3dFrame.rotation`): the painter's per-face light.
+ */
+export function faceBrightness(n: Triple, rotation: readonly [Triple, Triple, Triple]): number {
+  const turned = rotation.map((row) => row[0] * n[0] + row[1] * n[1] + row[2] * n[2]) as unknown as Triple;
+  return brightness(turned);
+}
+
+/** `css` at `lit` of its strength, the rest black; a face lit in full keeps its own value. */
+export function shaded(css: string, lit: number): string {
+  const share = Math.round(lit * 100);
+  return share >= 100 ? css : `color-mix(in srgb, ${css} ${share}%, #000000)`;
+}
+
 /** A GLSL float literal: always with a decimal point, as GLSL ES 3.00 wants. */
 const literal = (v: number): string => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 

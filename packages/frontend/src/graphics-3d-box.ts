@@ -224,15 +224,19 @@ export interface MeshOptions extends Graphics3dOptions {
   zRange?: readonly [number, number];
   /** Quad outlines only, unfilled. */
   wireframe?: boolean;
+  /** The position of the first sample along each axis: 1 for an array of heights, 0 for scattered points binned onto a grid. */
+  origin?: number;
 }
 
 /**
- * A height grid as a quad mesh, `grid[j][i]` at (i, j): positions are the sample indices, shaded by
+ * A height grid as a quad mesh, `grid[j][i]` at (i + origin, j + origin): positions are the sample indices, counted from
+ * 1 as Wolfram's arrays are, shaded by
  * mean height on the gradient. A quad touching a non-finite sample is a hole rather than a spike.
  */
 export function meshBox(grid: Grid, o: MeshOptions = {}): Box {
   const ny = grid.length;
   const nx = ny > 0 ? grid[0]!.length : 0;
+  const first = o.origin ?? 1;
   const description = "3-D surface plot";
   const defaults = { azimuth: 30, elevation: 25 };
   if (nx < 2 || ny < 2) return emptyBox(o, "Fit", defaults, description);
@@ -246,7 +250,7 @@ export function meshBox(grid: Grid, o: MeshOptions = {}): Box {
     for (let i = 0; i < nx; i++)
       if (Number.isFinite(grid[j]![i]!)) {
         index[j * nx + i] = points.length;
-        points.push([i, j, grid[j]![i]!]);
+        points.push([i + first, j + first, grid[j]![i]!]);
       }
   const quads: OptionValue[] = [];
   const colors: OptionValue[] = [];
@@ -266,8 +270,8 @@ export function meshBox(grid: Grid, o: MeshOptions = {}): Box {
   const options = chrome(
     o,
     [
-      [0, nx - 1],
-      [0, ny - 1],
+      [first, first + nx - 1],
+      [first, first + ny - 1],
       [zlo, zhi],
     ],
     "Fit",

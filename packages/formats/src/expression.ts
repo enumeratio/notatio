@@ -192,6 +192,12 @@ export function withoutProgram<T>(json: T): T {
   return Array.isArray(fn) && fn[0] === "Program" && fn.length === 2 ? (fn[1] as T) : json;
 }
 
+/** `If(c, a, b)`: a conditional with both branches is a value (`a if c else b`); one branch is an effect. */
+function isConditionalValue(n: unknown): boolean {
+  const fn = Array.isArray(n) ? n : (n as { fn?: unknown[] })?.fn;
+  return Array.isArray(fn) && fn[0] === "If" && fn.length === 4;
+}
+
 /**
  * Parse one Epsil expression. Returns the MathJSON, its slot wildcards, and any
  * diagnostics — an Epsil parse error, or a statement/effect head. Never throws.
@@ -215,7 +221,7 @@ export function parseExpression(src: string, options?: ParseExpressionOptions): 
   });
   walk(json, (n) => {
     const head = headOf(n);
-    if (head && STATEMENT_HEADS.has(head) && !allowed.has(head) && !cellBindings.has(n)) {
+    if (head && STATEMENT_HEADS.has(head) && !allowed.has(head) && !cellBindings.has(n) && !isConditionalValue(n)) {
       const at = (n as { sourceOffsets?: [number, number] }).sourceOffsets;
       found.push({ message: `${head} is not allowed in an expression`, ...(at ? { range: [at[0], at[1]] } : {}) });
     }

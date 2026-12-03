@@ -1,4 +1,4 @@
-id	in	out	verdict
-from-a-binary-tree	[[0, 0], [0, [0, 0]]]	[[0, 0], [0, [0, 0]]]	disagree
-by-target-collection			
-by-findstat-id			
+id	in	out
+from-a-binary-tree	enumeratio_convert("DyckPath", "BinaryTree", [[0, 0], [0, [0, 0]]])	[1, 1, 0, 0, 1, 0, 1, 0]
+by-target-collection		
+by-findstat-id		

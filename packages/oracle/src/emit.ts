@@ -7,6 +7,7 @@
 import {
   CONTEXT,
   HEADS,
+  isOptionName,
   isSystemName,
   isWolframHead,
   isWolframOwnName,
@@ -20,7 +21,7 @@ import { CARRIER_NAMES, CARRIER_PARAMS } from "./carrier-names-data.ts";
 import { DEFINED_NAMES } from "./defined-names-data.ts";
 import { type Mapping, mappingFor, THREADS_MANUALLY } from "./mappings.ts";
 import { isReserved, SAGE_UNBINDABLE, spareName } from "./reserved.ts";
-import { SAGE_STATS } from "./sage-stats.ts";
+import { SAGE_CONVERSIONS, SAGE_STATS } from "./sage-stats.ts";
 import { isWolframFamily, type System } from "./systems.ts";
 
 export type MathJSON = number | string | boolean | readonly MathJSON[] | { readonly [key: string]: unknown };
@@ -1132,8 +1133,50 @@ export function emit(expr: MathJSON, system: System, extra: readonly Mapping[] =
       missing.push("Factorization/integer");
       return "0";
     }
+    // The carrier the first operand is a call to: it decides which row of a head applies where the head's
+    // meaning depends on the operand's type (`Inverse` of a permutation, of a matrix), and which Sage object
+    // a statistic or a conversion is asked of.
+    const firstOperand = operands[0];
+    const operandCarrier =
+      firstOperand !== undefined && isCall(firstOperand) && CARRIER_NAMES.has(firstOperand[0] as string)
+        ? (firstOperand[0] as string)
+        : undefined;
+    const carrierContents =
+      operandCarrier !== undefined && (firstOperand as readonly MathJSON[]).length === 2
+        ? ((firstOperand as readonly MathJSON[])[1] as MathJSON)
+        : undefined;
+    const unpacked = (contents: MathJSON | undefined): contents is MathJSON =>
+      contents !== undefined && !(isCall(contents) && contents[0] === "Tuple" && contents.length > 2);
+    // A statistic on the carrier it is of: Sage builds the object that carrier names (`SAGE_STATS`), whatever
+    // carrier the head's own mapping assumes.
+    if (
+      system === "sage" &&
+      operands.length === 1 &&
+      operandCarrier !== undefined &&
+      unpacked(carrierContents) &&
+      SAGE_STATS[operandCarrier]?.[head] !== undefined
+    )
+      return `enumeratio_stat(${JSON.stringify(operandCarrier)}, ${walk(carrierContents)}, ${JSON.stringify(head)})`;
+    // A carrier built from another carrier is a conversion, and Sage is asked it (`SAGE_CONVERSIONS`); where
+    // Sage has none, the question cannot be stated, and the bare contents would only echo the operand back.
+    if (
+      system === "sage" &&
+      CARRIER_NAMES.has(head) &&
+      operands.length === 1 &&
+      operandCarrier !== undefined &&
+      operandCarrier !== head &&
+      unpacked(carrierContents)
+    ) {
+      if (SAGE_CONVERSIONS[head]?.[operandCarrier] === undefined) {
+        missing.push(`${head}/${operandCarrier}`);
+        return "0";
+      }
+      return `enumeratio_convert(${JSON.stringify(head)}, ${JSON.stringify(operandCarrier)}, ${walk(carrierContents)})`;
+    }
     const mapping =
-      head === "Factorization" && !factorsInteger ? undefined : mappingFor(head, operands.length, extra, system);
+      head === "Factorization" && !factorsInteger
+        ? undefined
+        : mappingFor(head, operands.length, extra, system, operandCarrier);
     let template = mapping?.emit[system];
     if (system === "sympy" && template !== undefined) {
       const first = operands[0] as MathJSON;
@@ -1311,6 +1354,10 @@ export function emit(expr: MathJSON, system: System, extra: readonly Mapping[] =
       if (key === "Over") return ringOption(key, valueSource) ?? `Rule[${wolframFree(key)}, ${valueSource}]`;
       return toWolfram([head, key, valueSource]);
     }
+    // An option written as a call of its two halves (`Plot(Label, "title")` for PlotLabel) is a rule: the
+    // kernel reads a positional argument as a plot's data and echoes the call.
+    if (wl && operands.length === 2 && typeof operands[0] === "string" && isOptionName(`${head}${operands[0]}`))
+      return `Rule[${head}${operands[0]}, ${walk(operands[1] as MathJSON)}]`;
     // Wolfram has a whole transpiler behind it; a signature row here only overrides it.
     // The operands are already Wolfram source, and `toWolfram` passes an unknown bare
     // symbol through verbatim, so handing them back as symbols yields the head's shape.

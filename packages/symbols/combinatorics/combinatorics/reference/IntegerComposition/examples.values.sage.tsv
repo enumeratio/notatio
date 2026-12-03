@@ -1,2 +1,2 @@
-id	in	out	verdict
-from-its-cut-word	[0, 1, 1, 0, 0]	[0, 1, 1, 0, 0]	disagree
+id	in	out
+from-its-cut-word	enumeratio_convert("IntegerComposition", "BinaryWord", [0, 1, 1, 0, 0])	[2, 1, 3]

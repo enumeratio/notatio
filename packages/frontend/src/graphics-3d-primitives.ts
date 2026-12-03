@@ -4,8 +4,7 @@
 // (`Cuboid`, `Tetrahedron`, `Prism`, …) is its faces. The round ones (`Sphere`, `Cylinder`, `Cone`,
 // `Tube`) are meshes and are not read here; what is not read is named in the box's `Notes`.
 //
-// A face's color is shaded here by how it faces a fixed light, so the painter, which draws the
-// colors it is given, shows a solid's shape.
+// A face keeps the color its look gives it: both backends light every filled face themselves.
 
 import { type Box, inset, line3d, type OptionValue, point3d, polygon3d } from "@notatio/boxes";
 import { directive, type GraphicsLook, pixels } from "./directives.ts";
@@ -317,24 +316,11 @@ export function primitives3dOf(node: Json, look: GraphicsLook = {}, coordinates?
   return { primitives, unread: [...unread] };
 }
 
-/** Where the light comes from, as a unit vector: over the viewer's left shoulder at the default view. */
-const LIGHT: Triple = unit([0.35, -0.55, 0.76])!;
-/** A face turned from the light keeps this share of its color; one facing it keeps all. */
-const SHADE_FLOOR = 0.4;
-
-/** `base` darkened by how far the face of `points` is turned from the light; either side of a face is lit alike. */
-function shaded(base: string, points: readonly Triple[]): string {
-  const n = points.length >= 3 ? unit(cross(sub(points[1]!, points[0]!), sub(points[2]!, points[0]!))) : undefined;
-  if (n === undefined) return base;
-  const lit = SHADE_FLOOR + (1 - SHADE_FLOOR) * Math.abs(dot(n, LIGHT));
-  return `color-mix(in srgb, ${base} ${Math.round(lit * 100)}%, #000000)`;
-}
-
 const LINE_WIDTH = 1.6;
 const POINT_RADIUS = 3;
 const FONT_SIZE = 10;
 
-/** One primitive as its box: the colors resolved, a face shaded. */
+/** One primitive as its box: the colors resolved. */
 function boxOf(p: Primitive3, faceColor: string): Box {
   const look = p.look ?? {};
   if (p.kind === "point")
@@ -364,7 +350,7 @@ function boxOf(p: Primitive3, faceColor: string): Box {
   const opacity = face.opacity ?? look.opacity;
   return polygon3d({
     Points: points,
-    FaceForm: shaded(face.color ?? look.color ?? faceColor, p.points),
+    FaceForm: face.color ?? look.color ?? faceColor,
     ...(opacity !== undefined && { Opacity: opacity }),
     ...(edge === null && { EdgeOpacity: 0 }),
     ...(edge?.color !== undefined && { EdgeColor: edge.color }),

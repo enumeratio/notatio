@@ -236,6 +236,10 @@ export interface ReferenceBinding {
    * @notatio/oracle's `mappingFor` prefers a system's arity-specific row over its row with none, and ignores
    * rows that do not emit for that system. */
   readonly arity?: number;
+  /** `mapped` only: the carrier (or carriers) whose call this row is for, where the head's meaning
+   * depends on its operand's type -- `Inverse` of a permutation against `Inverse` of a matrix. The row
+   * applies only when the first operand is a call to one of them; a row with none applies to any operand. */
+  readonly on?: string | readonly string[];
   /** `mapped` only: the source template, `$n` for the n-th operand (`@notatio/oracle`'s
    * `Mapping.emit` entry for this row's `form`). */
   readonly template?: string;

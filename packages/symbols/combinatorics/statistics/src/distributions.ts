@@ -369,14 +369,16 @@ const varianceOf = (ce: Engine, dist: Expr, options?: EvaluateOptions): Expr | u
     case "BinormalDistribution": {
       const params = binormalParams(ce, dist);
       if (params === undefined) return undefined;
-      const { sigma1, sigma2, rho } = params;
-      const cov = ce.function("Multiply", [rho, sigma1, sigma2]);
-      // The covariance matrix {{sigma1^2, cov}, {cov, sigma2^2}}.
-      const expr = ce.function("List", [
-        ce.function("List", [ce.function("Power", [sigma1, ce.number(2)]), cov]),
-        ce.function("List", [cov, ce.function("Power", [sigma2, ce.number(2)])]),
-      ]);
-      return finish(expr, options);
+      const { sigma1, sigma2 } = params;
+      // The marginal variances, as Wolfram's Variance of a multivariate distribution; the
+      // covariance matrix is `Covariance` (`binormalCovariance`).
+      return finish(
+        ce.function("List", [
+          ce.function("Power", [sigma1, ce.number(2)]),
+          ce.function("Power", [sigma2, ce.number(2)]),
+        ]),
+        options,
+      );
     }
     case "EmpiricalDistribution": {
       const data = empiricalData(dist);
@@ -615,6 +617,21 @@ function declareRelations(ce: Engine): void {
 // the same one `RandomInteger` and `Random` over a collection use, so `SeedRandom(n)` fixes
 // them all. A distribution is one more domain `Random` samples: this file registers the
 // sampler and the overload, and `RandomVariate` is its Wolfram spelling.
+
+/** `Covariance` of a `BinormalDistribution`: the 2 by 2 matrix {{sigma1^2, c}, {c, sigma2^2}}, c = rho sigma1 sigma2. */
+export const binormalCovariance = (ce: Engine, dist: Expr, options: EvaluateOptions | undefined): Expr | undefined => {
+  const params = binormalParams(ce, dist);
+  if (params === undefined) return undefined;
+  const { sigma1, sigma2, rho } = params;
+  const cov = ce.function("Multiply", [rho, sigma1, sigma2]);
+  return finish(
+    ce.function("List", [
+      ce.function("List", [ce.function("Power", [sigma1, ce.number(2)]), cov]),
+      ce.function("List", [cov, ce.function("Power", [sigma2, ce.number(2)])]),
+    ]),
+    options,
+  );
+};
 
 export const uniform01 = (ce: Engine): number => engineUniform01(ce);
 

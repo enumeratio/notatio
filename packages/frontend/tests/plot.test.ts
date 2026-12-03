@@ -16,7 +16,7 @@ const segments = (s: string): number => curves(s).reduce((n, d) => n + (d.match(
 const rules = (s: string): number => count(s.replaceAll('stroke="var(--notatio-border', "<rule"), "rule");
 
 test("line plot draws a single continuous curve for a smooth function", () => {
-  const s = linePlotSvg(sample(Math.sin, -Math.PI, Math.PI));
+  const s = linePlotSvg(sample(Math.sin, -Math.PI, Math.PI), { ticks: false });
   expect(s).toContain('viewBox="0 0 340 200"');
   expect(segments(s)).toBe(1); // no gaps
   expect(rules(s)).toBe(2); // the two zero-axes
@@ -87,13 +87,13 @@ test("a parametric curve (points not x-sorted) stays one segment", () => {
   });
   const s = linePlotSvg(circle);
   expect(segments(s)).toBe(1);
-  expect(s).toContain(">-1<"); // x range is the data range
+  expect(s).toContain(">-0.5<"); // labels are round values inside the data's range
 });
 
 test("hover marks the nearest sample of each series and lists coordinates", () => {
   const { svg, xAt } = linePlot(
     [{ points: sample((x) => x, 0, 10, 11), label: "f" }, { points: sample((x) => 2 * x, 0, 10, 11) }],
-    { hover: 3.2 },
+    { hover: 3.2, ticks: false },
   );
   expect(svg.match(/<path d="M[^"]*A/g)).toHaveLength(4); // a face and a ring per series
   expect(svg).toContain("f: (3, 3)"); // labelled series snaps to x = 3
@@ -154,10 +154,13 @@ test("plotRange forces the y-window verbatim", () => {
 });
 
 test("gridLines add faint lines but no extra labels; off by default", () => {
-  const base = linePlotSvg(sample((x) => x, 0, 10));
+  const base = linePlotSvg(
+    sample((x) => x, 0, 10),
+    { ticks: false },
+  );
   const grid = linePlotSvg(
     sample((x) => x, 0, 10),
-    { gridLines: true },
+    { gridLines: true, ticks: false },
   );
   expect(rules(grid)).toBeGreaterThan(rules(base));
   expect(rules(base)).toBe(2); // default: just the two axes

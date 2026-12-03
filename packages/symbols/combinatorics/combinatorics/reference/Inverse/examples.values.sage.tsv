@@ -1,3 +1,3 @@
-id	in	out	verdict
-the-one-line-word-231	[list(r) for r in matrix([2, 3, 1]).inverse().rows()]	ArithmeticError: self must be a square matrix.	error
-the-signed-permutation-2-bar-3-1	[list(r) for r in matrix([2, -3, 1]).inverse().rows()]	ArithmeticError: self must be a square matrix.	error
+id	in	out
+the-one-line-word-231	list(Permutation([2, 3, 1]).inverse())	[3, 1, 2]
+the-signed-permutation-2-bar-3-1	list(SignedPermutations(len([2, -3, 1]))([2, -3, 1]).inverse())	[3, 1, -2]

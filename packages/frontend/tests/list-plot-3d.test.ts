@@ -23,9 +23,9 @@ test("eleven triples are scattered points: a 3 x 3 grid of 4 quads, axes 0 to 2"
 });
 
 test("a 3 x 3 array is a small grid of heights", () => {
-  expect(meshOf("ListPlot3D([[1, 2, 1], [2, 4, 2], [1, 2, 1]])")).toEqual({ quads: 4, x: [0, 2], y: [0, 2] });
+  expect(meshOf("ListPlot3D([[1, 2, 1], [2, 4, 2], [1, 2, 1]])")).toEqual({ quads: 4, x: [1, 3], y: [1, 3] });
 });
 
 test("a grid of heights with four columns stays a grid", () => {
-  expect(meshOf("ListPlot3D([[1, 2, 1, 0], [2, 4, 2, 1]])")).toEqual({ quads: 3, x: [0, 3], y: [0, 1] });
+  expect(meshOf("ListPlot3D([[1, 2, 1, 0], [2, 4, 2, 1]])")).toEqual({ quads: 3, x: [1, 4], y: [1, 2] });
 });

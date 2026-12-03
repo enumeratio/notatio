@@ -43,6 +43,34 @@ test("an iterator with no lower end starts at 1, and a step skips integers", () 
   expect(dots(lower("DiscretePlot(n, (n, 0, 10, 5))")).map((p) => p[0])).toEqual([0, 5, 10]);
 });
 
+const optionOf = (box: BoxNode, name: string): unknown => optionsOfBox(box)[name];
+const CALL = "DiscretePlot(n^2, (n, 1, 5)";
+
+test("a user Ticks list stands over the integer ticks", () => {
+  const box = lower(`${CALL}, Ticks -> [[2, 4], [0, 10, 20]])`);
+  expect(optionOf(box, "Ticks")).toEqual([
+    [[2], [4]],
+    [[0], [10], [20]],
+  ]);
+});
+
+test("Ticks -> None draws no ticks", () => {
+  expect(optionOf(lower(`${CALL}, Ticks -> None)`), "Ticks")).toBe(false);
+  expect(optionOf(lower(`${CALL})`), "Ticks")).not.toBe(false);
+});
+
+test("PlotRange sets the window", () => {
+  // One pair is the heights; the samples' own span, padded, stays the x window.
+  const range = optionOf(lower(`${CALL}, PlotRange -> (0, 100))`), "PlotRange") as number[][];
+  expect(range[1]).toEqual([0, 100]);
+  expect(range[0]).toEqual((optionOf(lower(`${CALL})`), "PlotRange") as number[][])[0]);
+});
+
+test("Filling -> None leaves the stems out", () => {
+  expect(JSON.stringify(lower(`${CALL})`))).toContain('"Fill"');
+  expect(JSON.stringify(lower(`${CALL}, Filling -> None)`))).not.toContain('"Fill"');
+});
+
 test("a literal list is still a chart of its values", () => {
   expect(JSON.stringify(lower("DiscretePlot([1, 2, 4, 8])"))).toContain("Stem");
 });

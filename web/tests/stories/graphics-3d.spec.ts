@@ -264,7 +264,10 @@ test("two crossing planes each show on their own side of the line, and the paint
   const svg = await page.evaluate(() => document.querySelector("#painter svg")!.outerHTML);
   // The painter sorts whole faces on their mean depth, and both planes' single faces are at the same depth: one is
   // drawn over the other across the whole overlap, so the two halves are the same color.
-  const order = [...svg.matchAll(/<polygon points="[^"]+" fill="([^"]+)"/g)].map((m) => m[1]);
+  // A lit face's fill is `color-mix(in srgb, <color> N%, #000000)`: read its base color.
+  const order = [...svg.matchAll(/<polygon points="[^"]+" fill="([^"]+)"/g)].map(
+    (m) => m[1].match(/#[0-9a-f]{6}/i)?.[0],
+  );
   expect(order.filter((c) => c === "#d62728" || c === "#1f77b4")).toHaveLength(2);
   const [first, second] = order.filter((c) => c === "#d62728" || c === "#1f77b4");
   expect(first).not.toBe(second);

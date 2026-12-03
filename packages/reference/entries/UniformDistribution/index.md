@@ -13,5 +13,11 @@ signatures:
     overrides: compute-engine
 names:
   wolframIdentity: true
+bindings:
+  - origin: mapped
+    form: wolfram
+    template: UniformDistribution[{$1, $2}]
+    arity: 2
+    note: Wolfram takes the two bounds as one list.
 stub: engine
 ---

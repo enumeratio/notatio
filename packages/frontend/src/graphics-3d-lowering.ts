@@ -139,6 +139,23 @@ export const gridAxis = (lo: number, hi: number, count: number): number[] =>
   Array.from({ length: count }, (_, i) => lo + ((hi - lo) * i) / (count - 1));
 
 /**
+ * Most samples a side the painter is handed: a grid of 150 is ~22k faces, where the GPU's 400 is ~160k, too many to
+ * hand it as SVG polygons. A figure sampled finer on the GPU (`Gpu -> 400`) that falls back to the painter (no
+ * WebGL, a lost context) is thinned to this.
+ */
+export const MAX_SURFACE_SAMPLES = 150;
+
+/** The `cap` or fewer indices that pick evenly from `count`, the first and the last among them. */
+export function thinIndices(count: number, cap: number = MAX_SURFACE_SAMPLES): number[] {
+  if (count <= cap) return Array.from({ length: count }, (_, i) => i);
+  return Array.from({ length: cap }, (_, k) => Math.round((k * (count - 1)) / (cap - 1)));
+}
+
+/** A row-major grid (`grid[j][i]`) keeping the rows and columns `thinIndices` picks. */
+export const thinGrid = <T>(grid: readonly (readonly T[])[], rows: readonly number[], cols: readonly number[]): T[][] =>
+  rows.map((j) => cols.map((i) => grid[j]![i]!));
+
+/**
  * The grids of `items` surfaces over `xs` by `ys`: `at(k, x, y)` is surface `k` at a point, `NaN`
  * where it has no real value.
  */
@@ -220,7 +237,7 @@ export function listBoxOfSettings(settings: Graphics3dSettings): Box | undefined
     points !== undefined && points.length !== TRIPLE && (parsed as unknown[][]).every((r) => r.length === TRIPLE);
   const heights = triples ? undefined : matrixOf(parsed);
   const grid = heights ?? (points ? gridFromPoints(points, size, size).grid : undefined);
-  return grid && meshBox(grid, { ...view, zRange, wireframe: on(settings["wireframe"]) });
+  return grid && meshBox(grid, { ...view, zRange, wireframe: on(settings["wireframe"]), origin: heights ? 1 : 0 });
 }
 
 /** `BarChart3D`: a matrix of heights (a flat list is one row) as bars. */
