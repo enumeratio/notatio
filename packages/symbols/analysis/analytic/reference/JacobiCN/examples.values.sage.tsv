@@ -32,7 +32,7 @@ a-complex-argument-u	enumeratio_n(jacobi_cn((RealField(200)("0.3") + RealField(2
 matrixfunction-function-jacobicn-neg-1-over-3			
 list-jacobicn-z-0-jacobicn-z-1	[jacobi_cn(SR.var("z"), 0), jacobi_cn(SR.var("z"), 1)]	[cos(z), sech(z)]	
 n-jacobicn-2-1-over-3-50	enumeratio_n(jacobi_cn(2, (1/3)), 50)	-0.216378369067458	
-list-jacobicn-0-m-jacobicn-1-over-2-times	[jacobi_cn(0, SR.var("m")), jacobi_cn(((1/2) * elliptic_kc(SR.var("m"))), SR.var("m")), jacobi_cn(elliptic_kc(SR.var("m")), SR.var("m"))]	[1, jacobi_cn(1/2*elliptic_kc(m), m), jacobi_cn(elliptic_kc(m), m)]	disagree
+list-jacobicn-0-m-jacobicn-1-over-2-times	[jacobi_cn(0, SR.var("m")), jacobi_cn(((1/2) * elliptic_kc(SR.var("m"))), SR.var("m")), jacobi_cn(elliptic_kc(SR.var("m")), SR.var("m"))]	ValueError: no real nth root of negative real number with even n	error
 series-jacobicn-x-1-over-3-x-0-7	enumeratio_series(jacobi_cn(SR.var("x"), (1/3)), SR.var("x"), 0, 7)	1 + (-1/2)*x^2 + 7/72*x^4 + (-157/6480)*x^6 + Order(x^8)	
 series-jacobicn-1-m-m-0-3	enumeratio_series(jacobi_cn(1, SR.var("m")), SR.var("m"), 0, 3)	ValueError: power::eval(): division by zero	error
 d-jacobicn-u-m-m	diff(jacobi_cn(SR.var("u"), SR.var("m")), SR.var("m"))	-1/2*(u + elliptic_e(arcsin(jacobi_sn(u, m)), m)/(m - 1))*jacobi_dn(u, m)*jacobi_sn(u, m)/m + 1/2*jacobi_cn(u, m)*jacobi_sn(u, m)^2/(m - 1)	disagree
