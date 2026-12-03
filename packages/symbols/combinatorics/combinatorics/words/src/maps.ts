@@ -26,7 +26,8 @@ import {
 import { standardRanks } from "./standard-ranks.ts";
 import { foataInversionsToMajorBody, foataMajorToInversionsBody } from "../../permutations/src/foata-bijection.ts";
 
-/** The composition of m + 1 a cut word of length m describes: the parts between the cuts. */
+/** The composition of m + 1 a cut word of length m describes: its partial sums are the positions j holding 1
+ *  (Stanley, EC1 section 1.2; Sage's `Compositions.from_subset`), and the parts are the gaps between them. */
 const compositionOfCutWord = (word: MathJSON): MathJSON =>
   bind(
     "bounds",
@@ -35,17 +36,7 @@ const compositionOfCutWord = (word: MathJSON): MathJSON =>
       ["List", 0],
       [
         "Fold",
-        [
-          "Function",
-          [
-            "If",
-            ["Equal", ["At", word, ["Subtract", ["Add", ["Length", word], 1], "p"]], 1],
-            ["Join", "acc", ["List", "p"]],
-            "acc",
-          ],
-          "acc",
-          "p",
-        ],
+        ["Function", ["If", ["Equal", ["At", word, "p"], 1], ["Join", "acc", ["List", "p"]], "acc"], "acc", "p"],
         ["List"],
         ["Range", 1, ["Length", word], 1],
       ],
