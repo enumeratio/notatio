@@ -10,7 +10,8 @@ import { declareCompile, integerAt, operandsOf, symbolNameOf } from "@notatio/en
 //   what answers;
 // - a trig equation answers its principal solutions only (`sin x == 1/3` drops the 2*Pi*k
 //   families; `tan x == 1` and `sin x == 0` too), with no `C[1]` parameter to say otherwise, so
-//   those decline (see `dropsPeriodicFamilies`).
+//   those decline (see `dropsPeriodicFamilies`). An answer that carries the parameter
+//   (`ArbitraryInteger`) states its families and stays.
 export function evaluateSolveDeclines(ce: ComputeEngine): void {
   const definition = ce.lookupDefinition("Solve");
   const operator = definition !== undefined && "operator" in definition ? definition.operator : undefined;
@@ -26,7 +27,7 @@ export function evaluateSolveDeclines(ce: ComputeEngine): void {
     if (condition === undefined) return result;
     if (result === undefined) return provesNoSolution(ce, ops, false) ? ce.function("List", []) : result;
     if (!isEmptySolutionList(result)) {
-      return dropsPeriodicFamilies(ops) ? undefined : result;
+      return dropsPeriodicFamilies(ops) && !hasFamilyParameter(result) ? undefined : result;
     }
     return provesNoSolution(ce, ops, true) ? result : undefined;
   };
@@ -128,6 +129,11 @@ function soleUnknown(ops: readonly Expression[]): string | undefined {
   if (specs.length !== 1) return undefined;
   const spec = specs[0]!;
   return symbolNameOf(spec.operator === "Element" ? operandsOf(spec)[0]! : spec);
+}
+
+/** Does `expr` hold an `ArbitraryInteger` family parameter? */
+function hasFamilyParameter(expr: Expression): boolean {
+  return expr.operator === "ArbitraryInteger" || operandsOf(expr).some(hasFamilyParameter);
 }
 
 const PERIODIC = new Set(["Sin", "Cos", "Tan", "Cot", "Sec", "Csc"]);

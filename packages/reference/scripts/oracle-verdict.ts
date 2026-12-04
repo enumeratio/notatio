@@ -24,6 +24,7 @@ import {
   type Leaf,
   leavesCall,
   lookThroughConditions,
+  parametersAsArbitraryIntegers,
   type MathJSON,
   parsePython,
   reduce,
@@ -369,7 +370,9 @@ function judge(
     const prepareOurs = (expr: MathJSON): MathJSON =>
       rootsAsPowers(
         iteratorsAsLimits(
-          lookThroughConditions(Array.isArray(call) && call[0] === "Solve" ? solutionSet(expr, call) : expr),
+          parametersAsArbitraryIntegers(
+            lookThroughConditions(Array.isArray(call) && call[0] === "Solve" ? solutionSet(expr, call) : expr),
+          ),
         ),
       );
     // A pure function Wolfram writes with slots (`f[#1] &`) is ours with a named parameter, alpha-equivalent.

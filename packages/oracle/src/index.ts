@@ -31,6 +31,7 @@ export {
   echoesInput,
   leavesCall,
   lookThroughConditions,
+  parametersAsArbitraryIntegers,
   notNumeric,
   rootsAsPowers,
   SYMBOLIC_SECONDS,
