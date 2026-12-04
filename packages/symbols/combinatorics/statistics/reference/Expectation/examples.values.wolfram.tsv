@@ -2,4 +2,7 @@ id	in	out	tex.in	tex.out	verdict
 expectation-of-the-bound-variable-is-the-mean	Expectation[x, Distributed[x, NormalDistribution[2, 3]]]	2	\text{Expectation}[x,x\unicode{f3d2}\text{NormalDistribution}[2,3]]	2	
 expectation-of-x-squared	Expectation[Power[x, 2], Distributed[x, NormalDistribution[2, 3]]]	13	\text{Expectation}\left[x^2,x\unicode{f3d2}\text{NormalDistribution}[2,3]\right]	13	
 expectation-is-linear	Expectation[Plus[Times[2, x], 1], Distributed[x, NormalDistribution[2, 3]]]	5	\text{Expectation}[2 x+1,x\unicode{f3d2}\text{NormalDistribution}[2,3]]	5	
+cosine-and-shifted-sine-of-a-normal	List[Expectation[Cos[x], Distributed[x, NormalDistribution[mu, sigma]]], Expectation[Sin[Plus[Times[3, x], 1]], Distributed[x, NormalDistribution[mu, sigma]]], Expectation[Sin[Minus[x]], Distributed[x, NormalDistribution[2, 3]]]]				
+sine-through-another-characteristic-function	List[Expectation[Cos[x], Distributed[x, GammaDistribution[2, 3]]], Expectation[Sin[x], Distributed[x, PoissonDistribution[2]]]]				
+sine-of-a-square-stays-unevaluated	Expectation[Sin[Power[x, 2]], Distributed[x, NormalDistribution[2, 3]]]				
 a-shape-with-no-closed-form-stays-unevaluated	Expectation[Sin[x], Distributed[x, NormalDistribution[2, 3]]]	Sin[2]/E^(9/2)	\text{Expectation}[\sin (x),x\unicode{f3d2}\text{NormalDistribution}[2,3]]	\frac{\sin (2)}{e^{9/2}}	disagree
