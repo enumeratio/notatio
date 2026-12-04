@@ -1,5 +1,7 @@
 id	in	out	verdict
 fullsimplify-normal-series-ellipticpi-n-m-m			
+half-pi-amplitude-is-the-complete-integral			
+parameter-zero-closed-form-and-its-edge			
 functionexpand-ellipticpi-list-list-neg-1-0-list			
 functionexpand-matrixfunction-function			
 n-ellipticpi-3-over-10-2-over-5-50	enumeratio_n(lambda: (ellippi((mpf(3)/10), (mpf(2)/5))), 50)	2.1487954158664566359360227863754503502433007322701	

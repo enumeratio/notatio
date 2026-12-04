@@ -5,10 +5,13 @@ ellipticf-neg-1000i-parameter-neg-2	enumeratio_n(elliptic_f((RealField(200)("0.3
 ellipticf-700i-complex-parameter	enumeratio_n(elliptic_f((10 + 700*I), (0.5 + RealField(200)("0.3")*I)))	10.9256007995458 + 3.13858205192935*I	
 ellipticf-1e4i-with-a-shift-by-pi	enumeratio_n(elliptic_f((2 + 10000*I), RealField(200)("0.9")))	5.15618422669635 + 1.61244134872022*I	
 n-ellipticf-1e-400-1-2-d30	enumeratio_n(elliptic_f(((10)^-400), (1/2)), 30)	1.00000000000000e-400	
+amplitude-at-parameter-zero-is-the-amplitude	[elliptic_f(SR.var("x"), 0), elliptic_f((1 + 1*I), 0)]	[x, I + 1]	
+three-half-pi-is-three-complete-integrals	[elliptic_f(((3/2) * pi), SR.var("m")), elliptic_f(((-1/2) * pi), SR.var("m")), elliptic_f(pi, SR.var("m"))]	[elliptic_f(3/2*pi, m), elliptic_f(-1/2*pi, m), elliptic_f(pi, m)]	
+half-pi-at-parameter-one-stays-unevaluated	elliptic_f(((1/2) * pi), 1)	elliptic_kc(1)	disagree
 ellipticf-list-list-1-0-list-0-1-0	[[elliptic_f(1, 0), elliptic_f(0, 0)], [elliptic_f(0, 0), elliptic_f(1, 0)]]	[[1, 0], [0, 1]]	
 matrixfunction-function-ellipticf-1-0-1-list			
 n-ellipticf-12-over-5-3-50	enumeratio_n(elliptic_f((12/5), 3), 50)	1.00107738045611 - 1.92316618950463*I	
-list-ellipticf-0-m-ellipticf-1-over-2-times-pi-m	[elliptic_f(0, SR.var("m")), elliptic_f(((1/2) * pi), SR.var("m"))]	[0, elliptic_kc(m)]	disagree
+list-ellipticf-0-m-ellipticf-1-over-2-times-pi-m	[elliptic_f(0, SR.var("m")), elliptic_f(((1/2) * pi), SR.var("m"))]	[0, elliptic_kc(m)]	
 ellipticf-0-1	elliptic_f(0, 1)	0	
 ellipticf-0-0	elliptic_f(0, 0)	0	
 ellipticf-jacobiamplitude-0-0-0	elliptic_f(jacobi_am(0, 0), 0)	0	

@@ -5,10 +5,13 @@ ellipticf-neg-1000i-parameter-neg-2	N(elliptic_f((0.3 + -1000*I), -2), 30)
 ellipticf-700i-complex-parameter	N(elliptic_f((10 + 700*I), (0.5 + 0.3*I)), 30)		
 ellipticf-1e4i-with-a-shift-by-pi	N(elliptic_f((2 + 10000*I), 0.9), 30)		
 n-ellipticf-1e-400-1-2-d30	N(elliptic_f((S(10)**-400), Rational(1, 2)), 30)		
+amplitude-at-parameter-zero-is-the-amplitude	[elliptic_f(Symbol("x"), 0), elliptic_f((1 + 1*I), 0)]	[x, 1 + I]	
+three-half-pi-is-three-complete-integrals	[elliptic_f((Rational(3, 2) * pi), Symbol("m")), elliptic_f((Rational(-1, 2) * pi), Symbol("m")), elliptic_f(pi, Symbol("m"))]	[3*elliptic_k(m), -elliptic_k(m), 2*elliptic_k(m)]	
+half-pi-at-parameter-one-stays-unevaluated	elliptic_f((Rational(1, 2) * pi), 1)	zoo	disagree
 ellipticf-list-list-1-0-list-0-1-0	[[elliptic_f(1, 0), elliptic_f(0, 0)], [elliptic_f(0, 0), elliptic_f(1, 0)]]	[[1, 0], [0, 1]]	
 matrixfunction-function-ellipticf-1-0-1-list	Matrix([[1, 0], [0, 1]]).analytic_func(elliptic_f(Symbol("_mf"), 0), Symbol("_mf")).applyfunc(simplify).tolist()	[[1, 0], [0, 1]]	
 n-ellipticf-12-over-5-3-50	N(elliptic_f(Rational(12, 5), 3), 30)	1.00107738045610623607965958638 - 1.92316618950462535318414440934*I	
-list-ellipticf-0-m-ellipticf-1-over-2-times-pi-m	[elliptic_f(0, Symbol("m")), elliptic_f((Rational(1, 2) * pi), Symbol("m"))]	[0, elliptic_k(m)]	disagree
+list-ellipticf-0-m-ellipticf-1-over-2-times-pi-m	[elliptic_f(0, Symbol("m")), elliptic_f((Rational(1, 2) * pi), Symbol("m"))]	[0, elliptic_k(m)]	
 ellipticf-0-1	elliptic_f(0, 1)	0	
 ellipticf-0-0	elliptic_f(0, 0)	0	
 ellipticf-jacobiamplitude-0-0-0			
