@@ -1,12 +1,12 @@
 import { createEngine } from "@notatio/engine/testing";
 import { expect, test } from "vite-plus/test";
 import { declareCollections } from "../src/library.ts";
-import { type CallBuilders, parameterReads } from "./override-differential.ts";
+import { type CallBuilders, param, parameterReads } from "./override-differential.ts";
 
 // Every handler that reads a non-collection's operands as its parts goes through `partsOf`: an
 // inert call is read, and a sum of untyped symbols (a lambda's parameters) waits for the binding.
 
-const fn = (body: unknown, ...params: string[]) => ["Function", body, ...params];
+const fn = (body: unknown, ...params: string[]) => ["Function", body, ...params.map(param)];
 const twice = fn(["Multiply", "x", 2], "x");
 const big = fn(["Greater", "x", 2], "x");
 const plus = fn(["Add", "p", "q"], "p", "q");
@@ -94,7 +94,7 @@ test("Subsets of a sum of untyped symbols stays unevaluated, and so does a Sum o
 });
 
 // A lambda body is never rewritten before its parameters are bound: the lambda answers as the call
-// evaluated on the values (the lambdas thread over list arguments, so elementwise), or waits. Level and
+// evaluated on the values (the parameters are declared `broadcastable`, so elementwise), or waits. Level and
 // ReplacePart read parts, FreeQ, MatchQ, ReplaceAll and Same answer at evaluate on evaluated operands,
 // and Thread waits on a symbol.
 const bound = (j: unknown, u: unknown, v: unknown): unknown =>
@@ -110,7 +110,7 @@ const bodies: [string, unknown, number[], number[]][] = [
 ];
 for (const [name, body, U, V] of bodies) {
   test(`${name} in a lambda answers as the call on the bound values, in all three shapes`, () => {
-    const fn = (b: unknown, ...p: string[]) => ["Function", b, ...p];
+    const fn = (b: unknown, ...p: string[]) => ["Function", b, ...p.map(param)];
     const L = (xs: number[]) => ["List", ...xs];
     const at = (u: number, v: number) => run(bound(body, u, v));
     const apply = `["List",${U.map((u, i) => at(u, V[i]!)).join(",")}]`;

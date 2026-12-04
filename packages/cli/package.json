@@ -28,7 +28,7 @@
     "check": "vp check"
   },
   "dependencies": {
-    "@cortex-js/compute-engine": "^0.208.0",
+    "@cortex-js/compute-engine": "^0.210.3",
     "@notatio/analytic": "workspace:*",
     "@notatio/boxes": "workspace:*",
     "@notatio/braid": "workspace:*",

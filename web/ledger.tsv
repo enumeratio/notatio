@@ -5807,3 +5807,5 @@ symbol	/reference/symbol/Program
 symbol	/reference/symbol/ProtocolDefault
 symbol	/reference/symbol/Rgb255
 symbol	/reference/symbol/Swap
+symbol	/reference/symbol/Export
+symbol	/reference/symbol/Import

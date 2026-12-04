@@ -13,11 +13,8 @@ export type Parameter = string | readonly [name: string, type: string];
 export const self = (...args: readonly MathJSON[]): MathJSON => ["self", "self", ...args];
 
 /**
- * Apply the recursive function whose body is `body` (over `self` and `params`) to `args`. A parameter that carries
- * a list or a tree built so far (an accumulator) is typed `any`. An untyped parameter maps over a list argument by
- * compute-engine's design (its docs/BROADCAST-MODEL.md; declaring the parameter `any` is the sanctioned way to take
- * the list whole, compute-engine#488), so the accumulator would be mapped over instead of carried. A parameter that is
- * read as a collection (`Map(t, …)`) stays untyped: `any` is not a collection to `Map`.
+ * Apply the recursive function whose body is `body` (over `self` and `params`) to `args`. An untyped parameter takes
+ * a list or a tree argument whole (compute-engine 0.209, #665), so an accumulator needs no type.
  */
 export function recurse(body: MathJSON, params: readonly Parameter[], ...args: readonly MathJSON[]): MathJSON {
   const fn = [

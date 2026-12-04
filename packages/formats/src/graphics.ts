@@ -251,10 +251,10 @@ const HELD_GRAPHICS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Left undeclared: structures' `Midpoint` of two points reads the type an undeclared `Point`
- * has (its coordinates' list), and a declared `(any*) -> any` head hides it.
+ * Typed as its coordinates' list: structures' `Midpoint` of two points dispatches on that type
+ * (an undeclared head is `unknown`, and `(any*) -> any` hides it).
  */
-const UNDECLARED: ReadonlySet<string> = new Set(["Point"]);
+const LIST_VALUED: ReadonlySet<string> = new Set(["Point"]);
 
 export function declareGraphics(ce: ComputeEngine): void {
   // Inert: no `evaluate`, so the expression stays what it says, while its arguments
@@ -262,8 +262,8 @@ export function declareGraphics(ce: ComputeEngine): void {
   // `Tuple`, not a `Delimiter`, and a free parameter stays a free symbol. A head the
   // engine already knows (its own `Histogram`) is handled below rather than redeclared.
   for (const head of GRAPHICS_HEADS) {
-    if (ce.lookupDefinition(head) || HELD_GRAPHICS.has(head) || UNDECLARED.has(head)) continue;
-    ce.declare(head, { signature: "(any*) -> any" });
+    if (ce.lookupDefinition(head) || HELD_GRAPHICS.has(head)) continue;
+    ce.declare(head, { signature: LIST_VALUED.has(head) ? "(any*) -> list<any>" : "(any*) -> any" });
   }
 
   // A `Show`'s layers are a spec its element reads as written: `IsPrime -> Teal` in a layer's

@@ -1,6 +1,7 @@
 import { bareEngine, createEngine } from "@notatio/engine/testing";
 import { expect, test } from "vite-plus/test";
 import { declareCollections } from "../src/library.ts";
+import { param } from "./override-differential.ts";
 
 // First, Last and At read a non-collection's operands as its parts only where they can't change when
 // its symbols are bound: an inert call `f(a, b)`, or arithmetic over symbols that are numbers.
@@ -8,7 +9,7 @@ import { declareCollections } from "../src/library.ts";
 const bare = bareEngine();
 const declared = createEngine(declareCollections);
 const run = (ce: typeof bare, expr: unknown) => JSON.stringify(ce.box(expr as never).evaluate().json);
-const fn = (body: unknown, ...params: string[]) => ["Function", body, ...params];
+const fn = (body: unknown, ...params: string[]) => ["Function", body, ...params.map(param)];
 const U = ["List", 1, 2];
 const V = ["List", 3, 4];
 const sum = ["Add", "u", "v"];
@@ -25,7 +26,7 @@ for (const [head, body] of Object.entries(bodies)) {
     for (const [name, shape] of Object.entries(shapes)) {
       const ours = run(declared, shape);
       expect(ours, `${name} read a parameter`).not.toBe(JSON.stringify(U));
-      // compute-engine 0.204 threads a lambda's untyped parameters over a list argument (BROADCAST-MODEL.md), so
+      // a lambda's parameters declared `broadcastable` thread over a list argument, so
       // `First(u + v)` is asked of 4 and of 6 and not of `[4, 6]`; a First or Last of a number is native's error
       // or the call stays as written (a decline, never a value read from the wrong operand). Native types the body as an error
       // before it is applied, which `First` and `Last` of ours, taking any operand, cannot say.

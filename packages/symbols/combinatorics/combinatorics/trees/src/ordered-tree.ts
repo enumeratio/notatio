@@ -73,7 +73,7 @@ export const dyckPathOfOrderedTreeBody: MathJSON = recurse(
 /** Mp00246: walk down the first-child spine, wrapping what is built so far with each node's other children. */
 export const rotateOrderedBody: MathJSON = recurse(
   ["If", empty("s"), "r", self(first("s"), ["Join", withoutFirst("s"), ["List", "r"]])],
-  ["s", ["r", "any"]],
+  ["s", "r"],
   "_raw",
   ["List"],
 );
