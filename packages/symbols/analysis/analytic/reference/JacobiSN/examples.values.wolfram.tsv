@@ -23,6 +23,8 @@ sn-0-3-0-2i-1-5	N[JacobiSN[Complex[0.3, 0.2], 1.5]]	0.30259115871540887 + 0.1811
 sn-0-5-0-3i-3	N[JacobiSN[Complex[0.5, -0.3], 3]]	0.4861704682937268 - 0.18328520200750584*I	N[\text{sn}(0.5\, -0.3 i|3)]	0.48617\, -0.183285 i	
 sn-0-3-0-2i-0-7	N[JacobiSN[Complex[0.3, 0.2], -0.7]]	0.30086118981868426 + 0.19761157875926222*I	N[\text{sn}(0.3\, +0.2 i|-0.7)]	0.300861\, +0.197612 i	
 sn-0-5-0-3i-3-2	N[JacobiSN[Complex[0.5, -0.3], -3]]	0.5159674784493796 - 0.3601697495871447*I	N[\text{sn}(0.5\, -0.3 i|-3)]	0.515967\, -0.36017 i	
+sn-k-over-2	JacobiSN[Times[Rational[1, 2], EllipticK[m]], m]	1/Sqrt[1 + Sqrt[1 - m]]	\text{sn}\left(\left.\frac{1}{2} K(m)\right|m\right)	\frac{1}{\sqrt{\sqrt{1-m}+1}}	
+sn-i-k-of-1-m-is-a-pole	JacobiSN[Times[Complex[0, 1], EllipticK[Subtract[1, m]]], m]	ComplexInfinity	\text{sn}(i K(1-m)|m)	\text{ComplexInfinity}	
 m-greater-than-1-via-the-reciprocal-modulus	N[JacobiSN[0.3, 1.5]]	0.28921985591153093	N[\text{sn}(0.3|1.5)]	0.28922	
 m-less-than-0-via-the-imaginary-modulus	N[JacobiSN[0.3, -2]]	0.30402338308876	N[\text{sn}(0.3|-2)]	0.304023	
 a-complex-argument-u	N[JacobiSN[Complex[0.3, 0.4], 0.5]]	0.32892700418250387 + 0.38683569436766424*I	N[\text{sn}(0.3\, +0.4 i|0.5)]	0.328927\, +0.386836 i	

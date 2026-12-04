@@ -80,6 +80,25 @@ it("colors the marks with their rules' colors, and only when asked", () => {
   expect(stripAnsi(colored)).toBe(plain);
 });
 
+it("draws a color bar beside colored arrows, and only in color", () => {
+  const plot = "VectorPlot((-y, x), (x, -2, 2), (y, -2, 2)";
+  const barred = `${plot}, PlotLegends -> Automatic)`;
+  // Without color a bar says nothing, so the drawing is the plot's own.
+  expect(drawn(barred)).toBe(drawn(`${plot})`));
+  const rows = stripAnsi(drawn(barred, true)).split("\n");
+  const body = rows.filter((row) => row.includes("█"));
+  // One block a row of the plot area, all in one column, with the range's ends at the top and bottom.
+  expect(body.length).toBe(rows.length - 2);
+  expect(new Set(body.map((row) => Array.from(row).indexOf("█"))).size).toBe(1);
+  expect(body[0]).toMatch(/█ \d/);
+  expect(body.at(-1)).toMatch(/█ 0$/);
+  expect(body.slice(1, -1).every((row) => row.endsWith("█"))).toBe(true);
+  for (const row of rows) expect(Array.from(row).length).toBeLessThanOrEqual(60);
+  // The blocks run through the gradient: more than one color down the column.
+  const blocks = [...drawn(barred, true).matchAll(/\[(38;5;\d+)m█/g)].map((m) => m[1]);
+  expect(new Set(blocks).size).toBeGreaterThan(2);
+});
+
 it("is what `notatio show` prints, and a plain result prints as eval does", () => {
   expect(runCommand(["show", CASES.partition!])).toEqual({
     stdout: `${drawn(CASES.partition!)}\n`,

@@ -53,6 +53,14 @@ function delegate(
   return isDeclined(value, head) ? undefined : value;
 }
 
+/**
+ * F(φ, 0) = E(φ, 0) = Π(0; φ, 0) = φ (DLMF 19.6.1, 19.6.2), so an infinite φ (ComplexInfinity from
+ * Arccsc(0), or either signed infinity) is its own value. For any other parameter the call declines:
+ * the integral has no value at an infinite amplitude.
+ */
+const infiniteAmplitudeAtZeroParameter = (phi: Expression | undefined, m: Expression | undefined): boolean =>
+  phi?.isInfinity === true && m !== undefined && isExactZero(m);
+
 /** Native's answer is its own call left unevaluated. */
 const isDeclined = (value: Expression, head: string): boolean => value.operator === head;
 
@@ -208,6 +216,7 @@ function declareIncompleteEllipticPi(ce: ComputeEngine): void {
     evaluate: (ops: readonly Expression[], options: EvalOptions) => {
       const [n, phi, m] = ops;
       if (n === undefined || phi === undefined || m === undefined) return undefined;
+      if (isExactZero(n) && infiniteAmplitudeAtZeroParameter(phi, m)) return phi;
       if (!wantsNumber(ops, options) || !isFiniteNum(n) || !isFiniteNum(phi) || !isFiniteNum(m)) {
         return undefined;
       }
@@ -226,6 +235,17 @@ function declareIncompleteEllipticPi(ce: ComputeEngine): void {
  * twin (elliptic-pi-big.ts); anything they decline goes back to native unchanged.
  */
 function declareEllipticPrecision(ce: ComputeEngine): void {
+  // IncompleteEllipticF and IncompleteEllipticE box to these two heads.
+  for (const head of ["EllipticE", "EllipticF"] as const) {
+    // compile builtin: an infinite amplitude has no compiled form; the lowering keeps native's
+    wrapOperator(
+      ce,
+      [head, 0.5, 0.3],
+      (ops) => ops.length === 2 && infiniteAmplitudeAtZeroParameter(ops[0], ops[1]),
+      () => (ops) => ops[0],
+      { arity: 2, compile: "builtin" },
+    );
+  }
   // compile builtin: digits past a double's, for real operands
   wrapOperator(
     ce,

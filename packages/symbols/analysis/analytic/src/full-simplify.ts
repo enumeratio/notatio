@@ -2,6 +2,7 @@ import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
 import { bigIntegerAt, bigRationalAt, operandsOf } from "@notatio/engine";
 import type { EvalOptions } from "@notatio/ce-patches";
 import { evaluateExpToTrig } from "./exp-to-trig.ts";
+import { refined } from "./refine-assuming.ts";
 
 // FullSimplify(expr) — compute-engine's own `simplify()` (the Pythagorean identity and the
 // double-angle product already fold there) plus five extra passes, each aimed at one class of
@@ -242,7 +243,7 @@ export function declareFullSimplify(ce: ComputeEngine): void {
     signature: "(expression) -> expression",
     evaluate: (ops: readonly Expression[], _options: EvalOptions) => {
       const expr = ops[0];
-      return expr === undefined ? undefined : fullSimplify(ce, expr);
+      return expr === undefined ? undefined : refined(ce, fullSimplify(ce, expr));
     },
   });
 }

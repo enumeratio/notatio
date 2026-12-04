@@ -1,5 +1,8 @@
 id	in	out	verdict
 n-arcsch-2	(enumeratio_ball(_acsch, 2))	0.4812118250596034474977589134243684231351843343856605196610181688401638676082129	
+arcsch-neg-i	enumeratio_ball(_acsch, enumeratio_complex(0, -1))		
+arcsch-3i-goes-through-arccsc	enumeratio_ball(_acsch, enumeratio_complex(0, 3))		
+arcsch-neg-3i-both-signs	enumeratio_ball(_acsch, enumeratio_complex(0, -3))		
 a-pole-at-0	enumeratio_ball(_acsch, 0)	ball not finite	error
 arcsch-positiveinfinity	enumeratio_ball(_acsch, Inf)	non-finite argument	error
 a-float-argument-evaluates-directly	enumeratio_ball(_acsch, enumeratio_decimal("1.5"))	0.6251451172504166876342516732261024070341843889531710193515775221766931510694832	

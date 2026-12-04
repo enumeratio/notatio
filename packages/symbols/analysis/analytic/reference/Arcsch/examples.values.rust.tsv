@@ -1,5 +1,8 @@
 id	in	out	verdict
 n-arcsch-2	nf(asinh(n(1) / n(2)))	0.48121182505960347	
+arcsch-neg-i			
+arcsch-3i-goes-through-arccsc			
+arcsch-neg-3i-both-signs			
 a-pole-at-0	asinh(n(1) / n(0))	panic: denominator == 0	error
 arcsch-positiveinfinity			
 a-float-argument-evaluates-directly	asinh(n(1) / x(1.5))	0.6251451172504167	

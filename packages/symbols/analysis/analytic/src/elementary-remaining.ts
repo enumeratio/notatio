@@ -24,6 +24,9 @@ const finish = (expr: Expression, options: EvalOptions): Expression =>
 
 const neg = (ce: ComputeEngine, e: Expression | number | string) => ce.function("Negate", [e]);
 const sqrt = (ce: ComputeEngine, e: Expression | number | string) => ce.function("Sqrt", [e]);
+/** sqrt(x - 1)*sqrt(x + 1), kept as two roots: Arcosh's principal value needs them apart. */
+const rootProduct = (ce: ComputeEngine, x: Expression) =>
+  ce.function("Multiply", [sqrt(ce, ce.function("Add", [x, -1])), sqrt(ce, ce.function("Add", [x, 1]))]);
 const oneMinusSquare = (ce: ComputeEngine, x: Expression) =>
   ce.function("Add", [1, neg(ce, ce.function("Power", [x, 2]))]);
 const onePlusSquare = (ce: ComputeEngine, x: Expression) => ce.function("Add", [ce.function("Power", [x, 2]), 1]);
@@ -244,6 +247,25 @@ function declareTrigToExpInverses(ce: ComputeEngine): void {
         ce.number([1, 2]),
         ce.function("Ln", [ce.function("Divide", [ce.function("Add", [x, 1]), ce.function("Add", [x, -1])])]),
       ]),
+    // arsinh(x) = ln(x + sqrt(x^2 + 1))
+    Arsinh: (x) =>
+      ce.function("Ln", [ce.function("Add", [x, sqrt(ce, ce.function("Add", [ce.function("Power", [x, 2]), 1]))])]),
+    // arcosh(x) = ln(x + sqrt(x - 1)*sqrt(x + 1)): two roots, not sqrt(x^2 - 1), for the principal branch (DLMF 4.37.19)
+    Arcosh: (x) => ce.function("Ln", [ce.function("Add", [x, rootProduct(ce, x)])]),
+    // artanh(x) = (ln(1 + x) - ln(1 - x))/2
+    Artanh: (x) =>
+      ce.function("Multiply", [
+        ce.number([1, 2]),
+        ce.function("Subtract", [
+          ce.function("Ln", [ce.function("Add", [1, x])]),
+          ce.function("Ln", [ce.function("Subtract", [1, x])]),
+        ]),
+      ]),
+    // arsech(x) = arcosh(1/x)
+    Arsech: (x) => {
+      const reciprocal = ce.function("Divide", [1, x]);
+      return ce.function("Ln", [ce.function("Add", [reciprocal, rootProduct(ce, reciprocal)])]);
+    },
     // arcsch(x) = ln(1/x + sqrt(1/x^2 + 1))
     Arcsch: (x) =>
       ce.function("Ln", [

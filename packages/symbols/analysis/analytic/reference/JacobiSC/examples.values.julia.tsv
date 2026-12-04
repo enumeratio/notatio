@@ -1,5 +1,6 @@
 id	in	out	verdict
 a-floating-point-argument-evaluates-directly-to	(enumeratio_jacobi(:sc, enumeratio_decimal("0.6"), enumeratio_decimal("0.4")))	0.6647443227328587661523863281465457296444599217177233820323706375174356422355452	
+sc-k-over-2-and-5-k-over-2			
 m-greater-than-1-via-the-reciprocal-modulus	(enumeratio_jacobi(:sc, enumeratio_decimal("1.2"), 3))	0.6660771819422740703122543496309957541812499912469322117679498348451472598760397	
 d-jacobisc-u-m-m			
 series-jacobisc-u-m-u-0-5			

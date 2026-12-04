@@ -1,5 +1,4 @@
 import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
-import { operandsOf } from "@notatio/engine";
 import {
   type EvalOptions,
   bigRealOperand,
@@ -28,6 +27,7 @@ import {
   sub,
 } from "@notatio/ce-patches";
 import { jacobiQuotientBig, jacobiZetaBig } from "./jacobi-big.ts";
+import { specialArgumentQuad, specialArgumentZeta } from "./jacobi-special-arguments.ts";
 
 // The twelve Jacobi elliptic functions (Glaisher's `pq(u,m)` notation: `sn`, `cn`, `dn`
 // and their nine quotients/reciprocals), `JacobiAmplitude` and `JacobiZN` (Wolfram's
@@ -231,19 +231,17 @@ const isOneExpr = (x: Expression): boolean => x.re === 1 && x.im === 0;
  * The four exact building blocks {S, C, D, N} of `pq(u,m)`, as boxed expressions, for
  * every case `details` promises an exact value: u = 0 (any m — sn = 0, cn = dn = 1),
  * m = 0 (any u — sn = sin u, cn = cos u, dn = 1), m = 1 (any u — sn = tanh u,
- * cn = dn = sech u), and the quarter period u = EllipticK(m) (any m — sn = 1, cn = 0,
- * dn = √(1−m)), matching Fungrim/DLMF 22.5. `undefined` when none apply, so the caller
+ * cn = dn = sech u), and the lattice a K(m) + b i K(1 − m) with 2a and b integers (any m,
+ * `specialArgumentQuad`; sn = 1, cn = 0, dn = √(1−m) at the quarter period), matching DLMF 22.4, 22.5. `undefined` when none apply, so the caller
  * falls through to the numeric AGM kernel.
  */
 function exactSCDN(ce: ComputeEngine, u: Expression, m: Expression): SCDN<Expression> | undefined {
   if (isZeroExpr(u)) return { S: ce.Zero, C: ce.One, D: ce.One, N: ce.One };
-  // The quarter period u = EllipticK(m) is checked before m = 0/1 below: at m = 0 it
-  // coincides with u = EllipticK(0) = π/2, where cn is the pole (0), not cos(EllipticK(0))
-  // left symbolic — the more specific identity wins when both apply.
-  const uOps = operandsOf(u);
-  if (u.operator === "EllipticK" && uOps.length === 1 && uOps[0]!.isSame(m)) {
-    return { S: ce.One, C: ce.Zero, D: ce.function("Sqrt", [ce.function("Subtract", [1, m])]), N: ce.One };
-  }
+  // The lattice a K(m) + b i K(1 - m) (quarter periods, half quarter periods, poles) is checked before
+  // m = 0/1 below: at m = 0 the quarter period coincides with u = EllipticK(0) = π/2, where cn is the
+  // pole (0), not cos(EllipticK(0)) left symbolic — the more specific identity wins when both apply.
+  const lattice = specialArgumentQuad(ce, u, m);
+  if (lattice !== undefined) return lattice;
   if (isZeroExpr(m)) return { S: ce.function("Sin", [u]), C: ce.function("Cos", [u]), D: ce.One, N: ce.One };
   if (isOneExpr(m)) {
     // sn/cn/dn degenerate to tanh(u)/sech(u)/sech(u) at m=1, but building each ratio as
@@ -328,7 +326,10 @@ function declarePQ(ce: ComputeEngine, head: string, p: PQLetter, q: PQLetter): v
       if (head === "JacobiSN" && isOneExpr(m) && !isZeroExpr(u)) return finish(ce.function("Tanh", [u]), options);
 
       const exact = exactSCDN(ce, u, m);
-      if (exact !== undefined) {
+      if (exact !== undefined && isZeroExpr(exact[q])) {
+        // A pole of the quotient (cn = 0 under nc); 0/0 is no value, so the numeric kernel is left to decide.
+        if (!isZeroExpr(exact[p])) return ce.symbol("ComplexInfinity");
+      } else if (exact !== undefined) {
         const value = finish(ce.function("Divide", [exact[p], exact[q]]), options);
         // The closed form is exact for exact operands (dn(u | 0) = 1) and a float for a float one, however it was
         // reached: under `N()` the operands are numericized and a written float is still told by its kind.
@@ -402,6 +403,8 @@ function declareJacobiZN(ce: ComputeEngine): void {
       // Z(u,1) = E(am(u,1),1) − 0 (the E(1)/K(1)·u term vanishes, as above) =
       // sin(am(u,1)) = sin(gd(u)) = tanh(u) — exact for any u, not just a numeric one.
       if (isOneExpr(m)) return finish(ce.function("Tanh", [u]), options);
+      const special = specialArgumentZeta(ce, u, m);
+      if (special !== undefined) return finish(special, options);
 
       if (!wantsNumber(ops, options) || !isFiniteNum(u) || !isFiniteNum(m)) return undefined;
       if (m.im !== 0 || m.re < 0 || m.re > 1) return undefined; // decline — see file header

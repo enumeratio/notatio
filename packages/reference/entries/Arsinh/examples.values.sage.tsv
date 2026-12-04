@@ -1,4 +1,5 @@
 id	in	out	verdict
+trigtoexp-arsinh-z	SR(arcsinh(SR.var("z"))).exponentialize()	arcsinh(z)	
 n-arsinh-1-100	enumeratio_n(arcsinh(1), 100)	0.881373587019543	
 arsinh-positiveinfinity	arcsinh(oo)	+Infinity	
 arsinh-0	arcsinh(0)	0	

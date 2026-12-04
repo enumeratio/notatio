@@ -5,7 +5,7 @@ discretedelta-multi-all-zero	DiscreteDelta[0, 0]	1	\delta (0,0)	1
 discretedelta-multi-one-nonzero	DiscreteDelta[1, 0]	0	\delta (1,0)	0	
 discretedelta-0-0-0	DiscreteDelta[0, 0, 0]	1	\delta (0,0,0)	1	
 discretedelta-0-0-0-0	DiscreteDelta[0, 0, 0, 0]	1	\delta (0,0,0,0)	1	
-assuming-x-lt-0-y-gt-0-refine-discretedelta-x-x	Assuming[And[Less[x, 0], Greater[y, 0]], FullSimplify[Refine[DiscreteDelta[x, x, y]]]]	0	\text{Assuming}[x<0\land y>0,\text{FullSimplify}[\text{Refine}[\delta (x,x,y)]]]	0	disagree
+assuming-x-lt-0-y-gt-0-refine-discretedelta-x-x	Assuming[And[Less[x, 0], Greater[y, 0]], FullSimplify[Refine[DiscreteDelta[x, x, y]]]]	0	\text{Assuming}[x<0\land y>0,\text{FullSimplify}[\text{Refine}[\delta (x,x,y)]]]	0	
 fullsimplify-matrixfunction-discretedelta-list	FullSimplify[MatrixFunction[DiscreteDelta, List[List[1, 0], List[5, 1]]]]	{{0, 0}, {0, 0}}			disagree
 discretedelta-exponentiale-catalan-1-over-2	DiscreteDelta[E, Catalan, Rational[1, 2]]	0	\delta \left(e,C,\frac{1}{2}\right)	0	
 fullsimplify-series-discretedelta-x1-x2-x1-x0-2	FullSimplify[Series[DiscreteDelta[x1, x2], List[x1, x0, 2]]]	Piecewise[{{1, x0 == 0 && x2 == 0 && x1 == 0}}, 0]	\text{FullSimplify}[\text{Series}[\delta (\text{x1},\text{x2}),\{\text{x1},\text{x0},2\}]]	\begin{cases}  1 & \text{x0}=0\land \text{x2}=0\land \text{x1}=0 \\  0 & \text{True} \end{cases}	

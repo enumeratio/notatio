@@ -1,5 +1,8 @@
 id	in	out	verdict
 n-arcsch-2	enumeratio_n(arccsch(2))	0.481211825059603	
+arcsch-neg-i	arccsch((0 + -1*I))	arccsch(-I)	
+arcsch-3i-goes-through-arccsc	arccsch((0 + 3*I))	arccsch(3*I)	
+arcsch-neg-3i-both-signs	arccsch((0 + -3*I))	arccsch(-3*I)	
 a-pole-at-0	arccsch(0)	+Infinity	disagree
 arcsch-positiveinfinity	arccsch(oo)	0	
 a-float-argument-evaluates-directly	arccsch(1.5)	0.625145117250417	

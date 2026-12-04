@@ -1,6 +1,7 @@
 id	in	out	verdict
 arccsc-1	acsc(1)	pi/2	
 arccsc-2	acsc(2)	pi/6	
+arccsc-neg-3-is-odd	acsc(-3)	-acsc(3)	
 arccsc-sqrt-2-pi-4	acsc(sqrt(2))	pi/4	
 an-odd-function	acsc(-2)	-pi/6	
 inside-1-1-the-value-is-complex	acsc(0.5)	1.5707963267949 - 1.31695789692482*I	

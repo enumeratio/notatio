@@ -1,4 +1,5 @@
 id	in	out	verdict
+trigtoexp-arsinh-z	(asinh(Symbol("z"))).rewrite(exp)	asinh(z)	
 n-arsinh-1-100	N(asinh(1), 30)	0.881373587019543025232609324980	
 arsinh-positiveinfinity	asinh(oo)	oo	
 arsinh-0	asinh(0)	0	

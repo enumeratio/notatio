@@ -1,5 +1,6 @@
 id	in	out	tex.in	tex.out	verdict
 a-floating-point-argument-evaluates-directly-to	N[JacobiSC[0.6, 0.4]]	0.6647443227328587	N[\text{sc}(0.6|0.4)]	0.664744	
+sc-k-over-2-and-5-k-over-2	List[JacobiSC[Times[Rational[1, 2], EllipticK[m]], m], JacobiSC[Times[Rational[5, 2], EllipticK[m]], m]]	{(1 - m)^(-1/4), (1 - m)^(-1/4)}	\left\{\text{sc}\left(\left.\frac{1}{2} K(m)\right|m\right),\text{sc}\left(\left.\frac{5}{2} K(m)\right|m\right)\right\}	\left\{\frac{1}{\sqrt[4]{1-m}},\frac{1}{\sqrt[4]{1-m}}\right\}	
 m-greater-than-1-via-the-reciprocal-modulus	N[JacobiSC[1.2, 3]]	0.6660771819422738	N[\text{sc}(1.2|3)]	0.666077	
 d-jacobisc-u-m-m	D[JacobiSC[u, m], m]	(JacobiDC[u, m]*JacobiNC[u, m]*((1 - m)*u - JacobiEpsilon[u, m] + m*JacobiCD[u, m]*JacobiSN[u, m]))/(2*(1 - m)*m)	\frac{\partial \text{sc}(u|m)}{\partial m}	\frac{\text{dc}(u|m) \text{nc}(u|m) (m \text{cd}(u|m) \text{sn}(u|m)-\mathcal{E}(u|m)+(1-m) u)}{2 (1-m) m}	
 series-jacobisc-u-m-u-0-5	Series[JacobiSC[u, m], List[u, 0, 5]]	SeriesData[u, 0, {1, 0, (2 - m)/6, 0, (16 - 16*m + m^2)/120}, 1, 6, 1]	\text{Series}[\text{sc}(u|m),\{u,0,5\}]	u+\frac{1}{6} (2-m) u^3+\frac{1}{120} \left(m^2-16 m+16\right) u^5+O\left(u^6\right)	

@@ -1,6 +1,8 @@
 id	in	out	verdict
 n-arcoth-2	enumeratio_n(arccoth(2))	0.549306144334055	
 series-arcoth-x-x-positiveinfinity-5	enumeratio_series(arccoth(SR.var("x")), SR.var("x"), oo, 5)	1/x + 1/3/x^3 + 1/5/x^5	
+arcoth-neg-i	arccoth((0 + -1*I))	arccoth(-I)	
+arcoth-2i-is-minus-i-arctan-1-2	arccoth((0 + 2*I))	arccoth(2*I)	
 a-logarithmic-singularity-at-1	arccoth(1)	+Infinity	
 arcoth-positiveinfinity	arccoth(oo)	0	
 a-float-argument-evaluates-directly	arccoth(3.5)	0.293893332451059	
