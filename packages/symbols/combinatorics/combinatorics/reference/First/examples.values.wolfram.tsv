@@ -16,4 +16,4 @@ first-sparsearray-range-1-100	First[SparseArray[Range[1, 100]]]	1	\text{First}[\
 first-c-at-c-1-see-at	(First[List[1, 2, 3]] == Part[List[1, 2, 3], 1])	True	\text{First}[\{1,2,3\}]=\{1,2,3\}[[1]]	\text{True}	
 an-empty-collection-has-no-first-element-compute	First[List[]]	First[{}]	\text{First}[\{\}]	\text{First}[\{\}]	disagree
 any-expression-not-just-a-list-the-first-term-of	First[Plus[a, b]]	a	\text{First}[a+b]	a	disagree
-first-a-pow-neg-2	First[Power[a, -2]]	a	\text{First}\left[\frac{1}{a^2}\right]	a	
+first-a-pow-neg-2	First[Power[a, -2]]	a	\text{First}\left[\frac{1}{a^2}\right]	a	disagree

@@ -16,4 +16,4 @@ last-sparsearray-range-1-100	Last[SparseArray[Range[1, 100]]]	100	\text{Last}[\t
 last-c-at-c-1-see-at	(Last[List[1, 2, 3]] == Part[List[1, 2, 3], -1])	True	\text{Last}[\{1,2,3\}]=\{1,2,3\}[[-1]]	\text{True}	
 an-empty-collection-has-no-last-element-compute	Last[List[]]	Last[{}]	\text{Last}[\{\}]	\text{Last}[\{\}]	disagree
 any-expression-not-just-a-list-the-last-term-of	Last[Plus[a, b]]	b	\text{Last}[a+b]	b	disagree
-last-1-over-b	Last[Divide[1, b]]	-1	\text{Last}\left[\frac{1}{b}\right]	-1	inconclusive
+last-1-over-b	Last[Divide[1, b]]	-1	\text{Last}\left[\frac{1}{b}\right]	-1	disagree

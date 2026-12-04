@@ -17,8 +17,8 @@ a-3-times-3-matrix-of-pairwise-distinct-symbols	MatrixRank[List[List[p, q, r], L
 matrixrank-list-list-a-b-list-2a-2b	MatrixRank[List[List[a, b], List[Times[2, a], Times[2, b]]]]	1	\text{MatrixRank}\left[\left( \begin{array}{cc}  a & b \\  2 a & 2 b \\ \end{array} \right)\right]	1	
 matrixrank-hilbertmatrix-3	MatrixRank[HilbertMatrix[3]]	3	\text{MatrixRank}[\text{HilbertMatrix}[3]]	3	
 matrixrank-identitymatrix-3	MatrixRank[IdentityMatrix[3]]	3	\text{MatrixRank}[\text{IdentityMatrix}[3]]	3	
-a-symbolic-matrix-stays-unevaluated-wolfram	MatrixRank[List[List[x, 1], List[1, x]]]	2	\text{MatrixRank}\left[\left( \begin{array}{cc}  x & 1 \\  1 & x \\ \end{array} \right)\right]	2	disagree
-a-non-square-matrix-of-distinct-symbols-stays	MatrixRank[List[List[a, b, c], List[d, g, h]]]	2	\text{MatrixRank}\left[\left( \begin{array}{ccc}  a & b & c \\  d & g & h \\ \end{array} \right)\right]	2	disagree
+a-symbolic-matrix-stays-unevaluated-wolfram	MatrixRank[List[List[x, 1], List[1, x]]]	2	\text{MatrixRank}\left[\left( \begin{array}{cc}  x & 1 \\  1 & x \\ \end{array} \right)\right]	2	
+a-non-square-matrix-of-distinct-symbols-stays	MatrixRank[List[List[a, b, c], List[d, g, h]]]	2	\text{MatrixRank}\left[\left( \begin{array}{ccc}  a & b & c \\  d & g & h \\ \end{array} \right)\right]	2	
 the-4-4-hilbert-matrix-is-badly-conditioned-but	MatrixRank[Array[Function[Divide[1, Subtract[Plus[Slot[1], Slot[2]], 1]]], List[4, 4]]]	4	\text{MatrixRank}\left[\text{Array}\left[\frac{1}{(\text{$\#$1}+\text{$\#$2})-1}\&,\{4,4\}\right]\right]	4	
 row-rank-equals-column-rank	(MatrixRank[List[List[1, 2, 3], List[4, 5, 6], List[7, 8, 9]]] == MatrixRank[Transpose[List[List[1, 2, 3], List[4, 5, 6], List[7, 8, 9]]]])	True	\text{MatrixRank}\left[\left( \begin{array}{ccc}  1 & 2 & 3 \\  4 & 5 & 6 \\  7 & 8 & 9 \\ \end{array} \right)\right]=\text{MatrixRank}\left[\left( \begin{array}{ccc}  1 & 2 & 3 \\  4 & 5 & 6 \\  7 & 8 & 9 \\ \end{array} \right)^T\right]	\text{True}	
 rank-nullity-the-rank-plus-the-dimension-of-the					
