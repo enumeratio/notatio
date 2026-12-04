@@ -10,4 +10,4 @@ foldlist-add-0-list-a-b-c	Properties		[FoldList, Add, 0, [List, a, b, c]]	[List,
 replaceall-a-plus-b-plus-c-plus-d-rule-a-plus-d	Properties		[ReplaceAll, [Add, a, b, c, d], [Rule, [Add, a, d], x]]	[Add, a, b, c, d]		[ReplaceAll, [Add, [Add, [Add, a, b], c], d], [Rule, [Add, a, d], x]]				
 apply-f-plus-g-x	Properties		[Apply, [Add, f, g], x]	[Apply, [Add, f, g], x]						
 through-apply-f-plus-g-x	Properties		[Through, [Apply, [Add, f, g], x]]	[Add, [g, x], [f, x]]						
-length-a-plus-b-plus-c-plus-d	Possible issues		[Length, [Add, a, b, c, d]]	[Length, [Add, a, b, c, d]]	A sum may be a list once its symbols are bound, so $Length(a + b + c + d)$ stays unevaluated		unevaluated	An untyped symbol may be a list, so ours leaves Length(a + b + c + d) as it is; Wolfram reads the parts of the expression as written.		
+length-a-plus-b-plus-c-plus-d	Possible issues		[Length, [Add, a, b, c, d]]	[Length, [Add, a, b, c, d]]	A sum may be a list once its symbols are bound, so $Length(a + b + c + d)$ stays unevaluated		convention	An untyped symbol may be a list, so ours leaves Length(a + b + c + d) as it is; Wolfram reads the parts of the expression as written.		
