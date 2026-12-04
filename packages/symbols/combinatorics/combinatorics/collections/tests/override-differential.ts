@@ -125,7 +125,9 @@ export function lazyMisfires(
   return misfires.join("\n");
 }
 
-const fn = (body: unknown, ...params: string[]): Json => ["Function", body, ...params];
+// `u` and `v` map over a list argument only where declared so (compute-engine 0.209), as the shapes below need.
+export const param = (name: string): unknown => (name === "p" ? name : ["Typed", name, "'broadcastable<any>'"]);
+const fn = (body: unknown, ...params: string[]): Json => ["Function", body, ...params.map(param)] as Json;
 const U: Json = ["List", 1, 2];
 const V: Json = ["List", 3, 4];
 

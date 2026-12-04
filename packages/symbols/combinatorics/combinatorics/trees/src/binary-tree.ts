@@ -22,7 +22,7 @@ export const mirrorBody: MathJSON = mirrorOf("_raw");
  *  (top) one ends deepest. */
 export const leftBorderSymmetryBody: MathJSON = recurse(
   ["If", isLeaf("t"), "acc", self(left("t"), ["List", "acc", self(right("t"), 0)])],
-  ["t", ["acc", "any"]],
+  ["t", "acc"],
   "_raw",
   0,
 );
