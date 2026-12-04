@@ -1,4 +1,5 @@
 id	in	out	verdict
+artanh-at-an-imaginary-argument-both-signs	[arctanh(((0 + 1*I) * (1/2))), arctanh(((0 + 1*I) * (-3/1))), arctanh(((0 + 1*I) * 1))]	[arctanh(1/2*I), arctanh(-3*I), arctanh(I)]	
 n-artanh-1-over-2-50	enumeratio_n(arctanh((1/2)), 50)	0.549306144334055	
 artanh-positiveinfinity	arctanh(oo)	-1/2*I*pi	
 artanh-0	arctanh(0)	0	

@@ -1,4 +1,5 @@
 id	in	out	verdict
+artanh-at-an-imaginary-argument-both-signs	Any[enumeratio_ball(_atanh, (enumeratio_complex(0, 1) * (1 // 2))), enumeratio_ball(_atanh, (enumeratio_complex(0, 1) * (-3 // 1))), enumeratio_ball(_atanh, (enumeratio_complex(0, 1) * 1))]		
 n-artanh-1-over-2-50	enumeratio_nshow(enumeratio_ball(_atanh, (1 // 2)), 50)	5.4930614433405484569762261846126285232374527891137e-01	
 artanh-positiveinfinity	enumeratio_ball(_atanh, Inf)	non-finite argument	error
 artanh-0	enumeratio_ball(_atanh, 0)	0.0	

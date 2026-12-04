@@ -1,4 +1,5 @@
 id	in	out
+artanh-at-an-imaginary-argument-both-signs	[atanh((mpc(0, 1) * (mpf(1)/2))), atanh((mpc(0, 1) * (mpf(-3)/1))), atanh((mpc(0, 1) * 1))]	[mpc(real='0.0', imag='0.463647609000806116214256231461214'), mpc(real='0.0', imag='-1.24904577239825442582991707728109'), mpc(real='0.0', imag='0.785398163397448309615660845819876')]
 n-artanh-1-over-2-50	enumeratio_n(lambda: (atanh((mpf(1)/2))), 50)	0.54930614433405484569762261846126285232374527891137
 artanh-positiveinfinity	atanh(inf)	(0.0 - 1.57079632679489661923132169164j)
 artanh-0	atanh(0)	0.0

@@ -150,28 +150,40 @@ function exactImaginaryPart(ce: ComputeEngine, op: Expression | undefined): Expr
 
 /**
  * An exact purely imaginary argument i*y goes to the circular function of the real y (DLMF 4.37.14,
- * 4.37.16 with arsinh(1/z), artanh(1/z)): Arcsch(i*y) = -i*Arccsc(y) and Arcoth(i*y) = -i*Arctan(1/y).
- * y is real, so neither Arccsc (cut on the real line, taken as Arcsin(1/y)) nor Arctan (cut on the
- * imaginary axis) is evaluated on a cut it is not defined on; checked against N on a grid of y.
+ * 4.37.16 with arsinh(1/z), artanh(1/z), and 4.37.1 with 4.23.x for arsinh, artanh):
+ * Arcsch(i*y) = -i*Arccsc(y), Arcoth(i*y) = -i*Arctan(1/y), Arsinh(i*y) = i*Arcsin(y) for |y| <= 1
+ * and Artanh(i*y) = i*Arctan(y). y is real, so no circular function is evaluated on a cut it is not
+ * defined on (Arsinh leaves the identity at |y| > 1, where Arcsin leaves the real line); checked
+ * against N on a grid of y of both signs. Each row is data: the head, the sign of i, the circular
+ * function and the y it holds for.
  */
 function declareInverseHyperbolicAtImaginary(ce: ComputeEngine): void {
-  const rewrites: Record<string, (y: Expression) => Expression> = {
-    Arcsch: (y) => ce.function("Arccsc", [y]),
-    Arcoth: (y) => ce.function("Arctan", [ce.function("Divide", [1, y])]),
+  const rows: Record<
+    string,
+    { sign: 1 | -1; circular: (y: Expression) => Expression; holds?: (y: Expression) => boolean }
+  > = {
+    Arcsch: { sign: -1, circular: (y) => ce.function("Arccsc", [y]) },
+    Arcoth: { sign: -1, circular: (y) => ce.function("Arctan", [ce.function("Divide", [1, y])]) },
+    Arsinh: {
+      sign: 1,
+      circular: (y) => ce.function("Arcsin", [y]),
+      holds: (y) => y.isLessEqual(1) === true && y.isGreaterEqual(-1) === true,
+    },
+    Artanh: { sign: 1, circular: (y) => ce.function("Arctan", [y]) },
   };
-  for (const [head, circular] of Object.entries(rewrites)) {
+  for (const [head, { sign, circular, holds }] of Object.entries(rows)) {
     // compile builtin: exact imaginary arguments only; the lowering is complex-aware
     wrapOperator(
       ce,
       [head, 1],
-      (ops) => exactImaginaryPart(ce, ops[0]) !== undefined,
-      () => (ops, options) =>
-        finish(
-          ce.function("Negate", [
-            ce.function("Multiply", ["ImaginaryUnit", circular(exactImaginaryPart(ce, ops[0])!)]),
-          ]),
-          options,
-        ),
+      (ops) => {
+        const y = exactImaginaryPart(ce, ops[0]);
+        return y !== undefined && (holds === undefined || holds(y));
+      },
+      () => (ops, options) => {
+        const turn = ce.function("Multiply", ["ImaginaryUnit", circular(exactImaginaryPart(ce, ops[0])!)]);
+        return finish(sign === 1 ? turn : ce.function("Negate", [turn]), options);
+      },
       { arity: 1, compile: "builtin" },
     );
   }

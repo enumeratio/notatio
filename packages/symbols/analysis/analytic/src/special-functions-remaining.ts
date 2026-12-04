@@ -1,6 +1,7 @@
 import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
 import { bigIntegerAt, bigRationalAt, operandsOf, symbolNameOf, wrapOperator } from "@notatio/engine";
 import type { EvalOptions } from "@notatio/ce-patches";
+import { halfIntegerShift, hurwitzAtHalfInteger } from "./closed-forms-113.ts";
 import { finish } from "./finish.ts";
 
 /** A concrete +oo operand -- `PositiveInfinity` boxes as an infinite NUMBER in
@@ -48,29 +49,19 @@ export function declareSpecialFunctionsRemaining(ce: ComputeEngine): void {
     { arity: 2, compile: "builtin" },
   );
 
-  // --- zeta(s, 1/2) = (2^s - 1) zeta(s), reached through the *Zeta* head with a second
-  // argument (Wolfram's Zeta[s, 1/2]) rather than HurwitzZeta directly. closed-forms-113.ts
-  // already carries this identity for the HurwitzZeta head; Zeta(s, a>0) computes its
-  // answer by calling the underlying `evaluateHurwitz` function directly rather than
-  // through HurwitzZeta's own (wrapped) operator, so that wrapper never sees a `Zeta`
-  // call and this needs its own attachment on the `Zeta` operator. Gated on a concrete
-  // numeric s (not a bare symbol) so the separate symbolic-s identity is untouched. ---
+  // --- zeta(s, k + 1/2), reached through the *Zeta* head with a second argument (Wolfram's
+  // Zeta[s, a]) rather than HurwitzZeta directly. closed-forms-113.ts carries the identity for
+  // the HurwitzZeta head; Zeta(s, a>0) computes its answer by calling the underlying
+  // `evaluateHurwitz` function directly rather than through HurwitzZeta's own (wrapped)
+  // operator, so that wrapper never sees a `Zeta` call and this needs its own attachment on the
+  // `Zeta` operator. Gated on a concrete numeric s (not a bare symbol) so the separate
+  // symbolic-s identity is untouched. ---
   // compile builtin: limits at +oo, exact closed forms and symbolic identities at the native call shape
   wrapOperator(
     ce,
     ["Zeta", 2],
-    (ops) => {
-      const a = bigRationalAt(ops[1]);
-      return symbolNameOf(ops[0]) === undefined && a !== undefined && a[0] === 1n && a[1] === 2n;
-    },
-    () => (ops, options) =>
-      finish(
-        ce.function("Multiply", [
-          ce.function("Subtract", [ce.function("Power", [2, ops[0]]), 1]),
-          ce.function("Zeta", [ops[0]]),
-        ]),
-        options,
-      ),
+    (ops) => symbolNameOf(ops[0]) === undefined && halfIntegerShift(ops[1]) !== undefined,
+    () => (ops, options) => finish(hurwitzAtHalfInteger(ce, ops[0]!, halfIntegerShift(ops[1])!), options),
     { arity: 2, compile: "builtin" },
   );
 

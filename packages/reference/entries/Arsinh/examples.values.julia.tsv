@@ -1,5 +1,6 @@
 id	in	out	verdict
 trigtoexp-arsinh-z			
+arsinh-at-an-imaginary-argument-both-signs	Any[enumeratio_ball(_asinh, (enumeratio_complex(0, 1) * (3 // 4))), enumeratio_ball(_asinh, (enumeratio_complex(0, 1) * (-3 // 4))), enumeratio_ball(_asinh, (enumeratio_complex(0, 1) * 1)), enumeratio_ball(_asinh, (enumeratio_complex(0, 1) * 2))]		
 n-arsinh-1-100	enumeratio_nshow(enumeratio_ball(_asinh, 1), 100)	8.813735870195430252326093249797923090281603282616354107532956086533771842220260878337068919102560429e-01	
 arsinh-positiveinfinity	enumeratio_ball(_asinh, Inf)	non-finite argument	error
 arsinh-0	enumeratio_ball(_asinh, 0)	0.0	

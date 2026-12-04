@@ -6,6 +6,7 @@ elliptice-400i-parameter-neg-2	N(elliptic_e((2 + 400*I), -2), 30)	1.536470976756
 elliptice-neg-700i-near-the-double-range	N(elliptic_e((10 + -700*I), 0.9), 30)	2.61724479194135324844223090256e+303 - 4.03671024080570089894268249539e+303*I	
 elliptice-200i-complex-parameter	N(elliptic_e((1.2 + 200*I), (0.5 + 0.3*I)), 30)	2.21124404141692544235055107762e+86 + 1.64982860765899772820747436921e+86*I	
 elliptice-355i-parameter-1p5-minus-0p2i	N(elliptic_e((3.5 + 355*I), (1.5 + -0.2*I)), 30)	3.78792145193806077911615512044e+153 + 8.37662457086318969649430317725e+153*I	
+half-pi-amplitude-is-the-complete-integral	[elliptic_e((Rational(1, 2) * pi), Symbol("m")), elliptic_e((Rational(-3, 2) * pi), Symbol("m")), elliptic_e(Symbol("x"), 0)]	[elliptic_e(m), -3*elliptic_e(m), x]	
 n-elliptice-1-over-3-50	N(elliptic_e(Rational(1, 3)), 30)	1.43031525717221972392252841453	
 elliptice-list-list-1-0-list-0-1	[[elliptic_e(1), elliptic_e(0)], [elliptic_e(0), elliptic_e(1)]]	[[1, pi/2], [pi/2, 1]]	
 matrixfunction-elliptice-list-list-1-0-list-0-1	Matrix([[1, 0], [0, 1]]).analytic_func(elliptic_e(Symbol("_mf")), Symbol("_mf")).applyfunc(simplify).tolist()	ValueError: Cannot evaluate the function because the derivative (elliptic_e(_mf) - elliptic_k(_mf))/(2*_mf) is n	error

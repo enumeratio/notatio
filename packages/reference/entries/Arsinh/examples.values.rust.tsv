@@ -1,5 +1,6 @@
 id	in	out
 trigtoexp-arsinh-z		
+arsinh-at-an-imaginary-argument-both-signs		
 n-arsinh-1-100	nf(asinh(n(1)))	0.881373587019543
 arsinh-positiveinfinity		
 arsinh-0	asinh(n(0))	0.0

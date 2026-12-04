@@ -1,4 +1,5 @@
 id	section	role	expr	expected	known	known.convention	source	caption	wolfram.note	sage.kind	sage.note	sympy.kind	sympy.note	julia.kind	julia.note	rust.kind	rust.note
+artanh-at-an-imaginary-argument-both-signs		test	[List, [Artanh, [Multiply, [Complex, 0, 1], [Rational, 1, 2]]], [Artanh, [Multiply, [Complex, 0, 1], [Rational, -3, 1]]], [Artanh, [Multiply, [Complex, 0, 1], 1]]]	[List, [Multiply, [Complex, 0, 1], [Arctan, [Rational, 1, 2]]], [Multiply, [Complex, 0, 1], [Arctan, -3]], [Multiply, [Complex, 0, [Rational, 1, 4]], Pi]]				Artanh(i y) = i Arctan(y) for every real y.									
 n-artanh-1-over-2-50	Scope		[N, [Artanh, [Rational, 1, 2]], 50]	{num: "0.54930614433405484569762261846126285232374527891137"}				Fifty digits of $\operatorname{artanh}(1/2)$									
 artanh-positiveinfinity	Scope		[Artanh, PositiveInfinity]	[Multiply, [Complex, 0, [Rational, -1, 2]], Pi]				The limit at infinity is a purely imaginary constant, $-i\pi/2$						emit	Nemo's balls have no infinite point, so an infinite operand can't be put to Julia; the call is not asked.		
 artanh-0	Scope		[Artanh, 0]	0				Vanishes at the origin									

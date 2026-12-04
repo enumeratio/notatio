@@ -257,6 +257,7 @@ const OVERRIDDEN = [
   "Divisors",
   "Dot",
   "Element",
+  "EllipticF",
   // Not itself overridden -- Wolfram's documented identities compare our heads
   // (Fibonacci(2, -x) == -Fibonacci(2, x)); Equal is the corpus expression's outer head.
   "Equal",

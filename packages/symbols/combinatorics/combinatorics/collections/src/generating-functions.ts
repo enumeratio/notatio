@@ -353,16 +353,9 @@ function matchNamedSequence(ce: Engine, terms: readonly Frac[]): NamedSequence |
 
 // ─── GeneratingFunction / ExponentialGeneratingFunction ────────────────────────────────────
 
-function generatingFunctionCore(ce: Engine, ops: readonly Expr[], kind: "ordinary" | "exponential"): Expr | undefined {
-  const [expr, nExpr, xExpr] = ops;
-  if (expr === undefined || nExpr === undefined || xExpr === undefined) return undefined;
-  const varName = symbolNameOf(nExpr);
-  if (varName === undefined) return undefined;
-  const x = xExpr.evaluate();
-
-  const terms = sampleTerms(ce, expr, varName, SAMPLE_COUNT);
-  if (terms === undefined) return undefined; // stay symbolic: not an exact-rational sequence
-
+/** The closed form of the series with these coefficients, found from the terms alone: a recurrence, an
+ *  eventually-polynomial sequence, or a named one. `undefined` when none is recognized. */
+function closedFormOf(ce: Engine, terms: readonly Frac[], x: Expr, kind: "ordinary" | "exponential"): Expr | undefined {
   const recurrence = findRecurrence(terms);
   if (recurrence !== undefined) {
     if (kind === "ordinary") return rationalOgf(ce, recurrence, terms, x);
@@ -387,6 +380,30 @@ function generatingFunctionCore(ce: Engine, ops: readonly Expr[], kind: "ordinar
     if (builder !== undefined) return builder(ce, x);
   }
   return undefined; // no closed form found: stay symbolic, same as Wolfram in this case
+}
+
+/** The exponential generating function of a(n) is the ordinary one of a(n)/n!, so a closed form
+ *  found for one reading answers the other: the terms scaled by n! (or n!^-1) go the other way. */
+function scaledTerms(terms: readonly Frac[], from: "ordinary" | "exponential"): Frac[] {
+  let factorial = 1n;
+  return terms.map((term, n) => {
+    if (n > 0) factorial *= BigInt(n);
+    return from === "ordinary" ? fMul(term, frac(factorial, 1n)) : fDiv(term, frac(factorial, 1n));
+  });
+}
+
+function generatingFunctionCore(ce: Engine, ops: readonly Expr[], kind: "ordinary" | "exponential"): Expr | undefined {
+  const [expr, nExpr, xExpr] = ops;
+  if (expr === undefined || nExpr === undefined || xExpr === undefined) return undefined;
+  const varName = symbolNameOf(nExpr);
+  if (varName === undefined) return undefined;
+  const x = xExpr.evaluate();
+
+  const terms = sampleTerms(ce, expr, varName, SAMPLE_COUNT);
+  if (terms === undefined) return undefined; // stay symbolic: not an exact-rational sequence
+
+  const other = kind === "ordinary" ? "exponential" : "ordinary";
+  return closedFormOf(ce, terms, x, kind) ?? closedFormOf(ce, scaledTerms(terms, kind), x, other);
 }
 
 function declareGeneratingFunction(ce: Engine): void {

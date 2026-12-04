@@ -15,6 +15,7 @@ import {
   uniform01 as engineUniform01,
   widenSignatureKeepingNative,
 } from "@notatio/engine";
+import { trigExpectation } from "./trig-expectation.ts";
 
 // The Wolfram-frontier distribution heads: Distributed, RandomVariate, EmpiricalDistribution,
 // BetaDistribution, GammaDistribution, BinormalDistribution, Expectation, Probability — plus
@@ -444,7 +445,7 @@ export const bindingOf = (expr: Expr): Binding | undefined => {
 
 /** `Expectation(f, Distributed(x, D))`: exact for `f` linear or quadratic in `x` — `E[c] = c`,
  *  `E[x] = Mean(D)`, `E[x^2] = Variance(D) + Mean(D)^2`, extended over `Add`/`Multiply-by-
- *  constant` by linearity. Anything else stays unevaluated — no numeric approximation unless
+ *  constant` by linearity; `Sin`/`Cos` of a linear function through the characteristic function. Anything else stays unevaluated — no numeric approximation unless
  *  `N` is applied. */
 const expectationOf = (
   ce: Engine,
@@ -467,6 +468,9 @@ const expectationOf = (
       return finish(expr, options);
     }
     return undefined;
+  }
+  if (f.operator === "Sin" || f.operator === "Cos") {
+    return trigExpectation(ce, f, varName, dist, options, (e) => isConstantOf(e, varName));
   }
   if (f.operator === "Add") {
     const parts = operandsOf(f).map((term) => expectationOf(ce, term, varName, dist, options));

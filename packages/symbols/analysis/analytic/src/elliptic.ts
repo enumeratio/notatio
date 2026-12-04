@@ -1,5 +1,5 @@
 import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
-import { type BigDecimal, wrapOperator } from "@notatio/engine";
+import { type BigDecimal, bigRationalAt, wrapOperator } from "@notatio/engine";
 import {
   type EvalOptions,
   bigRealOperand,
@@ -20,6 +20,7 @@ import {
   inexactComplex,
 } from "@notatio/ce-patches";
 import { carlsonRF, carlsonRJOrDecline, carlsonRJDeclines } from "./carlson.ts";
+import { isExactJson } from "./exact-json.ts";
 import { ellipticPiBig, incompleteEllipticEBig, incompleteEllipticFBig } from "./elliptic-pi-big.ts";
 
 // The incomplete Legendre elliptic integrals, and one precision fix for the native
@@ -296,8 +297,85 @@ function declareEllipticPrecision(ce: ComputeEngine): void {
   );
 }
 
+/** The call's value under N(), else as it stands (a bare `evaluate()` leaves a Pi or a radical inside alone). */
+const finish = (expr: Expression, options: EvalOptions): Expression =>
+  options.numericApproximation ? expr.N() : expr.evaluate();
+
+const isOne = (x: Expression | undefined): boolean => x !== undefined && x.re === 1 && x.im === 0;
+
+/** k, when the amplitude is exactly k*pi/2 for a nonzero integer k (a float or a symbol is none). */
+function halfPeriods(ce: ComputeEngine, phi: Expression | undefined): bigint | undefined {
+  if (phi === undefined || phi.isNumber !== true || !isExactJson(phi.json)) return undefined;
+  const ratio = bigRationalAt(ce.function("Divide", [phi, "Pi"]).evaluate());
+  if (ratio === undefined || ratio[1] > 2n) return undefined;
+  const k = ratio[1] === 1n ? 2n * ratio[0] : ratio[0];
+  return k === 0n ? undefined : k;
+}
+
+/**
+ * Special values of F(phi | m), E(phi | m) and Pi(n; phi | m), all from the integral's definition:
+ * - m = 0: F(phi|0) = E(phi|0) = phi (DLMF 19.6.1, 19.6.2); Pi(n|0) = pi / (2 sqrt(1 - n)) for an
+ *   exact real n < 1 (19.6.3), a pole at n = 1 left alone.
+ * - phi = k pi/2: each is k times its complete integral (19.2.8 with the quasi-periodicity
+ *   19.2.10), F = k K(m), E = k E(m), Pi(n; phi|m) = k Pi(n|m). Checked against N on a grid of
+ *   k = -3..3 and real and complex m on both sides of 1. At m = 1 (and n = 1) the complete
+ *   integral diverges while the incomplete call is NaN, so it declines there.
+ */
+function declareSpecialValues(ce: ComputeEngine): void {
+  for (const head of ["EllipticE", "EllipticF"] as const) {
+    // compile builtin: phi at m = 0 is its own value, the complete form is the head's own
+    wrapOperator(
+      ce,
+      [head, 0.5, 0.3],
+      (ops) =>
+        ops.length === 2 &&
+        isExactZero(ops[1]!) &&
+        (ops[0]!.isNumber === true || ops[0]!.isInfinity === true) &&
+        ops[0]!.isNaN !== true,
+      () => (ops, options) => (options.numericApproximation ? ops[0]!.N() : ops[0]!),
+      { compile: "builtin" },
+    );
+    // compile builtin: k times the complete integral, the head's own
+    wrapOperator(
+      ce,
+      [head, 0.5, 0.3],
+      (ops) => ops.length === 2 && halfPeriods(ce, ops[0]) !== undefined && (head === "EllipticE" || !isOne(ops[1])),
+      () => (ops, options) => {
+        const complete = head === "EllipticE" ? "EllipticE" : "EllipticK";
+        return finish(
+          ce.function("Multiply", [ce.number(halfPeriods(ce, ops[0])!), ce.function(complete, [ops[1]!])]),
+          options,
+        );
+      },
+      { compile: "builtin" },
+    );
+  }
+  // compile builtin: exact closed forms; the numeric kernel is the head's own
+  wrapOperator(
+    ce,
+    ["EllipticPi", 0.5, 0.3],
+    (ops) => {
+      if (ops.length === 2) {
+        const [n, m] = ops;
+        return isExactZero(m!) && isExactJson(n!.json) && n!.im === 0 && n!.isLess(1) === true;
+      }
+      return ops.length === 3 && halfPeriods(ce, ops[1]) !== undefined && !isOne(ops[0]) && !isOne(ops[2]);
+    },
+    () => (ops, options) => {
+      if (ops.length === 3) {
+        const k = ce.number(halfPeriods(ce, ops[1])!);
+        return finish(ce.function("Multiply", [k, ce.function("EllipticPi", [ops[0]!, ops[2]!])]), options);
+      }
+      const root = ce.function("Sqrt", [ce.function("Subtract", [1, ops[0]!])]);
+      return finish(ce.function("Divide", ["Pi", ce.function("Multiply", [2, root])]), options);
+    },
+    { compile: "builtin" },
+  );
+}
+
 export function declareElliptic(ce: ComputeEngine): void {
   declareEllipticPrecision(ce);
+  declareSpecialValues(ce);
   declareIncompleteF(ce);
   declareIncompleteE(ce);
   declareIncompleteEllipticPi(ce);

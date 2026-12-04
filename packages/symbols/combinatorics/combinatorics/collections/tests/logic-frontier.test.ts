@@ -191,8 +191,9 @@ test("operand order in the input doesn't change the DNF/CNF result (canonical so
 
 // ─── unimplemented BooleanConvert forms stay unevaluated ──────────────────────────────────
 
-test('BooleanConvert(expr, "ESOP") is left unevaluated', () => {
-  expect(convert("p", "ESOP").operator).toBe("BooleanConvert");
+test('BooleanConvert(expr, "ESOP") is left unevaluated on a compound expression, a variable is already in it', () => {
+  expect(convert(["And", "p", "q"], "ESOP").operator).toBe("BooleanConvert");
+  expect(convert("p", "ESOP").json).toBe("p");
 });
 
 // ─── IsTrue ────────────────────────────────────────────────────────────────────────────────

@@ -382,6 +382,55 @@ function extendBernoulliMoment(ce: Engine): void {
   );
 }
 
+/** The most orders folded into a closed form: the sum has r + 1 terms. */
+const MAX_GEOMETRIC_ORDER = 64;
+
+/**
+ * Factorial moments of GeometricDistribution(p), support 0, 1, 2, ... (the PDF is p (1 - p)^x, as
+ * Mean = (1 - p)/p has it): E[X (X - 1) ... (X - r + 1)] = r! ((1 - p)/p)^r. Raw moments follow from
+ * the Stirling numbers of the second kind, E[X^r] = sum_j S(r, j) E[X (X - 1) ... (X - j + 1)].
+ * Orders 0 to 2 are the generic layer's own (Mean and Variance); these are the orders past it.
+ */
+function extendGeometricMoments(ce: Engine): void {
+  const ratio = (dist: Expr): Expr | undefined => {
+    const params = one(dist);
+    return params === undefined ? undefined : div(ce, sub(ce, ce.One, params[0]), params[0]);
+  };
+  const factorial = (n: number): bigint => (n <= 1 ? 1n : BigInt(n) * factorial(n - 1));
+  const stirling2Row = (r: number): bigint[] => {
+    let row = [1n]; // S(0, 0)
+    for (let n = 1; n <= r; n++) {
+      const next = [0n];
+      for (let k = 1; k <= n; k++) next.push(BigInt(k) * (row[k] ?? 0n) + row[k - 1]!);
+      row = next;
+    }
+    return row;
+  };
+  const past = (kind: "Moment" | "FactorialMoment") => {
+    wrapOperator(
+      ce,
+      [kind],
+      (ops) => {
+        if (ops[0]?.operator !== "GeometricDistribution") return false;
+        const r = integerAt(ops[1]);
+        return r !== undefined && r >= 3 && r <= MAX_GEOMETRIC_ORDER;
+      },
+      () => (ops, options) => {
+        const q = ratio(ops[0]);
+        const r = integerAt(ops[1]);
+        if (q === undefined || r === undefined) return undefined;
+        const term = (j: number, weight: bigint) => mul(ce, ce.number(weight * factorial(j)), pow(ce, q, ce.number(j)));
+        if (kind === "FactorialMoment") return finish(term(r, 1n), options);
+        const stirling = stirling2Row(r);
+        return finish(add(ce, ...stirling.map((weight, j) => term(j, weight))), options);
+      },
+      2,
+    );
+  };
+  past("Moment");
+  past("FactorialMoment");
+}
+
 /** `Cumulant(PoissonDistribution(lambda), r) = lambda` for every `r >= 1` — every cumulant of
  *  a Poisson distribution equals its rate (a standard identity: `log E[e^{tX}] = lambda(e^t -
  *  1)`, whose Taylor coefficients are all `lambda`). */
@@ -412,5 +461,6 @@ export function declareDistributions3(ce: Engine): void {
   declareTransforms(ce);
   extendCdfGaps(ce);
   extendBernoulliMoment(ce);
+  extendGeometricMoments(ce);
   extendPoissonCumulant(ce);
 }

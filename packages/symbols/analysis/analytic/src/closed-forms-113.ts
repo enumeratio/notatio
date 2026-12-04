@@ -40,6 +40,30 @@ const intNode = (ce: ComputeEngine, v: bigint): Expression => ce.number(v);
 /** An exact [numerator, denominator] bigint pair as a boxed rational (or integer, at d = 1). */
 const ratNode = (ce: ComputeEngine, [n, d]: Rational): Expression => (d === 1n ? ce.number(n) : ce.number([n, d]));
 
+/** The most half-steps folded into a closed form: past it the sum is longer than the value is worth. */
+const MAX_HALF_SHIFT = 32n;
+
+/** k when a is exactly k + 1/2 with 0 <= k <= MAX_HALF_SHIFT. */
+export function halfIntegerShift(a: Expression | undefined): number | undefined {
+  const r = bigRationalAt(a);
+  if (r === undefined || r[1] !== 2n) return undefined;
+  const k = (r[0] - 1n) / 2n;
+  return r[0] % 2n === 1n && k >= 0n && k <= MAX_HALF_SHIFT ? Number(k) : undefined;
+}
+
+/** ζ(s, k + 1/2) = (2ˢ − 1)ζ(s) − Σ_{j<k} (j + 1/2)⁻ˢ, the Hurwitz zeta at a half-integer (Wolfram's Zeta[s, a] too). */
+export function hurwitzAtHalfInteger(ce: ComputeEngine, s: Expression, k: number): Expression {
+  const base = ce.function("Multiply", [
+    ce.function("Subtract", [ce.function("Power", [2, s]), 1]),
+    ce.function("Zeta", [s]),
+  ]);
+  if (k === 0) return base;
+  const tail = Array.from({ length: k }, (_, j) =>
+    ce.function("Power", [ce.number([2 * j + 1, 2]), ce.function("Negate", [s])]),
+  );
+  return ce.function("Subtract", [base, ce.function("Add", tail)]);
+}
+
 export function declareClosedForms113(ce: ComputeEngine): void {
   // ψ⁽ⁿ⁾(m) = (−1)ⁿ⁺¹ n! (ζ(n+1) − Σ_{k<m} k^(−n−1)) at a positive integer m and order
   // n ≥ 1 (DLMF 5.15.2, 5.15.1): ψ'(1) = π²/6 and ψ'(2) = π²/6 − 1 as in Wolfram. Capped
@@ -92,32 +116,17 @@ export function declareClosedForms113(ce: ComputeEngine): void {
     { arity: 1, compile: "builtin" },
   );
 
-  // ζ(s, ½) = (2ˢ − 1)ζ(s), true for every s (split the Dirichlet series into even
-  // and odd n); gated on a concrete numeric s so the separate symbolic-s identity
-  // (a different lane's item) is untouched. ζ(2, ¼) = π² + 8G has no such general
-  // form in ¼ (the Catalan constant is special to s = 2), so that one is pinned
-  // to s = 2 exactly.
+  // ζ(s, k + ½) = (2ˢ − 1)ζ(s) − Σ_{j<k} (j + ½)⁻ˢ, true for every s (split the Dirichlet
+  // series into even and odd n, then ζ(s, a + 1) = ζ(s, a) − a⁻ˢ); gated on a concrete numeric s
+  // so the separate symbolic-s identity (a different lane's item) is untouched. ζ(2, ¼) =
+  // π² + 8G has no such general form in ¼ (the Catalan constant is special to s = 2), so that
+  // one is pinned to s = 2 exactly.
   // compile builtin: exact closed forms at exact operands; an inexact one reaches the numeric kernel the lowering shares
   wrapOperator(
     ce,
     ["HurwitzZeta", 2],
-    (ops) => {
-      const a = bigRationalAt(ops[1]);
-      return (
-        ops[0] !== undefined &&
-        (ops[0] as { symbol?: unknown }).symbol === undefined &&
-        a !== undefined &&
-        a[0] === 1n &&
-        a[1] === 2n
-      );
-    },
-    () => (ops, options) => {
-      const s = ops[0];
-      return finish(
-        ce.function("Multiply", [ce.function("Subtract", [ce.function("Power", [2, s]), 1]), ce.function("Zeta", [s])]),
-        options,
-      );
-    },
+    (ops) => ops[0] !== undefined && symbolNameOf(ops[0]) === undefined && halfIntegerShift(ops[1]) !== undefined,
+    () => (ops, options) => finish(hurwitzAtHalfInteger(ce, ops[0]!, halfIntegerShift(ops[1])!), options),
     { arity: 2, compile: "builtin" },
   );
   // compile builtin: exact closed forms at exact operands; an inexact one reaches the numeric kernel the lowering shares

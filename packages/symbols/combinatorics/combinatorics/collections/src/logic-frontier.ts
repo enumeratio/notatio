@@ -321,7 +321,10 @@ function declareBooleanConvert(ce: Engine): void {
       const expr = ops[0];
       if (expr === undefined) return undefined;
       const form = ops.length > 1 ? stringAt(ops[1]) : "DNF";
-      if (form === undefined || !BOOLEAN_CONVERT_FORMS.has(form)) return undefined; // "ESOP" etc. not implemented
+      if (form === undefined) return undefined;
+      // A variable or literal is already in every normal form, whatever its name; "ESOP" etc. on a real expression is not implemented.
+      if (!BOOLEAN_CONVERT_FORMS.has(form))
+        return operandsOf(expr).length === 0 && symbolNameOf(expr) !== undefined ? expr : undefined;
       if (form === "DNF") return normalizeToDnf(ce, expr);
       if (form === "CNF") return normalizeToCnf(ce, expr);
       return normalizeToNnf(ce, expr);

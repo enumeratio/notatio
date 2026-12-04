@@ -1,2 +1,3 @@
-id	section	role	expr	expected
-factorialmoment-order-2			[FactorialMoment, [GeometricDistribution, [Rational, 1, 4]], 2]	18
+id	section	role	expr	expected	caption
+factorialmoment-order-2			[FactorialMoment, [GeometricDistribution, [Rational, 1, 4]], 2]	18	
+geometric-order-3		test	[FactorialMoment, [GeometricDistribution, [Rational, 1, 4]], 3]	162	r! ((1-p)/p)^r on the support 0, 1, 2, ....

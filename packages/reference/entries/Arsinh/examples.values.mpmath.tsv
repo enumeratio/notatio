@@ -1,5 +1,6 @@
 id	in	out
 trigtoexp-arsinh-z		
+arsinh-at-an-imaginary-argument-both-signs	[asinh((mpc(0, 1) * (mpf(3)/4))), asinh((mpc(0, 1) * (mpf(-3)/4))), asinh((mpc(0, 1) * 1)), asinh((mpc(0, 1) * 2))]	[mpc(real='0.0', imag='0.848062078981481008052944338998372'), mpc(real='0.0', imag='-0.848062078981481008052944338998372'), mpc(real='0.0', imag='1.57079632679489661923132169163967'), mpc(real='1.3169578969248167086250463473079', imag='1.57079632679489661923132169163967')]
 n-arsinh-1-100	enumeratio_n(lambda: (asinh(1)), 100)	0.8813735870195430252326093249797923090281603282616354107532956086533771842220260878337068919102560429
 arsinh-positiveinfinity	asinh(inf)	+inf
 arsinh-0	asinh(0)	0.0
