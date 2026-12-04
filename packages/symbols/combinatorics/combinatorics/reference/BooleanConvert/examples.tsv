@@ -1,10 +1,11 @@
 id	section	role	expr	expected	caption	wolfram.kind	wolfram.note
 default-form-is-dnf			[BooleanConvert, [And, p, [Or, b, r]]]	[Or, [And, b, p], [And, p, r]]			
 booleanconvert-equivalent-x-y-z			[BooleanConvert, [Equivalent, x, y, z]]	[Or, [And, x, y, z], [And, [Not, x], [Not, y], [Not, z]]]			
+a-variable-is-in-every-form		test	[List, [BooleanConvert, p, "'ESOP'"], [BooleanConvert, True, "'ESOP'"], [BooleanConvert, [And, p, q], "'ESOP'"]]	[List, p, True, [BooleanConvert, [And, p, q], "'ESOP'"]]	A variable or literal is in every normal form; ESOP on a compound expression stays unevaluated.		
 cnf-distributes-or-over-and	Scope		[BooleanConvert, [Or, p, [And, b, r]], "'CNF'"]	[And, [Or, b, p], [Or, p, r]]			
 nnf-pushes-not-to-the-leaves-not-distributed	Scope		[BooleanConvert, [Implies, p, b], "'NNF'"]	[Or, b, [Not, p]]		domain	Wolfram's BooleanConvert has no "NNF" form (BooleanConvert::bform) and stays unevaluated; ours pushes the negations to the leaves.
 a-tautological-clause-drops-out-of-cnf	Scope		[BooleanConvert, [Or, p, [Not, p]], "'CNF'"]	True			
-an-unimplemented-form-stays-unevaluated	Scope		[BooleanConvert, p, "'ESOP'"]	[BooleanConvert, p, "'ESOP'"]		unevaluated	We leave the call unevaluated; Wolfram answers p.
+an-unimplemented-form-stays-unevaluated	Scope		[BooleanConvert, p, "'ESOP'"]	p		unevaluated	A variable is in every normal form, whatever the form name.
 booleanconvert-f	Scope		[BooleanConvert, f]	f	A bare symbol is already in normal form		
 booleanconvert-f-cnf	Scope		[BooleanConvert, f, "'CNF'"]	f	A lone symbol is its own CNF		
 a-tautology-across-clauses-folds-to-true	Scope		[BooleanConvert, [Implies, b, b]]	True			
