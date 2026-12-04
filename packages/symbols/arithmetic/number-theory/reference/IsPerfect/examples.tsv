@@ -6,4 +6,4 @@ isperfect-496	Applications		[IsPerfect, 496]	True	The third perfect number, $2^4
 isperfect-28	Applications		[IsPerfect, 28]	True	The second perfect number, $1+2+4+7+14$		
 negative-numbers-are-not-perfect	Possible issues		[IsPerfect, -6]	False	Negative numbers are not perfect		
 isperfect-1-234-121	Possible issues		[IsPerfect, 1234121]	False	An ordinary large number is not perfect		
-isperfect-simplify-x	Possible issues		[IsPerfect, [Simplify, x]]	[IsPerfect, x]	Stays symbolic for a non-numeric argument	unevaluated	We leave IsPerfect(x) unevaluated for a symbolic argument; Wolfram's PerfectNumberQ answers False.
+isperfect-simplify-x	Possible issues		[IsPerfect, [Simplify, x]]	[IsPerfect, x]	Stays symbolic for a non-numeric argument	convention	Ours leaves IsPerfect(x) undecided for an undetermined symbol; Wolfram's PerfectNumberQ answers False for anything that is not manifestly a perfect number.
