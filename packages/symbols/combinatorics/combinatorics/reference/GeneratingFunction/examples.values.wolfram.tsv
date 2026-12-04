@@ -5,12 +5,12 @@ dyck-paths-via-count
 fixed-k-binomial	GeneratingFunction[Binomial[n, 3], n, x]	x^3/(-1 + x)^4	\mathcal{G}_n[\binom{n}{3}](x)	\frac{x^3}{(x-1)^4}	
 geometric	GeneratingFunction[Power[2, n], n, x]	(1 - 2*x)^(-1)	\mathcal{G}_n\left[2^n\right](x)	\frac{1}{1-2 x}	
 generatingfunction-1-n-x	GeneratingFunction[1, n, x]	(1 - x)^(-1)	\mathcal{G}_n[1](x)	\frac{1}{1-x}	
-reciprocal-factorial	List[GeneratingFunction[Power[Factorial[n], -1], n, z], GeneratingFunction[Factorial[n], n, z]]				
+reciprocal-factorial	List[GeneratingFunction[Power[Factorial[n], -1], n, z], GeneratingFunction[Factorial[n], n, z]]	{E^z, GeneratingFunction[n!, n, z]}	\left\{\mathcal{G}_n\left[\frac{1}{n!}\right](z),\mathcal{G}_n[n!](z)\right\}	\left\{e^z,\mathcal{G}_n[n!](z)\right\}	
 no-closed-form	GeneratingFunction[Factorial[n], n, x]	GeneratingFunction[n!, n, x]	\mathcal{G}_n[n!](x)	\mathcal{G}_n[n!](x)	
 list-generatingfunction-n-n-z-generatingfunction	List[GeneratingFunction[n, n, z], GeneratingFunction[Power[n, 2], n, z]]	{z/(-1 + z)^2, (-z - z^2)/(-1 + z)^3}	\left\{\mathcal{G}_n[n](z),\mathcal{G}_n\left[n^2\right](z)\right\}	\left\{\frac{z}{(z-1)^2},\frac{-z^2-z}{(z-1)^3}\right\}	
 list-generatingfunction-unitstep-n-n-z	List[GeneratingFunction[UnitStep[n], n, z], GeneratingFunction[UnitStep[Plus[n, -3]], n, z]]	{(1 - z)^(-1), z^3/(1 - z)}	\left\{\mathcal{G}_n[\theta (n)](z),\mathcal{G}_n[\theta (n-3)](z)\right\}	\left\{\frac{1}{1-z},\frac{z^3}{1-z}\right\}	
 list-generatingfunction-n-times-unitstep-n-n-z	List[GeneratingFunction[Times[n, UnitStep[n]], n, z], GeneratingFunction[Times[Plus[n, -3], UnitStep[Plus[n, -3]]], n, z]]	{z/(-1 + z)^2, z^4/(-1 + z)^2}	\left\{\mathcal{G}_n[n \theta (n)](z),\mathcal{G}_n[(n-3) \theta (n-3)](z)\right\}	\left\{\frac{z}{(z-1)^2},\frac{z^4}{(z-1)^2}\right\}	
 generatingfunction-n-n-z	GeneratingFunction[n, n, z]	z/(-1 + z)^2	\mathcal{G}_n[n](z)	\frac{z}{(z-1)^2}	
 generatingfunction-n-pow-2-n-z	GeneratingFunction[Power[n, 2], n, z]	(-z - z^2)/(-1 + z)^3	\mathcal{G}_n\left[n^2\right](z)	\frac{-z^2-z}{(z-1)^3}	
-list-generatingfunction-n-times-n-factorial-pow	List[GeneratingFunction[Times[n, Power[Factorial[n], -1]], n, z], ExponentialGeneratingFunction[n, n, z]]	{E^z*z, E^z*z}	\left\{\mathcal{G}_n\left[\frac{n}{n!}\right](z),\text{ExponentialGeneratingFunction}[n,n,z]\right\}	\left\{e^z z,e^z z\right\}	disagree
+list-generatingfunction-n-times-n-factorial-pow	List[GeneratingFunction[Times[n, Power[Factorial[n], -1]], n, z], ExponentialGeneratingFunction[n, n, z]]	{E^z*z, E^z*z}	\left\{\mathcal{G}_n\left[\frac{n}{n!}\right](z),\text{ExponentialGeneratingFunction}[n,n,z]\right\}	\left\{e^z z,e^z z\right\}	
 list-sum-2-pow-n-n-0-positiveinfinity	List[Sum[Power[2, n], List[n, 0, Infinity]], GeneratingFunction[Power[2, n], n, 1]]	{Sum[2^n, {n, 0, Infinity}], -1}	\left\{\sum _{n=0}^{\infty } 2^n,\mathcal{G}_n\left[2^n\right](1)\right\}	\left\{\sum _{n=0}^{\infty } 2^n,-1\right\}	disagree
