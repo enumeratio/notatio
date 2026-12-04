@@ -1,5 +1,6 @@
 id	in	out	verdict
 trigtoexp-arsinh-z	(asinh(Symbol("z"))).rewrite(exp)	asinh(z)	
+arsinh-at-an-imaginary-argument-both-signs	[asinh(((0 + 1*I) * Rational(3, 4))), asinh(((0 + 1*I) * Rational(-3, 4))), asinh(((0 + 1*I) * 1)), asinh(((0 + 1*I) * 2))]	[I*asin(3/4), -I*asin(3/4), I*pi/2, I*asin(2)]	
 n-arsinh-1-100	N(asinh(1), 30)	0.881373587019543025232609324980	
 arsinh-positiveinfinity	asinh(oo)	oo	
 arsinh-0	asinh(0)	0	
