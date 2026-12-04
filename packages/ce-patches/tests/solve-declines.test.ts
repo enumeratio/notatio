@@ -33,9 +33,15 @@ test("a transcendental equation under a side condition declines", () => {
   declines(["And", equal("x", power("ExponentialE", ["Divide", 1, "x"])), ["Less", ["Abs", "x"], 5]], "x");
 });
 
-test("a trig equation does not answer its principal solutions alone", () => {
-  declines(equal(["Sin", "x"], ["Rational", 1, 3]), "x");
-  declines(equal(["Tan", "x"], 1), "x");
+test("a trig equation answers with its 2*Pi*k families", () => {
+  for (const [trig, value] of [
+    ["Sin", ["Rational", 1, 3]],
+    ["Tan", 1],
+  ] as const) {
+    const solve = ["Solve", equal([trig, "x"], value), "x"];
+    expect(JSON.stringify(box(solve).evaluate().json)).toContain("ArbitraryInteger");
+    expect(JSON.stringify(ce.parse(box(solve).latex).evaluate().json)).toContain("ArbitraryInteger");
+  }
 });
 
 test("an equation free of the unknown is not 'no solutions' unless it is false", () => {

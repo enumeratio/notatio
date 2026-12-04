@@ -943,6 +943,13 @@ export function lookThroughConditions(expr: MathJSON): MathJSON {
   return [expr[0], ...expr.slice(1).map((operand) => lookThroughConditions(operand as MathJSON))];
 }
 
+/** Wolfram's integer parameter `C[k]` as our `ArbitraryInteger(k)`: both name an arbitrary integer in a solution family. */
+export function parametersAsArbitraryIntegers(expr: MathJSON): MathJSON {
+  if (!Array.isArray(expr) || typeof expr[0] !== "string") return expr;
+  if (expr[0] === "C" && expr.length === 2 && Number.isInteger(expr[1])) return ["ArbitraryInteger", expr[1]];
+  return [expr[0], ...expr.slice(1).map((operand) => parametersAsArbitraryIntegers(operand as MathJSON))];
+}
+
 /**
  * `Root(a, n)` as `Power(a, 1/n)`, and `(1/m)^(p/q)` as `m^(-p/q)`, so one number has one spelling
  * (`Root(1/2, 4)` is `Power(2, -1/4)`). The reciprocal rule holds for a positive base `m`.
