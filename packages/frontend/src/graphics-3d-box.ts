@@ -496,6 +496,11 @@ export interface BarOptions extends Graphics3dOptions {
   /** Category labels along each axis, at the near edges of the floor. */
   rowLabels?: readonly string[];
   colLabels?: readonly string[];
+  /**
+   * Where the columns and rows sit in data coordinates (evenly spaced): each bar is centred on its place and
+   * the frame's x and y axes are data axes, in place of unit cells with category labels.
+   */
+  places?: { readonly xs: readonly number[]; readonly ys: readonly number[] };
 }
 
 /**
@@ -517,7 +522,16 @@ export function barChart3dBox(matrix: Grid, o: BarOptions = {}): Box {
   const sz = unitScale(zlo, top);
   const gradient = gradientOf(o);
   const gap = Math.max(0, Math.min(0.9, o.gap ?? 0.2));
-  const [cw, ch, inset0] = [1 / nx, 1 / ny, gap / 2];
+  const { places } = o;
+  const pitch = (axis: readonly number[] | undefined): number =>
+    axis !== undefined && axis.length > 1 ? axis[1]! - axis[0]! : 1;
+  // Cell `k` of a side spans [at(k), at(k + 1)]: the unit square's share, or centred on its place.
+  const side = (axis: readonly number[] | undefined, count: number): ((k: number) => number) =>
+    axis === undefined ? (k) => k / count : (k) => axis[0]! + (k - 0.5) * pitch(axis);
+  const atX = side(places?.xs, nx);
+  const atY = side(places?.ys, ny);
+  const frameOf = (at: (k: number) => number, count: number): Range => [at(0), at(count)];
+  const inset0 = gap / 2;
   // Bars stand on z = 0 where the data straddles it, and hang below it when negative.
   const zero = Math.max(zlo, Math.min(top, 0));
 
@@ -531,36 +545,29 @@ export function barChart3dBox(matrix: Grid, o: BarOptions = {}): Box {
       if (sz(hi) === sz(lo)) continue;
       items.push(
         cuboid({
-          Min: [(i + inset0) * cw, (j + inset0) * ch, lo],
-          Max: [(i + 1 - inset0) * cw, (j + 1 - inset0) * ch, hi],
+          Min: [atX(i) + inset0 * (atX(i + 1) - atX(i)), atY(j) + inset0 * (atY(j + 1) - atY(j)), lo],
+          Max: [atX(i + 1) - inset0 * (atX(i + 1) - atX(i)), atY(j + 1) - inset0 * (atY(j + 1) - atY(j)), hi],
           FaceForm: heightShade(sz(h), gradient),
         }),
       );
     }
   // Category labels sit just outside the floor, on its two near edges.
-  o.colLabels
-    ?.slice(0, nx)
-    .forEach((text, i) =>
-      items.push(inset(text, { Center: [(i + 0.5) * cw, 1.06, zlo], Size: 9, Opacity: 0.7, Anchor: "Center" })),
-    );
-  o.rowLabels
-    ?.slice(0, ny)
-    .forEach((text, j) =>
-      items.push(inset(text, { Center: [1.06, (j + 0.5) * ch, zlo], Size: 9, Opacity: 0.7, Anchor: "Left" })),
-    );
+  if (places === undefined) {
+    o.colLabels
+      ?.slice(0, nx)
+      .forEach((text, i) =>
+        items.push(inset(text, { Center: [(i + 0.5) / nx, 1.06, zlo], Size: 9, Opacity: 0.7, Anchor: "Center" })),
+      );
+    o.rowLabels
+      ?.slice(0, ny)
+      .forEach((text, j) =>
+        items.push(inset(text, { Center: [1.06, (j + 0.5) / ny, zlo], Size: 9, Opacity: 0.7, Anchor: "Left" })),
+      );
+  }
+  const frame = chrome(o, [frameOf(atX, nx), frameOf(atY, ny), [zlo, top]], "Fit", defaults, description);
   return graphics3d(items, {
-    ...chrome(
-      o,
-      [
-        [0, 1],
-        [0, 1],
-        [zlo, top],
-      ],
-      "Fit",
-      defaults,
-      description,
-    ),
-    Axes: o.axes === false ? [false, false, false] : [false, false, true],
+    ...frame,
+    ...(places === undefined && { Axes: o.axes === false ? [false, false, false] : [false, false, true] }),
   });
 }
 
