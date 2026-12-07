@@ -37,5 +37,5 @@ refine-cos-k-pi-pow-m-k-in-integers	Assuming[Element[k, Integers], FullSimplify[
 refine-ceil-x-inequality-2-less-x-lessequal-4	Refine[Ceiling[x], Inequality[2, Less, x, LessEqual, 4]]	Ceiling[x]	\text{Refine}[\lceil x\rceil ,2<x\leq 4]	\lceil x\rceil	
 refine-a-pow-b-pow-c-neg-1-lt-b-lt-2	Refine[Power[Power[a, b], c], Less[-1, b, 2]]	(a^b)^c	\text{Refine}\left[\left(a^b\right)^c,-1<b<2\right]	\left(a^b\right)^c	
 refine-arctan-tan-x-re-x-lt-pi	Refine[ArcTan[Tan[x]], Less[Divide[Minus[Pi], 2], Re[x], Pi]]	ArcTan[Tan[x]]	\text{Refine}\left[\tan ^{-1}(\tan (x)),-\frac{\pi }{2}<\Re(x)<\pi \right]	\tan ^{-1}(\tan (x))	
-refine-heavisidetheta-b-b-a-b-gt-0	Assuming[Greater[b, 0], FullSimplify[Refine[HeavisideTheta[b, b, a]]]]	HeavisideTheta[a, b]	\text{Assuming}[b>0,\text{FullSimplify}[\text{Refine}[\theta (b,b,a)]]]	\theta (a,b)	disagree
+refine-heavisidetheta-b-b-a-b-gt-0	Assuming[Greater[b, 0], FullSimplify[Refine[HeavisideTheta[b, b, a]]]]	HeavisideTheta[a, b]	\text{Assuming}[b>0,\text{FullSimplify}[\text{Refine}[\theta (b,b,a)]]]	\theta (a,b)	agree
 refine-neg-1-lt-x-lt-1-x-pow-2-lt-4	Refine[Less[-1, x, 1], Less[Power[x, 2], 4]]	-1 < x < 1	\text{Refine}\left[-1<x<1,x^2<4\right]	-1<x<1	
