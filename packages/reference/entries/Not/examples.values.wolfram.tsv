@@ -1,5 +1,5 @@
-id	in	out	tex.in	tex.out	verdict
-integrate-boole-factorial-4-times-x-pow-4-minus	Integrate[Boole[Not[LessEqual[Plus[Times[4, Power[x, 4]], Times[-4, Power[x, 2]], Power[y, 2]], 0]]], List[x, -1, 1], List[y, -1, 1]]	4/3	\int _{-1}^1\int _{-1}^1\text{Boole}\left[\neg 4 x^4-4 x^2+y^2\leq 0\right]dydx	\frac{4}{3}	disagree
-booleanconvert-factorial-a-b	BooleanConvert[Not[And[a, b]]]	!a ||  !b	\text{BooleanConvert}[\neg (a\land b)]	\neg a\lor \neg b	
-booleanconvert-factorial-a-b-c	BooleanConvert[Not[Or[a, b, c]]]	!a &&  !b &&  !c	\text{BooleanConvert}[\neg (a\lor b\lor c)]	\neg a\land \neg b\land \neg c	
-booleanconvert-factorial-implies-a-b	BooleanConvert[Not[Implies[a, b]]]	a &&  !b	\text{BooleanConvert}[\neg (a\Rightarrow b)]	a\land \neg b	
+id	in	out	tex.in	tex.out
+integrate-boole-factorial-4-times-x-pow-4-minus	Integrate[Boole[Not[LessEqual[Plus[Times[4, Power[x, 4]], Times[-4, Power[x, 2]], Power[y, 2]], 0]]], List[x, -1, 1], List[y, -1, 1]]	4/3	\int _{-1}^1\int _{-1}^1\text{Boole}\left[\neg 4 x^4-4 x^2+y^2\leq 0\right]dydx	\frac{4}{3}
+booleanconvert-factorial-a-b	BooleanConvert[Not[And[a, b]]]	!a ||  !b	\text{BooleanConvert}[\neg (a\land b)]	\neg a\lor \neg b
+booleanconvert-factorial-a-b-c	BooleanConvert[Not[Or[a, b, c]]]	!a &&  !b &&  !c	\text{BooleanConvert}[\neg (a\lor b\lor c)]	\neg a\land \neg b\land \neg c
+booleanconvert-factorial-implies-a-b	BooleanConvert[Not[Implies[a, b]]]	a &&  !b	\text{BooleanConvert}[\neg (a\Rightarrow b)]	a\land \neg b
