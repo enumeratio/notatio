@@ -54,7 +54,7 @@ const POLAR_FRAME = {
 const NAMED = { Filling: "Top", FillingStyle: "Red", PlotLabels: '["a", "b"]', PlotLegends: '["a", "b"]' };
 
 /** An option that only shows beside another: what both calls of its probe are given. */
-const BESIDE: Readonly<Record<string, string>> = { FillingStyle: "Filling -> Axis" };
+const BESIDE: Readonly<Record<string, string>> = { FillingStyle: "Filling -> Axis", PlotMarkers: "Joined -> True" };
 
 const LIST_OPTIONS = { ...FRAME, ...NAMED, ScalingFunctions: '"Log"' };
 
@@ -122,7 +122,7 @@ const PROBES: Readonly<Record<string, Probe>> = {
   ListLinePlot: { call: "ListLinePlot([1, 3, 2, 5])", options: LIST_OPTIONS },
   ListPolarPlot: {
     call: "ListPolarPlot([[0, 1], [1, 2], [2, 1]])",
-    options: { ...POLAR_FRAME, Closed: "True", PlotMarkers: "None" },
+    options: { ...POLAR_FRAME, Closed: "True", Joined: "True", PlotMarkers: "Automatic" },
   },
   BarChart: {
     call: "BarChart([1, 3, 2])",

@@ -1008,17 +1008,37 @@ const polarAxes = (value: Json): Record<string, string> => {
 };
 
 /**
- * `PolarGridLines`: `Automatic` (or `True`) draws rings at nice radii and 30-degree spokes, a list of
- * radii rings at those radii, and `None` (the default) nothing.
+ * `PolarGridLines -> {angles, radii}`: the spokes' angles and the rings' radii, each `Automatic`, `None` or a
+ * list; `Automatic` (or `True`) alone is both, `None` (the default) neither. A bare list is no grid, as
+ * Wolfram says (`PolarAxes::polargrid`), and is reported.
  */
 const polarGridLines = (value: Json): Record<string, string> => {
   const word = symOf(value) ?? strOf(value);
-  if (word === "Automatic" || word === "True") return { "polar-grid": "auto" };
+  if (word === "Automatic" || word === "True") return { "polar-grid-angles": "auto", "polar-grid-radii": "auto" };
   if (word === "None" || word === "False") return {};
-  const radii = entriesOf(value)?.map(realOf);
-  if (radii !== undefined && radii.length > 0 && radii.every((r) => r !== undefined && r > 0))
-    return { "polar-grid": radii.join(",") };
-  return unread("PolarGridLines", value, "not Automatic, None or a list of radii");
+  const pair = entriesOf(value);
+  const list = (node: Json, positive: boolean): string | undefined => {
+    const w = symOf(node);
+    if (w === "Automatic") return "auto";
+    if (w === "None") return "";
+    const places = headOf(node) === "Set" ? undefined : entriesOf(node)?.map(realOf);
+    if (places === undefined || places.some((p) => p === undefined || (positive && !(p > 0)))) return undefined;
+    return places.join(",");
+  };
+  const [angles, radii] = pair?.length === 2 ? [list(pair[0]!, false), list(pair[1]!, true)] : [];
+  if (angles === undefined || radii === undefined)
+    return unread(
+      "PolarGridLines",
+      value,
+      "not Automatic, None or {angles, radii}, each Automatic, None or a list (a radius is positive)",
+    );
+  return { ...(angles && { "polar-grid-angles": angles }), ...(radii && { "polar-grid-radii": radii }) };
+};
+
+/** `Joined -> True` joins a list's points by a line; `False` (the default) leaves plain dots. */
+const joined = (value: Json): Record<string, string> => {
+  const word = (strOf(value) ?? symOf(value))?.toLowerCase();
+  return word === "true" || word === "false" ? { joined: word } : unread("Joined", value, "not True or False");
 };
 
 /** What a polar plot reads of the polar grid. */
@@ -1130,7 +1150,7 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     head: "ListPolarPlot",
     tag: "graphics-box",
     attributes: dataOnly,
-    options: { ...CURVE_OPTIONS, ...POLAR_GRID_OPTIONS, Closed: "closed", PlotMarkers: polarMarkers },
+    options: { ...CURVE_OPTIONS, ...POLAR_GRID_OPTIONS, Closed: "closed", Joined: joined, PlotMarkers: polarMarkers },
     closed: true,
   },
   chart("ListPlot", "list", LIST_OPTIONS),

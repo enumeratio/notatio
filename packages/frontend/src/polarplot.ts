@@ -85,30 +85,48 @@ export function samplePolarIn(
 
 const isFinitePoint = (p: PolarPoint): boolean => Number.isFinite(p.r) && Number.isFinite(p.theta);
 
-/** The angle between a polar grid's spokes: twelve in the turn. */
-const SPOKE_STEP = Math.PI / 6;
-/** Where the outer ring's radius is written: between two spokes, clear of the x-axis' numbers. */
-const RING_LABEL_ANGLE = Math.PI / 12;
+/** The angle between an automatic polar grid's spokes: twenty-four in the turn, as the kernel draws them. */
+const SPOKE_STEP = Math.PI / 12;
+/** Where a ring's radius is written: between two spokes, clear of the x-axis' numbers. */
+const RING_LABEL_ANGLE = Math.PI / 24;
 const RING_OPACITY = 0.35;
 const SPOKE_OPACITY = 0.2;
 /** The most rings a grid draws, so a window of any size has a bounded grid. */
 const MAX_RINGS = 50;
+/** The most spokes a list of angles draws. */
+const MAX_SPOKES = 360;
 /** The segments a ring is drawn in, clipped to the window piece by piece. */
 const RING_SEGMENTS = 180;
 /** The share of a fill's color that shows through, as a filled curve's. */
 const FILL_OPACITY = 0.18;
 
-/** A "nice" ring radius: 1, 2 or 5 × a power of ten, with about two rings to `max`. */
+/** The rings an automatic grid aims at over its radius. */
+const RING_TARGET = 5;
+
+/** A "nice" ring spacing: 1, 2, 2.5 or 5 × a power of ten, giving about `RING_TARGET` rings to `max`. */
 function ringStep(max: number): number {
   if (!(max > 0) || !Number.isFinite(max)) return 1;
-  const raw = max / 2;
+  const raw = max / RING_TARGET;
   const mag = 10 ** Math.floor(Math.log10(raw));
   const norm = raw / mag;
-  return (norm >= 5 ? 5 : norm >= 2 ? 2 : 1) * mag;
+  return ([1, 2, 2.5, 5, 10].find((n) => n >= norm * (1 - 1e-9)) ?? 10) * mag;
 }
 
-/** Which rings `PolarGridLines` draws: at nice radii (`Automatic`), or at the radii listed. */
-export type PolarGrid = "Automatic" | readonly number[];
+/** The radii of an automatic grid over `extent`: every nice step, up to the first ring past it (kernel: `PlotRange -> 2.5` for a radius of 2). */
+function autoRadii(extent: number): number[] {
+  const step = ringStep(extent);
+  const count = Math.min(MAX_RINGS, Math.floor(extent / step + 1e-9) + 1);
+  return Array.from({ length: count }, (_, k) => (k + 1) * step);
+}
+
+/** One list of a `PolarGridLines` pair: at nice places (`Automatic`), or at the places listed. */
+export type PolarGridSpec = "Automatic" | readonly number[];
+
+/** `PolarGridLines -> {angles, radii}`: the spokes' angles and the rings' radii; a list left out draws none. */
+export interface PolarGrid {
+  readonly angles?: PolarGridSpec;
+  readonly radii?: PolarGridSpec;
+}
 
 /** What a polar plot is drawn with besides the ordinary 2-D curve options. */
 export interface PolarPlotOptions {
@@ -118,13 +136,15 @@ export interface PolarPlotOptions {
   closed?: boolean;
   /** Fill the enclosed region of the curve (default false). */
   filled?: boolean;
-  /** Draw a dot at each sample -- the ListPolarPlot look (default false). */
+  /** `PlotMarkers -> Automatic`: a joined list keeps a dot at each point (default false). */
   markers?: boolean;
-  /** The points are given data, not samples of a curve: the window holds every one. */
+  /** The points are given data (`ListPolarPlot`): dots, and the line only where `joined` or `closed` ask. */
   listed?: boolean;
-  /** `PolarAxes -> True`: the polar grid (rings, 30° spokes) and the outer ring's radius. */
+  /** `Joined -> True`: a list's points are joined by a line. */
+  joined?: boolean;
+  /** `PolarAxes -> True`: the polar grid with its radii written, on a square window to the outer ring; the Cartesian axes are the caller's. */
   polarAxes?: boolean;
-  /** `PolarGridLines`: rings and 30° spokes, faint; none when left out. */
+  /** `PolarGridLines`: the faint spokes and rings; none when left out (`PolarAxes` takes both lists as `Automatic`). */
   polarGrid?: PolarGrid;
   /** What the plot did not draw, said under it. */
   notes?: readonly string[];
@@ -174,42 +194,66 @@ export function polarPlotBox(
           points: run.map((p): [number, number] => [p.x, p.y]),
           look: { color: ink, opacity: FILL_OPACITY },
         });
-    series.push({
-      points: path,
-      style: "line",
-      ...(opts.listed && { given: true }),
-      ...(k === 0 && opts.notes?.length && { notes: opts.notes }),
-    });
-    styles.push({ ...look, color: ink });
-    if (opts.markers) {
-      series.push({ points: runs.flat(), style: "points", given: true });
+    // A list is plain dots; `Joined` draws the line (a closed or filled one has its line too), and a joined list keeps its dots only with `PlotMarkers`.
+    const lined = !opts.listed || opts.joined || closing;
+    const dotted = opts.listed && (!opts.joined || opts.markers);
+    if (lined) {
+      series.push({
+        points: path,
+        style: "line",
+        ...(opts.listed && { given: true }),
+        ...(k === 0 && opts.notes?.length && { notes: opts.notes }),
+      });
+      styles.push({ ...look, color: ink });
+    }
+    if (dotted) {
+      series.push({
+        points: runs.flat(),
+        style: "points",
+        given: true,
+        ...(!lined && k === 0 && opts.notes?.length && { notes: opts.notes }),
+      });
       styles.push({ color: ink });
     }
   });
+  // `PolarAxes` shows a square window to the first ring past the largest radius, as the kernel does, unless a window is given.
+  const radius = Math.max(0, ...each.flatMap((points) => points.filter(isFinitePoint).map((p) => Math.abs(p.r))));
+  const squared = opts.polarAxes && radius > 0 && plot.xRange === undefined && plot.plotRange === undefined;
+  const outer = squared ? autoRadii(radius).at(-1)! : undefined;
   const build = (under: readonly Primitive[]): Box =>
     plotBox(series, {
       ...plot,
+      ...(outer !== undefined && { xRange: [-outer, outer], plotRange: [-outer, outer] }),
       styles,
       prolog: [...under, ...(plot.prolog ?? [])],
       ...(fills.length > 0 && { fillMarks: fills }),
     });
   const drawn = build([]);
   const range = optionsOfBox(drawn as BoxNode).PlotRange as [[number, number], [number, number]] | undefined;
-  if (range === undefined || (!opts.polarAxes && !opts.polarGrid)) return drawn;
+  const grid: PolarGrid | undefined =
+    opts.polarGrid ?? (opts.polarAxes ? { angles: "Automatic", radii: "Automatic" } : undefined);
+  if (range === undefined || (!opts.polarAxes && !grid)) return drawn;
   // The grid is cut to the window, as the curves are.
   const window: Window = { x: range[0], y: range[1] };
   const under: Primitive[] = [];
-  // The rings and spokes reach the window's farthest corner.
+  // The spokes reach the window's farthest corner; automatic rings go to the first past the radius
+  // (the data's, in the window `PolarAxes` chose), or past the corner.
   const reach = Math.hypot(
     Math.max(Math.abs(window.x[0]), Math.abs(window.x[1])),
     Math.max(Math.abs(window.y[0]), Math.abs(window.y[1])),
   );
-  const step = ringStep(reach);
   const radii =
-    opts.polarGrid !== undefined && opts.polarGrid !== "Automatic"
-      ? opts.polarGrid.filter((r) => r > 0 && Number.isFinite(r)).slice(0, MAX_RINGS)
-      : Array.from({ length: Math.min(MAX_RINGS, Math.floor(reach / step + 1e-9)) }, (_, k) => (k + 1) * step);
-  const outer = Math.max(step, ...radii);
+    grid?.radii === undefined
+      ? []
+      : grid.radii === "Automatic"
+        ? autoRadii(outer === undefined ? reach : radius)
+        : grid.radii.filter((r) => r > 0 && Number.isFinite(r)).slice(0, MAX_RINGS);
+  const angles =
+    grid?.angles === undefined
+      ? []
+      : grid.angles === "Automatic"
+        ? Array.from({ length: 24 }, (_, k) => k * SPOKE_STEP)
+        : grid.angles.filter(Number.isFinite).slice(0, MAX_SPOKES);
   const faint = (opacity: number): GraphicsLook => ({ color: AXIS, opacity, thickness: { px: 1 } });
   const lines = (points: readonly Point[], opacity: number): Primitive[] =>
     clipRuns(points, window).map((run): Primitive => ({ kind: "line", points: run, look: faint(opacity) }));
@@ -223,19 +267,21 @@ export function polarPlotBox(
         RING_OPACITY,
       ),
     );
-  for (let k = 0; k < 12; k++)
+  for (const a of angles)
     under.push(
       ...lines(
         [
           [0, 0],
-          [reach * Math.cos(k * SPOKE_STEP), reach * Math.sin(k * SPOKE_STEP)],
+          [reach * Math.cos(a), reach * Math.sin(a)],
         ],
         SPOKE_OPACITY,
       ),
     );
-  const at: Point = [outer * Math.cos(RING_LABEL_ANGLE), outer * Math.sin(RING_LABEL_ANGLE)];
-  if (opts.polarAxes && inside(at, window))
-    under.push({ kind: "text", text: label(outer), at, look: { opacity: 0.6, fontSize: 10 } });
+  if (opts.polarAxes)
+    for (const r of radii) {
+      const at: Point = [r * Math.cos(RING_LABEL_ANGLE), r * Math.sin(RING_LABEL_ANGLE)];
+      if (inside(at, window)) under.push({ kind: "text", text: label(r), at, look: { opacity: 0.6, fontSize: 10 } });
+    }
   const withGrid = build(under) as BoxNode;
   return graphics(withGrid[1] as Box[], { ...optionsOfBox(withGrid), ...(opts.polarAxes && { PolarAxes: true }) });
 }

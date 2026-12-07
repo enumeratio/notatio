@@ -7,6 +7,11 @@ import { type BoxNode, optionsOfBox } from "@notatio/boxes";
 import { expect, test } from "vite-plus/test";
 import { polarBoxOfSettings } from "../src/plot-lowering.ts";
 import { plotItems, renderPlot } from "../src/plot-box.ts";
+import { parseExpression } from "@notatio/formats/expression";
+import { declaredEngine } from "../../reference/scripts/engines.ts";
+import { boxOfExample } from "../scripts/example-boxes.ts";
+import { plainJson } from "../src/graphics-rules.ts";
+import { optionIssuesOf } from "../src/symbols.ts";
 import { polarPlotBox, samplePolar } from "../src/polarplot.ts";
 
 const cardioid = samplePolar((t) => 1 + Math.cos(t), 0, 2 * Math.PI, 240);
@@ -48,26 +53,84 @@ test("the scales are equal: a circle's window is square and its figure is as tal
   expect(h / w).toBeLessThan(0.9);
 });
 
-test("PolarAxes -> True draws rings, spokes and the outer radius", () => {
+/** The faint lines under a plot, each as its points. */
+const gridLines = (b: BoxNode): number[][][] =>
+  plotItems(b)
+    .filter((item) => item.role === "Prolog" && item.prim[0] === "LineBox")
+    .map((item) => optionsOfBox(item.prim).Points as number[][]);
+const spokes = (b: BoxNode): number[][][] =>
+  gridLines(b).filter((points) => points.length === 2 && points[0]![0] === 0 && points[0]![1] === 0);
+
+test("PolarAxes -> True: no Cartesian axes, a square window to the first ring past the radius, rings, spokes and radii", () => {
   const b = box({ "polar-axes": "true" });
-  expect(optionsOfBox(b).PolarAxes).toBe(true);
-  const under = roles(b, "Prolog");
-  // Twelve 30-degree spokes and the rings inside the window, each a line.
-  expect(under.filter((head) => head === "LineBox").length).toBeGreaterThanOrEqual(12 + 2);
-  expect(under).toContain("InsetBox");
+  const o = optionsOfBox(b);
+  expect(o.PolarAxes).toBe(true);
+  // The kernel: Axes -> False, PlotRange -> {{-2.5, 2.5}, {-2.5, 2.5}} for the cardioid (largest radius 2).
+  expect(o.Axes).toBe(false);
+  expect(o.PlotRange).toEqual([
+    [-2.5, 2.5],
+    [-2.5, 2.5],
+  ]);
+  expect(spokes(b)).toHaveLength(24);
+  // Five rings, each whole inside the window: a run each.
+  const radii = new Set(
+    gridLines(b)
+      .filter((points) => points.length > 2)
+      .map((run) => Math.round(Math.max(...run.map(([x, y]) => Math.hypot(x!, y!))) * 100) / 100),
+  );
+  expect([...radii].toSorted((a, b) => a - b)).toEqual([0.5, 1, 1.5, 2, 2.5]);
+  expect(roles(b, "Prolog").filter((head) => head === "InsetBox")).toHaveLength(5);
+  // An explicit Axes -> True keeps the axes.
+  expect(optionsOfBox(box({ "polar-axes": "true", axes: "true" })).Axes).toBe(true);
 });
 
-test("PolarGridLines -> Automatic draws the grid without the radius, and a list sets the rings", () => {
-  const auto = box({ "polar-grid": "auto" });
-  expect(optionsOfBox(auto).PolarAxes).toBeUndefined();
+test("PolarGridLines -> Automatic draws 24 spokes and rings to the window, with no radii written", () => {
+  const auto = box({ "polar-grid-angles": "auto", "polar-grid-radii": "auto" });
+  const o = optionsOfBox(auto);
+  expect(o.PolarAxes).toBeUndefined();
+  expect(o.Axes).toBe(true);
+  expect(spokes(auto)).toHaveLength(24);
+  // The rings 0.5, 1, 1.5, 2 cross the window; the fifth, 2.5, lies past its corner.
+  const rings = gridLines(auto).filter((points) => points.length > 2);
+  expect(rings.length).toBeGreaterThanOrEqual(4);
+  expect(Math.max(...rings.flat().map(([x, y]) => Math.hypot(x!, y!)))).toBeCloseTo(2, 3);
   expect(roles(auto, "Prolog")).not.toContain("InsetBox");
-  const one = roles(box({ "polar-grid": "0.5" }), "Prolog").length;
-  expect(one).toBeLessThan(roles(auto, "Prolog").length);
-  expect(one).toBeGreaterThanOrEqual(13);
+});
+
+test("PolarGridLines -> {angles, radii} draws the spokes and rings listed, and a list left out draws none", () => {
+  const one = box({ "polar-grid-angles": String(Math.PI / 4), "polar-grid-radii": "1" });
+  expect(spokes(one)).toHaveLength(1);
+  const [, end] = spokes(one)[0]!;
+  expect(end![0]).toBeCloseTo(end![1]!, 9);
+  const rings = gridLines(one).filter((points) => points.length > 2);
+  expect(rings.length).toBeGreaterThanOrEqual(1);
+  for (const [x, y] of rings.flat()) expect(Math.hypot(x!, y!)).toBeCloseTo(1, 3);
+  expect(spokes(box({ "polar-grid-radii": "1" }))).toHaveLength(0);
+  expect(gridLines(box({ "polar-grid-angles": "auto" })).every((points) => points.length === 2)).toBe(true);
+});
+
+test("a bare list for PolarGridLines is reported and draws nothing; a pair is read", () => {
+  const ce = declaredEngine();
+  const lowered = (text: string): { box: string; issues: string[] } => {
+    const { json } = parseExpression(text, { ce });
+    return {
+      box: JSON.stringify(boxOfExample(ce, json as never)),
+      issues: optionIssuesOf(plainJson(json as never) as never),
+    };
+  };
+  const call = "PolarPlot(1 + Cos(t), (t, 0, 6.283)";
+  const plain = lowered(`${call})`);
+  const bare = lowered(`${call}, PolarGridLines -> [1, 2])`);
+  expect(bare.issues.some((issue) => issue.startsWith("PolarGridLines ->"))).toBe(true);
+  expect(bare.box).toBe(plain.box);
+  const pair = lowered(`${call}, PolarGridLines -> ([Pi/4], [1]))`);
+  expect(pair.issues).toEqual([]);
+  expect(pair.box).not.toBe(plain.box);
+  expect(lowered(`${call}, PolarGridLines -> (Automatic, None))`).box).not.toBe(plain.box);
 });
 
 test("the grid is cut to the window", () => {
-  const b = box({ "polar-grid": "50" });
+  const b = box({ "polar-grid-radii": "50", "polar-grid-angles": "auto" });
   const [[x0, x1], [y0, y1]] = optionsOfBox(b).PlotRange as [[number, number], [number, number]];
   for (const { role, prim } of plotItems(b)) {
     if (role !== "Prolog") continue;
@@ -100,9 +163,14 @@ test("a radius with no value cuts the path", () => {
   expect(optionsOfBox(line!.prim).Breaks).toEqual([2]);
 });
 
-test("markers add a dot per finite sample, and the curve keeps its color", () => {
-  const b = polarBoxOfSettings({ markers: "true" }, [cardioid.slice(0, 8)], { listed: true }) as BoxNode;
-  const items = plotItems(b);
+test("a list is plain dots; Joined draws the line, and PlotMarkers keeps the dots of a joined one", () => {
+  const list = (settings: Record<string, string>): BoxNode =>
+    polarBoxOfSettings(settings, [cardioid.slice(0, 8)], { listed: true }) as BoxNode;
+  expect(plotItems(list({})).map((item) => item.prim[0])).toEqual(["PointBox"]);
+  expect(plotItems(list({ joined: "true" })).map((item) => item.prim[0])).toEqual(["LineBox"]);
+  // A closed list adds the closing line to its dots.
+  expect(plotItems(list({ closed: "true" })).map((item) => item.prim[0])).toEqual(["LineBox", "PointBox"]);
+  const items = plotItems(list({ joined: "true", markers: "true" }));
   expect(items.map((item) => item.prim[0])).toEqual(["LineBox", "PointBox"]);
   expect(items[1]!.look.FaceForm).toBe((items[0]!.look.EdgeForm as string[][])[0]![0]);
   expect((optionsOfBox(items[1]!.prim).Points as unknown[]).length).toBe(8);

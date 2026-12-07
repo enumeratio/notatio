@@ -31,6 +31,6 @@ signatures:
     type: (any*) -> any
 ---
 
-A polar plot is drawn as `Plot` and `ParametricPlot` are: Cartesian axes and ticks, the data's own extent as the window, and equal scales (`AspectRatio -> Automatic`). `PolarAxes -> True` adds the polar grid (rings, 30-degree spokes and the outer radius) under them, and `PolarGridLines -> Automatic` (or a list of radii) the faint rings and spokes alone; both default to off, as Wolfram's do.
+A polar plot is drawn as `Plot` and `ParametricPlot` are: Cartesian axes and ticks, the data's own extent as the window, and equal scales (`AspectRatio -> Automatic`). `PolarGridLines -> {angles, radii}` draws faint spokes at the angles and rings at the radii, each list `Automatic` (spokes every 15 degrees, rings at nice radii) or `None` or listed; `PolarGridLines -> Automatic` is both automatic. A bare list is no grid and is reported, as Wolfram's `PolarAxes::polargrid` says. `PolarAxes -> True` draws that grid with its radii written, turns the Cartesian axes off (unless `Axes -> True`) and shows a square window out to the first ring past the largest radius. Both default to off, as Wolfram's do.
 
 `Filled` is ours: Wolfram's `PolarPlot` has no option that shades the inside of the curve (it has no `Filling`), and `PolarPlot(r, (theta, 0, 2 Pi), Filled -> True)` draws the enclosed region under the curve.

@@ -529,7 +529,6 @@ export class PlotView {
       range = curves.range;
       whole = radii.map((radius) => samplePolar(radius, range[0], range[1], curves.count));
     }
-    const markers = head === "ListPolarPlot" ? { markers: settings["markers"] !== "false" } : {};
     const listed = head === "ListPolarPlot" ? { listed: true } : {};
     this.#field = true;
     this.#plane = true;
@@ -545,7 +544,6 @@ export class PlotView {
           ? radii.map((radius) => samplePolarIn(radius, range[0], range[1], zoomed, this.#pixels()))
           : whole;
       this.#box = polarBoxOfSettings(settings, shown, {
-        ...markers,
         ...listed,
         notes,
         ...(window && { window }),

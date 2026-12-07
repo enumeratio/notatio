@@ -15,3 +15,4 @@ two-roses-style	PolarPlot[List[Sin[Times[2, t]], Sin[Times[3, t]]], List[t, 0, 6
 rose-label	PolarPlot[Sin[Times[3, t]], List[t, 0, 6.283], Rule[PlotLabel, "r = sin 3t"]]				
 cardioid-polar-axes	PolarPlot[Plus[1, Cos[theta]], List[theta, 0, 6.283], Rule[PolarAxes, True]]				
 cardioid-polar-grid	PolarPlot[Plus[1, Cos[theta]], List[theta, 0, 6.283], Rule[PolarGridLines, Automatic]]				
+cardioid-polar-grid-lists	PolarPlot[Plus[1, Cos[theta]], List[theta, 0, 6.283], Rule[PolarGridLines, List[List[Divide[Pi, 4]], List[1]]]]				

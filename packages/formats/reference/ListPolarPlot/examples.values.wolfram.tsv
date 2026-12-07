@@ -8,3 +8,4 @@ diamond
 two-rings	ListPolarPlot[List[List[List[0, 1], List[1.5708, 1], List[3.1416, 1], List[4.7124, 1]], List[List[0, 2], List[0.7854, 2], List[1.5708, 2], List[2.3562, 2], List[3.1416, 2], List[3.927, 2], List[4.7124, 2], List[5.4978, 2]]]]
 cardioid-points	
 cardioid-points-polar-axes	ListPolarPlot[List[List[0, 2], List[0.7854, 1.7071], List[1.5708, 1], List[2.3562, 0.2929], List[3.1416, 0], List[3.927, 0.2929], List[4.7124, 1], List[5.4978, 1.7071]], Rule[PolarAxes, True]]
+cardioid-points-joined	ListPolarPlot[List[List[0, 2], List[0.7854, 1.7071], List[1.5708, 1], List[2.3562, 0.2929], List[3.1416, 0], List[3.927, 0.2929], List[4.7124, 1], List[5.4978, 1.7071]], Rule[Joined, True]]

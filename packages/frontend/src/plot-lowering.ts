@@ -29,7 +29,7 @@ import {
 import { categoryColors, plotPalette } from "./plot-color.ts";
 import { noRealValueNote, sampledNoPoint } from "./plot.ts";
 import { type Primitive, primitivesOf } from "./primitives.ts";
-import { type PolarGrid, type PolarPlotOptions, type PolarPoint, polarPlotBox } from "./polarplot.ts";
+import { type PolarGridSpec, type PolarPlotOptions, type PolarPoint, polarPlotBox } from "./polarplot.ts";
 import {
   BOUNDARY_WIDTH,
   maskGrid,
@@ -583,8 +583,8 @@ export function polarListOf(settings: PlotSettings): { curves: PolarPoint[][]; n
   };
 }
 
-/** `PolarGridLines` as setting text: `auto` for nice rings, else the radii listed (`1,2,3`); undefined for none. */
-const polarGridOf = (text: string | undefined): PolarGrid | undefined =>
+/** One list of `PolarGridLines` as setting text: `auto`, else the places listed (`1,2,3`); undefined for none. */
+const polarGridListOf = (text: string | undefined): PolarGridSpec | undefined =>
   text === "auto" ? "Automatic" : text ? text.split(",").map(Number).filter(Number.isFinite) : undefined;
 
 /**
@@ -596,15 +596,21 @@ export function polarOptionsOf(
   settings: PlotSettings,
   window?: { readonly x: readonly [number, number]; readonly y?: readonly [number, number] },
 ): PolarPlotOptions {
-  const own = { aspect: "auto", "range-padding": "0", ...settings };
-  const grid = polarGridOf(settings["polar-grid"]);
+  const polarAxes = on(settings["polar-axes"]);
+  // `PolarAxes -> True` stands in for the Cartesian axes (the kernel's `Axes -> False`) unless `Axes` is given.
+  const own = { aspect: "auto", "range-padding": "0", ...(polarAxes && { axes: "false" }), ...settings };
+  const [angles, radii] = [
+    polarGridListOf(settings["polar-grid-angles"]),
+    polarGridListOf(settings["polar-grid-radii"]),
+  ];
   return {
     plot: plotOptionsOf(own, window && { xRange: window.x, ...(window.y && { plotRange: window.y }) }),
     closed: on(settings["closed"]),
     filled: on(settings["filled"]),
-    markers: on(settings["markers"]),
-    polarAxes: on(settings["polar-axes"]),
-    ...(grid && { polarGrid: grid }),
+    markers: settings["markers"] === "true",
+    joined: on(settings["joined"]),
+    polarAxes,
+    ...((angles || radii) && { polarGrid: { ...(angles && { angles }), ...(radii && { radii }) } }),
   };
 }
 
@@ -620,7 +626,7 @@ const [POLAR_SAMPLES, POLAR_MAX_SAMPLES] = [240, 2000];
 export function polarBoxOfSettings(
   settings: PlotSettings,
   curves: readonly (readonly PolarPoint[])[],
-  extra: Pick<PolarPlotOptions, "markers" | "listed"> & {
+  extra: Pick<PolarPlotOptions, "listed"> & {
     notes?: readonly string[];
     window?: Parameters<typeof polarOptionsOf>[1];
   } = {},
