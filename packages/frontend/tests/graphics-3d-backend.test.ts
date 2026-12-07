@@ -373,7 +373,8 @@ test("a filled face with its own points, which the lowering used to leave flat, 
 test("the painter and the shader use the same light", () => {
   // The shader's lit expression is the table's `LIT_GLSL`; it is run here with the constants the shader declares.
   const source = SHADER_SOURCES.surface;
-  expect(source).toContain(`float lit = ${LIT_GLSL};`);
+  // `Lighting -> None` is the shader's `uFlat`: the face's own color.
+  expect(source).toContain(`float lit = mix(${LIT_GLSL}, 1.0, uFlat);`);
   expect(LIT_GLSL).toBe("AMBIENT + DIFFUSE * max(dot(n, LIGHT), 0.0)");
   const constant = (name: string): number => Number(new RegExp(`const float ${name} = ([-\\d.e]+);`).exec(source)![1]);
   const LIGHT = /const vec3 LIGHT = vec3\(([^)]+)\);/.exec(source)![1]!.split(",").map(Number) as [

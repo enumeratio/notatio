@@ -517,12 +517,15 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
   const colorScaled = settings["color-scaling"] !== "false";
   const regionText = settings["region-function"]?.trim() || undefined;
   const regionParams = (settings["region-function-vars"] ?? "").split(",").filter(Boolean);
-  const sources = [
-    settings["value"] ?? "",
-    ...(colorText === undefined ? [] : [colorText]),
-    ...(regionText === undefined ? [] : [regionText]),
-  ];
-  const regionAt = regionText === undefined ? -1 : sources.length - 1;
+  const meshText = settings["mesh-functions"]?.trim() || undefined;
+  const meshParams = (jsonOf(settings["mesh-functions-vars"]) as string[][] | undefined) ?? [];
+  const excludeText = settings["exclusions"]?.trim() || undefined;
+  // Each function-valued option, in the order it is compiled after the surface; its place among the sources.
+  const extras = [colorText, regionText, meshText, excludeText];
+  const sources = [settings["value"] ?? "", ...extras.filter((t): t is string => t !== undefined)];
+  const placeOf = (k: number): number =>
+    extras[k] === undefined ? -1 : 1 + extras.slice(0, k).filter((t) => t !== undefined).length;
+  const [regionAt, meshAt, excludeAt] = [placeOf(1), placeOf(2), placeOf(3)];
   return {
     head,
     sources,
@@ -554,7 +557,7 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
         : [["x", 0], ["y", 1], ["z", 2], ...(radius === undefined ? [] : ([["r", 5]] as NameAt[])), [u, 3], [v, 4]];
       let colorFunction: SurfaceOptions["colorFunction"];
       if (colorText !== undefined) {
-        const fn = loaded[1] && !curve ? pointFunctionOf(loaded[1], names, colorParams, view.bindings) : undefined;
+        const fn = loaded[1] && !curve ? pointFunctionOf(loaded[1], names, [colorParams], view.bindings) : undefined;
         if (fn !== undefined && "unbound" in fn) return { unbound: fn.unbound };
         if (fn !== undefined)
           colorFunction = (scaled, raw) => {
@@ -566,10 +569,24 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
       if (regionText !== undefined) {
         const fn =
           loaded[regionAt] && !curve
-            ? pointFunctionOf(loaded[regionAt]!, names, regionParams, view.bindings)
+            ? pointFunctionOf(loaded[regionAt]!, names, [regionParams], view.bindings)
             : undefined;
         if (fn !== undefined && "unbound" in fn) return { unbound: fn.unbound };
         if (fn !== undefined) regionMargin = (raw) => fn.at(raw)[0]!;
+      }
+      let meshFunctions: SurfaceOptions["meshFunctions"];
+      if (meshText !== undefined) {
+        const fn =
+          loaded[meshAt] && !curve ? pointFunctionOf(loaded[meshAt]!, names, meshParams, view.bindings) : undefined;
+        if (fn !== undefined && "unbound" in fn) return { unbound: fn.unbound };
+        if (fn !== undefined) meshFunctions = (raw) => fn.at(raw);
+      }
+      let exclusions: SurfaceOptions["exclusions"];
+      if (excludeText !== undefined) {
+        const fn =
+          loaded[excludeAt] && !curve ? pointFunctionOf(loaded[excludeAt]!, names, [[]], view.bindings) : undefined;
+        if (fn !== undefined && "unbound" in fn) return { unbound: fn.unbound };
+        if (fn !== undefined) exclusions = (raw) => fn.at(raw);
       }
       const empty = { empty: `no real value of ${settings["value"]} on the plotted domain` };
       if (curve) {
@@ -612,6 +629,8 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
           box: surfaceBox(grids, us, vs, {
             ...view3,
             mesh: meshSettingOf(settings["mesh"]),
+            ...(meshFunctions && { meshFunctions }),
+            ...(exclusions && { exclusions }),
             ...(faceColor && { faceColor }),
             ...(regionMargin && {
               regionMargin: (i: number, j: number) => regionMargin(heightArguments(grids[0]!, us, vs, i, j)),
@@ -622,6 +641,8 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
       const surfaceOptions: SurfaceOptions = {
         ...view3,
         mesh: meshSettingOf(settings["mesh"]),
+        ...(meshFunctions && { meshFunctions }),
+        ...(exclusions && { exclusions }),
         ...(ratios.length === 3 && ratios.every((n) => Number.isFinite(n) && n > 0)
           ? { boxRatios: ratios as unknown as [number, number, number] }
           : {}),
