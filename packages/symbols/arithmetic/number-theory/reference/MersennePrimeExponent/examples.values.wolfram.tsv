@@ -5,4 +5,4 @@ mersenneprimeexponent-10	MersennePrimeExponent[10]	89	\text{MersennePrimeExponen
 listable	MersennePrimeExponent[List[1, 2, 3, 4, 5, 6]]	{2, 3, 5, 7, 13, 17}	\text{MersennePrimeExponent}[\{1,2,3,4,5,6\}]	\{2,3,5,7,13,17\}	
 mersenneprimeexponent-range-1-10	MersennePrimeExponent[Range[1, 10]]	{2, 3, 5, 7, 13, 17, 19, 31, 61, 89}	\text{MersennePrimeExponent}[\text{Range}[1,10]]	\{2,3,5,7,13,17,19,31,61,89\}	
 past-the-known-table-of-mersenne-prime-exponents	MersennePrimeExponent[1000]	$Aborted			error
-timeconstrained-mersenneprimeexponent-50-10	TimeConstrained[MersennePrimeExponent[50], 10]	77232917			disagree
+timeconstrained-mersenneprimeexponent-50-10	TimeConstrained[MersennePrimeExponent[50], 10]	77232917	\text{TimeConstrained}[\text{MersennePrimeExponent}[50],10]	77232917	disagree
