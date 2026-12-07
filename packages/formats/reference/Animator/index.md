@@ -2,12 +2,12 @@
 name: Animator
 domain: Graphics
 signature: Animator(...)
-summary: Wolfram's own Animator, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: A control that steps its variable through a range on its own, with play and pause.
 names:
   wolframIdentity: true
 signatures:
   - call: Animator(...)
-    description: Wolfram's own Animator, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: A control that steps its variable through a range on its own, with play and pause.
     library: enumeratio-formats
     type: (any*) -> any
 ---

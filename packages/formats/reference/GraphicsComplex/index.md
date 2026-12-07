@@ -2,7 +2,7 @@
 name: GraphicsComplex
 domain: Graphics
 signature: GraphicsComplex(points, primitives)
-summary: "Wolfram's GraphicsComplex, held inert: primitives whose coordinates are indices into one list of points."
+summary: Primitives whose coordinates are indices into one list of points.
 names:
   wolframIdentity: true
 seeAlso:
@@ -10,7 +10,7 @@ seeAlso:
   - Line
 signatures:
   - call: GraphicsComplex(points, primitives)
-    description: "Wolfram's GraphicsComplex, held inert: primitives whose coordinates are indices into one list of points."
+    description: Primitives whose coordinates are indices into one list of points.
     library: enumeratio-formats
     type: (any*) -> any
 ---

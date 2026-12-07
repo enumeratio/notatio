@@ -2,7 +2,7 @@
 name: Thickness
 domain: Graphics
 signature: Thickness(r)
-summary: "Wolfram's Thickness, held inert: lines are drawn with thickness r, a fraction of the figure's width."
+summary: Lines are drawn with thickness r, a fraction of the figure's width.
 names:
   wolframIdentity: true
 seeAlso:
@@ -10,7 +10,7 @@ seeAlso:
   - Line
 signatures:
   - call: Thickness(r)
-    description: "Wolfram's Thickness, held inert: lines are drawn with thickness r, a fraction of the figure's width."
+    description: Lines are drawn with thickness r, a fraction of the figure's width.
     library: enumeratio-formats
     type: (any*) -> any
 ---

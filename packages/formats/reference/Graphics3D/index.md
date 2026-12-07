@@ -2,7 +2,7 @@
 name: Graphics3D
 domain: Graphics
 signature: Graphics3D(primitives, options)
-summary: "Wolfram's Graphics3D, held inert: primitives drawn in space, each styled by the directives before it."
+summary: Primitives drawn in space, each styled by the directives before it.
 names:
   wolframIdentity: true
 attributes:
@@ -19,7 +19,7 @@ options:
   - Torus
 signatures:
   - call: Graphics3D(primitives, options)
-    description: "Wolfram's Graphics3D, held inert: primitives drawn in space, each styled by the directives before it."
+    description: Primitives drawn in space, each styled by the directives before it.
     library: enumeratio-formats
     type: (any*) -> any
 seeAlso:

@@ -2,7 +2,7 @@
 name: FaceForm
 domain: Graphics
 signature: FaceForm(directive)
-summary: "Wolfram's FaceForm, held inert: the inside of a filled primitive is drawn as the directive says; FaceForm() leaves it empty."
+summary: The inside of a filled primitive is drawn as the directive says; FaceForm() leaves it empty.
 names:
   wolframIdentity: true
 seeAlso:
@@ -10,7 +10,7 @@ seeAlso:
   - Directive
 signatures:
   - call: FaceForm(directive)
-    description: "Wolfram's FaceForm, held inert: the inside of a filled primitive is drawn as the directive says; FaceForm() leaves it empty."
+    description: The inside of a filled primitive is drawn as the directive says; FaceForm() leaves it empty.
     library: enumeratio-formats
     type: (any*) -> any
 ---

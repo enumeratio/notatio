@@ -2,7 +2,7 @@
 name: Graphics
 domain: Graphics
 signature: Graphics(primitives, options)
-summary: "Wolfram's Graphics, held inert: primitives drawn in a frame of their own, each styled by the directives before it."
+summary: Primitives drawn in a frame of their own, each styled by the directives before it.
 names:
   wolframIdentity: true
 attributes:
