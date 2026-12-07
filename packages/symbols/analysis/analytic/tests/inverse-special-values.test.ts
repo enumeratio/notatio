@@ -94,3 +94,29 @@ test("TrigToExp writes the inverse hyperbolic heads as logarithms, matching the 
     }
   }
 });
+
+test("TrigToExp of Arcoth and the other inverse heads agrees with the head on and off the cuts", () => {
+  // Arcoth's cut is [-1, 1]; Arcsch's is i*[-1, 1]; Arsech's is (-inf, 0] and [1, inf); Arccsc's is (-1, 1).
+  const points: unknown[] = [
+    ["Rational", 1, 2],
+    ["Rational", -1, 2],
+    0.5,
+    2,
+    -2,
+    3,
+    ["Complex", 0, 0.5],
+    ["Complex", 0, -0.5],
+    ["Complex", 0, 2],
+    ["Complex", 0.5, 1.3],
+    ["Complex", -1.2, -0.8],
+  ];
+  for (const head of ["Arcoth", "Arcsch", "Arsech", "Arccsc", "Arcsec", "Arccot"]) {
+    const form = evaluate(["TrigToExp", [head, "z"]]);
+    for (const z of points) {
+      const truth = ce.box([head, z] as never).N();
+      const viaForm = form.subs({ z: ce.box(z as never) }).N();
+      expect(viaForm.re, `${head} ${JSON.stringify(z)}`).toBeCloseTo(truth.re, 9);
+      expect(viaForm.im, `${head} ${JSON.stringify(z)}`).toBeCloseTo(truth.im, 9);
+    }
+  }
+});

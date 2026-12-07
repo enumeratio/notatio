@@ -4,6 +4,7 @@ trigtoexp-sinh-x	(sinh(Symbol("x"))).rewrite(exp)	exp(x)/2 - exp(-x)/2
 trigtoexp-tanh-x	(tanh(Symbol("x"))).rewrite(exp)	(exp(x) - exp(-x))/(exp(x) + exp(-x))	
 trigtoexp-arcsin-x	(asin(Symbol("x"))).rewrite(exp)	asin(x)	
 trigtoexp-arcoth-x	(acoth(Symbol("x"))).rewrite(exp)	acoth(x)	
+trigtoexp-arcoth-on-the-cut			
 trigtoexp-sinh-x-lt-eq-11-arctan-x-eq-7	(And(Le(sinh(Symbol("x")), 11), enumeratio_equal(atan(Symbol("x")), 7))).rewrite(exp)	False	disagree
 trigtoexp-list-sin-x-cos-x-tan-x	([sin(Symbol("x")), cos(Symbol("x")), tan(Symbol("x"))]).rewrite(exp)	AttributeError: 'list' object has no attribute 'rewrite'	error
 trigtoexp-cos-x-plus-imaginaryunit-times-sin-x	((cos(Symbol("x")) + (I * sin(Symbol("x"))))).rewrite(exp)	exp(I*x)	
