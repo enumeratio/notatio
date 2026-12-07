@@ -126,6 +126,14 @@ test("the argument of a complex surface is colored on the phase wheel by default
       [0, 0],
       [0, 0],
     ],
+    res: [
+      [1, 1],
+      [1, 1],
+    ],
+    ims: [
+      [0, 0],
+      [0, 0],
+    ],
     xs: [0, 1],
     ys: [0, 1],
   };

@@ -7,6 +7,9 @@ import type { LoadedPlot, Scope } from "./plot-sample.ts";
 /** A name and the index, in the head's argument order, of the value it stands for. */
 export type NameAt = readonly [name: string, index: number];
 
+/** A `ColorFunction` at a point's arguments, scaled to 0..1 over the figure and as they are: a color, or a number to place on the gradient. */
+export type ColorAt = (scaled: readonly number[], raw: readonly number[]) => string | number | undefined;
+
 /** A compiled body ready to call at a point's arguments (in the head's argument order), or the names it has no value for. */
 export type PointFunction = { readonly unbound: string[] } | { at(args: readonly number[]): number[] };
 

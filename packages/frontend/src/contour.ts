@@ -11,6 +11,7 @@ import { fieldImageSize, renderPlot } from "./plot-box.ts";
 import {
   barLegend,
   categoryColors,
+  colorAtValue,
   COLOR_SCALE,
   type ColorOptions,
   gradientBar,
@@ -18,6 +19,7 @@ import {
   rampColor,
 } from "./plot-color.ts";
 import { minMax } from "./extent.ts";
+import type { ColorAt } from "./point-function.ts";
 
 export interface ContourPoint {
   x: number;
@@ -233,6 +235,8 @@ export interface ContourOptions extends ColorOptions {
   count?: number;
   /** Shade the bands between levels along the gradient (default: line contours). */
   filled?: boolean;
+  /** `ColorFunction`: a color, or a number to place on the gradient, from a value scaled to 0..1 over the plot and as it is. */
+  colorFunction?: ColorAt;
   /** Draw a color bar for the levels (`PlotLegends`; default false). */
   legend?: boolean;
   xLabel?: string;
@@ -307,10 +311,13 @@ export function contourPlotBox(
       ? [...opts.levels].toSorted((a, b) => a - b)
       : autoLevels(zmin, zmax, opts.count ?? 8);
   const palette = plotPalette(opts);
+  const paint = colorAtValue((t) => rampColor(palette, t), opts.colorFunction);
   // A band's color, by how many levels lie at or under a value.
   const bands = levels.length + 1;
   const bandColor = (value: number): string =>
-    rampColor(palette, bands > 1 ? levels.reduce((k, level) => (value >= level ? k + 1 : k), 0) / (bands - 1) : 0.5);
+    paint(bands > 1 ? levels.reduce((k, level) => (value >= level ? k + 1 : k), 0) / (bands - 1) : 0.5, value);
+  const barRows = (rows: number): string[] =>
+    Array.from({ length: rows }, (_, k) => paint((k + 0.5) / rows, zmin + ((k + 0.5) / rows) * (zmax - zmin)));
   if (opts.legend && zmax > zmin)
     options["BarLegend"] = opts.filled
       ? // Rows fine enough that each band shows at its own height.
@@ -318,7 +325,9 @@ export function contourPlotBox(
           Array.from({ length: BAR_ROWS }, (_, k) => bandColor(zmin + ((k + 0.5) / BAR_ROWS) * (zmax - zmin))),
           [zmin, zmax],
         )
-      : gradientBar(palette, [zmin, zmax], true);
+      : opts.colorFunction
+        ? barLegend(barRows(BAR_ROWS), [zmin, zmax])
+        : gradientBar(palette, [zmin, zmax], true);
   const [xlo, xhi] = [Math.min(...xs.slice(0, nx)), Math.max(...xs.slice(0, nx))];
   const [ylo, yhi] = [Math.min(...ys.slice(0, ny)), Math.max(...ys.slice(0, ny))];
   const marks: Box[] = [];
@@ -354,7 +363,7 @@ export function contourPlotBox(
     for (const level of levels) {
       const segments = marchingSquares(grid, xs.slice(0, nx), ys.slice(0, ny), level);
       if (segments.length === 0) continue;
-      const color = rampColor(palette, (level - zmin) / (zmax - zmin || 1));
+      const color = paint((level - zmin) / (zmax - zmin || 1), level);
       marks.push(
         style(
           tag(

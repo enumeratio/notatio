@@ -698,6 +698,15 @@ const STREAMLINE_OPTIONS = {
  */
 const FIELD_OPTIONS = { ...VECTOR_OPTIONS, FrameLabel: frameLabel, RegionFunction: regionFunction };
 
+/**
+ * What a plot of an expression colors by: `ColorFunction` a function of the value (`Hue(z)`, scaled to 0..1 over the
+ * plot's values; `Function(Hue(c), c)` by position), or a gradient's name. The list heads read the name alone.
+ */
+const VALUE_COLOR = {
+  ColorFunction: (value: Json, head?: string): Record<string, string> => surfaceColorFunction(value, head),
+  ColorFunctionScaling: (value: Json): Record<string, string> => colorScalingOption(value),
+};
+
 /** `ContourPlot`'s options: the field options, and a color bar for its levels. */
 const CONTOUR_OPTIONS = { ...FIELD_OPTIONS, ...BAR_LEGEND };
 
@@ -1194,7 +1203,12 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     head,
     tag: "graphics-box",
     attributes: (ops) => fieldVariables(head, ops),
-    options: head === "DensityPlot" ? DENSITY_OPTIONS : head === "RegionPlot" ? REGION_OPTIONS : CONTOUR_OPTIONS,
+    options:
+      head === "DensityPlot"
+        ? { ...DENSITY_OPTIONS, ...VALUE_COLOR }
+        : head === "RegionPlot"
+          ? REGION_OPTIONS
+          : { ...CONTOUR_OPTIONS, ...VALUE_COLOR },
   })),
   {
     // `ListContourPlot(grid)`: a pre-sampled grid contoured directly, no expression or
@@ -1461,7 +1475,7 @@ const surfaceColorFunction = (value: Json, head = "ParametricPlot3D"): Record<st
   const choice = colorChoiceOf(value);
   if (choice !== undefined && choice.over === undefined) return gradientAttributes(choice);
   if (typeof strOf(value) === "string") return noGradient(value);
-  const read = functionOptionOf(head, plainJson(value as never));
+  const read = functionOptionOf(head, plainJson(value as never), "ColorFunction");
   if (read === undefined)
     return unread("ColorFunction", value, `a Function takes at most the head's arguments, as names`);
   const body = read.body as Json;
@@ -1767,14 +1781,22 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
     options: {
       PlotLabel: GRAPHICS_3D_OPTIONS.PlotLabel,
       Axes: GRAPHICS_3D_OPTIONS.Axes,
-      ColorFunction: colorFunction,
+      ColorFunction: surfaceColorFunction,
+      ColorFunctionScaling: colorScalingOption,
     },
   },
   {
     head: "ListPlot3D",
     tag: "graphics-3d-box",
     attributes: dataOnly,
-    options: { ...HEIGHT_FIELD_OPTIONS, PlotPoints: plotPoints3Option, Mesh: meshOption(true) },
+    options: {
+      ...HEIGHT_FIELD_OPTIONS,
+      ColorFunction: surfaceColorFunction,
+      ColorFunctionScaling: colorScalingOption,
+      PlotPoints: plotPoints3Option,
+      Mesh: meshOption(true),
+      MeshFunctions: surfaceMeshFunctions,
+    },
   },
   {
     // Points have no surface to key a height legend to.

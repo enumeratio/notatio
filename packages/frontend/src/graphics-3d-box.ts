@@ -338,6 +338,8 @@ export function meshBox(grid: Grid, o: MeshOptions = {}): Box {
     ny,
     at: (i, j) => [i + first, j + first, grid[j]![i]!],
     faceColor: (i, j) => {
+      const chosen = o.faceColor?.(i, j);
+      if (chosen !== undefined) return chosen;
       if (o.gradient === undefined && look?.color !== undefined) return look.color;
       const t = (sz(grid[j]![i]!) + sz(grid[j]![i + 1]!) + sz(grid[j + 1]![i + 1]!) + sz(grid[j + 1]![i]!)) / 4;
       return heightShade(Math.max(0, Math.min(1, t)), gradient);
@@ -608,10 +610,11 @@ export interface CurveOptions extends Graphics3dOptions {
   /** Mark one point, as a fraction of the way along the curve. */
   marker?: number | undefined;
   /**
-   * One continuous line in one color: no casing (which breaks a strand where another passes in front, and
-   * reads as a dashed line where a curve winds on itself) and no color along the parameter.
+   * One continuous line: no casing (which breaks a strand where another passes in front, and
+   * reads as a dashed line where a curve winds on itself) and no color along the parameter. It is one `color`,
+   * or `colors`, a color for each point (`ColorFunction`).
    */
-  solid?: { readonly color?: string } | undefined;
+  solid?: { readonly color?: string; readonly colors?: readonly string[] } | undefined;
 }
 
 /** The torus's mesh around the curve's origin: `rings` around the axis by `around` the tube. */
@@ -684,7 +687,7 @@ export function curveBox(points: readonly Triple[], o: CurveOptions = {}): Box {
         })
       : line3d({
           Points: loop.map((p) => [...p]),
-          VertexColors: loop.map(() => o.solid?.color ?? "currentColor"),
+          VertexColors: loop.map((_, i) => o.solid?.colors?.[i % usable.length] ?? o.solid?.color ?? "currentColor"),
           Thickness: o.stroke ?? 2.4,
         }),
   );
