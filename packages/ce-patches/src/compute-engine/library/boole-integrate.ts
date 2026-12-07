@@ -1,5 +1,5 @@
 import type { ComputeEngine, Expression } from "@cortex-js/compute-engine";
-import { operandsOf, symbolNameOf } from "@notatio/engine";
+import { declareCompile, operandsOf, symbolNameOf } from "@notatio/engine";
 import { type EvalOptions } from "../../support/box.ts";
 import { atEnginePrecision } from "../../support/precise.ts";
 import {
@@ -304,6 +304,8 @@ export function declareBooleIntegrals(ce: ComputeEngine): void {
   const operator = definition !== undefined && "operator" in definition ? definition.operator : undefined;
   const native = operator?.evaluate as Evaluate | undefined;
   if (operator === undefined || native === undefined) return;
+  // The region route returns a closed form; compiled code keeps the native lowering (quadrature).
+  declareCompile(ce, "Integrate", "builtin");
   operator.evaluate = ((ops: ReadonlyArray<Expression>, options: EvalOptions) => {
     const [fn, ...limits] = ops;
     if (
