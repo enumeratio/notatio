@@ -24,3 +24,4 @@ title-without-axes	ParametricPlot3D[List[Times[Sin[t], Cos[p]], Times[Sin[t], Si
 gpu	ParametricPlot3D[List[Times[Sin[t], Cos[p]], Times[Sin[t], Sin[p]], Cos[t]], List[t, 0, Pi], List[p, 0, Times[2, Pi]], Rule[Gpu, True]]
 color-gradient	ParametricPlot3D[List[Times[Plus[2, Cos[v]], Cos[u]], Times[Plus[2, Cos[v]], Sin[u]], Sin[v]], List[u, 0, Times[2, Pi]], List[v, 0, Times[2, Pi]], Rule[ColorFunction, "Magma"]]
 color-by-argument	ParametricPlot3D[List[Times[Plus[2, Cos[v]], Cos[u]], Times[Plus[2, Cos[v]], Sin[u]], Sin[v]], List[u, 0, Times[2, Pi]], List[v, 0, Times[2, Pi]], Rule[ColorFunction, "u"]]
+cut-sphere	ParametricPlot3D[List[Times[Sin[t], Cos[p]], Times[Sin[t], Sin[p]], Cos[t]], List[t, 0, Pi], List[p, 0, Times[2, Pi]], Rule[PlotRange, List[List[-1, 1], List[-1, 1], List[-0.5, 0.5]]]]

@@ -20,7 +20,7 @@ import {
   polarSampleCount,
   spanOf,
 } from "./plot-lowering.ts";
-import { curveBox } from "./graphics-3d-box.ts";
+import { curveBox, surfaceBox } from "./graphics-3d-box.ts";
 import { colorOf } from "./graphics-rules.ts";
 import { DEFAULT_PLOT_STYLE, graphics3dOptionsOf, gridAxis } from "./graphics-3d-lowering.ts";
 import type { Vertex3 } from "./mesh.ts";
@@ -358,6 +358,8 @@ export function lonePlotOf(head: string, settings: Record<string, string>): Plan
 
 /** Samples along each parameter of a surface, and along a space curve, when `PlotPoints` gives none. */
 export const SURFACE_POINTS = 32;
+/** A height field's samples a side when `PlotPoints` gives none. */
+export const HEIGHT_POINTS = 26;
 export const SPACE_CURVE_POINTS = 120;
 
 /** Most samples along a parameter on the CPU, and with `Gpu -> n`. */
@@ -447,13 +449,14 @@ function colorArgumentOf(
 }
 
 /**
- * The plan for `ParametricPlot3D`, `RevolutionPlot3D` or `SphericalPlot3D` from its settings (the
- * heads that rewrite onto a parametric form give `value` as the three components already). Two
- * parameters are a surface, on a `PlotPoints` grid through the mesh builder; one is a space curve,
- * sampled by bisection on bend.
+ * The plan for `Plot3D`, `ParametricPlot3D`, `RevolutionPlot3D` or `SphericalPlot3D` from its settings (the
+ * heads that rewrite onto a parametric form give `value` as the three components already). `Plot3D` is a
+ * height field: each expression of its list is a surface `z = f(x, y)`. Two parameters are a surface, on a
+ * `PlotPoints` grid; one is a space curve, sampled by bisection on bend.
  */
 export function surfacePlanOf(head: string, settings: Readonly<Record<string, string>>): SurfacePlan {
-  const curve = settings["vvar"] === undefined && settings["v-domain"] === undefined;
+  const height = head === "Plot3D";
+  const curve = !height && settings["vvar"] === undefined && settings["v-domain"] === undefined;
   const gpuRaw = settings["gpu"];
   const gpu = !curve && flag(gpuRaw) ? Math.max(3, Math.min(SURFACE_POINTS_GPU_MAX, Number(gpuRaw) || 120)) : undefined;
   const [pu, pv] = curve
@@ -463,19 +466,20 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
       ] as const)
     : sidesOf(
         settings["plot-points"],
-        gpu ?? SURFACE_POINTS,
+        gpu ?? (height ? HEIGHT_POINTS : SURFACE_POINTS),
         gpu !== undefined ? SURFACE_POINTS_GPU_MAX : SURFACE_POINTS_MAX,
       );
-  const uDomain = spanOf(settings["u-domain"]) ?? PARAMETER_DOMAIN;
-  const vDomain = spanOf(settings["v-domain"]) ?? PARAMETER_DOMAIN;
+  const uDomain = spanOf(settings[height ? "x-domain" : "u-domain"]) ?? PARAMETER_DOMAIN;
+  const vDomain = spanOf(settings[height ? "y-domain" : "v-domain"]) ?? PARAMETER_DOMAIN;
+  const [uName, vName] = height ? [settings["xvar"], settings["yvar"]] : [settings["uvar"], settings["vvar"]];
   const radius = head === "RevolutionPlot3D" ? "xy" : head === "SphericalPlot3D" ? "xyz" : undefined;
   const style = settings["plot-style"] === undefined ? undefined : colorOf(jsonOf(settings["plot-style"]) as never);
   const ratios = (settings["box-ratios"] ?? "").split(",").map((s) => Number(s.trim()));
   const view3 = graphics3dOptionsOf(settings);
   const variables = (loaded: LoadedPlot): readonly [string, string] => {
     const free = loaded.plot.unknowns.filter((u) => !u.startsWith("_"));
-    const u = settings["uvar"] || free[0] || "u";
-    return [u, settings["vvar"] || free.find((n) => n !== u) || "v"];
+    const u = uName || free[0] || (height ? "x" : "u");
+    return [u, vName || free.find((n) => n !== u) || (height ? "y" : "v")];
   };
   return {
     head,
@@ -487,7 +491,8 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
     variables,
     draw(loaded, view = {}) {
       const main = loaded[0];
-      if (main === undefined || main.plot.items.length !== 3) return { empty: "not three components" };
+      if (main === undefined || (height ? main.plot.items.length === 0 : main.plot.items.length !== 3))
+        return { empty: height ? "no surface" : "not three components" };
       const [u, v] = variables(main);
       const scope = main.scope();
       Object.assign(scope, view.bindings);
@@ -530,6 +535,10 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
           ),
         );
       if (!grids.some((g) => g.some((row) => row.some(Number.isFinite)))) return empty;
+      if (height) {
+        // A height field keeps its own framing, and its mesh is on unless `Mesh` says otherwise.
+        return { box: surfaceBox(grids, us, vs, { ...view3, mesh: meshSettingOf(settings["mesh"]) }) };
+      }
       const surfaceOptions: SurfaceOptions = {
         ...view3,
         mesh: meshSettingOf(settings["mesh"]),

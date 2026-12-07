@@ -23,7 +23,12 @@ import {
   point3d,
   polygon3d,
 } from "@notatio/boxes";
+import { type GraphicsLook } from "./directives.ts";
 import { minMax, type Triple } from "./extent.ts";
+import { heightFieldParts, heightFieldPrimitives } from "./height-field.ts";
+import { type MeshSetting } from "./mesh-lines.ts";
+import { type Bounds, OPEN } from "./range-cut.ts";
+import { fenceWindow } from "./plot-range.ts";
 import { type Gradient, sampleGradient } from "./palettes.ts";
 import { categoryColors, COLOR_SCALE, type ColorOptions, gradientOf, plotPalette, rampColor } from "./plot-color.ts";
 import { label, NOTE_LINE, noteLines } from "./plot-box.ts";
@@ -57,6 +62,27 @@ export interface Graphics3dOptions extends ColorOptions {
   colorLegend?: boolean;
   /** The color of the face at cell `(i, j)` of a lone surface, in place of its height on the gradient. */
   faceColor?: (i: number, j: number) => string;
+  /** `Boxed -> False`: the floor's outline is not drawn. */
+  boxed?: boolean;
+  /** `AxesLabel`: a caption for each of x, y and z. */
+  axesLabel?: readonly (string | undefined)[];
+  /** `BoxRatios`: `Automatic`, or the sides of the box. */
+  boxRatios?: "Automatic" | readonly [number, number, number];
+  /** `Mesh`: the lines of constant parameter a surface draws. */
+  mesh?: MeshSetting;
+  /** `MeshStyle`: how the mesh lines look. */
+  meshStyle?: GraphicsLook;
+  /** `PlotStyle`: one look for every surface, or one each, cycled. */
+  plotStyle?: readonly GraphicsLook[];
+  /** `PlotRange`: where each axis is cut; `Automatic` for z drops outliers, `All` (absent) keeps every sample. */
+  plotRange?: PlotRangeSetting;
+}
+
+/** `PlotRange`'s windows; an axis it leaves out takes the data's own. */
+export interface PlotRangeSetting {
+  readonly x?: readonly [number, number];
+  readonly y?: readonly [number, number];
+  readonly z?: readonly [number, number] | "Automatic";
 }
 
 type Range = readonly [number, number];
@@ -86,6 +112,9 @@ export function chrome(
     Zoom: o.zoom ?? 1,
     Description: description,
     ...(o.title && { PlotLabel: o.title }),
+    ...(o.boxed === false && { Boxed: false }),
+    ...(o.axesLabel?.some((t) => t) && { AxesLabel: o.axesLabel.map((t) => t ?? "") }),
+    ...(typeof o.boxRatios === "object" && { BoxRatios: [...o.boxRatios] }),
   };
 }
 
@@ -159,13 +188,18 @@ export function surfaceBox(
     const [lo, hi] = minMax(t);
     return [s.inv(lo), s.inv(hi)];
   };
-  let [zmin, zmax] = minMax(finiteZ);
+  let [zmin, zmax] = zWindow(finiteZ, o.plotRange?.z, Z.fwd);
   if (zmin === zmax) {
     zmin -= 1;
     zmax += 1;
   }
-  const range: readonly [Range, Range, Range] = [axisRange(xs, X), axisRange(ys, Y), [Z.inv(zmin), Z.inv(zmax)]];
-  const height = (z: number): number => (Z.fwd(z) - zmin) / (zmax - zmin);
+  const range: readonly [Range, Range, Range] = [
+    o.plotRange?.x ?? axisRange(xs, X),
+    o.plotRange?.y ?? axisRange(ys, Y),
+    [Z.inv(zmin), Z.inv(zmax)],
+  ];
+  const bounds = boundsOf(o.plotRange, range);
+  const height = (z: number): number => Math.max(0, Math.min(1, (Z.fwd(z) - zmin) / (zmax - zmin)));
 
   const palette = plotPalette(o);
   const surfaceColors = categoryColors(palette, grids.length);
@@ -173,39 +207,30 @@ export function surfaceBox(
     grids.length === 1 ? rampColor(palette, t) : shade(surfaceColors[surface]!, t);
 
   const complexes = grids.map((grid, s) => {
-    const index = new Int32Array(nx * ny).fill(-1);
-    const points: OptionValue[] = [];
-    for (let j = 0; j < ny; j++)
-      for (let i = 0; i < nx; i++)
-        if (Number.isFinite(Z.fwd(grid[j]![i]!))) {
-          index[j * nx + i] = points.length;
-          points.push([xs[i]!, ys[j]!, grid[j]![i]!]);
-        }
-    const quads: OptionValue[] = [];
-    const colors: OptionValue[] = [];
-    for (let j = 0; j < ny - 1; j++)
-      for (let i = 0; i < nx - 1; i++) {
-        const a = index[j * nx + i]!;
-        const b = index[j * nx + i + 1]!;
-        const c = index[(j + 1) * nx + i + 1]!;
-        const d = index[(j + 1) * nx + i]!;
-        if (a < 0 || b < 0 || c < 0 || d < 0) continue;
-        quads.push([a, b, c, d]);
-        colors.push(
-          (grids.length === 1 ? o.faceColor?.(i, j) : undefined) ??
-            fill(
-              s,
-              (height(grid[j]![i]!) +
-                height(grid[j]![i + 1]!) +
-                height(grid[j + 1]![i + 1]!) +
-                height(grid[j + 1]![i]!)) /
-                4,
-            ),
-        );
-      }
-    return graphicsComplex3d(points, [
-      polygon3d({ Indices: quads, FaceColors: colors, EdgeWidth: 0.5, ...(grids.length > 1 && { Opacity: 0.85 }) }),
-    ]);
+    const look = o.plotStyle?.[s % (o.plotStyle.length || 1)];
+    // `PlotStyle`'s color stands where no `ColorFunction` names a gradient.
+    const solid = o.gradient === undefined ? look?.color : undefined;
+    const parts = heightFieldParts({
+      nx,
+      ny,
+      at: (i, j) => [xs[i]!, ys[j]!, Number.isFinite(Z.fwd(grid[j]![i]!)) ? grid[j]![i]! : Number.NaN],
+      faceColor: (i, j) =>
+        (grids.length === 1 ? o.faceColor?.(i, j) : undefined) ??
+        solid ??
+        fill(
+          s,
+          (height(grid[j]![i]!) + height(grid[j]![i + 1]!) + height(grid[j + 1]![i + 1]!) + height(grid[j + 1]![i]!)) /
+            4,
+        ),
+      mesh: o.mesh ?? "None",
+      bounds,
+      meshStyle: o.meshStyle,
+    });
+    const opacity = look?.opacity ?? (grids.length > 1 ? 0.85 : undefined);
+    return graphicsComplex3d(
+      parts.points,
+      heightFieldPrimitives(parts, { ...(opacity !== undefined && { Opacity: opacity }) }, o.meshStyle),
+    );
   });
 
   const options = chrome(o, range, "Fixed", { azimuth: 45, elevation: 15 }, description);
@@ -216,6 +241,22 @@ export function surfaceBox(
     options["PlotLegends"] = [steps, [label(Z.inv(zmax)), label(Z.inv(zmin))]];
   }
   return graphics3d(complexes, options);
+}
+
+/** The z window (in scaled space) of `values`: the given pair, the data trimmed of outliers for `Automatic`, else all of it. */
+function zWindow(
+  values: readonly number[],
+  given: readonly [number, number] | "Automatic" | undefined,
+  forward: (z: number) => number,
+): Range {
+  if (typeof given === "object") return [forward(given[0]), forward(given[1])];
+  return given === "Automatic" ? fenceWindow(values) : minMax(values);
+}
+
+/** The box a figure is cut to: the axes `PlotRange` names, in `range`'s own terms; the others are open. */
+function boundsOf(plotRange: PlotRangeSetting | undefined, range: readonly [Range, Range, Range]): Bounds {
+  if (plotRange === undefined) return OPEN;
+  return [plotRange.x ?? OPEN[0], plotRange.y ?? OPEN[1], plotRange.z === undefined ? OPEN[2] : range[2]];
 }
 
 /** `ListPlot3D`'s options. */
@@ -240,49 +281,49 @@ export function meshBox(grid: Grid, o: MeshOptions = {}): Box {
   const description = "3-D surface plot";
   const defaults = { azimuth: 30, elevation: 25 };
   if (nx < 2 || ny < 2) return emptyBox(o, "Fit", defaults, description);
-  const [zlo, zhi] = o.zRange ?? extent(grid.flat());
+  const [zlo, zhi] =
+    typeof o.plotRange?.z === "object" || o.plotRange?.z === "Automatic"
+      ? zWindow(grid.flat().filter(Number.isFinite), o.plotRange.z, (z) => z)
+      : (o.zRange ?? extent(grid.flat()));
   const sz = unitScale(zlo, zhi);
   const gradient = gradientOf(o);
-
-  const index = new Int32Array(nx * ny).fill(-1);
-  const points: OptionValue[] = [];
-  for (let j = 0; j < ny; j++)
-    for (let i = 0; i < nx; i++)
-      if (Number.isFinite(grid[j]![i]!)) {
-        index[j * nx + i] = points.length;
-        points.push([i + first, j + first, grid[j]![i]!]);
-      }
-  const quads: OptionValue[] = [];
-  const colors: OptionValue[] = [];
-  for (let j = 0; j < ny - 1; j++)
-    for (let i = 0; i < nx - 1; i++) {
-      const corners = [
-        index[j * nx + i]!,
-        index[j * nx + i + 1]!,
-        index[(j + 1) * nx + i + 1]!,
-        index[(j + 1) * nx + i]!,
-      ];
-      if (corners.some((c) => c < 0)) continue;
+  const range: readonly [Range, Range, Range] = [
+    o.plotRange?.x ?? [first, first + nx - 1],
+    o.plotRange?.y ?? [first, first + ny - 1],
+    [zlo, zhi],
+  ];
+  const look = o.plotStyle?.[0];
+  const parts = heightFieldParts({
+    nx,
+    ny,
+    at: (i, j) => [i + first, j + first, grid[j]![i]!],
+    faceColor: (i, j) => {
+      if (o.gradient === undefined && look?.color !== undefined) return look.color;
       const t = (sz(grid[j]![i]!) + sz(grid[j]![i + 1]!) + sz(grid[j + 1]![i + 1]!) + sz(grid[j + 1]![i]!)) / 4;
-      quads.push(corners);
-      colors.push(heightShade(t, gradient));
-    }
-  const options = chrome(
-    o,
-    [
-      [first, first + nx - 1],
-      [first, first + ny - 1],
-      [zlo, zhi],
-    ],
-    "Fit",
-    defaults,
-    description,
-  );
+      return heightShade(Math.max(0, Math.min(1, t)), gradient);
+    },
+    mesh: o.mesh ?? "None",
+    bounds: boundsOf(o.plotRange, range),
+    meshStyle: o.meshStyle,
+  });
+  const options = chrome(o, range, "Fit", defaults, description);
+  if (o.colorLegend) {
+    const steps = Array.from({ length: KEY_STEPS }, (_, k) => heightShade(1 - k / KEY_STEPS, gradient));
+    options["PlotLegends"] = [steps, [label(zhi), label(zlo)]];
+  }
   return graphics3d(
     [
-      graphicsComplex3d(points, [
-        polygon3d({ Indices: quads, FaceColors: colors, EdgeWidth: 0.5, ...(o.wireframe && { Wireframe: true }) }),
-      ]),
+      graphicsComplex3d(
+        parts.points,
+        heightFieldPrimitives(
+          parts,
+          {
+            ...(o.wireframe && { Wireframe: true }),
+            ...(look?.opacity !== undefined && { Opacity: look.opacity }),
+          },
+          o.meshStyle,
+        ),
+      ),
     ],
     options,
   );

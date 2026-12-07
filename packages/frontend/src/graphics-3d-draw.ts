@@ -74,11 +74,15 @@ const byDepth = (items: Drawable[]): string =>
 
 const mean = (values: readonly number[]): number => values.reduce((sum, v) => sum + v, 0) / values.length;
 
+/** How far an `AxesLabel` caption stands from its axis, in viewBox units. */
+const CAPTION_OFFSET = 18;
+
 /** The axes: the floor outline and the three edges that rise from its farthest corner, labeled at their free ends. */
 function axesSvg(
   at: Cam,
   flags: readonly [boolean, boolean, boolean],
   range: readonly [readonly [number, number], ...(readonly [number, number])[]],
+  o: Options,
 ): { readonly edges: string; readonly labels: string } {
   const corners: [number, number][] = [
     [0, 0],
@@ -87,7 +91,7 @@ function axesSvg(
     [0, 1],
   ];
   const [bx, by] = corners.reduce((far, c) => (at(c[0], c[1], 0)[2] < at(far[0], far[1], 0)[2] ? c : far));
-  const o = at(bx, by, 0);
+  const origin = at(bx, by, 0);
   const line = (a: Projected, b: Projected): string =>
     `<line x1="${n2(a[0])}" y1="${n2(a[1])}" x2="${n2(b[0])}" y2="${n2(b[1])}" stroke="${EDGE}" stroke-width="1" opacity="0.5"/>`;
   const tick = (p: Projected, anchor: string, text: string): string =>
@@ -97,16 +101,35 @@ function axesSvg(
   const floor = corners.map(([x, y]) => at(x, y, 0)).map((p) => `${n2(p[0])},${n2(p[1])}`);
   const xEnd = range[0]![bx === 0 ? 1 : 0]!;
   const yEnd = range[1]![by === 0 ? 1 : 0]!;
+  // `AxesLabel`: each caption sits beside its axis' middle, pushed out from the box.
+  const captions = strings(o.AxesLabel);
+  const center = at(0.5, 0.5, 0.5);
+  const caption = (to: Projected, k: number): string => {
+    const text = captions[k];
+    if (!text) return "";
+    const [mx, my] = [(origin[0] + to[0]) / 2, (origin[1] + to[1]) / 2];
+    const [dx, dy] = [mx - center[0], my - center[1]];
+    const reach = CAPTION_OFFSET / (Math.hypot(dx, dy) || 1);
+    return `<text x="${n2(mx + dx * reach)}" y="${n2(my + dy * reach)}" text-anchor="middle" font-size="10" font-family="ui-sans-serif, system-ui, sans-serif" fill="${FG}" opacity="0.8">${esc(text)}</text>`;
+  };
+  const xTo = at(1 - bx, by, 0);
+  const yTo = at(bx, 1 - by, 0);
+  const zTo = at(bx, by, 1);
   return {
     edges:
-      `<polygon points="${floor.join(" ")}" fill="none" stroke="${EDGE}" stroke-width="1" opacity="0.35"/>` +
-      line(o, at(1 - bx, by, 0)) +
-      line(o, at(bx, 1 - by, 0)) +
-      line(o, at(bx, by, 1)),
+      (o.Boxed === false
+        ? ""
+        : `<polygon points="${floor.join(" ")}" fill="none" stroke="${EDGE}" stroke-width="1" opacity="0.35"/>`) +
+      line(origin, xTo) +
+      line(origin, yTo) +
+      line(origin, zTo),
     labels:
-      tick(at(1 - bx, by, 0), "middle", flags[0] ? label(xEnd) : "") +
-      tick(at(bx, 1 - by, 0), "middle", flags[1] ? label(yEnd) : "") +
-      tick(at(bx, by, 1), "end", flags[2] ? label(range[2]![1]!) : ""),
+      tick(xTo, "middle", flags[0] ? label(xEnd) : "") +
+      tick(yTo, "middle", flags[1] ? label(yEnd) : "") +
+      tick(zTo, "end", flags[2] ? label(range[2]![1]!) : "") +
+      caption(xTo, 0) +
+      caption(yTo, 1) +
+      caption(zTo, 2),
   };
 }
 
@@ -287,7 +310,7 @@ function meshSegments(o: Options, pts: readonly Projected[], out: Drawable[]): v
     const [a, b] = [pts[k]!, pts[k + 1]!];
     out.push({
       depth: (a[2] + b[2]) / 2 + MESH_DEPTH_BIAS,
-      svg: `<path d="M${a[0].toFixed(2)} ${a[1].toFixed(2)}L${b[0].toFixed(2)} ${b[1].toFixed(2)}" stroke="${MESH_LINE_INK}" stroke-width="${n2(width)}"${opacity} stroke-linecap="round" fill="none"/>`,
+      svg: `<path d="M${a[0].toFixed(2)} ${a[1].toFixed(2)}L${b[0].toFixed(2)} ${b[1].toFixed(2)}" stroke="${typeof o.Color === "string" ? o.Color : MESH_LINE_INK}" stroke-width="${n2(width)}"${opacity} stroke-linecap="round" fill="none"/>`,
     });
   }
 }
@@ -428,7 +451,7 @@ export function graphics3dSvg(box: Box, view: Graphics3dView = {}): string {
   }
 
   const flags = axisFlags(o);
-  const axes = flags.some(Boolean) ? axesSvg(cam, flags, frame.range) : { edges: "", labels: "" };
+  const axes = flags.some(Boolean) ? axesSvg(cam, flags, frame.range, o) : { edges: "", labels: "" };
   const body =
     axes.edges +
     axes.labels +
@@ -460,7 +483,7 @@ export interface Graphics3dChrome {
 export function graphics3dChromeOf(frame: Graphics3dFrame, hover?: readonly [number, number]): Graphics3dChrome {
   const { options: o } = frame;
   const flags = axisFlags(o);
-  const axes = flags.some(Boolean) ? axesSvg(frame.cam, flags, frame.range) : { edges: "", labels: "" };
+  const axes = flags.some(Boolean) ? axesSvg(frame.cam, flags, frame.range, o) : { edges: "", labels: "" };
   let labels = "";
   for (const entry of frame.entries) if (entry.node[0] === "InsetBox") labels += insetSvg(entry, frame.at);
   const viewBox = `viewBox="0 0 ${frame.width} ${frame.fullHeight}"`;

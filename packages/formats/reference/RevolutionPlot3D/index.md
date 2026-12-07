@@ -7,13 +7,18 @@ names:
   wolframIdentity: true
 options:
   - Axes
+  - AxesLabel
   - BoxRatios
+  - Boxed
   - ColorFunction
   - Gpu
   - Mesh
+  - MeshStyle
   - PlotLabel
   - PlotPoints
+  - PlotRange
   - PlotStyle
+  - ViewPoint
 signatures:
   - call: RevolutionPlot3D(...)
     description: A curve turned about the z axis into a surface.

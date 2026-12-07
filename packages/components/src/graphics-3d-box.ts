@@ -24,15 +24,10 @@ import {
   graphics3dChromeOf,
   graphics3dFrame,
   graphics3dHome,
-  graphics3dOptionsOf,
   graphics3dSvg,
   gridAxis,
-  gridSide,
-  sampleGrids,
   type Scene,
   sceneOfBox,
-  surfaceDomains,
-  surfaceBox,
   surfacePlanOf,
   thinGrid,
   thinIndices,
@@ -272,9 +267,7 @@ export class Graphics3DBoxElement extends LitElement {
       case "ComplexPlot3D":
         return this.#complex(figure.settings, generation);
       default:
-        return PARAMETRIC_3D_HEADS.includes(head)
-          ? this.#parametric(head, figure.settings, generation)
-          : this.#sample(figure.settings, generation);
+        return this.#surface(head, figure.settings, generation);
     }
   }
 
@@ -311,10 +304,10 @@ export class Graphics3DBoxElement extends LitElement {
   }
 
   /**
-   * A parametric surface or space curve: the surface plan's components compiled and sampled as `Plot3D`'s
-   * are, on the CPU or, with `Gpu -> n`, on the GPU; the plan draws them (`surfacePlanOf`).
+   * A height field, parametric surface or space curve: the surface plan's expressions compiled and sampled on
+   * the CPU or, with `Gpu -> n`, on the GPU; the plan draws them (`surfacePlanOf`).
    */
-  async #parametric(head: string, settings: Settings, generation: number): Promise<Box | undefined> {
+  async #surface(head: string, settings: Settings, generation: number): Promise<Box | undefined> {
     const plan = surfacePlanOf(head, settings);
     const raw = plan.sources[0]?.trim();
     if (!raw) return undefined;
@@ -338,7 +331,7 @@ export class Graphics3DBoxElement extends LitElement {
       const results = await Promise.all(
         glsl.items.map((item) => (item.code ? evalGridGPU(item.code, us, vs) : Promise.resolve(undefined))),
       );
-      if (results.length === 3 && results.every((g): g is number[][] => g !== undefined))
+      if (results.length > 0 && results.every((g): g is number[][] => g !== undefined))
         sampled = { us, vs, grids: results };
     }
     this.#usedGpu = sampled !== undefined;
@@ -372,72 +365,6 @@ export class Graphics3DBoxElement extends LitElement {
     if (surface.xs.length > MAX_SURFACE_SAMPLES || surface.ys.length > MAX_SURFACE_SAMPLES)
       this.#coarse = () => complexSurfaceBox(thinSurface(surface), options);
     return complexSurfaceBox(surface, options);
-  }
-
-  /** A surface: the grid sampled on the CPU by compiled code, or on the GPU where asked and available. */
-  async #sample(settings: Settings, generation: number): Promise<Box | undefined> {
-    const raw = settings["value"]?.trim();
-    if (!raw) return undefined;
-    // A list of expressions overlays several surfaces on a shared scale.
-    const loaded = await plotFunctions(raw, { each: true });
-    if (generation !== this.#generation) return undefined;
-    const { plot, samplers } = loaded;
-    // A Manipulate's controls fill the wildcard slots (`_k`); the surface variables are the two free
-    // symbols that remain.
-    const scope = loaded.scope();
-    Object.assign(scope, this.bindings);
-    const free = plot.unknowns.filter((u) => !u.startsWith("_"));
-    const vx = settings["xvar"] || free[0] || "x";
-    const vy = settings["yvar"] || free.find((u) => u !== vx) || "y";
-    const [[xlo, xhi], [ylo, yhi]] = surfaceDomains(settings);
-    const size = gridSide(settings);
-    let xs = gridAxis(xlo, xhi, size);
-    let ys = gridAxis(ylo, yhi, size);
-    let grids: number[][][] | undefined;
-    // The GPU path compiles every surface to GLSL and evaluates the grid in parallel; a shader has no
-    // scope, so the wildcards' values are compiled in. It takes a denser grid (`Gpu -> 120`).
-    if (on(settings["gpu"])) {
-      const dense = Math.max(2, Math.min(400, Number(settings["gpu"]) || size));
-      const gxs = gridAxis(xlo, xhi, dense);
-      const gys = gridAxis(ylo, yhi, dense);
-      const bound: Record<string, number> = {};
-      for (const u of plot.unknowns) if (u.startsWith("_") && typeof scope[u] === "number") bound[u] = scope[u];
-      const glsl = await compilePlotText(raw, { target: "glsl", vars: [vx, vy], each: true, bindings: bound });
-      if (generation !== this.#generation) return undefined;
-      const results = await Promise.all(
-        glsl.items.map((item) => (item.code ? evalGridGPU(item.code, gxs, gys) : Promise.resolve(undefined))),
-      );
-      if (results.length > 0 && results.every((g): g is number[][] => g !== undefined)) {
-        grids = results;
-        [xs, ys] = [gxs, gys];
-      }
-    }
-    this.#usedGpu = grids !== undefined;
-    // Each surface is code the kernel compiled, sampled per grid point: orders of magnitude faster
-    // than a substitution and an evaluation each, which keeps a Manipulate's slider smooth.
-    grids ??= sampleGrids(plot.items.length, xs, ys, (k, x, y) => {
-      scope[vx] = x;
-      scope[vy] = y;
-      return samplers[k]!(scope);
-    });
-    // A surface with no real value anywhere says so, rather than drawing only its title.
-    if (!grids.some((g) => g.some((row) => row.some(Number.isFinite)))) {
-      throw new Error(`no real value of ${raw} on the plotted domain`);
-    }
-    const options = graphics3dOptionsOf(settings);
-    if (this.#usedGpu && (xs.length > MAX_SURFACE_SAMPLES || ys.length > MAX_SURFACE_SAMPLES)) {
-      const [cols, rows] = [thinIndices(xs.length), thinIndices(ys.length)];
-      const [thinX, thinY] = [cols.map((i) => xs[i]!), rows.map((j) => ys[j]!)];
-      const surfaces = grids;
-      this.#coarse = () =>
-        surfaceBox(
-          surfaces.map((grid) => thinGrid(grid, rows, cols)),
-          thinX,
-          thinY,
-          options,
-        );
-    }
-    return surfaceBox(grids, xs, ys, options);
   }
 
   /** A curve: its expression evaluated to a list of points. */

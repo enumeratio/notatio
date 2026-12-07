@@ -7,3 +7,8 @@ himmelblau	Plot3D[Plus[Power[Subtract[Plus[Power[x, 2], y], 11], 2], Power[Subtr
 titled-without-axes	Plot3D[Times[Sin[x], Cos[y]], List[x, -3, 3], List[y, -3, 3], Rule[PlotLabel, "ripple"], Rule[Axes, False]]				
 color-function	Plot3D[Times[Sin[x], Cos[y]], List[x, Minus[Pi], Pi], List[y, Minus[Pi], Pi], Rule[ColorFunction, "Plasma"]]				
 gpu	Plot3D[Times[Sin[x], Cos[y]], List[x, Minus[Pi], Pi], List[y, Minus[Pi], Pi], Rule[Gpu, True]]	Plot3D[Sin[x]*Cos[y], {x, -Pi, Pi}, {y, -Pi, Pi}, Gpu -> True]	\text{Plot3D}[\sin (x) \cos (y),\{x,-\pi ,\pi \},\{y,-\pi ,\pi \},\text{Gpu}\to \text{True}]	\text{Plot3D}[\sin (x) \cos (y),\{x,-\pi ,\pi \},\{y,-\pi ,\pi \},\text{Gpu}\to \text{True}]	disagree
+mesh-lines	Plot3D[Times[Sin[x], Cos[y]], List[x, Minus[Pi], Pi], List[y, Minus[Pi], Pi], Rule[Mesh, List[6, 3]]]				
+plot-range	Plot3D[Plus[Sin[x], Sin[y]], List[x, Minus[Pi], Pi], List[y, Minus[Pi], Pi], Rule[PlotRange, List[-1, 1]]]				
+plot-style	Plot3D[Times[x, y], List[x, 0, 1], List[y, 0, 1], Rule[PlotStyle, Directive[Orange, Opacity[0.7]]], Rule[Mesh, None]]				
+view-point	Plot3D[Times[Sin[x], Cos[y]], List[x, Minus[Pi], Pi], List[y, Minus[Pi], Pi], Rule[ViewPoint, Top]]				
+box-ratios-and-labels	Plot3D[Times[Sin[x], Cos[y]], List[x, Minus[Pi], Pi], List[y, Minus[Pi], Pi], Rule[BoxRatios, List[1, 1, 1]], Rule[Boxed, False], Rule[AxesLabel, List["x", "y", "z"]]]				
