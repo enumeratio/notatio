@@ -35,10 +35,9 @@ function evaluateRealSign(ce: ComputeEngine, x: Expression | undefined): Express
 
 export function declareRealAbsSign(ce: ComputeEngine): void {
   ce.declare("RealAbs", {
-    signature: "(number) -> number",
-    // Still the flag: a `broadcastable<number>` parameter sends D(RealAbs(x), x) down the declared-function
-    // route (`Derivative(RealAbs, 1)(x)`), where the flag gave Sign(x) through Abs.
-    broadcastable: true,
+    signature: "(broadcastable<number>) -> number",
+    // d|x|/dx = Sign(x) for real x != 0; a typed parameter differentiates through this key, not by evaluating the body.
+    derivative: [["Function", ["Sign", "x"], "x"]],
     evaluate: (ops: readonly Expression[], options: EvalOptions) => evaluateRealAbs(ce, ops[0], options),
   });
 
