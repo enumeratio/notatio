@@ -142,7 +142,44 @@ test("HypergeometricU agrees with HypergeometricUStar via z^a · U = U*", () => 
   expect(u.re * Math.pow(z, a)).toBeCloseTo(uStar.re, 9);
 });
 
-test("HypergeometricU declines z = 0 and (near-)integer b, like HypergeometricUStar", () => {
+test("HypergeometricU declines z = 0", () => {
   expect(ce.box(["HypergeometricU", 1, 2, 0]).N().operator).toBe("HypergeometricU");
-  expect(ce.box(["HypergeometricU", 1, 2, 3]).N().operator).toBe("HypergeometricU");
+});
+
+// Integer b is the logarithmic series (DLMF 13.2.9), near-integer b the connection formula with guard
+// digits; mpmath 1.3 `hyperu` values. The sweep behind the guard-digit claim (a few thousand points,
+// b within 2.2e-16 of an integer, z up to 100) stayed within 1.5e-15 of mpmath.
+test.each([
+  [1, 2, 3, 1 / 3],
+  [1, 1, 3, 0.2620837402553185],
+  [0.5, 1, 2, 0.6456941483820346],
+  [2.5, 3, 1.7, 0.1769900465520514],
+  [1, 0, 2, 0.2773427662235548],
+  [1, -1, 0.5, 0.3653638290604663],
+  [-2, 1, 3, -1],
+  [1, 1.00001, 2, 0.3613296709275603],
+  [1 / 3, 1.00001, 2, 0.7609375795182407],
+  [0.3, -0.999999999999, 30, 0.3527104486249193],
+  [0.5, -1e-12, 30, 0.17827050541493838],
+  [0.3, -2.001, 100, 0.2487679764489389],
+])("HypergeometricU(%d, %d, %d) at an integer or near-integer b", (a, b, z, expected) => {
+  const u = ce.box(["HypergeometricU", a, b, z]).N();
+  expect(Math.abs(u.re / expected - 1)).toBeLessThan(2e-14);
+  expect(u.im).toBe(0);
+});
+
+test("HypergeometricU at exact integers is the exact rational where the series is a finite sum", () => {
+  const exact = (a: number, b: number, z: number) => ce.box(["HypergeometricU", a, b, z]).evaluate().json;
+  expect(exact(1, 2, 3)).toEqual(["Rational", 1, 3]);
+  expect(exact(2, 3, 5)).toEqual(["Rational", 1, 25]);
+  expect(exact(-2, 1, 3)).toEqual(-1);
+  expect(exact(1, 0, 2)).toEqual(["HypergeometricU", 1, 0, 2]); // a logarithm: held until N
+  expect(exact(1, 1, 3)).toEqual(["HypergeometricU", 1, 1, 3]);
+});
+
+test("HypergeometricU at an integer b with a complex z", () => {
+  // DLMF 13.2.9 at b = 1, a = 1/2, z = 2 + 3i (mpmath 1.3)
+  const u = ce.box(["HypergeometricU", 0.5, 1, ["Complex", 2, 3]]).N();
+  expect(u.re).toBeCloseTo(0.4561415880257746, 12);
+  expect(u.im).toBeCloseTo(-0.21900518389420015, 12);
 });

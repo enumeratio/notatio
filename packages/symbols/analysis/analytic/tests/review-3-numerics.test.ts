@@ -35,12 +35,14 @@ test("BesselJZero carries the digits asked for", () => {
   expect(String(N(["BesselJZero", 0, 100], 20).bignumRe)).toMatch(/^313\.3742660775278447/);
 });
 
-test("HypergeometricU is real for real input and declines where its terms cancel", () => {
-  // b = 1.001 loses ~3 digits to the 1/(b − 1) pole of each term: real, and good to 1e-11.
+test("HypergeometricU is real for real input, also where its connection-formula terms cancel", () => {
+  // b = 1.001 and 1.00001 lose digits to the 1/(b − 1) pole of each term; the BigDecimal kernel carries them.
   const near = N(["HypergeometricU", ["Rational", 1, 3], 1.001, 2]);
   expect(near.im).toBe(0);
-  expect(Math.abs(near.re - 0.7610286058670256)).toBeLessThan(1e-11);
-  expect(N(["HypergeometricU", ["Rational", 1, 3], 1.00001, 2]).operator).toBe("HypergeometricU");
+  expect(Math.abs(near.re / 0.7610286058670256 - 1)).toBeLessThan(1e-14);
+  const nearer = N(["HypergeometricU", ["Rational", 1, 3], 1.00001, 2]);
+  expect(nearer.im).toBe(0);
+  expect(Math.abs(nearer.re / 0.7609375795182407 - 1)).toBeLessThan(1e-14);
   const u = N(["HypergeometricU", ["Rational", 1, 3], 1.5, 2]);
   expect(u.im).toBe(0);
   expect(Math.abs(u.re - 0.8118412930119827)).toBeLessThan(1e-12);
