@@ -11,6 +11,7 @@ options:
   - BoxRatios
   - Boxed
   - ColorFunction
+  - ColorFunctionScaling
   - Gpu
   - Mesh
   - MeshStyle

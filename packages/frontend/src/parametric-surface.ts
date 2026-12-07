@@ -29,11 +29,12 @@ export interface SurfaceOptions extends Graphics3dOptions {
   /** `PlotStyle`'s color: every face one color, in place of the height gradient. */
   color?: string;
   /**
-   * `ColorFunction` naming one of the head's arguments, in Wolfram's order: `(x, y, z, u, v)`, and for the
-   * heads with a radius `(x, y, z, u, v, r)` (`θ, φ, r` of a sphere, `t, θ, r` of a revolution). That
-   * argument, scaled to 0..1 over its range, takes the gradient; without it the height does.
+   * `ColorFunction`: a color, or a number to place on the gradient (clamped to 0..1), from a node's arguments in
+   * Wolfram's order: `(x, y, z, u, v)`, and for the heads with a radius `(x, y, z, u, v, r)` (`θ, φ, r` of
+   * a sphere, `t, θ, r` of a revolution). It is given them scaled to 0..1 over the figure, and as they are.
+   * Without it, or where it has no value, the height takes the gradient.
    */
-  colorArgument?: number;
+  colorFunction?: (scaled: readonly number[], raw: readonly number[]) => string | number | undefined;
   /** Which radius the last argument is: of the plane (`xy`, revolution) or of space (`xyz`). */
   radius?: "xy" | "xyz";
 }
@@ -105,20 +106,30 @@ export function parametricSurfaceBox(grids: SurfaceGrids, o: SurfaceOptions = {}
   const rRange = o.radius === undefined ? ([0, 1] as const) : rangeOf(all.map(radial));
   const unit = (v: number, [lo, hi]: readonly [number, number]): number => (hi > lo ? (v - lo) / (hi - lo) : 0.5);
 
-  // Each node's arguments, scaled, and the one that takes the gradient.
-  const argumentsAt = (i: number, j: number): number[] => {
+  // Each node's arguments, scaled to the figure and as they are.
+  const argumentsAt = (i: number, j: number): { scaled: number[]; raw: number[] } => {
     const p = points[j]![i]!;
-    const base = [
+    const raw = o.radius === undefined ? [...p, us[i]!, vs[j]!] : [...p, us[i]!, vs[j]!, radial(p)];
+    const scaled = [
       unit(p[0], range[0]),
       unit(p[1], range[1]),
       unit(p[2], range[2]),
       unit(us[i]!, uRange),
       unit(vs[j]!, vRange),
+      ...(o.radius === undefined ? [] : [unit(radial(p), rRange)]),
     ];
-    return o.radius === undefined ? base : [...base, unit(radial(p), rRange)];
+    return { scaled, raw };
   };
   const palette = plotPalette(o);
-  const colorOf = (args: number[]): string => o.color ?? rampColor(palette, args[o.colorArgument ?? 2]!);
+  const colorOf = ({ scaled, raw }: { scaled: number[]; raw: number[] }): string => {
+    if (o.color !== undefined) return o.color;
+    const chosen = o.colorFunction?.(scaled, raw);
+    if (typeof chosen === "string") return chosen;
+    return rampColor(
+      palette,
+      chosen !== undefined && Number.isFinite(chosen) ? Math.max(0, Math.min(1, chosen)) : scaled[2]!,
+    );
+  };
   const nodeColor = (i: number, j: number): string => colorOf(argumentsAt(i, j));
 
   // A vertex takes the color of its first node; a face the color at the mean of its cell's finite corners.
@@ -136,8 +147,9 @@ export function parametricSurfaceBox(grids: SurfaceGrids, o: SurfaceOptions = {}
       [i, j + 1],
     ].filter(([a, b]) => points[b!]![a!]!.every(Number.isFinite)) as [number, number][];
     const sets = corners.map(([a, b]) => argumentsAt(a, b));
-    const mean = sets[0]!.map((_, k) => sets.reduce((sum, s) => sum + s[k]!, 0) / sets.length);
-    return colorOf(mean);
+    const mean = (key: "scaled" | "raw"): number[] =>
+      sets[0]![key].map((_, k) => sets.reduce((sum, s) => sum + s[key][k]!, 0) / sets.length);
+    return colorOf({ scaled: mean("scaled"), raw: mean("raw") });
   });
 
   // The complex's coordinates: the mesh's vertices, then the points the cut faces and the mesh lines pass through.

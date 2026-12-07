@@ -55,14 +55,13 @@
 - id: reversed-plasma
   caption: Reversed plasma
   category: Color
-  notes: '`ColorFunction -> "Plasma"` picks the gradient and `Reverse -> True` runs it from its last color to its first. A Wolfram scheme this library has no exact counterpart for (`"Rainbow"`) is ignored rather than approximated.'
+  notes: '`ColorFunction -> "Plasma"` picks the gradient and `ColorData(["Plasma", "Reverse"])` runs it from its last color to its first. A Wolfram scheme this library has no exact counterpart for (`"Rainbow"`) is ignored rather than approximated.'
   expr:
     [
       DensityPlot,
       [Multiply, [Sin, x], [Cos, y]],
       [Tuple, x, 0, 6],
       [Tuple, y, 0, 6],
-      [Tuple, ColorFunction, "'Plasma'"],
-      [Tuple, Reverse, True],
-      [Tuple, Legend, True],
+      [Rule, ColorFunction, [ColorData, [List, "'Plasma'", "'Reverse'"]]],
+      [Rule, Legend, True],
     ]

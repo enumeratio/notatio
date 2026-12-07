@@ -21,9 +21,11 @@ import {
   spanOf,
 } from "./plot-lowering.ts";
 import { curveBox, surfaceBox } from "./graphics-3d-box.ts";
+import { plotPalette, rampColor } from "./plot-color.ts";
 import { colorOf } from "./graphics-rules.ts";
 import { DEFAULT_PLOT_STYLE, graphics3dOptionsOf, gridAxis } from "./graphics-3d-lowering.ts";
 import type { Vertex3 } from "./mesh.ts";
+import { type NameAt, colorOfHead, pointFunctionOf } from "./point-function.ts";
 import { meshSettingOf, parametricSurfaceBox, type SurfaceGrids, type SurfaceOptions } from "./parametric-surface.ts";
 import { type PolarPoint, samplePolar } from "./polarplot.ts";
 import { sampleSpaceCurve } from "./space-curve.ts";
@@ -431,21 +433,39 @@ function sidesOf(text: string | undefined, fallback: number, max: number): [numb
   return [side(a), side(b ?? a)];
 }
 
-/**
- * The index of the argument `ColorFunction` names in `(x, y, z, u, v, r)`: `x`, `y`, `z`, the
- * parameters by their own names (or `u`, `v`), and `r` where the head has a radius.
- */
-function colorArgumentOf(
-  name: string | undefined,
-  [u, v]: readonly [string, string],
-  radial: boolean,
-): number | undefined {
-  if (name === undefined) return undefined;
-  const at = ["x", "y", "z"].indexOf(name);
-  if (at >= 0) return at;
-  if (name === u || name === "u") return 3;
-  if (name === v || name === "v") return 4;
-  return name === "r" && radial ? 5 : undefined;
+/** A height field's `ColorFunction` as the colors of its cells: each at the mean of its corners' arguments, scaled to the grid's extent. */
+function heightFaceColors(
+  colorFunction: NonNullable<SurfaceOptions["colorFunction"]>,
+  grid: readonly (readonly number[])[],
+  xs: readonly number[],
+  ys: readonly number[],
+  options: SurfaceOptions,
+): (i: number, j: number) => string {
+  const finite = grid.flat().filter(Number.isFinite);
+  const window =
+    typeof options.plotRange?.z === "object"
+      ? options.plotRange.z
+      : ([Math.min(...finite), Math.max(...finite)] as const);
+  const unit = (v: number, lo: number, hi: number): number => (hi > lo ? (v - lo) / (hi - lo) : 0.5);
+  const palette = plotPalette(options);
+  return (i, j) => {
+    const corners = [
+      [i, j],
+      [i + 1, j],
+      [i + 1, j + 1],
+      [i, j + 1],
+    ] as const;
+    const raw = [0, 1, 2].map((k) => corners.reduce((sum, [a, b]) => sum + [xs[a]!, ys[b]!, grid[b]![a]!][k]!, 0) / 4);
+    const scaled = [
+      unit(raw[0]!, xs[0]!, xs[xs.length - 1]!),
+      unit(raw[1]!, ys[0]!, ys[ys.length - 1]!),
+      unit(raw[2]!, window[0], window[1]),
+    ];
+    const chosen = colorFunction(scaled, raw);
+    if (typeof chosen === "string") return chosen;
+    const t = chosen !== undefined && Number.isFinite(chosen) ? chosen : scaled[2]!;
+    return rampColor(palette, Math.max(0, Math.min(1, t)));
+  };
 }
 
 /**
@@ -481,9 +501,15 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
     const u = uName || free[0] || (height ? "x" : "u");
     return [u, vName || free.find((n) => n !== u) || (height ? "y" : "v")];
   };
+  // A function-valued option is one more source: its components, compiled beside the surface's.
+  const colorText = settings["color-function"]?.trim() || undefined;
+  const colorParams = (settings["color-function-vars"] ?? "").split(",").filter(Boolean);
+  const colorKind = settings["color-function-kind"] ?? "number";
+  const colorScaled = settings["color-scaling"] !== "false";
+  const sources = [settings["value"] ?? "", ...(colorText === undefined ? [] : [colorText])];
   return {
     head,
-    sources: [settings["value"] ?? ""],
+    sources,
     curve,
     gpu,
     points: [pu, pv],
@@ -500,7 +526,26 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
       const unbound = main.plot.unknowns.filter((n) => !n.startsWith("_") && !known(n));
       if (unbound.length > 0) return { unbound };
       if (main.failed !== undefined) return { failed: main.failed };
-      const colorBy = colorArgumentOf(settings["color-by"], [u, v], radius !== undefined);
+      // The names a function-valued option reads, in the head's argument order: the coordinates, then the call's own.
+      const names: NameAt[] = height
+        ? [
+            ["x", 0],
+            ["y", 1],
+            ["z", 2],
+            [u, 0],
+            [v, 1],
+          ]
+        : [["x", 0], ["y", 1], ["z", 2], ...(radius === undefined ? [] : ([["r", 5]] as NameAt[])), [u, 3], [v, 4]];
+      let colorFunction: SurfaceOptions["colorFunction"];
+      if (colorText !== undefined) {
+        const fn = loaded[1] && !curve ? pointFunctionOf(loaded[1], names, colorParams, view.bindings) : undefined;
+        if (fn !== undefined && "unbound" in fn) return { unbound: fn.unbound };
+        if (fn !== undefined)
+          colorFunction = (scaled, raw) => {
+            const value = fn.at(colorScaled ? scaled : raw);
+            return colorKind === "number" ? value[0] : colorOfHead(colorKind, value);
+          };
+      }
       const empty = { empty: `no real value of ${settings["value"]} on the plotted domain` };
       if (curve) {
         const at = (t: number): Vertex3 => {
@@ -537,7 +582,14 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
       if (!grids.some((g) => g.some((row) => row.some(Number.isFinite)))) return empty;
       if (height) {
         // A height field keeps its own framing, and its mesh is on unless `Mesh` says otherwise.
-        return { box: surfaceBox(grids, us, vs, { ...view3, mesh: meshSettingOf(settings["mesh"]) }) };
+        const faceColor = colorFunction && heightFaceColors(colorFunction, grids[0]!, us, vs, view3);
+        return {
+          box: surfaceBox(grids, us, vs, {
+            ...view3,
+            mesh: meshSettingOf(settings["mesh"]),
+            ...(faceColor && { faceColor }),
+          }),
+        };
       }
       const surfaceOptions: SurfaceOptions = {
         ...view3,
@@ -545,11 +597,11 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
         ...(ratios.length === 3 && ratios.every((n) => Number.isFinite(n) && n > 0)
           ? { boxRatios: ratios as unknown as [number, number, number] }
           : {}),
-        // One color unless `ColorFunction` asks for a gradient: a gradient of height is arbitrary on a torus.
-        ...(style !== undefined || (settings["gradient"] === undefined && colorBy === undefined)
+        // One color unless `ColorFunction` asks for a gradient or a function: a gradient of height is arbitrary on a torus.
+        ...(colorFunction === undefined && (style !== undefined || settings["gradient"] === undefined)
           ? { color: style ?? DEFAULT_PLOT_STYLE }
           : {}),
-        ...(colorBy !== undefined && { colorArgument: colorBy }),
+        ...(colorFunction !== undefined && { colorFunction }),
         ...(radius !== undefined && { radius }),
       };
       const surface: SurfaceGrids = { us, vs, x: grids[0]!, y: grids[1]!, z: grids[2]! };

@@ -326,6 +326,11 @@ test("Derivative[n][f][x] is the nth derivative of f applied to x", () => {
   expect(fromWolfram("f[x][y]")).toEqual(["Apply", ["f", "x"], "y"]);
 });
 
+test("ColorData[spec][t] is ColorData(spec, t)", () => {
+  expect(fromWolfram('ColorData["Magma"][z]')).toEqual(["ColorData", "'Magma'", "z"]);
+  expect(fromWolfram('ColorData["Magma"]')).toEqual(["ColorData", "'Magma'"]);
+});
+
 test("names Wolfram spells for something ours spells differently", () => {
   expect(fromWolfram("Reduce[Greater[x, 0], x]")).toEqual(["ReduceConditions", ["Greater", "x", 0], "x"]);
   expect(fromWolfram("Root[Function[x, f], 1]")).toEqual(["PolynomialRoot", "f", "x", 1]);

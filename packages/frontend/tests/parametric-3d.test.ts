@@ -129,7 +129,7 @@ test("a space curve is one line", () => {
   expect(shape.marks).toEqual({ Line3DBox: 1 });
 });
 
-test("a surface is one color by default; ColorFunction names a gradient or an argument; PlotStyle sets the color", () => {
+test("a surface is one color by default; ColorFunction names a gradient or is a function of an argument; PlotStyle sets the color", () => {
   const faceColors = (text: string): string[] => {
     return surfaceOf(complexOf(boxOf(text)).primitives).FaceColors;
   };
@@ -139,7 +139,7 @@ test("a surface is one color by default; ColorFunction names a gradient or an ar
   expect(new Set(faceColors(withOption("PlotStyle -> Red"))).size).toBe(1);
   expect(faceColors(withOption("PlotStyle -> Red"))).not.toEqual(plain);
   // A gradient name or an argument opts into a ramp.
-  for (const option of ['ColorFunction -> "Magma"', 'ColorFunction -> "p"', 'ColorFunction -> "z"'])
+  for (const option of ['ColorFunction -> "Magma"', "ColorFunction -> p", "ColorFunction -> z"])
     expect(new Set(faceColors(withOption(option))).size, option).toBeGreaterThan(5);
   // The same on every parametric head, and on the vertices the shaded drawer reads.
   for (const text of [
@@ -248,4 +248,47 @@ test("a Gpu grid draws: the painter takes a figure with tens of thousands of ver
   expect(
     graphics3dSvg(boxOf(`${SPHERE.replace(", PlotPoints -> (17, 24))", ")").slice(0, -1)}, Gpu -> 120)`)).length,
   ).toBeGreaterThan(0);
+});
+
+// A `ColorFunction` as a function of the point (the wiki's Speculative-Plotting, §10.8).
+test("ColorFunction is an expression over the head's names, or a Function of its arguments by position", () => {
+  const faceColors = (option: string): string[] =>
+    surfaceOf(complexOf(boxOf(`${SPHERE.slice(0, -1)}, ${option})`)).primitives).FaceColors;
+  const byZ = faceColors("ColorFunction -> z");
+  // The call's own names are the variables: `t` here is the sphere's polar angle, scaled like z.
+  expect(faceColors("ColorFunction -> t")).not.toEqual(byZ);
+  // A Function reaches the argument by position whatever its parameter is called: the fifth is `v`, the call's `p`.
+  expect(faceColors("ColorFunction -> Function(q, a, b, c, d, q)")).toEqual(faceColors("ColorFunction -> p"));
+  // The third parameter is z, whatever it is called.
+  expect(faceColors("ColorFunction -> Function(c, a, b, c)")).toEqual(byZ);
+  // A color-valued body is that color; `Hue(0)` is red.
+  expect(new Set(faceColors("ColorFunction -> Hue(0)"))).toEqual(new Set(["#ff0000"]));
+  expect(new Set(faceColors("ColorFunction -> RGBColor(0, 0, 1)"))).toEqual(new Set(["#0000ff"]));
+  expect(new Set(faceColors("ColorFunction -> GrayLevel(1)"))).toEqual(new Set(["#ffffff"]));
+  // A number is placed on the head's gradient, clamped; ColorData(name, t) on the named one, run backwards by "Reverse".
+  const placed = faceColors("ColorFunction -> 2 * z");
+  expect(placed.length).toBe(byZ.length);
+  const magma = faceColors('ColorFunction -> ColorData("Magma", z)');
+  expect(magma).not.toEqual(byZ);
+  expect(faceColors('ColorFunction -> ColorData(["Magma", "Reverse"], z)')).not.toEqual(magma);
+});
+
+test("ColorFunctionScaling -> False hands a ColorFunction the coordinates as they are", () => {
+  const faceColors = (option: string): string[] =>
+    surfaceOf(complexOf(boxOf(`${SPHERE.slice(0, -1)}, ${option})`)).primitives).FaceColors;
+  // z runs -1..1 on the sphere: scaled it is 0..1, and unscaled 0..1 only on the upper half.
+  expect(faceColors("ColorFunction -> GrayLevel(z), ColorFunctionScaling -> False")).not.toEqual(
+    faceColors("ColorFunction -> GrayLevel(z)"),
+  );
+});
+
+test("a ColorFunction that reads a name nothing binds is reported", () => {
+  const plan = surfacePlanOf("ParametricPlot3D", {
+    ...graphics3dSettingsOf(parseExpression(SPHERE).json as never)!,
+    "color-function": "[w]",
+  });
+  const loaded = plan.sources.map((text) =>
+    loadCompiled(compilePlot(ce, parseExpression(text, { ce }).json, CURVE_SPEC), engineRuntime(ce)),
+  );
+  expect(plan.draw(loaded)).toEqual({ unbound: ["w"] });
 });

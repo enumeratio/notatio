@@ -40,7 +40,11 @@ const FRAME = {
 const NAMED = { Filling: "Top", FillingStyle: "Red", PlotLabels: '["a", "b"]', PlotLegends: '["a", "b"]' };
 
 /** An option that only shows beside another: what both calls of its probe are given. */
-const BESIDE: Readonly<Record<string, string>> = { FillingStyle: "Filling -> Axis", MeshStyle: "Mesh -> All" };
+const BESIDE: Readonly<Record<string, string>> = {
+  ColorFunctionScaling: "ColorFunction -> Hue(x)",
+  FillingStyle: "Filling -> Axis",
+  MeshStyle: "Mesh -> All",
+};
 
 /** What every figure in space reads of its view and chrome. */
 const VIEW = { AxesLabel: '("x", "y", "z")', Boxed: "False", ViewPoint: "Top" };
@@ -53,6 +57,7 @@ const SURFACE = {
   Axes: "False",
   BoxRatios: "(1, 1, 3)",
   ColorFunction: '"Magma"',
+  ColorFunctionScaling: "False",
   Gpu: "20",
   Mesh: "None",
   MeshStyle: "Red",
@@ -160,7 +165,7 @@ const PROBES: Readonly<Record<string, Probe>> = {
   },
   Plot3D: {
     call: "Plot3D(x*y, (x, 0.1, 1), (y, 0.1, 1))",
-    options: { ...HEIGHT_FIELD, Gpu: "20", Mesh: "None", PlotPoints: "(5, 6)" },
+    options: { ...HEIGHT_FIELD, ColorFunctionScaling: "False", Gpu: "20", Mesh: "None", PlotPoints: "(5, 6)" },
   },
   ListPlot3D: {
     // Scattered points are binned onto `PlotPoints` cells a side, so the call sets a count that leaves faces.

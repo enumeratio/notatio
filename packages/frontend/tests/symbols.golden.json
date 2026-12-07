@@ -1117,6 +1117,15 @@
     },
     "markup": "<graphics-box value=\"Plot(sin(x), (x, 0, 10), PlotLabel -> &quot;sine&quot;, GridLines -> True)\"></graphics-box>"
   },
+  "Plot(Sin(x), (x, 0, 10), ColorFunction -> y)": {
+    "rendering": {
+      "tag": "graphics-box",
+      "attributes": {
+        "value": "Plot(sin(x), (x, 0, 10), ColorFunction -> y)"
+      }
+    },
+    "markup": "<graphics-box value=\"Plot(sin(x), (x, 0, 10), ColorFunction -> y)\"></graphics-box>"
+  },
   "Plot(Sin(x), (x, 0, 10), ColorFunction -> \"y\")": {
     "rendering": {
       "tag": "graphics-box",
@@ -1126,14 +1135,14 @@
     },
     "markup": "<graphics-box value=\"Plot(sin(x), (x, 0, 10), ColorFunction -> &quot;y&quot;)\"></graphics-box>"
   },
-  "Plot(Sin(x), (x, 0, 10), ColorFunction -> \"Magma\", Reverse -> True)": {
+  "Plot(Sin(x), (x, 0, 10), ColorFunction -> ColorData([\"Magma\", \"Reverse\"], y))": {
     "rendering": {
       "tag": "graphics-box",
       "attributes": {
-        "value": "Plot(sin(x), (x, 0, 10), ColorFunction -> \"Magma\", Reverse -> True)"
+        "value": "Plot(sin(x), (x, 0, 10), ColorFunction -> ColorData([\"Magma\", \"Reverse\"], y))"
       }
     },
-    "markup": "<graphics-box value=\"Plot(sin(x), (x, 0, 10), ColorFunction -> &quot;Magma&quot;, Reverse -> True)\"></graphics-box>"
+    "markup": "<graphics-box value=\"Plot(sin(x), (x, 0, 10), ColorFunction -> ColorData([&quot;Magma&quot;, &quot;Reverse&quot;], y))\"></graphics-box>"
   },
   "Plot([Sin(x), Cos(x)], (x, 0, 10), Discrete -> \"set1\")": {
     "rendering": {

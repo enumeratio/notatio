@@ -15,4 +15,4 @@ plot-points	SphericalPlot3D[1, List[t, 0, Pi], List[p, 0, Times[2, Pi]], Rule[Pl
 title-without-axes	SphericalPlot3D[1, List[t, 0, Pi], List[p, 0, Times[2, Pi]], Rule[PlotLabel, "sphere"], Rule[Axes, False]]
 gpu	SphericalPlot3D[1, List[t, 0, Pi], List[p, 0, Times[2, Pi]], Rule[Gpu, True]]
 color-gradient	SphericalPlot3D[Plus[1, Divide[Times[Sin[Times[4, t]], Sin[Times[3, p]]], 6]], List[t, 0, Pi], List[p, 0, Times[2, Pi]], Rule[ColorFunction, "Viridis"]]
-color-by-argument	SphericalPlot3D[Plus[1, Divide[Times[Sin[Times[4, t]], Sin[Times[3, p]]], 6]], List[t, 0, Pi], List[p, 0, Times[2, Pi]], Rule[ColorFunction, "r"]]
+color-by-argument	SphericalPlot3D[Plus[1, Divide[Times[Sin[Times[4, t]], Sin[Times[3, p]]], 6]], List[t, 0, Pi], List[p, 0, Times[2, Pi]], Rule[ColorFunction, r]]
