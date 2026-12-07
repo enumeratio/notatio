@@ -332,21 +332,6 @@ function declareBooleanConvert(ce: Engine): void {
   });
 }
 
-// --- TrueQ -----------------------------------------------------------------------------------
-
-/** `IsTrue(expr)`: `True` only when `expr` EVALUATES to the literal symbol `True` — anything
- *  else (an unevaluated symbolic expression, `False`, a number, …) is `False`, never a third
- *  "unknown" outcome. Matches Wolfram's `TrueQ`. */
-function declareIsTrue(ce: Engine): void {
-  ce.declare("IsTrue", {
-    signature: "(any) -> boolean",
-    evaluate: (ops: readonly Expr[]): Expr | undefined => {
-      const expr = ops[0];
-      return expr === undefined ? undefined : ce.symbol(symbolNameOf(expr.evaluate()) === "True" ? "True" : "False");
-    },
-  });
-}
-
 // --- IntegerQ ----------------------------------------------------------------------------
 
 /** `IsInteger(x)`: `True` only when `x` is manifestly an integer (compute-engine's own
@@ -532,7 +517,6 @@ function declareIsIntervalMember(ce: Engine): void {
 export function declareLogicFrontier(ce: Engine): void {
   declareLogicalExpand(ce);
   declareBooleanConvert(ce);
-  declareIsTrue(ce);
   declareIsInteger(ce);
   declareIsVector(ce);
   declareIsMatrix(ce);

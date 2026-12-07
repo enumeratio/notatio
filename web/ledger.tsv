@@ -5809,6 +5809,7 @@ symbol	/reference/symbol/Rgb255
 symbol	/reference/symbol/Swap
 symbol	/reference/symbol/Export
 symbol	/reference/symbol/Import
+symbol	/reference/symbol/SphericalHarmonicY
 symbol	/reference/symbol/Cylinder
 symbol	/reference/symbol/Cone
 symbol	/reference/symbol/Tube
