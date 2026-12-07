@@ -8,6 +8,7 @@ matrixfunction-heavisidetheta-list-list-neg-1	Scope		[MatrixFunction, HeavisideT
 assuming-a-gt-0-refine-heavisidetheta-a-a-a-a	Scope		[Assuming, [Greater, a, 0], [Refine, [HeavisideTheta, a, a, a, a]]]	1			With more than one argument the sign assumption does not resolve it
 assuming-a-lt-0-refine-heavisidetheta-a-a-a-a	Scope		[Assuming, [Less, a, 0], [Refine, [HeavisideTheta, a, a, a, a]]]	0			Negative assumption leaves it symbolic
 assuming-a-lt-0-b-gt-0-refine-heavisidetheta-b-b	Scope		[Assuming, [And, [Less, a, 0], [Greater, b, 0]], [Refine, [HeavisideTheta, b, b, a]]]	0			Mixed-sign assumptions still leave it symbolic
+heavisidetheta-orderless-merges-repeated	Scope	test	[HeavisideTheta, b, b, a]	[HeavisideTheta, a, b]			Orderless, and a repeated argument merges, as in Wolfram: $\theta(b,b,a)=\theta(a,b)$
 heavisidetheta-derivative	Properties		[D, [HeavisideTheta, x], x]	[DiracDelta, x]			Derivative is [[DiracDelta]]
 heavisidetheta-1-over-2-pow-2	Properties		[Power, [HeavisideTheta, [Rational, 1, 2]], 2]	1	1	Wolfram MathematicalFunctionData, HeavisideTheta, FunctionalEquations	
 heavisidetheta-2-times-heavisidetheta-1-over-2	Properties		[Multiply, [HeavisideTheta, 2], [HeavisideTheta, [Rational, 1, 2]]]	1	1	Wolfram MathematicalFunctionData, HeavisideTheta, FunctionalEquations	
