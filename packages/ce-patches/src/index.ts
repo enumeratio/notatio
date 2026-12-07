@@ -4,6 +4,7 @@ import { seriesHypergeometricAtZeroPatch } from "./patches/series-hypergeometric
 import { iteratorUpperBound } from "./patches/iterator-upper-bound.ts";
 import { agmComplex } from "./patches/agm-complex.ts";
 import { matrixRankCompiles } from "./patches/matrix-rank-compiles.ts";
+import { notSame } from "./patches/not-same.ts";
 import { solveDeclines } from "./patches/solve-declines.ts";
 import { solveDomains } from "./patches/solve-domains.ts";
 import { PATCHES } from "./patches/registry-data.ts";
@@ -100,6 +101,7 @@ export { iteratorUpperBound } from "./patches/iterator-upper-bound.ts";
 export { dictionaryOf, entriesOf } from "./compute-engine/library/core.ts";
 export { matrixRankCompiles, compileMatrixRank, matrixRank } from "./patches/matrix-rank-compiles.ts";
 export { valuesAtZero } from "./patches/values-at-zero.ts";
+export { notSame } from "./patches/not-same.ts";
 export { clausen } from "./compute-engine/numerics/clausen.ts";
 export { stieltjesGamma, stieltjesGammaReal, STIELTJES_MAX_ORDER } from "./compute-engine/numerics/stieltjes.ts";
 export { stieltjesGammaBall, stieltjesGammaBig } from "./compute-engine/numerics/stieltjes-big.ts";
@@ -233,6 +235,7 @@ export function applyNativeHeadPatches(ce: ComputeEngine): void {
     solveDomains,
     iteratorUpperBound,
     matrixRankCompiles,
+    notSame,
     seriesHypergeometricAtZeroPatch,
   ])
     applyPatch(ce, patch);
