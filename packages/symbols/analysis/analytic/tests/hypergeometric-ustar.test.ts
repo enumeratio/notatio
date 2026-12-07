@@ -9,7 +9,10 @@ import { declareAnalytic } from "../src/declare.ts";
 const ce = new ComputeEngine();
 declareAnalytic(ce);
 
-test("declines z = 0 and (near-)integer b", () => {
+test("declines z = 0", () => {
   expect(ce.box(["HypergeometricUStar", 1, 2, 0]).N().operator).toBe("HypergeometricUStar");
-  expect(ce.box(["HypergeometricUStar", 1, 2, 3]).N().operator).toBe("HypergeometricUStar");
+});
+
+test("an integer b answers (DLMF 13.2.9): z^a U(1, 2, 3) = 3 · 1/3", () => {
+  expect(ce.box(["HypergeometricUStar", 1, 2, 3]).N().re).toBeCloseTo(1, 14);
 });

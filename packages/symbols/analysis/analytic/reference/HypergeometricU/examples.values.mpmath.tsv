@@ -5,10 +5,27 @@ a-complex-argument	(hyperu(1, 2.5, mpc(0.5, 0.5)))	(1.11875571194671378468371127
 complex-a-at-1-5	(hyperu(mpc(1, 0.5), 2.5, 1.5))	(0.862949429353628629133617034909 - 0.337017321736867924720114968161j)	
 b-negative-1-5-at-0-8	hyperu(2, -1.5, 0.8)	0.0583238382561637674605161887757	
 a-tiny-value-keeps-its-imaginary-part	hyperu(31, 1.5, mpc(1e-8, 1e-8))	(5.18391314534855387166913440611e-29 - 2.15028808645632581543917805552e-29j)	
+integer-b-1-log-series	(hyperu(1, 1, 3))	0.262083740255318496188718606022	
+integer-b-1-half-order-a	(hyperu(0.5, 1, 2))	0.645694148382034666012019323038	
+integer-b-3	(hyperu(2.5, 3, 1.7))	0.176990046552051390124694669613	
+b-0-by-the-kummer-transformation	(hyperu(1, 0, 2))	0.277342766223554830605676684643	
+b-minus-1-and-a-non-integer-a	(hyperu(1, -1, 0.5))	0.365363829060466308604106171979	
+integer-b-complex-z	(hyperu(0.5, 1, mpc(2, 3)))	(0.456141588025774589907869121051 - 0.219005183894200145082409700043j)	
+integer-b-negative-z	(hyperu(0.5, 2, -3))	(-0.00400211122499486841534137409671 - 0.519748160527179891441231021906j)	
+non-positive-integer-a-at-integer-b	(hyperu(-3, 2, 1.5))	6.375	
+b-1-plus-1e-11	(hyperu(0.3, 1.00000000001, 2))	0.784742129821359288608436985299	
+b-1-plus-one-ulp	(hyperu(0.3, 1.0000000000000002, 2))	0.78474212982049490618462451679	
+b-1-minus-half-an-ulp	(hyperu(0.3, 0.9999999999999999, 2))	0.784742129820494877394269554734	
+b-near-minus-1-at-z-30	(hyperu(0.3, -0.999999999999, 30))	0.352710448624919309294427689019	
+b-near-3-large-z	(hyperu(2.5, 3.000001, 100))	0.00000987816404203783417791701032438	
+b-near-integer-complex-z	(hyperu(mpc(1, 0.5), 1.00001, mpc(2, -1)))	(0.291928389081053352229340254422 - 0.0881326253647598174699034287828j)	
+large-z-with-a-generic-b	(hyperu(0.3, 2.5, 60))	0.294549413097175479359116178242	
+exact-integer-b-with-a-below-b-is-rational	hyperu(2, 3, 5)	0.04	
+exact-non-positive-integer-a-is-a-polynomial	hyperu(-2, 1, 3)	-1.0	
 b-next-to-an-integer-is-real-and-checked	(hyperu((mpf(1)/3), 1.001, 2))	0.761028605867025620893189027845	
 n-1-over-2-times-hypergeometricu-3-over-2-1-over	((((mpf(1)/2) * hyperu((mpf(3)/2), (mpf(1)/2), (mpf(1)/2))) + (-hyperu((mpf(1)/2), (mpf(1)/2), (mpf(1)/2))) + hyperu((mpf(-1)/2), (mpf(1)/2), (mpf(1)/2))))	6.37482811592175067361528698996e-32	
 n-1-over-2-times-hypergeometricu-1-over-2-3-over	((((mpf(1)/2) * hyperu((mpf(1)/2), (mpf(3)/2), (mpf(1)/2))) + (-hyperu((mpf(1)/2), (mpf(-1)/2), (mpf(1)/2)))))	ValueError: hypsum() failed to converge to the requested 113 bits of accuracy	error
 n-neg-5-over-2-times-hypergeometricu-1-over-2-1	((((mpf(-5)/2) * hyperu((mpf(1)/2), (mpf(1)/2), 2)) + ((mpf(1)/2) * hyperu((mpf(3)/2), (mpf(1)/2), 2)) + hyperu((mpf(-1)/2), (mpf(1)/2), 2)))	1.27496562318435013472305739799e-31	
 n-2-times-hypergeometricu-1-over-2-3-over-2-2	(((2 * hyperu((mpf(1)/2), (mpf(3)/2), 2)) + ((mpf(-3)/2) * hyperu((mpf(1)/2), (mpf(1)/2), 2)) + (-hyperu((mpf(1)/2), (mpf(-1)/2), 2))))	9.86076131526264756764660706603e-32	
-integer-b-stays-symbolic-the-connection-formula	hyperu(1, 2, 3)	0.333333333333333333333333333333	inconclusive
-b-too-near-an-integer-stays-symbolic	(hyperu((mpf(1)/3), 1.00001, 2))	0.760937579518240736425829987346	inconclusive
+integer-b-stays-symbolic-the-connection-formula	hyperu(1, 2, 3)	0.333333333333333333333333333333	
+b-too-near-an-integer-stays-symbolic	(hyperu((mpf(1)/3), 1.00001, 2))	0.760937579518240736425829987346	
