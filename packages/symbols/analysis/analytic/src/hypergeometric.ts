@@ -26,6 +26,7 @@ import {
   pfqBig,
   pfqRegularizedBig,
 } from "./hypergeometric-big.ts";
+import { continueRegularized } from "./hypergeometric-continuation.ts";
 
 // The generalized hypergeometric series pFq(a1,…,ap; b1,…,bq; z) = Σ_{k≥0} ∏(ai)_k / ∏(bj)_k
 // · zᵏ/k!, and its regularized cousin pFq(…)/∏Γ(bj) — Fungrim's frontier heads
@@ -254,6 +255,25 @@ function pfqRegularizedSeries(upper: readonly Cx[], lower: readonly Cx[], z: Cx)
 }
 
 const toCx = (x: Expression): Cx => cx(x.re, x.im);
+
+/**
+ * F̃ = pFq/∏Γ(lower) for p = q + 1 at a z the series cannot reach (|z| ≥ 1): continued from points
+ * inside the disc, where F̃⁽ᵏ⁾/k! = (∏ᵢ(aᵢ)ₖ/k!) · F̃(a + k; b + k; ·) (DLMF 16.3.1).
+ */
+function regularizedContinued(upper: readonly Cx[], lower: readonly Cx[], z: Cx): Cx | undefined {
+  const seed = (k: number, at: Cx): Cx | undefined => {
+    let factor = cx(1);
+    for (const a of upper) for (let j = 0; j < k; j++) factor = mul(factor, add(a, cx(j)));
+    for (let j = 2; j <= k; j++) factor = scale(factor, 1 / j);
+    const v = pfqRegularizedSeries(
+      upper.map((a) => add(a, cx(k))),
+      lower.map((b) => add(b, cx(k))),
+      at,
+    );
+    return v === undefined ? undefined : mul(factor, v);
+  };
+  return continueRegularized(upper, lower, z, seed);
+}
 
 /**
  * pFq(upper; b; z)/Γ(b) at the engine's precision, for the one-lower-parameter heads, when
@@ -528,7 +548,7 @@ export function declareHypergeometric(ce: ComputeEngine): void {
   });
 
   // Hypergeometric2F1Regularized(a, b, c, z) = 2F1(a, b, c; z) / Γ(c) (fungrim:fe6e74);
-  // converges only for |z| < 1 (p = q + 1), so declines outside the unit disc.
+  // the series converges only for |z| < 1 (p = q + 1); outside the disc it is continued by `regularizedContinued`.
   ce.declare("Hypergeometric2F1Regularized", {
     signature: "(number, number, number, number) -> number",
     evaluate: (ops: readonly Expression[], options: EvalOptions) => {
@@ -550,14 +570,14 @@ export function declareHypergeometric(ce: ComputeEngine): void {
       const [a, b, c, z] = cs;
       // Past a double's digits only the bignum kernel answers (real operands, z < 1).
       if (exceedsDoublePrecision(ce, options.numericApproximation)) return regularized2F1PastDouble(ce, ops);
-      if (mag(z) >= 1 || invGammaUnderflows(c)) return undefined;
-      const r = pfqRegularizedSeries([a, b], [c], z);
+      if (invGammaUnderflows(c)) return undefined;
+      const r = mag(z) >= 1 ? regularizedContinued([a, b], [c], z) : pfqRegularizedSeries([a, b], [c], z);
       return r === undefined ? undefined : numberResult(ce, r, vouchesWhenComplex([a, b, c, z]));
     },
   });
 
   // Hypergeometric3F2Regularized(a1, a2, a3, b1, b2, z) = 3F2(a1,a2,a3, b1,b2; z) / (Γ(b1)Γ(b2));
-  // converges only for |z| < 1 (p = q + 1), so declines outside the unit disc.
+  // the series converges only for |z| < 1 (p = q + 1); outside the disc it is continued by `regularizedContinued`.
   ce.declare("Hypergeometric3F2Regularized", {
     signature: "(number, number, number, number, number, number) -> number",
     evaluate: (ops: readonly Expression[], options: EvalOptions) => {
@@ -566,7 +586,11 @@ export function declareHypergeometric(ce: ComputeEngine): void {
       const [a1, a2, a3, b1, b2, z] = cs;
       // Past a double's digits only the bignum series answers (real operands, |z| < 1).
       if (exceedsDoublePrecision(ce, options.numericApproximation)) return regularized3F2PastDouble(ce, ops);
-      if (mag(z) >= 1 || invGammaUnderflows(b1, b2)) return undefined;
+      if (invGammaUnderflows(b1, b2)) return undefined;
+      if (mag(z) >= 1) {
+        const r = regularizedContinued([a1, a2, a3], [b1, b2], z);
+        return r === undefined ? undefined : numberResult(ce, r, vouchesWhenComplex([a1, a2, a3, b1, b2, z]));
+      }
       // Real operands: the terms carry factorial-sized factors whose rounding costs a double more
       // than its last bit (1, 2, 3; 4, −1; 1/3 came out 2 ulp off), so the bignum series answers at
       // `DOUBLE_GUARD_DIGITS` and rounds once; if it can't settle, neither can the double one.

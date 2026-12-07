@@ -1,6 +1,6 @@
 import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
 import { operandsOf } from "@notatio/engine";
-import { type EvalOptions, isFiniteNum, numberResult, wantsNumber, add, cx, type Cx } from "@notatio/ce-patches";
+import { type EvalOptions, isFiniteNum, numberResult, wantsNumber, add, cx, type Cx, div } from "@notatio/ce-patches";
 import { meijerGSeriesBig } from "./meijer-g-big.ts";
 
 // MeijerG[{{a1,…,an},{a(n+1),…,ap}}, {{b1,…,bm},{b(m+1),…,bq}}, z]: numeric evaluation
@@ -52,9 +52,25 @@ function meijerGSeries(a: readonly Cx[], b: readonly Cx[], m: number, n: number,
   const p = a.length;
   const q = b.length;
   if (m < 1 || p > q) return undefined;
-  // p = q: the pFq's lower list is one short, so it converges only inside the unit disc
-  // (past it the sum diverges; the continuation through 1/z is not implemented).
-  if (p === q && Math.hypot(z.re, z.im) >= 1) return undefined;
+  // p = q: the pFq's lower list is one short, so it converges only inside the unit disc. Past it
+  // the inversion G^{m,n}_{p,p}(z | a; b) = G^{n,m}_{p,p}(1/z | 1−b; 1−a) (DLMF 16.17, Luke 5.3.1)
+  // trades the poles of Γ(b_j − s) for those of Γ(1 − a_j + s), and the sum runs in 1/z.
+  if (p === q && Math.hypot(z.re, z.im) >= 1) {
+    const size = Math.hypot(z.re, z.im);
+    if (size === 1 || n < 1) return undefined;
+    // On the cut, 1/z lands on the other side of it (arg −π against the principal π): real
+    // parameters make G(z̄) = conj G(z), so the principal 1/z is conjugated back; complex ones decline.
+    const onCut = z.im === 0 && z.re < 0;
+    if (onCut && [...a, ...b].some((x) => x.im !== 0)) return undefined;
+    const r = meijerGSeries(
+      b.map((x) => cx(1 - x.re, -x.im)),
+      a.map((x) => cx(1 - x.re, -x.im)),
+      n,
+      m,
+      div(cx(1), z),
+    );
+    return r === undefined ? undefined : onCut ? cx(r.re, -r.im) : r;
+  }
   for (let h = 0; h < m; h++) {
     for (let j = 0; j < m; j++) {
       if (h === j) continue;

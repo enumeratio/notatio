@@ -107,14 +107,20 @@ test("the exact raise of 1F1Regularized is left alone where the rewrite would be
   expect(ce.box(head as never).evaluate().operator).toBe("Hypergeometric1F1Regularized");
 });
 
-test("Hypergeometric2F1Regularized and Hypergeometric3F2Regularized decline |z| >= 1", () => {
-  expect(ce.box(["Hypergeometric2F1Regularized", 1, 1, 2, 1.5]).N().operator).toBe("Hypergeometric2F1Regularized");
-  expect(ce.box(["Hypergeometric2F1Regularized", 1, 1, 2, ["Complex", 1, 0.5]]).N().operator).toBe(
-    "Hypergeometric2F1Regularized",
-  );
-  expect(ce.box(["Hypergeometric3F2Regularized", 1, 1, 1, 2, 3, 1.2]).N().operator).toBe(
-    "Hypergeometric3F2Regularized",
-  );
+test("Hypergeometric2F1Regularized and Hypergeometric3F2Regularized continue past |z| = 1 (Wolfram, mpmath)", () => {
+  // Continuous from below on the cut [1, oo).
+  const f = ce.box(["Hypergeometric2F1Regularized", 1, 1, 2, 1.5]).N();
+  expect(f.re).toBeCloseTo(0.4620981203732967, 12);
+  expect(f.im).toBeCloseTo(-2.094395102393195, 12);
+  const g = ce.box(["Hypergeometric3F2Regularized", 1, 1, 1, 2, 3, 1.2]).N();
+  expect(g.re).toBeCloseTo(0.717441481926341, 12);
+  expect(g.im).toBeCloseTo(-0.04098440651386914, 12);
+  expect(ce.box(["Hypergeometric3F2Regularized", 1, 1, 1, 2, 3, -3.5]).N().re).toBeCloseTo(0.35093800092079, 12);
+  const h = ce.box(["Hypergeometric2F1Regularized", 0.3, 0.9, 2.2, ["Complex", 2.5, 0.4]]).N();
+  expect(h.re).toBeCloseTo(0.9637209217812086, 12);
+  expect(h.im).toBeCloseTo(0.41911420149411804, 12);
+  // z = 1 is the singular point itself.
+  expect(ce.box(["Hypergeometric2F1Regularized", 1, 1, 2, 1.0]).N().operator).toBe("Hypergeometric2F1Regularized");
 });
 
 test("Hypergeometric2F1Regularized(a, b, b, z) is (1 - z)^-a / Gamma(b), exactly and past |z| = 1", () => {

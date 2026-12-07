@@ -18,4 +18,4 @@ matrixfunction-function	MatrixFunction[Function[Hypergeometric2F1Regularized[Rat
 hypergeometric2f1regularized-1-1-1-0	Hypergeometric2F1Regularized[1, 1, 1, 0]	1		\, _2\tilde{F}_1(1,1;1;0)	1	
 hypergeometric2f1regularized-1-over-2-1-1-over-2	Hypergeometric2F1Regularized[Rational[1, 2], 1, Rational[1, 2], x]	1/(Sqrt[Pi]*(1 - x))		\, _2\tilde{F}_1\left(\frac{1}{2},1;\frac{1}{2};x\right)	\frac{1}{\sqrt{\pi } (1-x)}	
 stays-finite-at-a-nonpositive-integer-lower	N[Hypergeometric2F1Regularized[1, 1, -1, 0.3]]	0.5247813411078718		N[\, _2\tilde{F}_1(1,1;-1;0.3)]	0.524781	
-z-ge-1-stays-symbolic-no-continuation-past-the	Hypergeometric2F1Regularized[1, 1, 2, 1.5]	0.4620981203732967 - 2.094395102393195*I		\, _2\tilde{F}_1(1,1;2;1.5)	0.462098\, -2.0944 i	disagree
+z-ge-1-stays-symbolic-no-continuation-past-the	Hypergeometric2F1Regularized[1, 1, 2, 1.5]	0.4620981203732967 - 2.094395102393195*I		\, _2\tilde{F}_1(1,1;2;1.5)	0.462098\, -2.0944 i	
