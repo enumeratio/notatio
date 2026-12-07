@@ -521,10 +521,6 @@ export const FRONTIER: readonly FrontierEntry[] = [
     uses: 15,
   },
   {
-    head: "SphericalHarmonicY",
-    uses: 15,
-  },
-  {
     head: "StableDistribution",
     uses: 15,
   },

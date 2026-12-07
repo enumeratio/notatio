@@ -10,6 +10,7 @@ options:
   - AxesLabel
   - Boxed
   - ColorFunction
+  - Lighting
   - PlotLabel
   - PlotLegends
   - ScalingFunctions

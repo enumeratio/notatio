@@ -11,6 +11,7 @@ options:
   - Boxed
   - ColorFunction
   - ExtentSize
+  - Lighting
   - PlotLabel
   - PlotStyle
   - ScalingFunctions
