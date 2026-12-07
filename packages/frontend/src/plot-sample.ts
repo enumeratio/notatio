@@ -20,10 +20,10 @@ import {
   polarSampleCount,
   spanOf,
 } from "./plot-lowering.ts";
-import { curveBox, surfaceBox } from "./graphics-3d-box.ts";
+import { barChart3dBox, curveBox, surfaceBox } from "./graphics-3d-box.ts";
 import { plotPalette, rampColor } from "./plot-color.ts";
 import { colorOf } from "./graphics-rules.ts";
-import { DEFAULT_PLOT_STYLE, graphics3dOptionsOf, gridAxis } from "./graphics-3d-lowering.ts";
+import { DEFAULT_PLOT_STYLE, graphics3dOptionsOf, gridAxis, stemBoxOfPoints } from "./graphics-3d-lowering.ts";
 import type { Vertex3 } from "./mesh.ts";
 import { type NameAt, colorOfHead, pointFunctionOf } from "./point-function.ts";
 import { meshSettingOf, parametricSurfaceBox, type SurfaceGrids, type SurfaceOptions } from "./parametric-surface.ts";
@@ -477,14 +477,30 @@ function heightFaceColors(
   };
 }
 
+/** The most integers a side of a `DiscretePlot3D` samples: its stems and bars are one primitive each. */
+export const DISCRETE_3D_SIDE_MAX = 50;
+
+/** The most integer labels a side of `DiscretePlot3D`'s bars carries before they crowd the floor's edge. */
+const DISCRETE_3D_LABELS = 12;
+
+/** `lo,hi` stepped by `step` (default 1): the values a `DiscretePlot3D` variable takes, or undefined without a numeric range. */
+function discreteAxis(domain: string | undefined, step: string | undefined): number[] | undefined {
+  const span = spanOf(domain);
+  const by = step === undefined ? 1 : Number(step);
+  if (span === undefined || !(by > 0)) return undefined;
+  const count = Math.floor((span[1] - span[0]) / by + 1e-9) + 1;
+  return Array.from({ length: Math.max(0, count) }, (_, k) => span[0] + k * by);
+}
+
 /**
- * The plan for `Plot3D`, `ParametricPlot3D`, `RevolutionPlot3D` or `SphericalPlot3D` from its settings (the
+ * The plan for `Plot3D`, `DiscretePlot3D`, `ParametricPlot3D`, `RevolutionPlot3D` or `SphericalPlot3D` from its settings (the
  * heads that rewrite onto a parametric form give `value` as the three components already). `Plot3D` is a
  * height field: each expression of its list is a surface `z = f(x, y)`. Two parameters are a surface, on a
  * `PlotPoints` grid; one is a space curve, sampled by bisection on bend.
  */
 export function surfacePlanOf(head: string, settings: Readonly<Record<string, string>>): SurfacePlan {
-  const height = head === "Plot3D";
+  const discrete = head === "DiscretePlot3D";
+  const height = head === "Plot3D" || discrete;
   const curve = !height && settings["vvar"] === undefined && settings["v-domain"] === undefined;
   const gpuRaw = settings["gpu"];
   const gpu = !curve && flag(gpuRaw) ? Math.max(3, Math.min(SURFACE_POINTS_GPU_MAX, Number(gpuRaw) || 120)) : undefined;
@@ -589,6 +605,33 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
         if (fn !== undefined) exclusions = (raw) => fn.at(raw);
       }
       const empty = { empty: `no real value of ${settings["value"]} on the plotted domain` };
+      if (discrete) {
+        const [xs, ys] = [
+          discreteAxis(settings["x-domain"], settings["x-step"]),
+          discreteAxis(settings["y-domain"], settings["y-step"]),
+        ];
+        if (xs === undefined || ys === undefined)
+          return { empty: "DiscretePlot3D needs a numeric range for each variable" };
+        if (xs.length > DISCRETE_3D_SIDE_MAX || ys.length > DISCRETE_3D_SIDE_MAX)
+          return { empty: `DiscretePlot3D samples at most ${DISCRETE_3D_SIDE_MAX} values a side` };
+        const heights = ys.map((y) =>
+          xs.map((x) => {
+            scope[u] = x;
+            scope[v] = y;
+            return main.samplers[0]!(scope);
+          }),
+        );
+        if (!heights.some((row) => row.some(Number.isFinite))) return empty;
+        if (settings["extent-size"] === "full") {
+          const labels = (axis: readonly number[]): string[] | undefined =>
+            axis.length <= DISCRETE_3D_LABELS ? axis.map(String) : undefined;
+          return {
+            box: barChart3dBox(heights, { ...view3, gap: 0, colLabels: labels(xs), rowLabels: labels(ys) }),
+          };
+        }
+        const points = ys.flatMap((y, j) => xs.map((x, i) => [x, y, heights[j]![i]!] as const));
+        return { box: stemBoxOfPoints(points, settings) };
+      }
       if (curve) {
         const at = (t: number): Vertex3 => {
           scope[u] = t;

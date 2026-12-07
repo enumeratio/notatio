@@ -8,6 +8,7 @@
 import {
   type Box,
   type BoxNode,
+  graphics3dOf,
   graphicsOf,
   LAYOUT_HEADS,
   makeBoxes,
@@ -86,7 +87,9 @@ export function figureText(json: Json, options: FigureOptions = {}): string | un
   if (typeof lowered === "string") return lowered;
   const box = lowered?.box ?? makeBoxes(plainJson(json) as never, notation);
   // A raster filled by a producer (a `ComplexPlot`) has no cells to draw on character cells yet.
-  const drawing = graphicsOf(box)?.box;
+  // A figure in space that holds a producer (a `Plot3D`) was not sampled: the session did, or it is not drawn.
+  const drawing = graphicsOf(box)?.box ?? graphics3dOf(box)?.box;
   if (drawing === undefined || optionsOfBox(drawing).Producer === "ComplexPlot") return undefined;
+  if (drawing[0] === "Graphics3DBox" && optionsOfBox(drawing).Producer !== undefined) return undefined;
   return drawGraphicsBox(box, options);
 }

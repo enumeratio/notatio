@@ -12,6 +12,8 @@ import {
   getGpu,
   type Gpu,
   Graphics3dRenderer,
+  histogramBoxOfSettings,
+  lineBoxOfSettings,
   listBoxOfSettings,
   MAX_SURFACE_SAMPLES,
   onGpuLost,
@@ -260,8 +262,12 @@ export class Graphics3DBoxElement extends LitElement {
         return listBoxOfSettings(figure.settings);
       case "ListPointPlot3D":
         return pointBoxOfSettings(figure.settings);
+      case "ListLinePlot3D":
+        return lineBoxOfSettings(figure.settings);
       case "BarChart3D":
         return barBoxOfSettings(figure.settings);
+      case "Histogram3D":
+        return histogramBoxOfSettings(figure.settings);
       case "Graphics3D":
         return primitivesBoxOfSettings(figure.settings) ?? this.#evaluateCurve(figure.settings, generation);
       case "ComplexPlot3D":
