@@ -62,6 +62,8 @@ export interface Graphics3dOptions extends ColorOptions {
   colorLegend?: boolean;
   /** The color of the face at cell `(i, j)` of a lone surface, in place of its height on the gradient. */
   faceColor?: (i: number, j: number) => string;
+  /** `RegionFunction`'s margin at node `(i, j)` of a height field, positive where the region holds. */
+  regionMargin?: (i: number, j: number) => number;
   /** `Boxed -> False`: the floor's outline is not drawn. */
   boxed?: boolean;
   /** `AxesLabel`: a caption for each of x, y and z. */
@@ -224,6 +226,7 @@ export function surfaceBox(
         ),
       mesh: o.mesh ?? "None",
       bounds,
+      margin: o.regionMargin,
       meshStyle: o.meshStyle,
     });
     const opacity = look?.opacity ?? (grids.length > 1 ? 0.85 : undefined);

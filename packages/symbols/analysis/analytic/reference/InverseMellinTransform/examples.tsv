@@ -11,3 +11,4 @@ inversemellintransform-gamma-s-times-1-over-a	Scope		[InverseMellinTransform, [P
 inversemellintransform-1-over-gamma-neg-1-over-4	Scope		[InverseMellinTransform, [Multiply, [Divide, 1, [Gamma, [Add, [Multiply, [Rational, -1, 2], s], 1]]], [Gamma, [Multiply, [Rational, 1, 2], s]], [Gamma, [Add, [Negate, s], 1]]], s, x]	[Divide, 2, [Sqrt, [Add, [Multiply, 4, [Power, x, 2]], 1]]]			
 inversemellintransform-1-over-neg-s-plus-1-times	Scope		[InverseMellinTransform, [Multiply, [Divide, 1, [Add, [Negate, s], 1]], [Gamma, [Multiply, [Rational, 1, 2], s]]], s, x]	[Divide, [Negate, [Multiply, [Erfc, x], [Sqrt, Pi]]], x]			
 inversemellintransform-1-over-a-plus-s-s-x	Scope		[InverseMellinTransform, [Divide, 1, [Add, a, s]], s, x]	[Multiply, [HeavisideTheta, [Add, [Negate, x], 1]], [Power, x, a]]			
+round-trip-gamma	Scope	test	[MellinTransform, [InverseMellinTransform, [Gamma, s], s, x], x, s]	[Gamma, s]	The transform of the inverse gives back the image		

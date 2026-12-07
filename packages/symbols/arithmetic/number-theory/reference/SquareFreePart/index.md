@@ -7,7 +7,7 @@ signatures:
   - call: SquareFreePart(n)
     description: $q$ in $|n|=s^2 q$ with $q$ square-free; the sign of $n$ is a unit and is dropped.
     library: enumeratio-number-theory
-    type: (integer) -> integer
+    type: (broadcastable<integer>) -> integer
 seeAlso:
   - SquarePartRoot
   - IsSquareFree

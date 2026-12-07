@@ -4,7 +4,7 @@
 // color a face takes, which they pass in.
 
 import { line3d, type Box, type OptionValue, polygon3d, tag } from "@notatio/boxes";
-import { type Bounds, clipPolygon, clipPolyline, cuts, inside } from "./range-cut.ts";
+import { type Bounds, clipPolygon, clipPolygonBy, clipPolyline, clipPolylineBy, cuts, inside } from "./range-cut.ts";
 import { meshLines, type MeshSetting } from "./mesh-lines.ts";
 import { MESH_LINE_OPACITY } from "./graphics-3d-frame.ts";
 import { type GraphicsLook, pixels } from "./directives.ts";
@@ -22,6 +22,8 @@ export interface HeightField {
   readonly mesh: MeshSetting;
   /** The `PlotRange` to cut to. */
   readonly bounds: Bounds;
+  /** `RegionFunction`'s margin at node `(i, j)`, positive where the region holds: faces are cut where it crosses zero. */
+  readonly margin?: ((i: number, j: number) => number) | undefined;
   /** `MeshStyle`: the lines' color, thickness and opacity. */
   readonly meshStyle?: GraphicsLook | undefined;
 }
@@ -43,9 +45,11 @@ export function heightFieldParts(field: HeightField): HeightFieldParts {
   const node = new Int32Array(nx * ny).fill(-1);
   const grid: Vertex3[] = Array.from({ length: nx * ny }, (_, n) => at(n % nx, Math.floor(n / nx)));
   const finite = (p: Vertex3): boolean => p.every(Number.isFinite);
-  // A node inside the box is a vertex of its own; one outside only exists as the corner of a clipped face.
+  const margins = field.margin && grid.map((_, n) => field.margin!(n % nx, Math.floor(n / nx)));
+  const kept = (n: number): boolean => margins === undefined || margins[n]! >= 0;
+  // A node inside the box and the region is a vertex of its own; one outside only exists as the corner of a clipped face.
   grid.forEach((p, n) => {
-    if (finite(p) && (!cut || inside(p, bounds))) {
+    if (finite(p) && kept(n) && (!cut || inside(p, bounds))) {
       node[n] = points.length;
       points.push([...p]);
     }
@@ -61,8 +65,14 @@ export function heightFieldParts(field: HeightField): HeightFieldParts {
       if (corners.every((n) => node[n]! >= 0)) {
         faces.push(corners.map((n) => node[n]!));
       } else {
+        const ring = corners.map((n) => grid[n]!);
         const piece = clipPolygon(
-          corners.map((n) => grid[n]!),
+          margins
+            ? clipPolygonBy(
+                ring,
+                corners.map((n) => margins[n]!),
+              )
+            : ring,
           bounds,
         );
         if (piece.length === 0) continue;
@@ -74,7 +84,16 @@ export function heightFieldParts(field: HeightField): HeightFieldParts {
   const lines: number[][] = [];
   for (const run of meshLines(field.mesh, nx, ny, at)) {
     const along = run.map((r) => r.p);
-    for (const part of cut ? clipPolyline(along, bounds) : [along]) lines.push(part.map(add));
+    // A point's margin is its edge's nodes' blended.
+    const m = (r: (typeof run)[number], key: "a" | "b"): number => margins![r[key].j * nx + r[key].i]!;
+    const inRegion = margins
+      ? clipPolylineBy(
+          along,
+          run.map((r) => m(r, "a") * (1 - r.f) + m(r, "b") * r.f),
+        )
+      : [along];
+    for (const piece of inRegion)
+      for (const part of cut ? clipPolyline(piece, bounds) : [piece]) lines.push(part.map(add));
   }
   return { points, faces, colors, lines };
 }

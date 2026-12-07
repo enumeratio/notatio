@@ -11,6 +11,7 @@ options:
   - BoxRatios
   - Boxed
   - ColorFunction
+  - ColorFunctionScaling
   - Gpu
   - Mesh
   - MeshStyle
@@ -18,6 +19,7 @@ options:
   - PlotPoints
   - PlotRange
   - PlotStyle
+  - RegionFunction
   - ViewPoint
 signatures:
   - call: SphericalPlot3D(...)

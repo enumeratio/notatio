@@ -37,5 +37,5 @@ refine-cos-k-pi-pow-m-k-in-integers	Scope	test	[Assuming, [Element, k, Integers]
 refine-ceil-x-inequality-2-less-x-lessequal-4	Scope	test	[Refine, [Ceil, x], [Inequality, 2, Less, x, LessEqual, 4]]	[Ceil, x]	The range allows two ceilings: left alone		
 refine-a-pow-b-pow-c-neg-1-lt-b-lt-2	Scope	test	[Refine, [Power, [Power, a, b], c], [Less, -1, b, 2]]	[Power, [Power, a, b], c]	$b$ may reach 2, where the rewrite fails: left alone		
 refine-arctan-tan-x-re-x-lt-pi	Scope	test	[Refine, [Arctan, [Tan, x]], [Less, [Divide, [Negate, Pi], 2], [Re, x], Pi]]	[Arctan, [Tan, x]]	The range leaves the principal interval: left alone		
-refine-heavisidetheta-b-b-a-b-gt-0	Scope	test	[Assuming, [Greater, b, 0], [Refine, [HeavisideTheta, b, b, a]]]	[HeavisideTheta, b, b, a]	The sign of $a$ is unknown: left alone	unevaluated	Ours leaves the call as written; Wolfram merges the repeated argument, HeavisideTheta[a, b], and does not use b > 0 either.
+refine-heavisidetheta-b-b-a-b-gt-0	Scope	test	[Assuming, [Greater, b, 0], [Refine, [HeavisideTheta, b, b, a]]]	[HeavisideTheta, a, b]	The sign of $a$ is unknown: the repeated argument merges and the call is otherwise left alone		
 refine-neg-1-lt-x-lt-1-x-pow-2-lt-4	Scope	test	[Refine, [Less, -1, x, 1], [Less, [Power, x, 2], 4]]	[Less, -1, x, 1]	$x^2<4$ does not bound $x$ by 1: left alone		

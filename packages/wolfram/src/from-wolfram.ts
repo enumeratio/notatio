@@ -212,7 +212,11 @@ function parseSymbolOrCall(): MathJson {
       pos++;
       const more = parseArgs("]");
       expect("]");
-      applied = ["Apply", applied, ...more];
+      // `ColorData[spec][t]` is ours as `ColorData(spec, t)`.
+      applied =
+        Array.isArray(applied) && applied[0] === "ColorData" && applied.length === 2 && more.length === 1
+          ? ["ColorData", applied[1]!, more[0]!]
+          : ["Apply", applied, ...more];
     }
     return applied;
   }

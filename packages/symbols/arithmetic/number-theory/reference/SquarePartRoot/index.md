@@ -7,7 +7,7 @@ signatures:
   - call: SquarePartRoot(n)
     description: $s$ in $|n|=s^2 q$ with $q$ square-free; the largest $s$ whose square divides $n$.
     library: enumeratio-number-theory
-    type: (integer) -> integer
+    type: (broadcastable<integer>) -> integer
 seeAlso:
   - SquareFreePart
   - IsSquareFree

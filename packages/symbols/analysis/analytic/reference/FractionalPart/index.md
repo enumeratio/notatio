@@ -7,7 +7,7 @@ signatures:
   - call: FractionalPart(x)
     description: x minus [[IntegerPart]](x), with the sign of x.
     library: "@notatio/analytic"
-    type: (number) -> number
+    type: (broadcastable<number>) -> number
 names:
   wolframIdentity: true
 bindings:

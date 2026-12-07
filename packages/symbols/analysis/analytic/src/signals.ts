@@ -1,5 +1,5 @@
-import { type Expression, type ComputeEngine, isSymbol } from "@cortex-js/compute-engine";
-import { BigDecimal, declareCompile, bigRationalAt, operandsOf } from "@notatio/engine";
+import { type Expression, type ComputeEngine, isNumber, isSymbol } from "@cortex-js/compute-engine";
+import { BigDecimal, declareCompile, bigRationalAt, extendHead, operandsOf } from "@notatio/engine";
 import type { Json } from "@notatio/ce-patches";
 import type { BoxInput, EvalOptions, NativeEval } from "@notatio/ce-patches";
 import { bigRealOperand, bigResult, exceedsDoublePrecision, isFiniteNum } from "@notatio/ce-patches";
@@ -337,6 +337,16 @@ function signOf(x: Expression): -1 | 0 | 1 | undefined {
   return certifiedCmpFrac(d, FRAC_ZERO);
 }
 
+/** Orderless argument order: numbers first (by value), then everything else by its JSON text. */
+function compareCanonicalArgs(a: Expression, b: Expression): number {
+  const an = isNumber(a) && a.im === 0 && Number.isFinite(a.re);
+  const bn = isNumber(b) && b.im === 0 && Number.isFinite(b.re);
+  if (an && bn) return a.re - b.re;
+  if (an !== bn) return an ? -1 : 1;
+  const [ja, jb] = [JSON.stringify(a.json), JSON.stringify(b.json)];
+  return ja < jb ? -1 : ja > jb ? 1 : 0;
+}
+
 function evaluateHeavisideTheta(ce: ComputeEngine, ops: readonly Expression[]): Expression | undefined {
   if (ops.length === 0) return undefined;
   let sawZero = false;
@@ -639,8 +649,21 @@ function declareSignalDerivatives(ce: ComputeEngine): void {
 // ---------------------------------------------------------------------------------------------
 
 export function declareSignals(ce: ComputeEngine): void {
+  // Wolfram's multi-argument HeavisideTheta is orderless and merges repeated arguments
+  // (θ(b, b, a) = θ(a, b)): θ(x1, ..., xn) is the product of θ(xi), and θ(x)^2 = θ(x).
+  // `canonical` runs at box time on every route; `evaluate` is attached after it (see q-series.ts).
   ce.declare("HeavisideTheta", {
     signature: "(real, real*) -> number",
+    canonical: (ops: readonly Expression[]) => {
+      if (ops.length === 0) return null;
+      const args = ops.map((op) => op.canonical);
+      const unique: Expression[] = [];
+      for (const arg of args) if (!unique.some((u) => u.isSame(arg))) unique.push(arg);
+      unique.sort(compareCanonicalArgs);
+      return ce._fn("HeavisideTheta", unique);
+    },
+  });
+  extendHead(ce, "HeavisideTheta", {
     evaluate: (ops: readonly Expression[]) => evaluateHeavisideTheta(ce, ops),
   });
   ce.declare("HeavisidePi", {

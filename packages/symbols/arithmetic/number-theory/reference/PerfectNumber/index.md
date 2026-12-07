@@ -7,7 +7,7 @@ signatures:
   - call: PerfectNumber(n)
     description: $2^{p-1}(2^p-1)$ for the $n$th known Mersenne prime exponent $p$
     library: enumeratio-number-theory
-    type: (integer) -> integer
+    type: (broadcastable<integer>) -> integer
 seeAlso:
   - MersennePrimeExponent
   - IsPerfect

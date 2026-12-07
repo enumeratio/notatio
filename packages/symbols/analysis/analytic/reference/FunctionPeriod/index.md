@@ -16,4 +16,4 @@ attributes:
 
 - A nonconstant polynomial, a genuine rational function, Sqrt, Ln, and Exp of a nonconstant affine argument are all provably non-periodic (each is monotonic or unbounded), so this answers `0` for them rather than declining.
 - Sin/Cos(a x + b) has period $2\pi/|a|$; Tan(a x + b) has period $\pi/|a|$.
-- Does not yet combine periods across a sum of trig terms with different (even commensurate) frequencies, such as $\sin x + \cos 2x$ — that composition is outside the single-shape classifier this file is built on, and is declined.
+- A sum or product of Sin and Cos of rational multiples of x (no phase) is reduced by product-to-sum and takes the period $2\pi$ over the gcd of its frequencies; with a symbolic frequency only a lone Sin or Cos of $c x$, $c$ positive by assumption, is answered ($2\pi/c$). A constant after reduction (such as $\sin^2 x + \cos^2 x$), a phase, or Tan inside a sum is declined.

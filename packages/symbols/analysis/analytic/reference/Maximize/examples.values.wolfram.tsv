@@ -1,8 +1,8 @@
-id	in	out	tex.in	tex.out	verdict
-a-downward-parabola-s-vertex	Maximize[Plus[Minus[Power[x, 2]], Times[4, x], -1], x]	{3, {x -> 2}}	\text{Maximize}\left[-x^2+4 x-1,x\right]	\{3,\{x\to 2\}\}	
-unbounded-above-reports-positive-infinity	Maximize[Power[x, 3], x]	{Infinity, {x -> Infinity}}	\text{Maximize}\left[x^3,x\right]	\{\infty ,\{x\to \infty \}\}	
-a-bounded-interval-constraint	Maximize[List[Plus[Minus[Power[x, 2]], Times[4, x], -1], And[GreaterEqual[x, 0], LessEqual[x, 1]]], x]	{2, {x -> 1}}	\text{Maximize}\left[\left\{-x^2+4 x-1,x\geq 0\land x\leq 1\right\},x\right]	\{2,\{x\to 1\}\}	
-maximize-neg-2-times-x-pow-2-minus-3x-plus-5-x	Maximize[Plus[Times[-2, Power[x, 2]], Times[-1, Times[3, x]], 5], x]	{49/8, {x -> -3/4}}	\text{Maximize}\left[-2 x^2-3 x+5,x\right]	\left\{\frac{49}{8},\left\{x\to -\frac{3}{4}\right\}\right\}	
-exp-of-a-negated-argument-is-unbounded-above	Maximize[Exp[Minus[x]], x]	{Infinity, {x -> -Infinity}}	\text{Maximize}[\exp (-x),x]	\{\infty ,\{x\to -\infty \}\}	
-a-downward-quadratic-radicand	Maximize[Sqrt[Subtract[4, Power[x, 2]]], x]	{2, {x -> 0}}	\text{Maximize}\left[\sqrt{4-x^2},x\right]	\{2,\{x\to 0\}\}	
-declines-more-than-one-variable	Maximize[Minus[Plus[Power[x, 2], Power[y, 2]]], List[x, y]]	{0, {x -> 0, y -> 0}}	\text{Maximize}\left[-\left(x^2+y^2\right),\{x,y\}\right]	\{0,\{x\to 0,y\to 0\}\}	disagree
+id	in	out	tex.in	tex.out
+a-downward-parabola-s-vertex	Maximize[Plus[Minus[Power[x, 2]], Times[4, x], -1], x]	{3, {x -> 2}}	\text{Maximize}\left[-x^2+4 x-1,x\right]	\{3,\{x\to 2\}\}
+unbounded-above-reports-positive-infinity	Maximize[Power[x, 3], x]	{Infinity, {x -> Infinity}}	\text{Maximize}\left[x^3,x\right]	\{\infty ,\{x\to \infty \}\}
+a-bounded-interval-constraint	Maximize[List[Plus[Minus[Power[x, 2]], Times[4, x], -1], And[GreaterEqual[x, 0], LessEqual[x, 1]]], x]	{2, {x -> 1}}	\text{Maximize}\left[\left\{-x^2+4 x-1,x\geq 0\land x\leq 1\right\},x\right]	\{2,\{x\to 1\}\}
+maximize-neg-2-times-x-pow-2-minus-3x-plus-5-x	Maximize[Plus[Times[-2, Power[x, 2]], Times[-1, Times[3, x]], 5], x]	{49/8, {x -> -3/4}}	\text{Maximize}\left[-2 x^2-3 x+5,x\right]	\left\{\frac{49}{8},\left\{x\to -\frac{3}{4}\right\}\right\}
+exp-of-a-negated-argument-is-unbounded-above	Maximize[Exp[Minus[x]], x]	{Infinity, {x -> -Infinity}}	\text{Maximize}[\exp (-x),x]	\{\infty ,\{x\to -\infty \}\}
+a-downward-quadratic-radicand	Maximize[Sqrt[Subtract[4, Power[x, 2]]], x]	{2, {x -> 0}}	\text{Maximize}\left[\sqrt{4-x^2},x\right]	\{2,\{x\to 0\}\}
+a-two-variable-quadratic-s-vertex	Maximize[Minus[Plus[Power[x, 2], Power[y, 2]]], List[x, y]]	{0, {x -> 0, y -> 0}}	\text{Maximize}\left[-\left(x^2+y^2\right),\{x,y\}\right]	\{0,\{x\to 0,y\to 0\}\}

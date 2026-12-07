@@ -11,6 +11,7 @@ options:
   - BoxRatios
   - Boxed
   - ColorFunction
+  - ColorFunctionScaling
   - Gpu
   - Mesh
   - MeshStyle
@@ -19,6 +20,7 @@ options:
   - PlotPoints
   - PlotRange
   - PlotStyle
+  - RegionFunction
   - ScalingFunctions
   - ViewPoint
 signatures:

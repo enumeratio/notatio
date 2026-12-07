@@ -332,21 +332,6 @@ function declareBooleanConvert(ce: Engine): void {
   });
 }
 
-// --- TrueQ -----------------------------------------------------------------------------------
-
-/** `IsTrue(expr)`: `True` only when `expr` EVALUATES to the literal symbol `True` — anything
- *  else (an unevaluated symbolic expression, `False`, a number, …) is `False`, never a third
- *  "unknown" outcome. Matches Wolfram's `TrueQ`. */
-function declareIsTrue(ce: Engine): void {
-  ce.declare("IsTrue", {
-    signature: "(any) -> boolean",
-    evaluate: (ops: readonly Expr[]): Expr | undefined => {
-      const expr = ops[0];
-      return expr === undefined ? undefined : ce.symbol(symbolNameOf(expr.evaluate()) === "True" ? "True" : "False");
-    },
-  });
-}
-
 // --- IntegerQ ----------------------------------------------------------------------------
 
 /** `IsInteger(x)`: `True` only when `x` is manifestly an integer (compute-engine's own
@@ -355,8 +340,7 @@ function declareIsTrue(ce: Engine): void {
  *  convention as `IsPrime`. */
 function declareIsInteger(ce: Engine): void {
   ce.declare("IsInteger", {
-    signature: "(any) -> boolean",
-    broadcastable: true,
+    signature: "(broadcastable<any>) -> boolean",
     evaluate: (ops: readonly Expr[]): Expr | undefined => {
       const x = ops[0];
       return x === undefined ? undefined : ce.symbol(x.evaluate().isInteger === true ? "True" : "False");
@@ -481,8 +465,7 @@ function isMersennePrimeExponent(p: number): boolean {
 
 function declareIsMersennePrimeExponent(ce: Engine): void {
   ce.declare("IsMersennePrimeExponent", {
-    signature: "(integer) -> boolean",
-    broadcastable: true,
+    signature: "(broadcastable<integer>) -> boolean",
     evaluate: (ops: readonly Expr[]): Expr | undefined => {
       const n = ops[0];
       if (n === undefined || !n.isInteger) return undefined;
@@ -534,7 +517,6 @@ function declareIsIntervalMember(ce: Engine): void {
 export function declareLogicFrontier(ce: Engine): void {
   declareLogicalExpand(ce);
   declareBooleanConvert(ce);
-  declareIsTrue(ce);
   declareIsInteger(ce);
   declareIsVector(ce);
   declareIsMatrix(ce);

@@ -7,7 +7,7 @@ signatures:
   - call: Quotient(m, n)
     description: $\lfloor m/n \rfloor$ for integers; $m/n$ rounded half-even in each part for Gaussian integers
     library: enumeratio-number-theory
-    type: (number, number, number?) -> number
+    type: (broadcastable<number>, broadcastable<number>, broadcastable<number>?) -> number
 seeAlso:
   - Mod
   - GCD

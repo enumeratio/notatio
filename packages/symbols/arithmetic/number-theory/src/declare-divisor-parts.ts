@@ -29,15 +29,13 @@ export function declareDivisorParts(ce: Engine): void {
 
   ce.declare("Abundance", {
     description: SUMMARIES.Abundance,
-    signature: "(integer) -> integer",
-    broadcastable: true,
+    signature: "(broadcastable<integer>) -> integer",
     evaluate: sigmaMinus(2),
   });
 
   ce.declare("AliquotSum", {
     description: SUMMARIES.AliquotSum,
-    signature: "(integer) -> integer",
-    broadcastable: true,
+    signature: "(broadcastable<integer>) -> integer",
     evaluate: sigmaMinus(1),
   });
 
@@ -54,15 +52,13 @@ export function declareDivisorParts(ce: Engine): void {
 
   ce.declare("SquareFreePart", {
     description: SUMMARIES.SquareFreePart,
-    signature: "(integer) -> integer",
-    broadcastable: true,
+    signature: "(broadcastable<integer>) -> integer",
     evaluate: squareSplit("free"),
   });
 
   ce.declare("SquarePartRoot", {
     description: SUMMARIES.SquarePartRoot,
-    signature: "(integer) -> integer",
-    broadcastable: true,
+    signature: "(broadcastable<integer>) -> integer",
     evaluate: squareSplit("root"),
   });
 }

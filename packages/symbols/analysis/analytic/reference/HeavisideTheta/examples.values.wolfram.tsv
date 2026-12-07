@@ -8,6 +8,7 @@ matrixfunction-heavisidetheta-list-list-neg-1	MatrixFunction[HeavisideTheta, Lis
 assuming-a-gt-0-refine-heavisidetheta-a-a-a-a	Assuming[Greater[a, 0], FullSimplify[Refine[HeavisideTheta[a, a, a, a]]]]	1	\text{Assuming}[a>0,\text{FullSimplify}[\text{Refine}[\theta (a,a,a,a)]]]	1
 assuming-a-lt-0-refine-heavisidetheta-a-a-a-a	Assuming[Less[a, 0], FullSimplify[Refine[HeavisideTheta[a, a, a, a]]]]	0	\text{Assuming}[a<0,\text{FullSimplify}[\text{Refine}[\theta (a,a,a,a)]]]	0
 assuming-a-lt-0-b-gt-0-refine-heavisidetheta-b-b	Assuming[And[Less[a, 0], Greater[b, 0]], FullSimplify[Refine[HeavisideTheta[b, b, a]]]]	0	\text{Assuming}[a<0\land b>0,\text{FullSimplify}[\text{Refine}[\theta (b,b,a)]]]	0
+heavisidetheta-orderless-merges-repeated	HeavisideTheta[b, b, a]	HeavisideTheta[a, b]	\theta (b,b,a)	\theta (a,b)
 heavisidetheta-derivative	D[HeavisideTheta[x], x]	DiracDelta[x]	\frac{\partial \theta (x)}{\partial x}	\delta (x)
 heavisidetheta-1-over-2-pow-2	Power[HeavisideTheta[Rational[1, 2]], 2]	1	\theta \left(\frac{1}{2}\right)^2	1
 heavisidetheta-2-times-heavisidetheta-1-over-2	Times[HeavisideTheta[2], HeavisideTheta[Rational[1, 2]]]	1	\theta (2) \theta \left(\frac{1}{2}\right)	1

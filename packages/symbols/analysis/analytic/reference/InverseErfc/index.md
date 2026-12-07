@@ -7,7 +7,7 @@ signatures:
   - call: InverseErfc(s)
     description: solves $\operatorname{erfc}(y) = s$ for $y$.
     library: "@notatio/analytic"
-    type: (number) -> number
+    type: (broadcastable<number>) -> number
 primitive: kernel
 bindings:
   - origin: native

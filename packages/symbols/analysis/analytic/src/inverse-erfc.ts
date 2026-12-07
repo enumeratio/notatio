@@ -39,8 +39,7 @@ function tailZeros(ce: ComputeEngine, s: Expression, nearTwo: boolean): number {
 
 export function declareInverseErfc(ce: ComputeEngine): void {
   ce.declare("InverseErfc", {
-    signature: "(number) -> number",
-    broadcastable: true, // InverseErfc([0, 1]) threads, like Wolfram's Listable
+    signature: "(broadcastable<number>) -> number",
     evaluate: (ops: readonly Expression[], options: EvalOptions) => {
       const [s] = ops;
       if (s === undefined) return undefined;

@@ -7,7 +7,7 @@ signatures:
   - call: IsCoprime(a, b, …)
     description: true when every pair of arguments is coprime
     library: enumeratio-number-theory
-    type: (number+) -> boolean
+    type: (broadcastable<number>+) -> boolean
 seeAlso:
   - GCD
   - IsPrime

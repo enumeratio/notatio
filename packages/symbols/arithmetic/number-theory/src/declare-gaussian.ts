@@ -146,8 +146,7 @@ export function declareGaussian(ce: Engine): void {
   // Gaussian integers.
   ce.declare("Quotient", {
     description: SUMMARIES.Quotient,
-    signature: "(number, number, number?) -> number",
-    broadcastable: true,
+    signature: "(broadcastable<number>, broadcastable<number>, broadcastable<number>?) -> number",
     evaluate: (ops: Ops) => {
       if (ops.length < 2 || ops.length > 3) return undefined;
       const gaussian = ops.length === 2 ? gaussianCall(ops) : undefined;

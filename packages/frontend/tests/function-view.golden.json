@@ -5129,6 +5129,26 @@
     "views": [],
     "reason": "argument id of type string has no control"
   },
+  "SphericalHarmonicY": {
+    "axis": {
+      "name": "z",
+      "position": 3
+    },
+    "axisDomain": "complex",
+    "window": [-4, 4, -4, 4],
+    "body": "SphericalHarmonicY(l, m, theta, z)",
+    "params": "{{l, 1}, -10, 10, 0.05, Slider}; {{m, 1}, -10, 10, 0.05, Slider}; {{theta, 1}, -10, 10, 0.05, Slider}",
+    "views": [
+      {
+        "head": "Plot",
+        "variable": "x",
+        "window": "(x, -4, 4)",
+        "body": "Re(SphericalHarmonicY(l, m, theta, x))",
+        "note": "real slice"
+      }
+    ],
+    "reason": "the complex plot cannot lower SphericalHarmonicY"
+  },
   "Sqrt": {
     "axis": {
       "name": "z",

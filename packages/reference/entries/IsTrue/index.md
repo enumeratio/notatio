@@ -6,7 +6,6 @@ summary: Tests whether expr evaluates to the literal True.
 signatures:
   - call: IsTrue(expr)
     description: True only if expr evaluates to True, False otherwise
-    library: enumeratio-combinatorics
     type: (any) -> boolean
 seeAlso:
   - IsInteger

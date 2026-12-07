@@ -21,3 +21,8 @@ separable-two-variables	laplace((((SR.var("x"))^2) * exp((3 * SR.var("y")))), [S
 together-laplacetransform-1-plus-a-times-t-times			
 laplacetransform-ln-t-t-s	laplace(log(SR.var("t")), SR.var("t"), SR.var("s"))	-(euler_gamma + log(s))/s	
 laplacetransform-fresnelc-sqrt-a-times-t-times			
+t-squared-sin	laplace(((SR.var("t"))^2 * sin(SR.var("t"))), SR.var("t"), SR.var("s"))		
+t-cos-2t	laplace((SR.var("t") * cos((2 * SR.var("t")))), SR.var("t"), SR.var("s"))		
+t-times-sinh	laplace((SR.var("t") * sinh(SR.var("t"))), SR.var("t"), SR.var("s"))		
+round-trip-sin	inverse_laplace(laplace(sin((3 * SR.var("t"))), SR.var("t"), SR.var("s")), SR.var("s"), SR.var("t"))		
+round-trip-cos	inverse_laplace(laplace(cos((2 * SR.var("t"))), SR.var("t"), SR.var("s")), SR.var("s"), SR.var("t"))		

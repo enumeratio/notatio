@@ -7,7 +7,7 @@ signatures:
   - call: RomanNumeral(n)
     description: the Roman numeral for $0 \le n \le 3999$, the largest with the standard symbols
     library: enumeratio-numerals
-    type: (integer) -> string
+    type: (broadcastable<integer>) -> string
 seeAlso:
   - IntegerString
 names:
