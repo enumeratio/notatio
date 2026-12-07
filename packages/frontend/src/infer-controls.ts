@@ -339,7 +339,7 @@ export const letterType = (name: string): string | undefined => LETTER_TYPES[nam
 function assumedType(engine: NonNullable<InferContext["engine"]>, name: string, type: string): string {
   if (engine.verify === undefined || (type !== "integer" && type !== "real")) return type;
   const verify = engine.verify.bind(engine);
-  const holds = (head: string): boolean => verify(engine.box([head, name, 0])) === true;
+  const holds = (head: string): boolean => verify(engine.box([head, name, 0])).value === true;
   const sign = holds("Greater")
     ? "positive"
     : holds("GreaterEqual")
