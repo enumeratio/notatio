@@ -107,6 +107,8 @@ describe("BinormalDistribution", () => {
     ).toEqual(["Rational", 1, 3]);
     const n = box(ce, ["CDF", ["BinormalDistribution", 0.5], ["List", 0, 0]] as Json).N();
     expect(n.re).toBeCloseTo(1 / 3, 12);
+    const third = box(ce, ["CDF", ["BinormalDistribution", ["Rational", 1, 3]], ["List", 0, 0]] as Json).N();
+    expect(third.re).toBeCloseTo(1 / 4 + Math.asin(1 / 3) / (2 * Math.PI), 12);
     expect(evalOf(["CDF", ["BinormalDistribution", 0.5], ["List", 0, 1]]).operator).toEqual("CDF");
   });
 });
