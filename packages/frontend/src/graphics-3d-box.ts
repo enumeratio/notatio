@@ -411,6 +411,80 @@ export function scatterBox(points: readonly Triple[], o: ScatterOptions = {}): B
   );
 }
 
+/**
+ * Points with a stem each down to the zero plane (`DiscretePlot3D`'s default look): one color, or the
+ * gradient by height. The zero plane is inside the frame, so a stem never floats.
+ */
+export function stemBox(points: readonly Triple[], o: ScatterOptions = {}): Box {
+  const usable = points.filter((p) => p.every(Number.isFinite));
+  const description = "3-D stem plot";
+  const defaults = { azimuth: 30, elevation: 25 };
+  if (usable.length === 0) return emptyBox(o, "Fit", defaults, description);
+  const [zlo, zhi] = o.zRange ?? minMax([0, ...usable.map((p) => p[2])]);
+  const zr: Range = zhi > zlo ? [zlo, zhi] : [zlo - 1, zhi + 1];
+  const sz = unitScale(zr[0], zr[1]);
+  const gradient = gradientOf(o);
+  const colorOf = (z: number): string => o.color ?? heightShade(sz(z), gradient);
+  const base = Math.max(zr[0], Math.min(zr[1], 0));
+  const scaled: Record<string, OptionValue> = o.color === undefined ? { [COLOR_SCALE]: true } : {};
+  return graphics3d(
+    [
+      ...usable.map((p) =>
+        line3d({
+          Points: [[p[0], p[1], base], [...p]],
+          VertexColors: [colorOf(p[2]), colorOf(p[2])],
+          ...scaled,
+          Thickness: 1.2,
+        }),
+      ),
+      point3d({
+        Points: usable.map((p) => [...p]),
+        PointColors: usable.map((p) => colorOf(p[2])),
+        ...scaled,
+        PointSize: o.size ?? 3.2,
+        DepthCue: Math.max(0, Math.min(1, o.depthCue ?? 0.45)),
+      }),
+    ],
+    chrome(o, [extent(usable.map((p) => p[0])), extent(usable.map((p) => p[1])), zr], "Fit", defaults, description),
+  );
+}
+
+// ── Polylines ────────────────────────────────────────────────────────────────────────────
+
+/** `ListLinePlot3D`'s options. */
+export interface LineOptions extends MeshOptions {
+  /** One color per line, cycled; without them each line takes the gradient by height (`ColorFunction`). */
+  colors?: readonly string[];
+  /** Stroke width in viewBox units (default 2). */
+  stroke?: number;
+}
+
+/** Polylines in space, framed by the data as a scatter is, each one color or colored by height on the gradient. */
+export function lineBox(lines: readonly (readonly Triple[])[], o: LineOptions = {}): Box {
+  const usable = lines.map((line) => line.filter((p) => p.every(Number.isFinite))).filter((line) => line.length >= 2);
+  const description = "3-D line plot";
+  const defaults = { azimuth: 30, elevation: 25 };
+  if (usable.length === 0) return emptyBox(o, "Fit", defaults, description);
+  const all = usable.flat();
+  const xr = extent(all.map((p) => p[0]));
+  const yr = extent(all.map((p) => p[1]));
+  const zr = o.zRange ?? extent(all.map((p) => p[2]));
+  const sz = unitScale(zr[0], zr[1]);
+  const gradient = gradientOf(o);
+  return graphics3d(
+    usable.map((line, k) => {
+      const color = o.colors?.[k % o.colors.length];
+      return line3d({
+        Points: line.map((p) => [...p]),
+        VertexColors: line.map((p) => color ?? heightShade(sz(p[2]), gradient)),
+        ...(color === undefined && { [COLOR_SCALE]: true }),
+        Thickness: o.stroke ?? 2,
+      });
+    }),
+    chrome(o, [xr, yr, zr], "Fit", defaults, description),
+  );
+}
+
 // ── Bars ─────────────────────────────────────────────────────────────────────────────────
 
 /** `BarChart3D`'s options. */

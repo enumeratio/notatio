@@ -1589,6 +1589,60 @@ const HEIGHT_FIELD_OPTIONS = {
   BoxRatios: boxRatiosOption,
 };
 
+/** The options a figure of points or lines reads: the chrome and a style, with no height legend to key. */
+const POINTS_3D_OPTIONS = {
+  ...Object.fromEntries(Object.entries(GRAPHICS_3D_OPTIONS).filter(([name]) => name !== "PlotLegends")),
+  PlotStyle: written("plot-style"),
+};
+
+/**
+ * `DiscretePlot3D(f, (i, a, b), (j, c, d))`, an iterator also `(i, b)` (from 1) or `(i, a, b, di)`: `f` at the
+ * values each variable steps through. The ranges are written as numbers; a symbolic end reads as no range, which
+ * the plan says.
+ */
+function discrete3Attributes(ops: readonly Json[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (ops[0] !== undefined) out["value"] = epsil(ops[0]);
+  (
+    [
+      ["x", ops[1]],
+      ["y", ops[2]],
+    ] as const
+  ).forEach(([axis, node]) => {
+    const parts = tupleOf(node) ?? (headOf(node) === "Set" ? opsOf(node) : undefined);
+    const variable = symOf(parts?.[0]);
+    if (variable) out[`${axis}var`] = variable;
+    if (parts === undefined || parts.length < 2 || parts.length > 4) return;
+    const [lo, hi, step] =
+      parts.length === 2 ? [1, realOf(parts[1])] : [realOf(parts[1]), realOf(parts[2]), parts[3] && realOf(parts[3])];
+    if (lo === undefined || hi === undefined) return;
+    out[`${axis}-domain`] = `${lo},${hi}`;
+    if (typeof step === "number") out[`${axis}-step`] = String(step);
+  });
+  return out;
+}
+
+/** `ExtentSize -> Full` draws bars where the default is stems; the partial widths are said, not drawn. */
+const extentSize = (value: Json): Record<string, string> => {
+  const name = strOf(value) ?? symOf(value);
+  if (name === "Full") return { "extent-size": "full" };
+  return name === "None" ? {} : unread("ExtentSize", value, "read are Full and None");
+};
+
+/** `Histogram3D(pairs, bins, scale)`: bins is a count or a count for each variable; scale is Count, Probability or PDF. */
+function histogram3Attributes(ops: readonly Json[]): Record<string, string> {
+  const out: Record<string, string> = ops[0] === undefined ? {} : { data: json(ops[0]) };
+  const bins = ops[1] === undefined ? undefined : (numbersOf(ops[1]) ?? [realOf(ops[1])]);
+  if (bins !== undefined && bins.length <= 2 && bins.every((n) => n !== undefined && n >= 1 && Number.isInteger(n)))
+    out["bins"] = bins.join(",");
+  else if (ops[1] !== undefined && (strOf(ops[1]) ?? symOf(ops[1])) !== "Automatic")
+    return { ...out, ...unread("bins", ops[1], "read are a count and a pair of counts") };
+  const scale = ops[2] === undefined ? undefined : (strOf(ops[2]) ?? symOf(ops[2]));
+  if (scale === "Count" || scale === "Probability" || scale === "PDF") out["histogram-scale"] = scale;
+  else if (ops[2] !== undefined) return { ...out, ...unread("height", ops[2], "read are Count, Probability and PDF") };
+  return out;
+}
+
 /** A name as a symbol node: a bare string in plain MathJSON would print as a string literal where it is not ASCII. */
 const symbolNode = (name: string): Json => ({ sym: name }) as unknown as Json;
 
@@ -1732,7 +1786,22 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
       PlotStyle: written("plot-style"),
     },
   },
+  { head: "ListLinePlot3D", tag: "graphics-3d-box", attributes: dataOnly, options: POINTS_3D_OPTIONS, closed: true },
+  {
+    head: "DiscretePlot3D",
+    tag: "graphics-3d-box",
+    attributes: discrete3Attributes,
+    options: { ...POINTS_3D_OPTIONS, ExtentSize: extentSize },
+    closed: true,
+  },
   { head: "BarChart3D", tag: "graphics-3d-box", attributes: dataOnly, options: GRAPHICS_3D_OPTIONS, closed: true },
+  {
+    head: "Histogram3D",
+    tag: "graphics-3d-box",
+    attributes: histogram3Attributes,
+    options: GRAPHICS_3D_OPTIONS,
+    closed: true,
+  },
   {
     // `Graphics3D(Line(points), …)`: a curve in space, its points the value of an expression the page
     // evaluates. The rest of Wolfram's `Graphics3D` has no drawer yet.

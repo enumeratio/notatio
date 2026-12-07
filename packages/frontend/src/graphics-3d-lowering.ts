@@ -14,12 +14,15 @@ import {
   curveBox,
   type CurveOptions,
   type Graphics3dOptions,
+  lineBox,
   meshBox,
   type PlotRangeSetting,
   scatterBox,
+  stemBox,
 } from "./graphics-3d-box.ts";
 import { type GraphicsLook, lookOf } from "./directives.ts";
 import { minMax, type Triple } from "./extent.ts";
+import { categoryColors, plotPalette } from "./plot-color.ts";
 import { meshSettingOf } from "./mesh-lines.ts";
 import { CLIP_COLOR } from "./height-field.ts";
 import type { Shading } from "./mesh-levels.ts";
@@ -33,15 +36,18 @@ export const GRAPHICS_3D_HEADS: readonly string[] = [
   "ComplexPlot3D",
   "ListPlot3D",
   "ListPointPlot3D",
+  "ListLinePlot3D",
+  "DiscretePlot3D",
   "BarChart3D",
+  "Histogram3D",
   "Graphics3D",
 ];
 
 /** The heads that draw a parametric surface or a space curve: each is a rewrite onto the one surface plan (`surfacePlanOf`). */
 export const PARAMETRIC_3D_HEADS: readonly string[] = ["ParametricPlot3D", "RevolutionPlot3D", "SphericalPlot3D"];
 
-/** The heads the one surface plan samples and draws (`surfacePlanOf`): `Plot3D`'s height fields and the parametric heads. */
-export const SURFACE_PLAN_HEADS: readonly string[] = ["Plot3D", ...PARAMETRIC_3D_HEADS];
+/** The heads the one surface plan samples and draws (`surfacePlanOf`): `Plot3D`'s height fields, `DiscretePlot3D`'s integer grid and the parametric heads. */
+export const SURFACE_PLAN_HEADS: readonly string[] = ["Plot3D", "DiscretePlot3D", ...PARAMETRIC_3D_HEADS];
 
 const spellings = (heads: readonly string[]): string =>
   heads.flatMap((h) => [h, h.charAt(0).toLowerCase() + h.slice(1)]).join("|");
@@ -274,6 +280,95 @@ export function pointBoxOfSettings(settings: Graphics3dSettings): Box | undefine
         }),
       })
     : undefined;
+}
+
+/** `ListLinePlot3D`: a polyline of triples, or a list of them, each one `PlotStyle` color unless `ColorFunction` asks for a gradient. */
+export function lineBoxOfSettings(settings: Graphics3dSettings): Box | undefined {
+  const parsed = jsonOf(settings["data"]);
+  const one = triplesOf(parsed);
+  const several = Array.isArray(parsed) ? parsed.map(triplesOf) : [];
+  const lines = one !== undefined ? [one] : several.every((line) => line !== undefined) ? (several as Triple[][]) : [];
+  if (lines.length === 0) return undefined;
+  const styles = looksOf(settings["plot-style"]);
+  const colors = styles?.map((look) => colorOf(look as never) ?? DEFAULT_PLOT_STYLE);
+  return lineBox(lines, {
+    ...graphics3dOptionsOf(settings),
+    zRange: pairOf(settings["z-range"] ?? settings["zrange"]),
+    ...(settings["gradient"] === undefined && {
+      colors: colors ?? (lines.length === 1 ? [DEFAULT_PLOT_STYLE] : categoryColors(plotPalette(), lines.length)),
+    }),
+  });
+}
+
+/** `DiscretePlot3D` of `ExtentSize -> None`, its default: the integer grid's values as points on stems. */
+export function stemBoxOfPoints(points: readonly Triple[], settings: Graphics3dSettings): Box {
+  return stemBox(points, {
+    ...graphics3dOptionsOf(settings),
+    ...(settings["gradient"] === undefined && {
+      color: colorOf(jsonOf(settings["plot-style"]) as never) ?? DEFAULT_PLOT_STYLE,
+    }),
+  });
+}
+
+/**
+ * Where a count of bins puts a variable's edges: multiples of the smallest 1, 2 or 5 times a power of ten whose
+ * bins, from the one holding the least value to the one holding the greatest, are no more than `count`.
+ */
+export function binEdges(values: readonly number[], count: number): number[] {
+  const [lo, hi] = minMax(values);
+  const target = Math.max(1, Math.round(count));
+  const start = Math.floor(Math.log10((hi - lo || 1) / target)) - 1;
+  for (let step = 0; ; step++) {
+    const width = [1, 2, 5][step % 3]! * 10 ** (start + Math.floor(step / 3));
+    const first = Math.floor(lo / width);
+    const bins = Math.floor(hi / width) - first + 1;
+    if (bins <= target)
+      return Array.from({ length: bins + 1 }, (_, k) => Number(((first + k) * width).toPrecision(12)));
+  }
+}
+
+/** Sturges' rule, as the plane's `Histogram` takes it: the bins of a variable the call gave no count for. */
+const sturges = (n: number): number => (n <= 1 ? 1 : Math.ceil(Math.log2(n) + 1));
+
+/**
+ * `Histogram3D`: pairs binned by `bins` (a count, or one per variable; Sturges' rule where absent) and drawn as bars.
+ * `histogram-scale` is `Count` (the default), `Probability` (counts over the total) or `PDF` (also over a bin's area).
+ */
+export function histogramBoxOfSettings(settings: Graphics3dSettings): Box | undefined {
+  const parsed = jsonOf(settings["data"]);
+  if (!Array.isArray(parsed) || parsed.length === 0) return undefined;
+  if (!parsed.every((p) => Array.isArray(p) && p.length === 2 && p.every(isNumber))) return undefined;
+  const pairs = parsed as [number, number][];
+  const [bx, by] = (settings["bins"] ?? "").split(",").map((s) => number(s.trim()));
+  const [xs, ys] = [
+    binEdges(
+      pairs.map((p) => p[0]),
+      bx ?? sturges(pairs.length),
+    ),
+    binEdges(
+      pairs.map((p) => p[1]),
+      by ?? bx ?? sturges(pairs.length),
+    ),
+  ];
+  const counts = Array.from({ length: ys.length - 1 }, () => Array.from({ length: xs.length - 1 }, () => 0));
+  const cell = (edges: readonly number[], v: number): number =>
+    Math.max(
+      0,
+      Math.min(
+        edges.length - 2,
+        edges.findLastIndex((e) => e <= v),
+      ),
+    );
+  for (const [x, y] of pairs) counts[cell(ys, y)]![cell(xs, x)]!++;
+  const scale = settings["histogram-scale"];
+  const area = (i: number, j: number): number => (xs[i + 1]! - xs[i]!) * (ys[j + 1]! - ys[j]!);
+  const heights =
+    scale === "Probability"
+      ? counts.map((row) => row.map((c) => c / pairs.length))
+      : scale === "PDF"
+        ? counts.map((row, j) => row.map((c, i) => c / pairs.length / area(i, j)))
+        : counts;
+  return barChart3dBox(heights, { ...graphics3dOptionsOf(settings), gap: 0 });
 }
 
 /** `ListPlot3D`: a height grid (or scattered triples, binned onto one) as a mesh. */
