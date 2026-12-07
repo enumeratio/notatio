@@ -1,7 +1,7 @@
-import type { ComputeEngine, Expression } from "@notatio/engine/unstable";
+import type { ComputeEngine, Expression } from "@cortex-js/compute-engine";
 import { operandsOf, symbolNameOf } from "@notatio/engine";
-import type { EvalOptions } from "@notatio/ce-patches";
-import { atEnginePrecision } from "@notatio/ce-patches";
+import { type EvalOptions } from "../../support/box.ts";
+import { atEnginePrecision } from "../../support/precise.ts";
 import {
   type Bound,
   type Cell,

@@ -1,12 +1,11 @@
-// unstable: a bare engine to declare the analytic library against
-import { ComputeEngine } from "@notatio/engine/unstable";
+import { ComputeEngine } from "@cortex-js/compute-engine";
 import { expect, test } from "vite-plus/test";
-import { declareAnalytic } from "../src/declare.ts";
+import { applyPatch, booleRegionIntegrate } from "../src/index.ts";
 
 // Integrate of Boole(condition)·f over a box: the exact value, and the value against a midpoint grid.
 
 const ce = new ComputeEngine();
-declareAnalytic(ce);
+applyPatch(ce, booleRegionIntegrate);
 
 const sq = (v: unknown) => ["Power", v, 2];
 const disc = (cx: number, r2: number) => ["Less", ["Add", sq(["Add", "x", -cx]), sq("y")], r2];

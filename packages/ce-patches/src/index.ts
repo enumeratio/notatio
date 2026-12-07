@@ -5,6 +5,7 @@ import { iteratorUpperBound } from "./patches/iterator-upper-bound.ts";
 import { agmComplex } from "./patches/agm-complex.ts";
 import { matrixRankCompiles } from "./patches/matrix-rank-compiles.ts";
 import { solveDeclines } from "./patches/solve-declines.ts";
+import { booleRegionIntegrate } from "./patches/boole-region-integrate.ts";
 import { solveDomains } from "./patches/solve-domains.ts";
 import { PATCHES } from "./patches/registry-data.ts";
 
@@ -97,6 +98,7 @@ export { logGamma, logGammaReal, logGammaBig } from "./compute-engine/numerics/l
 export { solveDeclines, evaluateSolveDeclines } from "./patches/solve-declines.ts";
 export { solveDomains, evaluateSolveDomains } from "./patches/solve-domains.ts";
 export { iteratorUpperBound } from "./patches/iterator-upper-bound.ts";
+export { booleRegionIntegrate } from "./patches/boole-region-integrate.ts";
 export { dictionaryOf, entriesOf } from "./compute-engine/library/core.ts";
 export { matrixRankCompiles, compileMatrixRank, matrixRank } from "./patches/matrix-rank-compiles.ts";
 export { valuesAtZero } from "./patches/values-at-zero.ts";
@@ -234,6 +236,7 @@ export function applyNativeHeadPatches(ce: ComputeEngine): void {
     iteratorUpperBound,
     matrixRankCompiles,
     seriesHypergeometricAtZeroPatch,
+    booleRegionIntegrate,
   ])
     applyPatch(ce, patch);
 }

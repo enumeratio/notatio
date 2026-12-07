@@ -2,3 +2,5 @@ id	in	out	tex.in	tex.out
 odd-power-of-sine	Integrate[Power[Sin[x], 3], x]	(-3*Cos[x])/4 + Cos[3*x]/12	\int \sin ^3(x) \, dx	\frac{1}{12} \cos (3 x)-\frac{3 \cos (x)}{4}
 sine-times-cosine-cubed	Integrate[Times[Power[Sin[x], 3], Cos[x]], x]	Sin[x]^4/4	\int \sin ^3(x) \cos (x) \, dx	\frac{\sin ^4(x)}{4}
 definite	Integrate[Sin[x], List[x, 0, Pi]]	2	\int_0^{\pi } \sin (x) \, dx	2
+boole-interval	""	""	""	""
+boole-cubic-region	""	""	""	""

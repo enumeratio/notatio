@@ -1,5 +1,11 @@
 import { expect, test } from "vite-plus/test";
-import { type Bound, type Condition, reduceRegion, toBiPoly, toCondition } from "../src/boole-region.ts";
+import {
+  type Bound,
+  type Condition,
+  reduceRegion,
+  toBiPoly,
+  toCondition,
+} from "../src/compute-engine/library/boole-region.ts";
 import {
   algValue,
   type Poly,
@@ -9,7 +15,7 @@ import {
   squarefreeFactors,
   pEval,
   pMul,
-} from "../src/region-algebra.ts";
+} from "../src/compute-engine/library/region-algebra.ts";
 
 // The reduction of Boole(condition) over a box to x-cells with y-intervals, and the exact algebra under it.
 

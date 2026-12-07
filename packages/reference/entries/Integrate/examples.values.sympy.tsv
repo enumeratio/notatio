@@ -1,4 +1,6 @@
-id	in	out
-odd-power-of-sine	integrate((S(sin(Symbol("x")))**3), Symbol("x"))	cos(x)**3/3 - cos(x)
-sine-times-cosine-cubed	integrate(((S(sin(Symbol("x")))**3) * cos(Symbol("x"))), Symbol("x"))	sin(x)**4/4
-definite	integrate(sin(Symbol("x")), (Symbol("x"), 0, pi))	2
+id	in	out	verdict
+odd-power-of-sine	integrate((S(sin(Symbol("x")))**3), Symbol("x"))	cos(x)**3/3 - cos(x)	
+sine-times-cosine-cubed	integrate(((S(sin(Symbol("x")))**3) * cos(Symbol("x"))), Symbol("x"))	sin(x)**4/4	
+definite	integrate(sin(Symbol("x")), (Symbol("x"), 0, pi))	2	
+boole-interval	integrate(Piecewise((1, Lt((S(Symbol("x"))**2), 2)), (0, True)), (Symbol("x"), -oo, oo))	2*sqrt(2)	
+boole-cubic-region	integrate(Piecewise((1, Lt((S(Symbol("y"))**3), Symbol("x"))), (0, True)), (Symbol("y"), -1, 1), (Symbol("x"), 0, 1))	Integral(Piecewise((2, x**(1/3) >= 1), (x**(1/3) + 1, True)), (x, 0, 1))	inconclusive
