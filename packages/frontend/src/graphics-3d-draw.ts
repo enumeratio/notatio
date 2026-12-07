@@ -258,6 +258,7 @@ function lines(
   entry: Entry,
   at: (p: Triple) => Projected | undefined,
   known: readonly (Projected | undefined)[] | undefined,
+  bias: number,
   out: Drawable[],
 ): void {
   const o = optionsOfBox(entry.node);
@@ -266,7 +267,7 @@ function lines(
   const pts = projected.filter((p): p is Projected => p !== undefined);
   if (pts.length < 2) return;
   if (o.Role === "Mesh") {
-    meshSegments(o, pts, out);
+    meshSegments(o, pts, bias, out);
     return;
   }
   const colors = strings(o.VertexColors);
@@ -302,14 +303,22 @@ function lines(
  */
 export const MESH_DEPTH_BIAS = 0.02;
 
-/** A mesh line on a surface, one segment at a time: each sorts among the faces on its own depth, nudged by `MESH_DEPTH_BIAS`. */
-function meshSegments(o: Options, pts: readonly Projected[], out: Drawable[]): void {
+/**
+ * How many cells' depth extent a mesh line is nudged by, at least `MESH_DEPTH_BIAS`: a line lies on its face, and the
+ * face sorts on its corners' mean depth, which differs from the line's by up to the face's own depth extent. A coarse
+ * grid (a 3 by 4 `ListPlot3D` with `Mesh -> Full`) has faces far larger than the fixed nudge, and seen from above every
+ * face's depth is nearly the same, so the line has to win a near tie rather than a gap.
+ */
+export const MESH_BIAS_CELLS = 1.5;
+
+/** A mesh line on a surface, one segment at a time: each sorts among the faces on its own depth, nudged by `bias`. */
+function meshSegments(o: Options, pts: readonly Projected[], bias: number, out: Drawable[]): void {
   const width = typeof o.Thickness === "number" ? o.Thickness : 0.7;
   const opacity = ` stroke-opacity="${n2(typeof o.Opacity === "number" ? o.Opacity : MESH_LINE_OPACITY)}"`;
   for (let k = 0; k + 1 < pts.length; k++) {
     const [a, b] = [pts[k]!, pts[k + 1]!];
     out.push({
-      depth: (a[2] + b[2]) / 2 + MESH_DEPTH_BIAS,
+      depth: (a[2] + b[2]) / 2 + bias,
       svg: `<path d="M${a[0].toFixed(2)} ${a[1].toFixed(2)}L${b[0].toFixed(2)} ${b[1].toFixed(2)}" stroke="${typeof o.Color === "string" ? o.Color : MESH_LINE_INK}" stroke-width="${n2(width)}"${opacity} stroke-linecap="round" fill="none"/>`,
     });
   }
@@ -424,6 +433,19 @@ export function graphics3dSvg(box: Box, view: Graphics3dView = {}): string {
     return found;
   };
 
+  // The nudge a mesh line gets scales with the faces it lies on: the mean depth extent of a face of this figure.
+  const extents: number[] = [];
+  for (const entry of entries) {
+    const rings: unknown = entry.node[0] === "Polygon3DBox" ? optionsOfBox(entry.node).Indices : undefined;
+    const known = entry.vertices && projectedVertices(entry.vertices);
+    if (known === undefined || !Array.isArray(rings)) continue;
+    for (const ring of rings) {
+      const depths = (numbers(ring) ?? []).flatMap((i) => (known[i] === undefined ? [] : [known[i]![2]]));
+      if (depths.length > 0) extents.push(Math.max(...depths) - Math.min(...depths));
+    }
+  }
+  const meshBias = Math.max(MESH_DEPTH_BIAS, MESH_BIAS_CELLS * (extents.length > 0 ? mean(extents) : 0));
+
   const layers: Record<"under" | "main" | "over", Drawable[]> = { under: [], main: [], over: [] };
   let labels = "";
   for (const entry of entries) {
@@ -438,7 +460,7 @@ export function graphics3dSvg(box: Box, view: Graphics3dView = {}): string {
         cuboidFaces(entry, frame, at, layer);
         break;
       case "Line3DBox":
-        lines(entry, at, known, layer);
+        lines(entry, at, known, meshBias, layer);
         break;
       case "Point3DBox":
         dots(entry, at, layer);
@@ -454,11 +476,11 @@ export function graphics3dSvg(box: Box, view: Graphics3dView = {}): string {
   const axes = flags.some(Boolean) ? axesSvg(cam, flags, frame.range, o) : { edges: "", labels: "" };
   const body =
     axes.edges +
-    axes.labels +
     labels +
     byDepth(layers.under) +
     byDepth(layers.main) +
     layers.over.map((d) => d.svg).join("") +
+    axes.labels +
     legendSvg(frame.width, o.PlotLegends) +
     titleSvg(frame) +
     hoverSvg(frame, view.hover);
