@@ -148,8 +148,8 @@ test("declines an unconstrained Sqrt whose domain splits into two disjoint rays"
   expect(evalJson(expr)).toEqual(expr);
 });
 
-test("declines more than one variable", () => {
-  const expr = ["Minimize", ["Add", ["Power", "x", 2], ["Power", "y", 2]], ["List", "x", "y"]];
+test("declines more than one variable unless a definite quadratic", () => {
+  const expr = ["Minimize", ["Add", ["Power", "x", 3], ["Power", "y", 2]], ["List", "x", "y"]];
   expect(evalJson(expr)).toEqual(expr);
 });
 
