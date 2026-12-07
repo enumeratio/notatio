@@ -7,7 +7,7 @@
 
 import type { Gpu } from "./gpu.ts";
 import { type Graphics3dFrame, cameraMatrix } from "./graphics-3d-frame.ts";
-import { LIT_GLSL, lightingGlsl } from "./graphics-3d-lighting.ts";
+import { LIGHTING_SCHEMES, LIT_GLSL, lightingGlsl, lightingSchemeOf } from "./graphics-3d-lighting.ts";
 import type { MarkBatch, Scene, TriangleBatch } from "./graphics-3d-scene.ts";
 import { compileProgram } from "./webgl.ts";
 
@@ -78,6 +78,8 @@ ${lightingGlsl()}
 ${body}`;
 
 const SURFACE_FRAGMENT = FLAT_FRAGMENT(`uniform float uOpacity;
+// 1 for Lighting -> None: a face shows its own color.
+uniform float uFlat;
 in vec3 vNormal;
 in vec4 vColor;
 out vec4 outColor;
@@ -85,7 +87,7 @@ void main() {
   vec3 n = normalize(vNormal);
   // Both sides of a surface are lit: the normal is turned to face the viewer.
   if (n.z < 0.0) n = -n;
-  float lit = ${LIT_GLSL};
+  float lit = mix(${LIT_GLSL}, 1.0, uFlat);
   float a = vColor.a * uOpacity;
   outColor = vec4(vColor.rgb * lit * a, a);
 }`);
@@ -417,10 +419,12 @@ export class Graphics3dRenderer {
       batches.toSorted((p, q) => batchDepth(matrix, p.centroid) - batchDepth(matrix, q.centroid));
 
     // Opaque primitives write depth, in any order.
+    const flat = LIGHTING_SCHEMES[lightingSchemeOf(frame.options.Lighting)].flat;
     this.#drawTriangles(
       scene.triangles.filter((b) => opaque(b.opacity)),
       matrix,
       rotation,
+      flat,
     );
     this.#drawSegments(
       scene.segments.filter((b) => opaque(b.opacity)),
@@ -439,7 +443,7 @@ export class Graphics3dRenderer {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
-    this.#drawTriangles(farFirst(scene.triangles.filter((b) => !opaque(b.opacity))), matrix, rotation);
+    this.#drawTriangles(farFirst(scene.triangles.filter((b) => !opaque(b.opacity))), matrix, rotation, flat);
     this.#drawSegments(farFirst(scene.segments.filter((b) => !opaque(b.opacity))), matrix, [width, height], scale);
     this.#drawPoints(farFirst(scene.points.filter((b) => !opaque(b.opacity))), matrix, [width, height], scale);
 
@@ -458,7 +462,7 @@ export class Graphics3dRenderer {
     return !gl.isContextLost();
   }
 
-  #drawTriangles(batches: readonly TriangleBatch[], matrix: Float32Array, rotation: Float32Array): void {
+  #drawTriangles(batches: readonly TriangleBatch[], matrix: Float32Array, rotation: Float32Array, flat: boolean): void {
     const gl = this.#gl;
     const shader = this.#surface!;
     const resources = this.#resources!;
@@ -466,6 +470,7 @@ export class Graphics3dRenderer {
     gl.useProgram(shader.program);
     gl.uniformMatrix4fv(shader.uniform("uMatrix"), false, matrix);
     gl.uniformMatrix3fv(shader.uniform("uRotation"), false, rotation);
+    gl.uniform1f(shader.uniform("uFlat"), flat ? 1 : 0);
     gl.bindVertexArray(resources.vertexArray);
     for (const batch of batches) {
       gl.uniform1f(shader.uniform("uOpacity"), batch.opacity);

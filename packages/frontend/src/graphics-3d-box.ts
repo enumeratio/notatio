@@ -27,6 +27,8 @@ import { type GraphicsLook } from "./directives.ts";
 import { minMax, type Triple } from "./extent.ts";
 import { heightFieldParts, heightFieldPrimitives } from "./height-field.ts";
 import { type MeshSetting } from "./mesh-lines.ts";
+import type { Shading } from "./mesh-levels.ts";
+import type { LightingScheme } from "./graphics-3d-lighting.ts";
 import { type Bounds, OPEN } from "./range-cut.ts";
 import { fenceWindow } from "./plot-range.ts";
 import { type Gradient, sampleGradient } from "./palettes.ts";
@@ -72,8 +74,25 @@ export interface Graphics3dOptions extends ColorOptions {
   boxRatios?: "Automatic" | readonly [number, number, number];
   /** `Mesh`: the lines of constant parameter a surface draws. */
   mesh?: MeshSetting;
-  /** `MeshStyle`: how the mesh lines look. */
-  meshStyle?: GraphicsLook;
+  /** `MeshStyle`: how the mesh lines look, one look for each mesh function, cycled. */
+  meshStyles?: readonly GraphicsLook[];
+  /**
+   * `MeshFunctions`: each function's value at a point's arguments as they are, in the head's order: `(x, y, z)` on a
+   * height field, `(x, y, z, u, v)` on a parametric surface and a radius after them on the heads that have one.
+   */
+  meshFunctions?: (raw: readonly number[]) => readonly number[];
+  /** `MeshShading`: the colors of the bands between the mesh lines. */
+  meshShading?: Shading;
+  /** `Exclusions`: each excluded curve's function at a point's arguments (as `meshFunctions`'); a face the curve crosses is left out. */
+  exclusions?: (raw: readonly number[]) => readonly number[];
+  /** `ClippingStyle`: the look of the cap drawn where a face was cut at the `PlotRange`; absent draws none. */
+  clipping?: GraphicsLook;
+  /** `Lighting`: the named scheme the faces are lit by; absent is the neutral light. */
+  lighting?: LightingScheme;
+  /** `Filling`: walls from the surface's boundary down to the box's bottom or top, the axis, or a height. */
+  filling?: "Bottom" | "Top" | "Axis" | number;
+  /** `FillingStyle`: the look of the walls. */
+  fillingStyle?: GraphicsLook;
   /** `PlotStyle`: one look for every surface, or one each, cycled. */
   plotStyle?: readonly GraphicsLook[];
   /** `PlotRange`: where each axis is cut; `Automatic` for z drops outliers, `All` (absent) keeps every sample. */
@@ -115,6 +134,7 @@ export function chrome(
     Description: description,
     ...(o.title && { PlotLabel: o.title }),
     ...(o.boxed === false && { Boxed: false }),
+    ...(o.lighting !== undefined && { Lighting: o.lighting }),
     ...(o.axesLabel?.some((t) => t) && { AxesLabel: o.axesLabel.map((t) => t ?? "") }),
     ...(typeof o.boxRatios === "object" && { BoxRatios: [...o.boxRatios] }),
   };
@@ -227,12 +247,12 @@ export function surfaceBox(
       mesh: o.mesh ?? "None",
       bounds,
       margin: o.regionMargin,
-      meshStyle: o.meshStyle,
+      ...flatsOf(o, range),
     });
     const opacity = look?.opacity ?? (grids.length > 1 ? 0.85 : undefined);
     return graphicsComplex3d(
       parts.points,
-      heightFieldPrimitives(parts, { ...(opacity !== undefined && { Opacity: opacity }) }, o.meshStyle),
+      heightFieldPrimitives(parts, { ...(opacity !== undefined && { Opacity: opacity }) }, o.meshStyles, flatLooks(o)),
     );
   });
 
@@ -245,6 +265,23 @@ export function surfaceBox(
   }
   return graphics3d(complexes, options);
 }
+
+/** What a height field is told beyond its grid and colors: its mesh functions and shading, exclusions, caps and filling. */
+function flatsOf(o: Graphics3dOptions, range: readonly [Range, Range, Range]) {
+  const level =
+    o.filling === "Bottom" ? range[2][0] : o.filling === "Top" ? range[2][1] : o.filling === "Axis" ? 0 : o.filling;
+  return {
+    meshStyles: o.meshStyles,
+    meshFunctions: o.meshFunctions,
+    meshShading: o.meshShading,
+    exclusions: o.exclusions,
+    caps: o.clipping !== undefined,
+    fillTo: level,
+  };
+}
+
+/** The looks of a height field's caps and walls. */
+const flatLooks = (o: Graphics3dOptions) => ({ cap: o.clipping, filling: o.fillingStyle });
 
 /** The z window (in scaled space) of `values`: the given pair, the data trimmed of outliers for `Automatic`, else all of it. */
 function zWindow(
@@ -307,7 +344,7 @@ export function meshBox(grid: Grid, o: MeshOptions = {}): Box {
     },
     mesh: o.mesh ?? "None",
     bounds: boundsOf(o.plotRange, range),
-    meshStyle: o.meshStyle,
+    ...flatsOf(o, range),
   });
   const options = chrome(o, range, "Fit", defaults, description);
   if (o.colorLegend) {
@@ -324,7 +361,8 @@ export function meshBox(grid: Grid, o: MeshOptions = {}): Box {
             ...(o.wireframe && { Wireframe: true }),
             ...(look?.opacity !== undefined && { Opacity: look.opacity }),
           },
-          o.meshStyle,
+          o.meshStyles,
+          flatLooks(o),
         ),
       ),
     ],

@@ -24,7 +24,7 @@ import { optionsOf, withOptions } from "@notatio/formats";
 import { parseExpression, serializeExpression } from "@notatio/formats/expression";
 import { FRAME_HEIGHT, figureLayerOf, VALUE_FRAMES } from "./figure-frames.ts";
 import { renderBox } from "./box-render.ts";
-import { fieldSourcesOf, functionOptionOf, regionMarginOf } from "./field-margin.ts";
+import { fieldSourcesOf, functionOptionOf, levelOf, regionMarginOf } from "./field-margin.ts";
 import { plainJson } from "./graphics-rules.ts";
 import { GRADIENTS } from "./palettes.ts";
 import { type Primitive, primitivesOf } from "./primitives.ts";
@@ -1367,8 +1367,17 @@ const surfaceRange = (value: Json): Record<string, string> => {
   return Object.keys(named).length > 0 ? { "plot-range": JSON.stringify(named) } : {};
 };
 
+/** `Lighting -> Automatic | "Neutral" | None`: the named scheme the faces are lit by; `None` is flat color. */
+const lightingOption = (value: Json): Record<string, string> => {
+  const name = symOf(value) ?? strOf(value);
+  if (name === "Automatic") return {};
+  if (name === "Neutral" || name === "None") return { lighting: name };
+  return unread("Lighting", value, 'read are Automatic, "Neutral" and None; a list of light sources is not');
+};
+
 /** What a figure in space reads as options: its view, its chrome and its color. */
 const GRAPHICS_3D_OPTIONS = {
+  Lighting: lightingOption,
   PlotLabel: "label",
   ViewPoint: viewPointOption,
   Boxed: boxedOption,
@@ -1489,12 +1498,65 @@ const surfaceRegionFunction = (value: Json, head = "ParametricPlot3D"): Record<s
   };
 };
 
+/**
+ * A surface's `MeshFunctions -> [f, g, …]`: the mesh lines are level sets of each function of the point, an
+ * expression over the head's names or a `Function` of its arguments by position (one `Function` per entry, each with
+ * its own parameters). `Mesh` counts the levels, and a function is given the point as it is.
+ */
+const surfaceMeshFunctions = (value: Json, head = "ParametricPlot3D"): Record<string, string> => {
+  const entries = headOf(value) === "List" ? opsOf(value) : (tupleOf(value) ?? [value]);
+  const reads = entries.map((entry) => functionOptionOf(head, plainJson(entry as never)));
+  if (entries.length === 0 || reads.some((read) => read === undefined))
+    return unread(
+      "MeshFunctions",
+      value,
+      "read are a function, or a list of them, of the head's names or a Function of its arguments",
+    );
+  const bodies = reads.map((read) => plainJson(read!.body as never) as Json);
+  return {
+    "mesh-functions": epsil(["List", ...bodies] as Json),
+    ...(reads.some((read) => read!.params.length > 0) && {
+      "mesh-functions-vars": JSON.stringify(reads.map((read) => read!.params)),
+    }),
+  };
+};
+
+/**
+ * A surface's `Exclusions -> None | [a == b, …]`: the faces an excluded curve crosses are left out, so a pole or a
+ * branch cut is a gap and not a wall. Each equation is the function `a - b`, over the head's names, and its zero set
+ * the curve. `Automatic`, which asks the interval compile, is not read yet and is said.
+ */
+const surfaceExclusions = (value: Json): Record<string, string> => {
+  if (symOf(value) === "None") return {};
+  const listed = headOf(value) === "List" ? opsOf(value) : (tupleOf(value) ?? [value]);
+  const levels = listed.map((e) => levelOf(plainJson(e as never)));
+  if (symOf(value) === "Automatic" || levels.length === 0 || levels.some((l) => l === undefined))
+    return unread(
+      "Exclusions",
+      value,
+      "read are None and equations, a == b, alone or in a list; Automatic waits for the interval compile",
+    );
+  return { exclusions: epsil(["List", ...levels] as Json) };
+};
+
+/** A height field's `Filling -> Bottom | Top | Axis | z`: walls from the surface's boundary down to that height. */
+const surfaceFilling = (value: Json): Record<string, string> => {
+  const word = symOf(value);
+  if (word === "None" || word === "False") return {};
+  if (word === "Bottom" || word === "Top" || word === "Axis") return { filling: word };
+  const height = realOf(value);
+  return height === undefined
+    ? unread("Filling", value, "read are None, Bottom, Top, Axis and a height")
+    : { filling: String(height) };
+};
+
 /** `ColorFunctionScaling -> False`: a `ColorFunction` gets the point's own coordinates, not scaled to 0..1. */
 const colorScalingOption = (value: Json): Record<string, string> => (isOff(value) ? { "color-scaling": "false" } : {});
 
 /** What a parametric surface or curve reads as options. */
 const PARAMETRIC_3D_OPTIONS = {
   PlotLabel: "label",
+  Lighting: lightingOption,
   Axes: GRAPHICS_3D_OPTIONS.Axes,
   ViewPoint: viewPointOption,
   Boxed: boxedOption,
@@ -1506,7 +1568,11 @@ const PARAMETRIC_3D_OPTIONS = {
   PlotPoints: plotPoints3Option,
   PlotRange: surfaceRange,
   Mesh: meshOption(false),
+  MeshFunctions: surfaceMeshFunctions,
+  MeshShading: written("mesh-shading"),
   MeshStyle: written("mesh-style"),
+  Exclusions: surfaceExclusions,
+  ClippingStyle: written("clipping-style"),
   BoxRatios: boxRatiosOption,
 };
 
@@ -1515,7 +1581,11 @@ const HEIGHT_FIELD_OPTIONS = {
   ...GRAPHICS_3D_OPTIONS,
   PlotStyle: written("plot-style"),
   PlotRange: surfaceRange,
+  MeshShading: written("mesh-shading"),
   MeshStyle: written("mesh-style"),
+  ClippingStyle: written("clipping-style"),
+  Filling: surfaceFilling,
+  FillingStyle: written("filling-style"),
   BoxRatios: boxRatiosOption,
 };
 
@@ -1610,6 +1680,8 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
       RegionFunction: surfaceRegionFunction,
       PlotPoints: plotPoints3Option,
       Mesh: meshOption(false),
+      MeshFunctions: surfaceMeshFunctions,
+      Exclusions: surfaceExclusions,
     },
   },
   {

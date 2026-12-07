@@ -10,8 +10,13 @@ options:
   - AxesLabel
   - BoxRatios
   - Boxed
+  - ClippingStyle
   - ColorFunction
+  - Filling
+  - FillingStyle
+  - Lighting
   - Mesh
+  - MeshShading
   - MeshStyle
   - PlotLabel
   - PlotLegends

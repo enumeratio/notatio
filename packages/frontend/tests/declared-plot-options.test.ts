@@ -44,10 +44,12 @@ const BESIDE: Readonly<Record<string, string>> = {
   ColorFunctionScaling: "ColorFunction -> Hue(x)",
   FillingStyle: "Filling -> Axis",
   MeshStyle: "Mesh -> All",
+  MeshShading: "Mesh -> 3",
+  ClippingStyle: "PlotRange -> (0.1, 0.4)",
 };
 
 /** What every figure in space reads of its view and chrome. */
-const VIEW = { AxesLabel: '("x", "y", "z")', Boxed: "False", ViewPoint: "Top" };
+const VIEW = { AxesLabel: '("x", "y", "z")', Boxed: "False", Lighting: "None", ViewPoint: "Top" };
 
 const LIST_OPTIONS = { ...FRAME, ...NAMED, ScalingFunctions: '"Log"' };
 
@@ -56,10 +58,14 @@ const SURFACE = {
   ...VIEW,
   Axes: "False",
   BoxRatios: "(1, 1, 3)",
+  ClippingStyle: "Automatic",
   ColorFunction: '"Magma"',
   ColorFunctionScaling: "False",
+  Exclusions: "[x == 0.7]",
   Gpu: "20",
   Mesh: "None",
+  MeshFunctions: "[z]",
+  MeshShading: "[Red, Blue]",
   MeshStyle: "Red",
   PlotLabel: '"title"',
   PlotPoints: "(5, 6)",
@@ -73,7 +79,11 @@ const HEIGHT_FIELD = {
   ...VIEW,
   Axes: "False",
   BoxRatios: "(1, 1, 3)",
+  ClippingStyle: "Automatic",
   ColorFunction: '"Magma"',
+  Filling: "Bottom",
+  FillingStyle: "Red",
+  MeshShading: "[Red, Blue]",
   MeshStyle: "Red",
   PlotLabel: '"title"',
   PlotLegends: "True",
@@ -169,8 +179,10 @@ const PROBES: Readonly<Record<string, Probe>> = {
     options: {
       ...HEIGHT_FIELD,
       ColorFunctionScaling: "False",
+      Exclusions: "[x == 0.5]",
       Gpu: "20",
       Mesh: "None",
+      MeshFunctions: "[z]",
       PlotPoints: "(5, 6)",
       RegionFunction: "z > 0.3",
     },

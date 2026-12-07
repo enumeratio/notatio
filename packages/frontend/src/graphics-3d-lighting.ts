@@ -30,6 +30,21 @@ export const LIGHTING = {
   meshLinePush: 0.012,
 } as const;
 
+/**
+ * The named schemes `Lighting` chooses: `Neutral` is the constants above (and `Automatic`), `None` is flat color, a
+ * face showing its own color from every side. A scheme is the shares of ambient and diffuse light; the shader
+ * draws `None` by its `uFlat`, which is `flat` here.
+ */
+export const LIGHTING_SCHEMES = {
+  Neutral: { ambient: LIGHTING.ambient, diffuse: LIGHTING.diffuse, flat: false },
+  None: { ambient: 1, diffuse: 0, flat: true },
+} as const;
+
+export type LightingScheme = keyof typeof LIGHTING_SCHEMES;
+
+/** The scheme a drawing's `Lighting` option names; anything but `None` is the neutral light. */
+export const lightingSchemeOf = (lighting: unknown): LightingScheme => (lighting === "None" ? "None" : "Neutral");
+
 /** The light as a unit vector. */
 export function lightDirection(): Triple {
   const [x, y, z] = LIGHTING.direction;
@@ -41,12 +56,13 @@ export function lightDirection(): Triple {
  * How much of a face's color shows: `n` is its normal in view space. A surface is lit from both sides, so a
  * normal that faces away from the viewer is turned to face it first.
  */
-export function brightness(n: Triple): number {
+export function brightness(n: Triple, scheme: LightingScheme = "Neutral"): number {
   const length = Math.hypot(n[0], n[1], n[2]) || 1;
   const s = n[2] < 0 ? -1 : 1;
   const l = lightDirection();
   const d = (s * (n[0] * l[0] + n[1] * l[1] + n[2] * l[2])) / length;
-  return LIGHTING.ambient + LIGHTING.diffuse * Math.max(0, d);
+  const { ambient, diffuse } = LIGHTING_SCHEMES[scheme];
+  return ambient + diffuse * Math.max(0, d);
 }
 
 /** The shader's lit factor: the one expression `brightness` mirrors, held to it by a Node test. */
@@ -56,9 +72,13 @@ export const LIT_GLSL = "AMBIENT + DIFFUSE * max(dot(n, LIGHT), 0.0)";
  * How much of a face's color shows when its normal `n` is given in the drawn box's coordinates and `rotation` is
  * the view's turn (`Graphics3dFrame.rotation`): the painter's per-face light.
  */
-export function faceBrightness(n: Triple, rotation: readonly [Triple, Triple, Triple]): number {
+export function faceBrightness(
+  n: Triple,
+  rotation: readonly [Triple, Triple, Triple],
+  scheme: LightingScheme = "Neutral",
+): number {
   const turned = rotation.map((row) => row[0] * n[0] + row[1] * n[1] + row[2] * n[2]) as unknown as Triple;
-  return brightness(turned);
+  return brightness(turned, scheme);
 }
 
 /** `css` at `lit` of its strength, the rest black; a face lit in full keeps its own value. */

@@ -24,7 +24,7 @@ import {
 } from "./graphics-3d-frame.ts";
 import { minMax } from "./extent.ts";
 import { COLOR_SCALE, onPage } from "./plot-color.ts";
-import { faceBrightness, shaded } from "./graphics-3d-lighting.ts";
+import { faceBrightness, lightingSchemeOf, shaded } from "./graphics-3d-lighting.ts";
 import { ringNormal } from "./graphics-3d-scene.ts";
 
 export { graphics3dHome, type Graphics3dView };
@@ -201,7 +201,7 @@ function faceLight(frame: Graphics3dFrame, ring: readonly (Triple | undefined)[]
   if (units.some((u) => u === undefined)) return 1;
   const { sides } = frame;
   const drawn = (units as Triple[]).map((u): Triple => [u[0] * sides[0], u[1] * sides[1], u[2] * sides[2]]);
-  return faceBrightness(ringNormal(drawn), frame.rotation);
+  return faceBrightness(ringNormal(drawn), frame.rotation, lightingSchemeOf(frame.options.Lighting));
 }
 
 function cuboidFaces(
@@ -234,7 +234,8 @@ function cuboidFaces(
     [0, 1, 0],
     [-1, 0, 0],
   ];
-  const lit = (n: Triple): string => shaded(ink, faceBrightness(n, frame.rotation));
+  const lit = (n: Triple): string =>
+    shaded(ink, faceBrightness(n, frame.rotation, lightingSchemeOf(frame.options.Lighting)));
   const face = (ps: readonly Projected[], fill: string, d: number): Drawable => ({
     depth: d,
     svg: `<polygon points="${poly(ps)}" fill="${fill}" stroke="${EDGE}" stroke-width="0.5" stroke-linejoin="round"/>`,

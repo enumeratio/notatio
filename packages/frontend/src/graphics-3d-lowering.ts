@@ -21,6 +21,8 @@ import {
 import { type GraphicsLook, lookOf } from "./directives.ts";
 import { minMax, type Triple } from "./extent.ts";
 import { meshSettingOf } from "./mesh-lines.ts";
+import { CLIP_COLOR } from "./height-field.ts";
+import type { Shading } from "./mesh-levels.ts";
 
 /** The heads whose figures are `Graphics3DBox`es, drawn by `<graphics-3d-box>`. */
 export const GRAPHICS_3D_HEADS: readonly string[] = [
@@ -177,6 +179,34 @@ export function looksOf(text: string | undefined): GraphicsLook[] | undefined {
   return looks.every((look): look is GraphicsLook => look !== undefined) && looks.length > 0 ? looks : undefined;
 }
 
+/**
+ * `MeshShading` as the colors of its bands: a list of directives (a directive without a color keeps the face's own),
+ * or a matrix of them; `None` is a hole.
+ */
+export function meshShadingOf(text: string | undefined): Shading | undefined {
+  const written = jsonOf(text) as Json;
+  if (!Array.isArray(written) || written[0] !== "List") return undefined;
+  const entries = written.slice(1) as Json[];
+  const colorOfEntry = (entry: Json): string | null | undefined => (entry === "None" ? null : lookOf(entry)?.color);
+  const matrix = entries.length > 0 && entries.every((e) => Array.isArray(e) && e[0] === "List");
+  const rows = matrix ? entries.map((r) => (r as Json[]).slice(1).map(colorOfEntry)) : [entries.map(colorOfEntry)];
+  return rows.every((r) => r.length > 0) && rows.length > 0 ? { matrix, rows } : undefined;
+}
+
+/** `ClippingStyle` as the look of a cap: none for `None` (and absent), a neutral gray for `Automatic`, else the directive. */
+function clippingOf(text: string | undefined): GraphicsLook | undefined {
+  const written = jsonOf(text) as Json;
+  if (written === undefined || written === "None") return undefined;
+  return written === "Automatic" ? { color: CLIP_COLOR } : { color: CLIP_COLOR, ...lookOf(written) };
+}
+
+/** `filling`: `Bottom`, `Top`, `Axis`, or a height. */
+function fillingOf(text: string | undefined): Graphics3dOptions["filling"] {
+  const t = text?.trim();
+  if (t === "Bottom" || t === "Top" || t === "Axis") return t;
+  return number(t);
+}
+
 /** `PlotRange` as the surface's cut: the windows it names (`{"x": [lo, hi], "z": "Automatic"}`). */
 function plotRangeOf(text: string | undefined): PlotRangeSetting | undefined {
   const range = jsonOf(text);
@@ -196,9 +226,14 @@ export function graphics3dOptionsOf(settings: Graphics3dSettings): Graphics3dOpt
   const axesLabel = jsonOf(settings["axes-label"]);
   return {
     ...(settings["boxed"] === "false" && { boxed: false }),
+    ...((settings["lighting"] === "Neutral" || settings["lighting"] === "None") && { lighting: settings["lighting"] }),
     ...(Array.isArray(axesLabel) && { axesLabel: axesLabel.map(String) }),
     ...(settings["mesh"] !== undefined && { mesh: meshSettingOf(settings["mesh"]) }),
-    ...(looksOf(settings["mesh-style"]) && { meshStyle: looksOf(settings["mesh-style"])![0]! }),
+    ...(looksOf(settings["mesh-style"]) && { meshStyles: looksOf(settings["mesh-style"])! }),
+    ...(clippingOf(settings["clipping-style"]) && { clipping: clippingOf(settings["clipping-style"])! }),
+    ...(fillingOf(settings["filling"]) !== undefined && { filling: fillingOf(settings["filling"])! }),
+    ...(looksOf(settings["filling-style"]) && { fillingStyle: looksOf(settings["filling-style"])![0]! }),
+    ...(meshShadingOf(settings["mesh-shading"]) && { meshShading: meshShadingOf(settings["mesh-shading"])! }),
     ...(looksOf(settings["plot-style"]) && { plotStyle: looksOf(settings["plot-style"])! }),
     ...(plotRangeOf(settings["plot-range"]) && { plotRange: plotRangeOf(settings["plot-range"])! }),
     ...(boxRatiosOf(settings["box-ratios"]) && { boxRatios: boxRatiosOf(settings["box-ratios"])! }),
