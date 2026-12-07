@@ -32,14 +32,17 @@ seeAlso:
 ---
 
 The primitives are `Point`, `Line`, `Arrow`, `Polygon`, `Triangle`, `Text`, and the solids `Cuboid`,
-`Parallelepiped`, `Tetrahedron`, `Hexahedron`, `Prism` and `Pyramid`, alone or in a list. A directive
+`Parallelepiped`, `Tetrahedron`, `Hexahedron`, `Prism` and `Pyramid`, and the round ones `Sphere`,
+`Cylinder`, `Cone` and `Tube`, alone or in a list. A directive
 (`Red`, `Opacity(0.6)`, `Thick`, `PointSize(0.03)`, `EdgeForm(…)`, `FaceForm(…)`) holds for the
 primitives after it in its list. `Translate`, `Rotate` (an angle and an axis), `Scale` and
 `GeometricTransformation` (a matrix) move what they hold, and `GraphicsComplex(points, primitives)`
 names its points by number. The figure is drawn at true scale, in a cube that holds it; `Boxed -> False`
 leaves the frame out. A face is shaded by how it faces a fixed light.
 
-`Sphere`, `Cylinder`, `Cone` and `Tube` are not drawn yet, and the figure says so.
+A round primitive is a smooth mesh, welded at its seams and lit by its normals; `EdgeForm` does not
+outline it. A primitive that is not read (`Disk`, `Inset`, `Texture`, `BSplineSurface`, `InfinitePlane`) is named
+under the figure.
 
 A lone `Line` whose points are an expression is a curve the page evaluates:
 `Graphics3D(Line(KnotCurve(TorusKnot(2, 3))), Closed -> True)`. The nearer strand passes in front of
