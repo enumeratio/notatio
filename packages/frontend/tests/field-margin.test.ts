@@ -1,7 +1,7 @@
 // A predicate's margin is positive exactly where the predicate holds (the wiki's Speculative-Plotting, §3.1).
 
 import { expect, test } from "vite-plus/test";
-import { fieldSourcesOf, levelOf, marginOf, regionFunctionOf } from "../src/field-margin.ts";
+import { fieldSourcesOf, levelOf, marginOf, regionMarginOf } from "../src/field-margin.ts";
 
 const r2 = ["Add", ["Power", "x", 2], ["Power", "y", 2]];
 
@@ -57,12 +57,14 @@ test("a ContourPlot of equations samples their curves; of anything else, the fun
 });
 
 test("a RegionFunction is a predicate over the plot's variables, or a function of them", () => {
-  expect(regionFunctionOf(["Less", r2, 9])).toEqual({ margin: ["Subtract", 9, r2], params: [] });
-  expect(regionFunctionOf(["Function", ["Less", "u", "v"], "u", "v"])).toEqual({
+  expect(regionMarginOf("ContourPlot", ["Less", r2, 9])).toEqual({ margin: ["Subtract", 9, r2], params: [] });
+  expect(regionMarginOf("ContourPlot", ["Function", ["Less", "u", "v"], "u", "v"])).toEqual({
     margin: ["Subtract", "v", "u"],
     params: ["u", "v"],
   });
-  expect(regionFunctionOf(["Element", "x", "Integers"])).toBeUndefined();
+  expect(regionMarginOf("ContourPlot", ["Element", "x", "Integers"])).toBeUndefined();
+  // A Function binds at most the head's arguments: a field plot's are x, y and the value z.
+  expect(regionMarginOf("ContourPlot", ["Function", ["Less", "a", "b"], "a", "b", "c", "d"])).toBeUndefined();
 });
 
 // The margin's sign is the predicate's truth, sampled: the two are computed apart here.

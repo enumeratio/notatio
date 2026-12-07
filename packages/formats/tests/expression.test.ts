@@ -110,6 +110,18 @@ test("a conditional with both branches is a value; one branch stays an effect", 
   expect(parseExpression("If(x < 0, 1)").diagnostics[0]!.range).toEqual([0, 12]);
 });
 
+test("a Function is a value only as a declared option's value, or an entry of a list of them", () => {
+  const errors = (src: string) => parseExpression(src).errors;
+  const plot = "Plot3D(x * y, (x, 0, 1), (y, 0, 1), ";
+  expect(errors(`${plot}ColorFunction -> Function(Hue(c), a, b, c))`)).toEqual([]);
+  expect(errors("ContourPlot(x * y, (x, 0, 1), (y, 0, 1), RegionFunction -> Function(a < b, a, b))")).toEqual([]);
+  // Not an option the head declares (`Bogus`), nor in a call that declares none, nor nested in the value.
+  expect(errors(`${plot}Bogus -> Function(1, a))`)).toEqual(["Function is not allowed in an expression"]);
+  expect(errors("f(ColorFunction -> Function(1, a))")).toEqual(["Function is not allowed in an expression"]);
+  expect(errors(`${plot}ColorFunction -> Hue(Function(1, a)))`)).toEqual(["Function is not allowed in an expression"]);
+  expect(errors("Function(1, a)")).toEqual(["Function is not allowed in an expression"]);
+});
+
 test("a two-branch conditional prints back as written and evaluates on each branch", () => {
   const src = "-1 if x < 0 else x";
   const { json } = parseExpression(src, { ce });

@@ -38,7 +38,7 @@ const STATEMENT_HEADS = new Set([
   "Loop",
   "Return",
   "Print",
-  "Function", // a lambda is a definition, not a value we plot/substitute
+  "Function", // a lambda is a definition, not a value we plot/substitute, but see `functionOptionValues`
 ]);
 
 export interface ParseExpressionOptions {
@@ -192,6 +192,35 @@ export function withoutProgram<T>(json: T): T {
   return Array.isArray(fn) && fn[0] === "Program" && fn.length === 2 ? (fn[1] as T) : json;
 }
 
+/**
+ * The `Function`s a declared option's value may be (the wiki's Speculative-Plotting, §10.8): the value
+ * itself, or an entry of it when it is a list (`MeshFunctions -> [Function(…), z]`). A lambda anywhere
+ * else stays a statement.
+ */
+function functionOptionValues(json: unknown, optionsOf: (head: string) => ReadonlySet<string>): Set<unknown> {
+  const admitted = new Set<unknown>();
+  const callOf = (node: unknown): unknown[] | undefined => {
+    const fn = Array.isArray(node) ? node : (node as { fn?: unknown[] })?.fn;
+    return Array.isArray(fn) ? fn : undefined;
+  };
+  const admit = (value: unknown): void => {
+    if (headOf(value) === "Function") admitted.add(value);
+    else if (headOf(value) === "List") for (const entry of callOf(value)!.slice(1)) admit(entry);
+  };
+  walk(json, (node) => {
+    const fn = callOf(node);
+    const head = fn?.[0];
+    if (fn === undefined || typeof head !== "string") return;
+    const options = optionsOf(head);
+    if (options.size === 0) return;
+    for (const arg of fn.slice(1)) {
+      const rule = callOf(arg);
+      if (rule?.[0] === "Rule" && rule.length === 3 && options.has(symOf(rule[1]) ?? "")) admit(rule[2]);
+    }
+  });
+  return admitted;
+}
+
 /** `If(c, a, b)`: a conditional with both branches is a value (`a if c else b`); one branch is an effect. */
 function isConditionalValue(n: unknown): boolean {
   const fn = Array.isArray(n) ? n : (n as { fn?: unknown[] })?.fn;
@@ -219,9 +248,17 @@ export function parseExpression(src: string, options?: ParseExpressionOptions): 
     const input = Array.isArray(n) ? n[1] : (n as { fn: unknown[] }).fn[1];
     if (headOf(input) === "Assign") cellBindings.add(input);
   });
+  const lambdas = functionOptionValues(json, options?.optionsOf ?? declaredOptions);
   walk(json, (n) => {
     const head = headOf(n);
-    if (head && STATEMENT_HEADS.has(head) && !allowed.has(head) && !cellBindings.has(n) && !isConditionalValue(n)) {
+    if (
+      head &&
+      STATEMENT_HEADS.has(head) &&
+      !allowed.has(head) &&
+      !cellBindings.has(n) &&
+      !isConditionalValue(n) &&
+      !lambdas.has(n)
+    ) {
       const at = (n as { sourceOffsets?: [number, number] }).sourceOffsets;
       found.push({ message: `${head} is not allowed in an expression`, ...(at ? { range: [at[0], at[1]] } : {}) });
     }

@@ -24,7 +24,7 @@ import { optionsOf, withOptions } from "@notatio/formats";
 import { parseExpression, serializeExpression } from "@notatio/formats/expression";
 import { FRAME_HEIGHT, figureLayerOf, VALUE_FRAMES } from "./figure-frames.ts";
 import { renderBox } from "./box-render.ts";
-import { fieldSourcesOf, regionFunctionOf } from "./field-margin.ts";
+import { fieldSourcesOf, regionMarginOf } from "./field-margin.ts";
 import { plainJson } from "./graphics-rules.ts";
 import { GRADIENTS } from "./palettes.ts";
 import { type Primitive, primitivesOf } from "./primitives.ts";
@@ -97,7 +97,9 @@ export interface VisualSymbol {
   readonly holdsOptions?: true;
   /** Whether the symbol draws these operands; where it does not, the head typesets as it did. */
   readonly when?: (ops: readonly MathJsonExpression[]) => boolean;
-  readonly options?: Readonly<Record<string, string | ((value: MathJsonExpression) => Record<string, string>)>>;
+  readonly options?: Readonly<
+    Record<string, string | ((value: MathJsonExpression, head?: string) => Record<string, string>)>
+  >;
   /** The head reads only the `options` it names: another name is reported, not read as its kebab-cased attribute. */
   readonly closed?: true;
   /** For a control: the shape of what it binds, which is how `reduce` reads it statically. */
@@ -580,9 +582,10 @@ const frameLabel = (value: Json): Record<string, string> => {
  * predicate's margin (`field-margin.ts`), and for a `Function` the parameters that stand for the
  * plot's variables; a predicate with no margin declines the plot.
  */
-const regionFunction = (value: Json): Record<string, string> => {
-  const region = regionFunctionOf(plainJson(value as never));
-  if (region === undefined) return { declined: "RegionFunction" };
+const regionFunction = (value: Json, head = "ContourPlot"): Record<string, string> => {
+  const region = regionMarginOf(head, plainJson(value as never));
+  // A third parameter is the field's value, which a region is not sampled over.
+  if (region === undefined || region.params.length > 2) return { declined: "RegionFunction" };
   return {
     "region-function": epsil(region.margin as Json),
     ...(region.params.length > 0 && { "region-function-vars": region.params.join(",") }),
@@ -2117,7 +2120,7 @@ export function lowerOptions(
   for (const [name, value] of Object.entries(options)) {
     const rule = symbol?.options?.[name];
     if (typeof rule === "function") {
-      const { [OPTION_ISSUES]: own, ...read } = rule(value);
+      const { [OPTION_ISSUES]: own, ...read } = rule(value, symbol?.head);
       if (own !== undefined) issues.push(own);
       Object.assign(attributes, read);
       if (headOf(value) === "Set" && Object.keys(read).length === 0) {
