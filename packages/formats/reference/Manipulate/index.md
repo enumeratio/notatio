@@ -2,12 +2,12 @@
 name: Manipulate
 domain: Graphics
 signature: Manipulate(...)
-summary: Wolfram's own Manipulate, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: An expression with controls for the variables it names, redrawn as they change.
 names:
   wolframIdentity: true
 signatures:
   - call: Manipulate(...)
-    description: Wolfram's own Manipulate, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: An expression with controls for the variables it names, redrawn as they change.
     library: enumeratio-formats
     type: (any*) -> any
 ---

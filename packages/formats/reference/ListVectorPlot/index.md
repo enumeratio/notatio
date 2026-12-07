@@ -2,7 +2,7 @@
 name: ListVectorPlot
 domain: Graphics
 signature: ListVectorPlot(data)
-summary: "Wolfram's ListVectorPlot, held inert: a vector field given as data, drawn as arrows."
+summary: A vector field given as data, drawn as arrows.
 names:
   wolframIdentity: true
 options:
@@ -19,7 +19,7 @@ seeAlso:
   - ListStreamPlot
 signatures:
   - call: ListVectorPlot(data)
-    description: "Wolfram's ListVectorPlot, held inert: a vector field given as data, drawn as arrows."
+    description: A vector field given as data, drawn as arrows.
     library: enumeratio-formats
     type: (any*) -> any
 ---

@@ -2,7 +2,7 @@
 name: GraphPlot
 domain: Graphics
 signature: GraphPlot(...)
-summary: Wolfram's own GraphPlot, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: A graph drawn as nodes and edges, laid out by the head; it takes a graph or a list of edges.
 names:
   wolframIdentity: true
 options:
@@ -14,7 +14,7 @@ optionValues:
     - false
 signatures:
   - call: GraphPlot(...)
-    description: Wolfram's own GraphPlot, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: A graph drawn as nodes and edges, laid out by the head; it takes a graph or a list of edges.
     library: enumeratio-formats
     type: (any*) -> any
 ---

@@ -2,12 +2,12 @@
 name: Circle
 domain: Graphics
 signature: Circle(...)
-summary: Wolfram's own Circle, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: A circle or an arc of one; it takes a center, then optionally a radius (or two, for an ellipse) and a pair of angles.
 names:
   wolframIdentity: true
 signatures:
   - call: Circle(...)
-    description: Wolfram's own Circle, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: A circle or an arc of one; it takes a center, then optionally a radius (or two, for an ellipse) and a pair of angles.
     library: enumeratio-formats
     type: (any*) -> any
 ---

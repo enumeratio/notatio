@@ -2,7 +2,7 @@
 name: DiscretePlot
 domain: Graphics
 signature: DiscretePlot(...)
-summary: Wolfram's own DiscretePlot, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: A function of an integer variable drawn as one stem for each value over a range; it takes the plot options.
 names:
   wolframIdentity: true
 options:
@@ -26,7 +26,7 @@ options:
   - Ticks
 signatures:
   - call: DiscretePlot(...)
-    description: Wolfram's own DiscretePlot, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: A function of an integer variable drawn as one stem for each value over a range; it takes the plot options.
     library: enumeratio-formats
     type: (any*) -> any
 ---

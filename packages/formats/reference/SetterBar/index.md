@@ -2,12 +2,12 @@
 name: SetterBar
 domain: Graphics
 signature: SetterBar(...)
-summary: Wolfram's own SetterBar, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: A control that sets a variable to one of a row of values.
 names:
   wolframIdentity: true
 signatures:
   - call: SetterBar(...)
-    description: Wolfram's own SetterBar, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: A control that sets a variable to one of a row of values.
     library: enumeratio-formats
     type: (any*) -> any
 ---

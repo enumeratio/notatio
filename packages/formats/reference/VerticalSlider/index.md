@@ -2,12 +2,12 @@
 name: VerticalSlider
 domain: Graphics
 signature: VerticalSlider(...)
-summary: Wolfram's own VerticalSlider, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: A control that picks a number from a range into a variable, drawn upright.
 names:
   wolframIdentity: true
 signatures:
   - call: VerticalSlider(...)
-    description: Wolfram's own VerticalSlider, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: A control that picks a number from a range into a variable, drawn upright.
     library: enumeratio-formats
     type: (any*) -> any
 ---

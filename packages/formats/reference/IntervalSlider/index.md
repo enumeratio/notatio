@@ -2,12 +2,12 @@
 name: IntervalSlider
 domain: Graphics
 signature: IntervalSlider(...)
-summary: Wolfram's own IntervalSlider, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: A control that picks a (low, high) pair from a range into a variable.
 names:
   wolframIdentity: true
 signatures:
   - call: IntervalSlider(...)
-    description: Wolfram's own IntervalSlider, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: A control that picks a (low, high) pair from a range into a variable.
     library: enumeratio-formats
     type: (any*) -> any
 ---

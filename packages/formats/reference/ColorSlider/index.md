@@ -2,12 +2,12 @@
 name: ColorSlider
 domain: Graphics
 signature: ColorSlider(...)
-summary: Wolfram's own ColorSlider, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: A control that picks a color from a gradient into a variable.
 names:
   wolframIdentity: true
 signatures:
   - call: ColorSlider(...)
-    description: Wolfram's own ColorSlider, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: A control that picks a color from a gradient into a variable.
     library: enumeratio-formats
     type: (any*) -> any
 ---

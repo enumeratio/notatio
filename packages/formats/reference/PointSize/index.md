@@ -2,7 +2,7 @@
 name: PointSize
 domain: Graphics
 signature: PointSize(d)
-summary: "Wolfram's PointSize, held inert: points are drawn with diameter d, a fraction of the figure's width."
+summary: Points are drawn with diameter d, a fraction of the figure's width.
 names:
   wolframIdentity: true
 seeAlso:
@@ -10,7 +10,7 @@ seeAlso:
   - Point
 signatures:
   - call: PointSize(d)
-    description: "Wolfram's PointSize, held inert: points are drawn with diameter d, a fraction of the figure's width."
+    description: Points are drawn with diameter d, a fraction of the figure's width.
     library: enumeratio-formats
     type: (any*) -> any
 ---
