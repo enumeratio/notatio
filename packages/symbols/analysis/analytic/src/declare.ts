@@ -14,6 +14,7 @@ import { declareHugeArguments } from "./huge-arguments.ts";
 import { declareInverseCompositions } from "./inverse-compositions.ts";
 import { declareHyperbolicExact } from "./hyperbolic-exact.ts";
 import { declareSimplifyIdentities } from "./simplify-identities.ts";
+import { declareBooleIntegrals } from "./boole-integrate.ts";
 import { declareTrigPowerIntegrals } from "./trig-power-integrals.ts";
 import { declareCarlson } from "./carlson.ts";
 import { declareDerivatives } from "./derivatives.ts";
@@ -249,6 +250,7 @@ export function declareAnalytic(ce: ComputeEngine): void {
   declareSimplifyIdentities(ce);
   declareDobinski(ce);
   declareTrigPowerIntegrals(ce);
+  declareBooleIntegrals(ce);
   declareHugeArguments(ce);
   declareInverseCompositions(ce);
   declareFourierTransform(ce);
