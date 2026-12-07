@@ -5,3 +5,7 @@ scaling-the-argument-scales-the-period	FunctionPeriod[Sin[Times[2, x]], x]	Pi	\t
 exp-is-not-periodic	FunctionPeriod[Exp[x], x]	0	\text{FunctionPeriod}[\exp (x),x]	0
 a-polynomial-is-not-periodic	FunctionPeriod[Power[x, 2], x]	0	\text{FunctionPeriod}\left[x^2,x\right]	0
 assuming-a-gt-0-functionperiod-sin-a-times-x-x	Assuming[Greater[a, 0], FullSimplify[FunctionPeriod[Sin[Times[a, x]], x]]]	(2*Pi)/a	\text{Assuming}[a>0,\text{FullSimplify}[\text{FunctionPeriod}[\sin (a x),x]]]	\frac{2 \pi }{a}
+a-sum-takes-the-lcm-of-its-periods	FunctionPeriod[Plus[Sin[Times[2, x]], Cos[Times[4, x]]], x]			
+a-product-reduces-to-a-sum	FunctionPeriod[Times[Sin[x], Cos[x]], x]			
+a-power-of-sine	FunctionPeriod[Power[Sin[x], 2], x]			
+rational-frequencies-have-a-common-period	FunctionPeriod[Plus[Sin[Divide[x, 2]], Sin[Divide[x, 3]]], x]			

@@ -6,4 +6,4 @@ exp-s-range-is-the-positive-reals	FunctionRange[Exp[x], x, y]	y > 0	\text{Functi
 functionrange-x-pow-2-minus-1-x-y	FunctionRange[Plus[Power[x, 2], -1], x, y]	y >= -1	\text{FunctionRange}\left[x^2-1,x,y\right]	y\geq -1	
 functionrange-x-pow-2-minus-4-x-y	FunctionRange[Plus[Power[x, 2], -4], x, y]	y >= -4	\text{FunctionRange}\left[x^2-4,x,y\right]	y\geq -4	
 functionrange-tan-x-x-y	FunctionRange[Tan[x], x, y]	True	\text{FunctionRange}[\tan (x),x,y]	\text{True}	
-a-quadratic-denominator-is-declined	FunctionRange[Divide[1, Plus[Power[x, 2], -1]], x, y]	y <= -1 || y > 0	\text{FunctionRange}\left[\frac{1}{x^2-1},x,y\right]	y\leq -1\lor y>0	disagree
+a-quadratic-denominator-s-range	FunctionRange[Divide[1, Plus[Power[x, 2], -1]], x, y]	y <= -1 || y > 0	\text{FunctionRange}\left[\frac{1}{x^2-1},x,y\right]	y\leq -1\lor y>0	disagree
