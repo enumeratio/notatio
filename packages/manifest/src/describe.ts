@@ -120,7 +120,10 @@ export function widestMember(type: string): string {
  */
 export function integerMember(type: string): string | undefined {
   return intersectionMembers(type).find(
-    (m) => /->\s*integer$/.test(m) && (parseParameters(m) ?? []).every((p) => p.type === "integer" && !p.optional),
+    // `broadcastable<integer>` maps over a list of integers: still an integer parameter.
+    (m) =>
+      /->\s*integer$/.test(m) &&
+      (parseParameters(m) ?? []).every((p) => /^(integer|broadcastable<integer>)$/.test(p.type) && !p.optional),
   );
 }
 

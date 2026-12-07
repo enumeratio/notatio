@@ -7,7 +7,7 @@ signatures:
   - call: AliquotSum(n)
     description: $s(n)=\sigma(n) - n$, the sum of the divisors of $|n|$ other than $|n|$ itself.
     library: enumeratio-number-theory
-    type: (integer) -> integer
+    type: (broadcastable<integer>) -> integer
 seeAlso:
   - Abundance
   - DivisorSigma

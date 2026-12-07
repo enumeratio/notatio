@@ -613,6 +613,16 @@ function unionMembers(type: string): string[] {
 /** `type` without the parentheses that wrap all of it, as a parameter's `(complex | infinity)?` leaves them. */
 function unwrapped(type: string): string {
   const t = type.trim();
+  // `broadcastable<T>` maps over a collection of `T`; a control draws the scalar.
+  if (t.startsWith("broadcastable<") && t.endsWith(">")) {
+    let angle = 0;
+    let closesAtEnd = true;
+    for (let i = "broadcastable".length; i < t.length - 1 && closesAtEnd; i++) {
+      if (t[i] === "<") angle++;
+      else if (t[i] === ">" && --angle === 0) closesAtEnd = false;
+    }
+    if (closesAtEnd) return unwrapped(t.slice("broadcastable<".length, -1));
+  }
   if (!t.startsWith("(") || !t.endsWith(")")) return t;
   let depth = 0;
   for (let i = 0; i < t.length - 1; i++) {

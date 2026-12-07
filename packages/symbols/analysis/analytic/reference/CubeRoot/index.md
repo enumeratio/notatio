@@ -7,7 +7,7 @@ signatures:
   - call: CubeRoot(x)
     description: the real cube root of x.
     library: "@notatio/analytic"
-    type: (number) -> number
+    type: (broadcastable<number>) -> number
 names:
   wolframIdentity: true
 bindings:

@@ -61,14 +61,12 @@ function evaluateFractionalPart(ce: ComputeEngine, x: Expression | undefined): E
 
 export function declareIntegerFractionalPart(ce: ComputeEngine): void {
   ce.declare("IntegerPart", {
-    signature: "(number) -> number",
-    broadcastable: true,
+    signature: "(broadcastable<number>) -> number",
     evaluate: (ops: readonly Expression[]) => evaluateIntegerPart(ce, ops[0]),
   });
 
   ce.declare("FractionalPart", {
-    signature: "(number) -> number",
-    broadcastable: true,
+    signature: "(broadcastable<number>) -> number",
     evaluate: (ops: readonly Expression[]) => evaluateFractionalPart(ce, ops[0]),
   });
 }

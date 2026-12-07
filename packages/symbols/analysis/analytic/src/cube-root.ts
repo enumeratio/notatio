@@ -15,8 +15,7 @@ function evaluateCubeRoot(ce: ComputeEngine, x: Expression | undefined, options:
 
 export function declareCubeRoot(ce: ComputeEngine): void {
   ce.declare("CubeRoot", {
-    signature: "(number) -> number",
-    broadcastable: true,
+    signature: "(broadcastable<number>) -> number",
     evaluate: (ops: readonly Expression[], options: EvalOptions) => evaluateCubeRoot(ce, ops[0], options),
   });
 }
