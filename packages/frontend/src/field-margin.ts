@@ -98,13 +98,13 @@ export interface FunctionOption {
  * The one reader of a function-valued option (`ColorFunction`, `MeshFunctions`, `RegionFunction`;
  * the wiki's Speculative-Plotting, §10.8) on `head`. The value is an expression over names, which
  * `params` leaves empty, or Wolfram's pure function, `Function(body, a, b, …)`, whose parameters bind
- * to `head`'s argument names by position. Undefined for a `Function` whose parameters are not names,
- * or that has more than `head` has arguments.
+ * to `head`'s argument names by position (`option`'s, where it has its own). Undefined for a `Function` whose
+ * parameters are not names, or that has more than `head` has arguments.
  */
-export function functionOptionOf(head: string, value: Json): FunctionOption | undefined {
+export function functionOptionOf(head: string, value: Json, option?: string): FunctionOption | undefined {
   if (headOf(value) !== "Function") return { body: value, params: [] };
   const [body, ...params] = argsOf(value);
-  const limit = functionNamesOf(head)?.args.length ?? 0;
+  const limit = functionNamesOf(head, option)?.args.length ?? 0;
   if (!params.every((p) => typeof p === "string") || params.length > limit) return undefined;
   return { body, params: params as string[] };
 }

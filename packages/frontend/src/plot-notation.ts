@@ -36,6 +36,7 @@ import {
 } from "./graphics-3d-lowering.ts";
 import { primitivesBoxOfSettings } from "./graphics-3d-primitives.ts";
 import { unsampledGraphics3dBox } from "./graphics-3d-box.ts";
+import { functionOptionsOf } from "./plot-sample.ts";
 import { complexPlotOptionsOf, unsampledComplexPlotBox } from "./complex-plot-box.ts";
 import type { Primitive } from "./primitives.ts";
 import { complexPlotSettingsOf, graphics3dSettingsOf, marksOfText, plotSettingsOf } from "./symbols.ts";
@@ -101,7 +102,8 @@ const graphics3dRule =
     const expr = plainJson([head, ...args] as never);
     const settings = graphics3dSettingsOf(expr as never);
     if (settings === undefined) return undefined;
-    if (head === "ListPlot3D") return listBoxOfSettings(settings);
+    // A list that reads a function of its points is sampled by a host that can compile it, as a surface is.
+    if (head === "ListPlot3D" && functionOptionsOf(settings).sources.length === 0) return listBoxOfSettings(settings);
     if (head === "ListPointPlot3D") return pointBoxOfSettings(settings);
     if (head === "ListLinePlot3D") return lineBoxOfSettings(settings);
     if (head === "Histogram3D") return histogramBoxOfSettings(settings);

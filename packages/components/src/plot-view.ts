@@ -23,6 +23,8 @@ import {
   fieldBoxOfData,
   LIST_VECTOR_HEADS,
   fieldBoxOfGrids,
+  COLOR_KIND,
+  functionOptionsOf,
   type FieldPaints,
   fieldPaintsOf,
   FieldRenderer,
@@ -647,12 +649,18 @@ export class PlotView {
     const raw = settings["expr"]?.trim();
     if (!raw || settings["declined"] !== undefined) return this.#clear();
     // A list of sources (a margin per region, a function per implicit curve) is sampled item by item.
-    const [loaded, region] = await Promise.all([
+    const colors = functionOptionsOf(settings, COLOR_KIND);
+    const [loaded, region, colorLoaded] = await Promise.all([
       plotFunctions(raw, settings["field"] === undefined ? {} : { each: true }),
       settings["region-function"] ? plotFunctions(settings["region-function"]) : undefined,
+      Promise.all(colors.sources.map((text) => plotFunctions(text.trim()))),
     ]);
     if (generation !== this.#generation) return;
     if (loaded.samplers.length === 0) return this.#clear();
+    // A `ColorFunction` of the value, compiled beside the plot's expression.
+    const read = colors.read(colorLoaded, [["z", 0]], this.host.bindings);
+    if ("unbound" in read) return this.#say(read);
+    const { colorFunction } = read;
     const free = loaded.plot.unknowns.filter((u) => !u.startsWith("_"));
     const vx = settings["xvar"] || free[0] || "x";
     const vy = settings["yvar"] || free.find((u) => u !== vx) || "y";
@@ -680,7 +688,7 @@ export class PlotView {
       const { xs, ys } = fieldAxes(head, over);
       const grids = loaded.samplers.map((sampler) => sampled(loaded, sampler, xs, ys));
       const inside = region?.samplers[0] && sampled(region, region.samplers[0], xs, ys);
-      return { box: fieldBoxOfGrids(head, over, grids, xs, ys, inside) as BoxNode, grids };
+      return { box: fieldBoxOfGrids(head, over, grids, xs, ys, inside, colorFunction) as BoxNode, grids };
     };
     const whole = boxOver(settings);
     // A zoomed view keeps the whole plot's levels and colors.

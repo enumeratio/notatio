@@ -25,6 +25,8 @@ import { minMax, type Triple } from "./extent.ts";
 import { categoryColors, plotPalette } from "./plot-color.ts";
 import { meshSettingOf } from "./mesh-lines.ts";
 import { CLIP_COLOR } from "./height-field.ts";
+import { heightFaceColors } from "./height-color.ts";
+import type { PointFunctions } from "./plot-sample.ts";
 import type { Shading } from "./mesh-levels.ts";
 
 /** The heads whose figures are `Graphics3DBox`es, drawn by `<graphics-3d-box>`. */
@@ -371,8 +373,8 @@ export function histogramBoxOfSettings(settings: Graphics3dSettings): Box | unde
   return barChart3dBox(heights, { ...graphics3dOptionsOf(settings), gap: 0 });
 }
 
-/** `ListPlot3D`: a height grid (or scattered triples, binned onto one) as a mesh. */
-export function listBoxOfSettings(settings: Graphics3dSettings): Box | undefined {
+/** `ListPlot3D`: a height grid (or scattered triples, binned onto one) as a mesh, its `ColorFunction` and `MeshFunctions` as `functions` read them. */
+export function listBoxOfSettings(settings: Graphics3dSettings, functions: PointFunctions = {}): Box | undefined {
   const parsed = jsonOf(settings["data"]);
   const points = triplesOf(parsed);
   const view = graphics3dOptionsOf(settings);
@@ -383,8 +385,30 @@ export function listBoxOfSettings(settings: Graphics3dSettings): Box | undefined
   const triples =
     points !== undefined && points.length !== TRIPLE && (parsed as unknown[][]).every((r) => r.length === TRIPLE);
   const heights = triples ? undefined : matrixOf(parsed);
-  const grid = heights ?? (points ? gridFromPoints(points, size, size).grid : undefined);
-  return grid && meshBox(grid, { ...view, zRange, wireframe: on(settings["wireframe"]), origin: heights ? 1 : 0 });
+  const binned = heights ? undefined : points ? gridFromPoints(points, size, size) : undefined;
+  const grid = heights ?? binned?.grid;
+  if (grid === undefined) return undefined;
+  const origin = heights ? 1 : 0;
+  const index = (n: number): number[] => Array.from({ length: n }, (_, k) => k + origin);
+  // The functions see the data's coordinates: a data matrix's are its indices, scattered points' their bins' positions.
+  const xs = binned?.xs ?? index(grid[0]!.length);
+  const ys = binned?.ys ?? index(grid.length);
+  const at = (axis: readonly number[], t: number): number => {
+    const k = Math.max(0, Math.min(axis.length - 1, t - origin));
+    const lo = Math.min(Math.floor(k), axis.length - 2);
+    return axis.length < 2 ? axis[0]! : axis[lo]! + (k - lo) * (axis[lo + 1]! - axis[lo]!);
+  };
+  const { colorFunction, meshFunctions } = functions;
+  return meshBox(grid, {
+    ...view,
+    zRange,
+    wireframe: on(settings["wireframe"]),
+    origin,
+    ...(meshFunctions && {
+      meshFunctions: (raw: readonly number[]) => meshFunctions([at(xs, raw[0]!), at(ys, raw[1]!), raw[2]!]),
+    }),
+    ...(colorFunction && { faceColor: heightFaceColors(colorFunction, grid, xs, ys, view) }),
+  });
 }
 
 /** `BarChart3D`: a matrix of heights (a flat list is one row) as bars. */

@@ -58,7 +58,11 @@ const NAMES: Readonly<Record<string, FunctionNames>> = {
   Plot: { coordinates: ["y"], args: ["x", "y"] },
   Plot3D: HEIGHT,
   ListPlot3D: HEIGHT,
-  ComplexPlot3D: HEIGHT,
+  // `z` and `f(z)` as Re, Im, Abs, Arg: the point's `(x, y, r, θ)` and the value's `(u, v, ρ, φ)`.
+  ComplexPlot3D: {
+    coordinates: ["x", "y", "r", "θ", "u", "v", "ρ", "φ"],
+    args: ["x", "y", "r", "θ", "u", "v", "ρ", "φ"],
+  },
   ParametricPlot3D: { coordinates: ["x", "y", "z"], args: ["x", "y", "z", "u", "v"] },
   SphericalPlot3D: { coordinates: ["x", "y", "z", "r"], args: ["x", "y", "z", "θ", "φ", "r"] },
   RevolutionPlot3D: { coordinates: ["x", "y", "z", "r"], args: ["x", "y", "z", "t", "θ", "r"] },
@@ -67,10 +71,19 @@ const NAMES: Readonly<Record<string, FunctionNames>> = {
   RegionPlot: FIELD,
 };
 
-/** The names `head`'s function-valued options are over; undefined for a head that reads none. */
-export const functionNamesOf = (head: string): FunctionNames | undefined => NAMES[head];
+/** What a field plot's `ColorFunction` is a function of: the value alone, scaled to 0..1 over the plot's values. */
+const VALUE: FunctionNames = { coordinates: ["z"], args: ["z"] };
+/** The options whose names are not their head's (`head.Option`): a field plot colors by value, and cuts by `(x, y, z)`. */
+const OPTION_NAMES: Readonly<Record<string, FunctionNames>> = {
+  "ContourPlot.ColorFunction": VALUE,
+  "DensityPlot.ColorFunction": VALUE,
+};
+
+/** The names `head`'s function-valued options are over, `option`'s where it has names of its own; undefined for a head that reads none. */
+export const functionNamesOf = (head: string, option?: string): FunctionNames | undefined =>
+  OPTION_NAMES[`${head}.${option}`] ?? NAMES[head];
 
 /** The names an option's value binds on `head`, so they are no wildcard and no control: its coordinates. */
 export function boundByOption(head: string, option: string): readonly string[] {
-  return FUNCTION_OPTIONS.has(option) ? (NAMES[head]?.coordinates ?? []) : [];
+  return FUNCTION_OPTIONS.has(option) ? (functionNamesOf(head, option)?.coordinates ?? []) : [];
 }

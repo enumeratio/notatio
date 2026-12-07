@@ -7,6 +7,7 @@ names:
   wolframIdentity: true
 options:
   - ColorFunction
+  - ColorFunctionScaling
   - ContourShading
   - Contours
   - FrameLabel
@@ -26,4 +27,4 @@ signatures:
     type: (any*) -> any
 ---
 
-`ContourPlot(f, (x, a, b), (y, c, d))` draws level curves of `f`, and `ContourPlot(f == g, …)` the curve where the two sides agree. `Contours` chooses the levels, `ContourShading -> True` fills the bands between them, `PlotLegends -> Automatic` adds a color bar for the levels, and `RegionFunction` keeps the plot to a region.
+`ContourPlot(f, (x, a, b), (y, c, d))` draws level curves of `f`, and `ContourPlot(f == g, …)` the curve where the two sides agree. `Contours` chooses the levels, `ColorFunction` names the gradient or is a function of the level, scaled to 0..1 over the plot (`Hue(z)`, or a `Function` of one parameter), `ContourShading -> True` fills the bands between them, `PlotLegends -> Automatic` adds a color bar for the levels, and `RegionFunction` keeps the plot to a region.

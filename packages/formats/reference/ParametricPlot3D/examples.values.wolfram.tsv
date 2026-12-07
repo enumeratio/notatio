@@ -30,3 +30,5 @@ color-function-number	ParametricPlot3D[List[Times[Plus[2, Cos[v]], Cos[u]], Time
 mesh-shading-checker	ParametricPlot3D[List[Times[Plus[2, Cos[v]], Cos[u]], Times[Plus[2, Cos[v]], Sin[u]], Sin[v]], List[u, 0, Times[2, Pi]], List[v, 0, Times[2, Pi]], Rule[PlotPoints, List[40, 24]], Rule[Mesh, List[8, 6]], Rule[MeshShading, List[List[Red, Blue], List[Blue, Red]]]]		
 mesh-functions	ParametricPlot3D[List[Times[Plus[2, Cos[v]], Cos[u]], Times[Plus[2, Cos[v]], Sin[u]], Sin[v]], List[u, 0, Times[2, Pi]], List[v, 0, Times[2, Pi]], Rule[PlotPoints, List[40, 24]], Rule[MeshFunctions, List[z, Plus[x, y]]], Rule[Mesh, 6]]		
 clipping-style	ParametricPlot3D[List[Times[Sin[t], Cos[p]], Times[Sin[t], Sin[p]], Cos[t]], List[t, 0, Pi], List[p, 0, Times[2, Pi]], Rule[PlotRange, List[List[-1, 1], List[-1, 1], List[-0.5, 0.5]]], Rule[Mesh, None], Rule[ClippingStyle, Directive[Red, Opacity[0.6]]]]		
+color-function-curve	ParametricPlot3D[List[Cos[t], Sin[t], t], List[t, 0, Times[4, Pi]], Rule[ColorFunction, Hue[t]]]		
+color-function-curve-function	ParametricPlot3D[List[Cos[t], Sin[t], t], List[t, 0, Times[4, Pi]], Rule[ColorFunction, Function[List[a, b, c, d], Hue[c]]]]		

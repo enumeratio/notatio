@@ -1,5 +1,6 @@
 import type { Box } from "@notatio/boxes";
 import {
+  argumentNames,
   barBoxOfSettings,
   type Clock,
   complexSurfaceBox,
@@ -9,6 +10,7 @@ import {
   debug,
   drawsOnGpu,
   evalGridGPU,
+  functionOptionsOf,
   getGpu,
   type Gpu,
   Graphics3dRenderer,
@@ -259,7 +261,7 @@ export class Graphics3DBoxElement extends LitElement {
     }
     switch (head) {
       case "ListPlot3D":
-        return listBoxOfSettings(figure.settings);
+        return this.#list(figure.settings, generation);
       case "ListPointPlot3D":
         return pointBoxOfSettings(figure.settings);
       case "ListLinePlot3D":
@@ -364,16 +366,34 @@ export class Graphics3DBoxElement extends LitElement {
     return drawn.box;
   }
 
-  /** |f| over a rectangle of the plane, each face colored by arg f: sampled on the GPU where it can be, else on the CPU. */
+  /** A grid of heights: its `ColorFunction` and `MeshFunctions` are compiled and read at its nodes, when it has them. */
+  async #list(settings: Settings, generation: number): Promise<Box | undefined> {
+    const plan = functionOptionsOf(settings);
+    const loaded = await Promise.all(plan.sources.map((text) => plotFunctions(text.trim(), { each: true })));
+    if (generation !== this.#generation) return undefined;
+    const read = plan.read(loaded, argumentNames("ListPlot3D"), this.bindings);
+    if ("unbound" in read) throw new Error(`no value for ${read.unbound.join(", ")}`);
+    return listBoxOfSettings(settings, read);
+  }
+
+  /**
+   * |f| over a rectangle of the plane, each face colored by arg f or by `ColorFunction`: sampled on the GPU where
+   * it can be, else on the CPU.
+   */
   async #complex(settings: Settings, generation: number): Promise<Box | undefined> {
     const sampled = await sampleComplexSettings(settings, this.bindings);
     if (generation !== this.#generation || sampled === undefined) return undefined;
     this.#usedGpu = sampled.gpu;
     const options = complexSurfaceOptionsOf(settings);
+    const plan = functionOptionsOf(settings);
+    const loaded = await Promise.all(plan.sources.map((text) => plotFunctions(text.trim(), { each: true })));
+    if (generation !== this.#generation) return undefined;
+    const read = plan.read(loaded, argumentNames("ComplexPlot3D"), this.bindings);
+    if ("unbound" in read) throw new Error(`no value for ${read.unbound.join(", ")}`);
     const { surface } = sampled;
     if (surface.xs.length > MAX_SURFACE_SAMPLES || surface.ys.length > MAX_SURFACE_SAMPLES)
-      this.#coarse = () => complexSurfaceBox(thinSurface(surface), options);
-    return complexSurfaceBox(surface, options);
+      this.#coarse = () => complexSurfaceBox(thinSurface(surface), options, read.colorFunction);
+    return complexSurfaceBox(surface, options, read.colorFunction);
   }
 
   /** A curve: its expression evaluated to a list of points. */
