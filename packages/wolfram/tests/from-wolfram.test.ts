@@ -337,7 +337,7 @@ test("names Wolfram spells for something ours spells differently", () => {
   expect(fromWolfram("PartitionsP[10]")).toEqual(["Count", ["IntegerPartitions", 10]]);
   expect(fromWolfram("Signature[List[2, 1, 3]]")).toEqual(["Sign", ["Permutation", ["List", 2, 1, 3]]]);
   expect(fromWolfram("ProductLog[-1, z]")).toEqual(["LambertW", "z", -1]);
-  expect(fromWolfram("UnsameQ[a, b]")).toEqual(["Not", ["Same", "a", "b"]]);
+  expect(fromWolfram("UnsameQ[a, b]")).toEqual(["NotSame", "a", "b"]);
   expect(fromWolfram("Insert[xs, y, 2]")).toEqual(["Insert", "xs", 2, "y"]);
   expect(fromWolfram("Residue[f, List[z, 0]]")).toEqual(["Residue", "f", "z", 0]);
 });

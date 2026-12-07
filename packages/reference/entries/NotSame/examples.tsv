@@ -1,0 +1,6 @@
+id	section	role	expr	expected	caption
+distinct-symbols			[NotSame, a, b]	True	Different symbols are not the same
+identical-symbols			[NotSame, a, a]	False	
+one-pair-repeats	Scope		[NotSame, a, b, a]	False	Every pair is compared, not just neighbours
+all-distinct	Scope		[NotSame, 1, 2, 3]	True	
+values-compared	Scope		[NotSame, [Reverse, [List, 1, 2]], [List, 2, 1]]	False	Operands are compared by value, as Same does
