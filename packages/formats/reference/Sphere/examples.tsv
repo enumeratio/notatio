@@ -1,2 +1,6 @@
-id	section	role	expr	expected	caption
-sphere	Basic		[Sphere, [Tuple, 0, 0, 0], 1]	[Sphere, [Tuple, 0, 0, 0], 1]	A unit sphere about the origin
+id	section	role	expr	expected	caption	boxes	wolfram.note	wolfram.skip
+sphere	Basic		[Sphere, [Tuple, 0, 0, 0], 1]	[Sphere, [Tuple, 0, 0, 0], 1]	A unit sphere about the origin			
+unit	Basic		[Graphics3D, [Sphere]]	[Graphics3D, [Sphere]]	Sphere() is the unit sphere at the origin, lit by the one light	{head: Graphics3DBox, marks: {Polygon3DBox: 1}}	The kernel answers a Graphics3D[...] picture, a drawing with no value a comparison can read.	true
+center-radius	Basic		[Graphics3D, [Sphere, [List, 1, 2, 3], 2]]	[Graphics3D, [Sphere, [List, 1, 2, 3], 2]]	A centre and a radius	{head: Graphics3DBox, marks: {Polygon3DBox: 1}}	The kernel answers a Graphics3D[...] picture, a drawing with no value a comparison can read.	true
+centers	Scope		[Graphics3D, [Sphere, [List, [List, 0, 0, 0], [List, 3, 0, 0]], 1]]	[Graphics3D, [Sphere, [List, [List, 0, 0, 0], [List, 3, 0, 0]], 1]]	A list of centres draws one sphere at each	{head: Graphics3DBox, marks: {Polygon3DBox: 2}}	The kernel answers a Graphics3D[...] picture, a drawing with no value a comparison can read.	true
+styled	Options		[Graphics3D, [List, Orange, [Sphere, [List, 0, 0, 0], 1], [Opacity, 0.5], Blue, [Sphere, [List, 1, 0, 0], 0.6]]]	[Graphics3D, [List, Orange, [Sphere, [List, 0, 0, 0], 1], [Opacity, 0.5], Blue, [Sphere, [List, 1, 0, 0], 0.6]]]	A directive colors the spheres after it; Opacity lets the nearer one show the farther	{head: Graphics3DBox, marks: {Polygon3DBox: 2}}	The kernel answers a Graphics3D[...] picture, a drawing with no value a comparison can read.	true
