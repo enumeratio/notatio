@@ -1,8 +1,8 @@
-id	section	role	expr	expected	caption	epsil.backOut	wolfram.kind	wolfram.note	sympy.kind	sympy.note
-2-over-17-lt-1-over-5-lt-1-over-10-times-pi			[Less, [Rational, 2, 17], [Rational, 1, 5], [Multiply, [Rational, 1, 10], Pi]]	True	A chained comparison decides exactly, mixing rationals and $\pi$					
-3-over-2-lt-5-over-3	Scope		[Less, [Rational, 3, 2], [Rational, 5, 3]]	True	Rationals compare exactly: $\frac{3}{2} < \frac{5}{3}$					
-1-lt-1-plus-128-times-10-pow-neg-16	Scope		[Less, 1, [Add, 1, [Multiply, 128, [Power, 10, -16]]]]	True	A difference far below double precision still counts, exactly					
-1-lt-1-plus-256-times-10-pow-neg-16	Scope		[Less, 1, [Add, 1, [Multiply, 256, [Power, 10, -16]]]]	True	Exact arithmetic separates 1 from a slightly larger number					
-pi-pow-exponentiale-lt-exponentiale-pow-pi	Scope		[Less, [Power, Pi, ExponentialE], [Power, ExponentialE, Pi]]	True						
-refine-sqrt-x-pow-2-x-lt-0	Properties		[Refine, [Sqrt, [Power, x, 2]], [Less, x, 0]]	[Negate, x]	Under the assumption $x<0$, $\sqrt{x^2}$ simplifies to $-x$					
-integrate-boole-1-lt-x-pow-2-plus-y-pow-2-lt-2	Properties		[Integrate, [Function, [Block, [Multiply, [Boole, [Less, 1, [Add, [Power, x, 2], [Power, y, 2]], 2]], [Power, x, 2]]], x, y], [Limits, x, NegativeInfinity, PositiveInfinity], [Limits, y, NegativeInfinity, PositiveInfinity]]	[Multiply, [Rational, 3, 4], Pi]		[Integrate, [Integrate, [Multiply, [Boole, [Less, 1, [Add, [Power, x, 2], [Power, y, 2]], 2]], [Power, x, 2]], [Tuple, y, NegativeInfinity, PositiveInfinity]], [Tuple, x, NegativeInfinity, PositiveInfinity]]			undefined-form	SymPy can't integrate the region: it leaves an Integral held, and its inner integral is wrong (it takes the condition as constant in the inner variable). Ours is held too; Wolfram integrates the region.
+id	section	role	expr	expected	caption	sympy.kind	sympy.note
+2-over-17-lt-1-over-5-lt-1-over-10-times-pi			[Less, [Rational, 2, 17], [Rational, 1, 5], [Multiply, [Rational, 1, 10], Pi]]	True	A chained comparison decides exactly, mixing rationals and $\pi$		
+3-over-2-lt-5-over-3	Scope		[Less, [Rational, 3, 2], [Rational, 5, 3]]	True	Rationals compare exactly: $\frac{3}{2} < \frac{5}{3}$		
+1-lt-1-plus-128-times-10-pow-neg-16	Scope		[Less, 1, [Add, 1, [Multiply, 128, [Power, 10, -16]]]]	True	A difference far below double precision still counts, exactly		
+1-lt-1-plus-256-times-10-pow-neg-16	Scope		[Less, 1, [Add, 1, [Multiply, 256, [Power, 10, -16]]]]	True	Exact arithmetic separates 1 from a slightly larger number		
+pi-pow-exponentiale-lt-exponentiale-pow-pi	Scope		[Less, [Power, Pi, ExponentialE], [Power, ExponentialE, Pi]]	True			
+refine-sqrt-x-pow-2-x-lt-0	Properties		[Refine, [Sqrt, [Power, x, 2]], [Less, x, 0]]	[Negate, x]	Under the assumption $x<0$, $\sqrt{x^2}$ simplifies to $-x$		
+integrate-boole-1-lt-x-pow-2-plus-y-pow-2-lt-2	Properties		[Integrate, [Function, [Block, [Multiply, [Boole, [Less, 1, [Add, [Power, x, 2], [Power, y, 2]], 2]], [Power, x, 2]]], x, y], [Limits, x, NegativeInfinity, PositiveInfinity], [Limits, y, NegativeInfinity, PositiveInfinity]]	[Multiply, [Rational, 3, 4], Pi]		undefined-form	SymPy can't integrate the region: it leaves an Integral held, and its inner integral is wrong (it takes the condition as constant in the inner variable). Ours is held too; Wolfram integrates the region.
