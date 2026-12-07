@@ -1,35 +1,18 @@
-// A polar plot as a `GraphicsBox`: (θ, r) samples lower to a curve in Cartesian coordinates (a
-// `LineBox`, a `PolygonBox` when filled, a `PointBox` for a list's markers), with the outer radius
-// as `PlotRange` and the grid as `PolarAxes`. Equal aspect (a circle stays a circle) and no
-// randomness, so the output is deterministic. The element layer evaluates r(θ) with the compute
-// engine and hands this module plain numbers, exactly as contour.ts takes a sampled grid.
+// A polar plot as the ordinary 2-D curve plot of its Cartesian points: (θ, r) samples lower to
+// series that `plotBox` draws as it draws `Plot` and `ParametricPlot` (axes, ticks, the data's own
+// extent as `PlotRange`, equal scales). The rings and spokes of a polar grid are drawn only where
+// `PolarAxes` or `PolarGridLines` ask. No randomness, so the output is deterministic. The element
+// layer evaluates r(θ) with the compute engine and hands this module plain numbers, exactly as
+// contour.ts takes a sampled grid.
 
-import {
-  type Box,
-  type BoxNode,
-  graphics,
-  graphicsOf,
-  isNode,
-  line,
-  type Options,
-  type OptionValue,
-  optionsOfBox,
-  point,
-  polygon,
-  style,
-  tag,
-} from "@notatio/boxes";
-import type { Edge } from "./graphics-rules.ts";
+import { type Box, type BoxNode, graphics, optionsOfBox } from "@notatio/boxes";
 import type { GraphicsLook } from "./directives.ts";
-import { label, lookStroke, NOTE_LINE, noteLines, type PlotFrame } from "./plot-box.ts";
+import { label, type PlotOptions, type PlotPoint, type PlotSeries, plotBox } from "./plot-box.ts";
 import { categoryColors, plotPalette } from "./plot-color.ts";
 import { budgeted, runsThrough, samplesFor } from "./plot.ts";
-import { svg } from "./svg-draw.ts";
-import type { DisplayList, GraphicsPrimitive, MarkItem } from "./tiles-canvas.ts";
+import type { Point, Primitive } from "./primitives.ts";
 
-const ACCENT = "var(--notatio-accent, var(--vp-c-brand-1, #d97706))";
 const AXIS = "var(--notatio-border, var(--vp-c-divider, currentColor))";
-const FG = "var(--notatio-fg, currentColor)";
 
 export interface PolarPoint {
   theta: number;
@@ -60,29 +43,7 @@ export function samplePolar(f: (theta: number) => number, t0: number, t1: number
   });
 }
 
-export interface PolarPlotOptions {
-  width?: number;
-  height?: number;
-  /** Draw the polar grid: rings plus 30° spokes (default true). */
-  axes?: boolean;
-  /** Close the path back to its first point (default false). */
-  closed?: boolean;
-  /** Fill the enclosed region under the curve (default false). */
-  filled?: boolean;
-  /** Draw a dot at each sample -- the ListPolarPlot look (default false). */
-  markers?: boolean;
-  /** Explicit outer radius; otherwise the largest sampled |r|. */
-  max?: number;
-  title?: string;
-  /** `PlotStyle`: each curve's look in order, cycled; what a look leaves out is the curve's own. */
-  styles?: readonly GraphicsLook[];
-  /** What the plot did not draw, said under it. */
-  notes?: readonly string[];
-  /** A zoomed view: the square of the plane shown (it clips what lies past it). Overrides the outer radius. */
-  window?: PolarWindow;
-}
-
-/** The square of the plane a zoomed polar plot shows. */
+/** The square of the plane a zoomed polar plot samples over. */
 export interface PolarWindow {
   readonly center: readonly [number, number];
   /** Half its side. */
@@ -122,12 +83,22 @@ export function samplePolarIn(
   return runs.flatMap((run, i) => [gap, ...samplePolar(radius, run.lo, run.hi, counts[i]!)]).slice(1);
 }
 
-const SIZE = 260;
-const PAD = 14;
-const CURVE_WIDTH = 1.6;
-const DOT_RADIUS = 2.2;
+const isFinitePoint = (p: PolarPoint): boolean => Number.isFinite(p.r) && Number.isFinite(p.theta);
 
-/** A "nice" ring radius: 1, 2 or 5 × a power of ten, at most `max`. */
+/** The angle between a polar grid's spokes: twelve in the turn. */
+const SPOKE_STEP = Math.PI / 6;
+/** Where the outer ring's radius is written: between two spokes, clear of the x-axis' numbers. */
+const RING_LABEL_ANGLE = Math.PI / 12;
+const RING_OPACITY = 0.35;
+const SPOKE_OPACITY = 0.2;
+/** The most rings a grid draws, so a window of any size has a bounded grid. */
+const MAX_RINGS = 50;
+/** The segments a ring is drawn in, clipped to the window piece by piece. */
+const RING_SEGMENTS = 180;
+/** The share of a fill's color that shows through, as a filled curve's. */
+const FILL_OPACITY = 0.18;
+
+/** A "nice" ring radius: 1, 2 or 5 × a power of ten, with about two rings to `max`. */
 function ringStep(max: number): number {
   if (!(max > 0) || !Number.isFinite(max)) return 1;
   const raw = max / 2;
@@ -136,27 +107,33 @@ function ringStep(max: number): number {
   return (norm >= 5 ? 5 : norm >= 2 ? 2 : 1) * mag;
 }
 
-const isFinitePoint = (p: PolarPoint): boolean => Number.isFinite(p.r) && Number.isFinite(p.theta);
+/** Which rings `PolarGridLines` draws: at nice radii (`Automatic`), or at the radii listed. */
+export type PolarGrid = "Automatic" | readonly number[];
 
-/** The runs of finite points in `points`: a non-finite one ends a run. */
-function finiteRuns(points: readonly PolarPoint[]): PolarPoint[][] {
-  const runs: PolarPoint[][] = [];
-  let run: PolarPoint[] = [];
-  for (const p of points) {
-    if (isFinitePoint(p)) run.push(p);
-    else if (run.length > 0) {
-      runs.push(run);
-      run = [];
-    }
-  }
-  if (run.length > 0) runs.push(run);
-  return runs;
+/** What a polar plot is drawn with besides the ordinary 2-D curve options. */
+export interface PolarPlotOptions {
+  /** The ordinary curve options (axes, ticks, window, aspect, title, styles): a polar plot takes them as `Plot` does. */
+  plot?: PlotOptions;
+  /** Close the path back to its first point (default false). */
+  closed?: boolean;
+  /** Fill the enclosed region of the curve (default false). */
+  filled?: boolean;
+  /** Draw a dot at each sample -- the ListPolarPlot look (default false). */
+  markers?: boolean;
+  /** The points are given data, not samples of a curve: the window holds every one. */
+  listed?: boolean;
+  /** `PolarAxes -> True`: the polar grid (rings, 30° spokes) and the outer ring's radius. */
+  polarAxes?: boolean;
+  /** `PolarGridLines`: rings and 30° spokes, faint; none when left out. */
+  polarGrid?: PolarGrid;
+  /** What the plot did not draw, said under it. */
+  notes?: readonly string[];
 }
 
 /**
- * Polar curves as a `GraphicsBox` (Wolfram's `PolarPlot`, or `ListPolarPlot` with `markers`): `curves`
- * is one list of points or several, each its own mark in its own color. Non-finite radii break a
- * path into subpaths, and every curve shares the one outer radius.
+ * Polar curves (`PolarPlot`, or `ListPolarPlot` with `markers`) as the 2-D curve plot of their
+ * Cartesian points: `curves` is one list of points or several, each its own series in its own color.
+ * A non-finite radius cuts the path, and the axes, ticks, window and aspect are `plotBox`'s.
  */
 export function polarPlotBox(
   curves: readonly PolarPoint[] | readonly (readonly PolarPoint[])[],
@@ -165,197 +142,149 @@ export function polarPlotBox(
   const each: readonly (readonly PolarPoint[])[] = Array.isArray(curves[0])
     ? (curves as readonly (readonly PolarPoint[])[])
     : [curves as readonly PolarPoint[]];
-  const finite = each.flatMap((points) => points.filter(isFinitePoint));
-  const rMax = opts.max && opts.max > 0 ? opts.max : finite.reduce((m, p) => Math.max(m, Math.abs(p.r)), 0) || 1;
-  const notes = noteLines(opts.notes);
-  const options: Record<string, OptionValue> = {
-    ImageSize: [opts.width ?? SIZE, (opts.height ?? SIZE) + NOTE_LINE * notes.length],
-    ViewKind: "fixed",
-    PolarAxes: opts.axes !== false,
-    ...(opts.title && { PlotLabel: opts.title }),
-    ...(notes.length > 0 && { Notes: notes }),
-  };
-  if (finite.length === 0 && !opts.window) return graphics([], options);
-  const { center = [0, 0], half = rMax } = opts.window ?? {};
-  options["PlotRange"] = [
-    [center[0] - half, center[0] + half],
-    [center[1] - half, center[1] + half],
-  ];
-  if (opts.window) options["Clipped"] = true;
-  if (finite.length === 0) return graphics([], options);
-
-  const xy = (p: PolarPoint): number[] => {
-    const c = polarToCartesian(p.theta, p.r);
-    return [c.x, c.y];
-  };
-  // One curve keeps the accent; several take the palette's categories, and a `PlotStyle` over either.
+  const plot = opts.plot ?? {};
   const palette = categoryColors(plotPalette(), each.length);
-  const items: Box[] = [];
+  const series: PlotSeries[] = [];
+  const styles: GraphicsLook[] = [];
+  const fills: Primitive[] = [];
   each.forEach((points, k) => {
-    const look = opts.styles?.length ? opts.styles[k % opts.styles.length]! : {};
-    const ink = look.color ?? (each.length === 1 ? ACCENT : palette[k]!);
-    const runs = finiteRuns(points);
-    if (opts.filled)
-      for (const seg of runs)
-        items.push(style(tag(polygon({ Points: seg.map(xy) }), "Fill"), { FaceForm: ink, Opacity: 0.18 }));
-    const breaks: number[] = [];
-    const closing = opts.closed || opts.filled;
-    const drawn = runs.map((seg, j) => (closing && j === runs.length - 1 ? [...seg, seg[0]!] : seg));
-    drawn.reduce((at, seg) => {
-      if (at > 0) breaks.push(at);
-      return at + seg.length;
-    }, 0);
-    const stroke = lookStroke(look, ink, CURVE_WIDTH);
-    items.push(
-      style(tag(line({ Points: drawn.flat().map(xy), ...(breaks.length > 0 && { Breaks: breaks }) }), "Series"), {
-        EdgeForm: stroke,
-      }),
-    );
-    if (opts.markers)
-      items.push(style(tag(point({ Points: points.filter(isFinitePoint).map(xy) }), "Series"), { FaceForm: ink }));
-  });
-  return graphics(items, options);
-}
-
-/** Whether `box` is a polar plot's `GraphicsBox`. */
-export const isPolarBox = (box: Box): boolean => {
-  const drawing = graphicsOf(box)?.box;
-  return drawing !== undefined && optionsOfBox(drawing).PolarAxes !== undefined;
-};
-
-const numbers = (value: unknown): number[] | undefined =>
-  Array.isArray(value) && value.every((v) => typeof v === "number") ? (value as number[]) : undefined;
-
-const solid = (color: string, width: number, opacity: number): Edge => ({ color, width, opacity, dashing: [] });
-
-/** Where a polar plot's square sits in its SVG: the canvas, the square's center and its half side, in px. */
-function polarGeometry(o: Options): { W: number; H: number; cx: number; cy: number; R: number } {
-  const [W, H] = (numbers(o.ImageSize) ?? [SIZE, SIZE]) as [number, number];
-  const top = typeof o.PlotLabel === "string" ? 26 : PAD;
-  const bottom = PAD + NOTE_LINE * noteLines(o.Notes).length;
-  return { W, H, cx: W / 2, cy: top + (H - top - bottom) / 2, R: Math.min(W / 2 - PAD, (H - top - bottom) / 2) };
-}
-
-/** The plane a polar plot box shows and how it maps to the SVG (y down), for a pointer to read. */
-export function polarFrameOf(box: BoxNode): PlotFrame | undefined {
-  const o = optionsOfBox(box);
-  const range = Array.isArray(o.PlotRange) ? (o.PlotRange as number[][]) : undefined;
-  const { cx, cy, R } = polarGeometry(o);
-  if (!range || !(R > 0)) return undefined;
-  const [c0, c1] = [(range[0]![0]! + range[0]![1]!) / 2, (range[1]![0]! + range[1]![1]!) / 2];
-  const h = (range[0]![1]! - range[0]![0]!) / 2;
-  return {
-    box: [cx - R, cy - R, cx + R, cy + R],
-    toData: (px, py) => [c0 + ((px - cx) / R) * h, c1 - ((py - cy) / R) * h],
-    toPixel: (x, y) => [cx + ((x - c0) / h) * R, cy - ((y - c1) / h) * R],
-  };
-}
-
-/** A polar plot box drawn as SVG: the grid, then the curve, then its title. */
-export function polarPlotBoxSvg(box: BoxNode): string {
-  const o = optionsOfBox(box);
-  const { W, H, cx, cy, R } = polarGeometry(o);
-  const marks: MarkItem[] = [];
-  const at = (x: number, y: number): [number, number] => [x, H - y];
-  // A zoomed plot's marks are cut to its square.
-  const clipped = o.Clipped === true;
-  const push = (mark: GraphicsPrimitive, look: MarkItem["style"]): void => {
-    marks.push({ address: [0, 0], at: [0, 0], mark, style: look, selected: false, ...(clipped && { clipped }) });
-  };
-  const range = Array.isArray(o.PlotRange) ? (o.PlotRange as number[][]) : undefined;
-  if (range && R > 0) {
-    const [c0, c1] = [(range[0]![0]! + range[0]![1]!) / 2, (range[1]![0]! + range[1]![1]!) / 2];
-    // The window's half side; the rings and spokes reach its farthest corner when it is off the origin.
-    const rMax = (range[0]![1]! - range[0]![0]!) / 2;
-    const reach = c0 || c1 ? Math.hypot(Math.abs(c0) + rMax, Math.abs(c1) + rMax) : rMax;
-    const px = (p: readonly number[]): [number, number] =>
-      at(cx + ((p[0]! - c0) / rMax) * R, cy - ((p[1]! - c1) / rMax) * R);
-    if (o.PolarAxes !== false) {
-      const step = ringStep(reach);
-      const origin = px([0, 0]);
-      for (let r = step; r <= reach + step * 1e-9; r += step)
-        push({ head: "Disk", radius: (r / rMax) * R, center: origin }, { edges: [solid(AXIS, 1, 0.35)] });
-      for (let k = 0; k < 12; k++) {
-        const a = (k * Math.PI) / 6;
-        push(
-          { head: "Line", points: [origin, px([reach * Math.cos(a), reach * Math.sin(a)])] },
-          { edges: [solid(AXIS, 1, 0.2)] },
-        );
+    const look = plot.styles?.length ? plot.styles[k % plot.styles.length]! : {};
+    const ink = look.color ?? palette[k]!;
+    // The finite points in runs: a point with no value ends one, and the next finite point starts another.
+    const runs: PlotPoint[][] = [];
+    let open = false;
+    for (const p of points) {
+      if (!isFinitePoint(p)) {
+        open = false;
+        continue;
       }
-      push(
-        {
-          head: "Text",
-          text: label(reach),
-          size: 10,
-          at: at(cx + R, cy - 4),
-          look: { anchor: "end", mono: true, opacity: 0.6 },
-        },
-        { color: FG, edges: [] },
-      );
+      if (!open) runs.push([]);
+      open = true;
+      runs.at(-1)!.push(polarToCartesian(p.theta, p.r));
     }
-    for (const it of box[1] as readonly Box[]) {
-      if (!isNode(it) || it[0] !== "StyleBox") continue;
-      const look = it[2] as Options;
-      const tagged = it[1] as Box;
-      if (!isNode(tagged) || tagged[0] !== "TagBox" || !isNode(tagged[1])) continue;
-      const prim = tagged[1] as BoxNode;
-      const p = optionsOfBox(prim);
-      const pts = Array.isArray(p.Points) ? p.Points.flatMap((q) => (numbers(q) ? [numbers(q)!] : [])) : [];
-      const color = typeof look.FaceForm === "string" ? look.FaceForm : undefined;
-      if (prim[0] === "PolygonBox")
-        push(
-          { head: "Polygon", points: pts.map(px) },
-          { ...(color && { color }), opacity: Number(look.Opacity ?? 1), edges: [] },
-        );
-      else if (prim[0] === "LineBox") {
-        const breaks = numbers(p.Breaks);
-        const e = Array.isArray(look.EdgeForm) ? look.EdgeForm[0] : undefined;
-        const [ink, width, opacity, dashing] = Array.isArray(e) ? e : [];
-        push(
-          { head: "Line", points: pts.map(px), ...(breaks && { breaks }) },
-          {
-            edges: [
-              {
-                ...solid(typeof ink === "string" ? ink : ACCENT, Number(width) || CURVE_WIDTH, Number(opacity ?? 1)),
-                dashing: numbers(dashing) ?? [],
-              },
-            ],
-          },
-        );
-      } else if (prim[0] === "PointBox")
-        for (const q of pts)
-          push({ head: "Disk", radius: DOT_RADIUS, center: px(q) }, { ...(color && { color }), edges: [] });
+    const closing = opts.closed || opts.filled;
+    const path = runs.flatMap((run, j): PlotPoint[] => {
+      const joined = closing && j === runs.length - 1 ? [...run, run[0]!] : run;
+      return j === 0 ? joined : [{ ...joined[0]!, cut: true }, ...joined.slice(1)];
+    });
+    if (opts.filled)
+      for (const run of runs)
+        fills.push({
+          kind: "polygon",
+          points: run.map((p): [number, number] => [p.x, p.y]),
+          look: { color: ink, opacity: FILL_OPACITY },
+        });
+    series.push({
+      points: path,
+      style: "line",
+      ...(opts.listed && { given: true }),
+      ...(k === 0 && opts.notes?.length && { notes: opts.notes }),
+    });
+    styles.push({ ...look, color: ink });
+    if (opts.markers) {
+      series.push({ points: runs.flat(), style: "points", given: true });
+      styles.push({ color: ink });
+    }
+  });
+  const build = (under: readonly Primitive[]): Box =>
+    plotBox(series, {
+      ...plot,
+      styles,
+      prolog: [...under, ...(plot.prolog ?? [])],
+      ...(fills.length > 0 && { fillMarks: fills }),
+    });
+  const drawn = build([]);
+  const range = optionsOfBox(drawn as BoxNode).PlotRange as [[number, number], [number, number]] | undefined;
+  if (range === undefined || (!opts.polarAxes && !opts.polarGrid)) return drawn;
+  // The grid is cut to the window, as the curves are.
+  const window: Window = { x: range[0], y: range[1] };
+  const under: Primitive[] = [];
+  // The rings and spokes reach the window's farthest corner.
+  const reach = Math.hypot(
+    Math.max(Math.abs(window.x[0]), Math.abs(window.x[1])),
+    Math.max(Math.abs(window.y[0]), Math.abs(window.y[1])),
+  );
+  const step = ringStep(reach);
+  const radii =
+    opts.polarGrid !== undefined && opts.polarGrid !== "Automatic"
+      ? opts.polarGrid.filter((r) => r > 0 && Number.isFinite(r)).slice(0, MAX_RINGS)
+      : Array.from({ length: Math.min(MAX_RINGS, Math.floor(reach / step + 1e-9)) }, (_, k) => (k + 1) * step);
+  const outer = Math.max(step, ...radii);
+  const faint = (opacity: number): GraphicsLook => ({ color: AXIS, opacity, thickness: { px: 1 } });
+  const lines = (points: readonly Point[], opacity: number): Primitive[] =>
+    clipRuns(points, window).map((run): Primitive => ({ kind: "line", points: run, look: faint(opacity) }));
+  for (const r of radii)
+    under.push(
+      ...lines(
+        Array.from({ length: RING_SEGMENTS + 1 }, (_, k): Point => {
+          const a = (2 * Math.PI * k) / RING_SEGMENTS;
+          return [r * Math.cos(a), r * Math.sin(a)];
+        }),
+        RING_OPACITY,
+      ),
+    );
+  for (let k = 0; k < 12; k++)
+    under.push(
+      ...lines(
+        [
+          [0, 0],
+          [reach * Math.cos(k * SPOKE_STEP), reach * Math.sin(k * SPOKE_STEP)],
+        ],
+        SPOKE_OPACITY,
+      ),
+    );
+  const at: Point = [outer * Math.cos(RING_LABEL_ANGLE), outer * Math.sin(RING_LABEL_ANGLE)];
+  if (opts.polarAxes && inside(at, window))
+    under.push({ kind: "text", text: label(outer), at, look: { opacity: 0.6, fontSize: 10 } });
+  const withGrid = build(under) as BoxNode;
+  return graphics(withGrid[1] as Box[], { ...optionsOfBox(withGrid), ...(opts.polarAxes && { PolarAxes: true }) });
+}
+
+/** The plane a plot shows: its x and y ranges. */
+interface Window {
+  readonly x: readonly [number, number];
+  readonly y: readonly [number, number];
+}
+
+const inside = (p: Point, w: Window): boolean => p[0] >= w.x[0] && p[0] <= w.x[1] && p[1] >= w.y[0] && p[1] <= w.y[1];
+
+/** The part of the segment `a`-`b` inside `w` (Liang-Barsky), or undefined when none of it is. */
+function clipSegment(a: Point, b: Point, w: Window): [Point, Point] | undefined {
+  let [t0, t1] = [0, 1];
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+  const edges: [number, number][] = [
+    [-dx, a[0] - w.x[0]],
+    [dx, w.x[1] - a[0]],
+    [-dy, a[1] - w.y[0]],
+    [dy, w.y[1] - a[1]],
+  ];
+  for (const [p, q] of edges) {
+    if (p === 0) {
+      if (q < 0) return undefined;
+    } else {
+      const t = q / p;
+      if (p < 0) t0 = Math.max(t0, t);
+      else t1 = Math.min(t1, t);
     }
   }
-  if (typeof o.PlotLabel === "string")
-    push(
-      { head: "Text", text: o.PlotLabel, size: 12, at: at(W / 2, 14), look: { anchor: "middle" } },
-      { color: FG, edges: [] },
-    );
-  const notes = noteLines(o.Notes);
-  notes.forEach((note, k) =>
-    push(
-      {
-        head: "Text",
-        text: note,
-        size: 9,
-        at: at(6, H - 3 - NOTE_LINE * (notes.length - 1 - k)),
-        look: { anchor: "start", opacity: 0.75 },
-      },
-      { color: FG, edges: [] },
-    ),
-  );
-  const list: DisplayList = { kind: "marks", view: "fixed", marks, links: [], complete: true };
-  return svg(
-    list,
-    W,
-    H,
-    { center: [W / 2, H / 2], extent: H / 2 },
-    { rounded: true, label: "polar plot", ...(clipped && { clip: [cx - R, cy - R, 2 * R, 2 * R] as const }) },
-  );
+  return t0 > t1
+    ? undefined
+    : [
+        [a[0] + t0 * dx, a[1] + t0 * dy],
+        [a[0] + t1 * dx, a[1] + t1 * dy],
+      ];
 }
 
-/** Render polar `points` as a curve on a polar grid: `polarPlotBox` drawn. */
-export function polarPlotSvg(points: readonly PolarPoint[], opts: PolarPlotOptions = {}): string {
-  return polarPlotBoxSvg(polarPlotBox(points, opts) as BoxNode);
+/** The runs of the path `points` that lie inside `w`, each as long as the path stays in. */
+function clipRuns(points: readonly Point[], w: Window): Point[][] {
+  const runs: Point[][] = [];
+  for (let i = 1; i < points.length; i++) {
+    const piece = clipSegment(points[i - 1]!, points[i]!, w);
+    if (piece === undefined) continue;
+    const last = runs.at(-1);
+    const end = last?.at(-1);
+    if (last && end && end[0] === piece[0][0] && end[1] === piece[0][1]) last.push(piece[1]);
+    else runs.push([piece[0], piece[1]]);
+  }
+  return runs;
 }

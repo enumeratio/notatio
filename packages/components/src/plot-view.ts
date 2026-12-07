@@ -44,11 +44,9 @@ import {
   type PolarCurves,
   type PolarPoint,
   slideInterval,
-  polarFrameOf,
   polarBoxOfSettings,
   polarCurvesOf,
   polarListOf,
-  polarPlotBoxSvg,
   primitivesOf,
   regionFunctionVars,
   type Primitive,
@@ -152,7 +150,6 @@ export function splitField(raw: string): [string, string] | undefined {
 export class PlotView {
   #generation = 0;
   #series: PlotSeries[] = [];
-  #polar: BoxNode | undefined;
   #diagram: BoxNode | undefined;
   #unwatch: (() => void) | undefined;
   #box: BoxNode | undefined;
@@ -260,7 +257,6 @@ export class PlotView {
     if (generation !== this.#generation) return;
     const f = complexFunction(json, settings["var"] || (kind === "contours" ? "z" : "x"));
     this.#unzoomable();
-    this.#polar = undefined;
     if (f === undefined) {
       // The evaluator reads a fixed set of heads; anything else has no figure here.
       this.#clear();
@@ -325,7 +321,7 @@ export class PlotView {
     this.#reset();
     this.#unzoomable();
     this.#series = [];
-    this.#polar = this.#box = undefined;
+    this.#box = undefined;
     this.#svg = "";
     this.host.requestUpdate();
   }
@@ -345,7 +341,6 @@ export class PlotView {
   #unzoomable(): void {
     this.#redo = undefined;
     this.#home = undefined;
-    this.#polar = undefined;
   }
 
   /** Stop following the clock, and forget a diagram. */
@@ -439,7 +434,6 @@ export class PlotView {
     else this.#unzoomable();
     this.#marked = marks;
     this.#styles = undefined;
-    this.#polar = undefined;
     this.#field = false;
     this.#rebuild(true);
     if (this.#window !== undefined) this.#redo?.(this.#window);
@@ -486,7 +480,6 @@ export class PlotView {
         this.#rebuild();
       };
     else this.#unzoomable();
-    this.#polar = undefined;
     this.#field = false;
     this.#rebuild(true);
     if (this.#window !== undefined) this.#redo?.(this.#window);
@@ -537,35 +530,34 @@ export class PlotView {
       whole = radii.map((radius) => samplePolar(radius, range[0], range[1], curves.count));
     }
     const markers = head === "ListPolarPlot" ? { markers: settings["markers"] !== "false" } : {};
-    this.#field = false;
-    this.#box = undefined;
+    const listed = head === "ListPolarPlot" ? { listed: true } : {};
+    this.#field = true;
+    this.#plane = true;
     this.#frame = undefined;
     const drawPolar = (window: PlotWindow | undefined): void => {
+      // A zoomed view samples the square that holds its window.
       const zoomed = window && {
         center: [(window.x[0] + window.x[1]) / 2, (window.y![0] + window.y![1]) / 2] as const,
-        half: (window.x[1] - window.x[0]) / 2,
+        half: Math.max(window.x[1] - window.x[0], window.y![1] - window.y![0]) / 2,
       };
       const shown =
         zoomed && radii
           ? radii.map((radius) => samplePolarIn(radius, range[0], range[1], zoomed, this.#pixels()))
           : whole;
-      this.#polar = polarBoxOfSettings(settings, shown, {
+      this.#box = polarBoxOfSettings(settings, shown, {
         ...markers,
+        ...listed,
         notes,
-        ...(zoomed && { window: zoomed }),
+        ...(window && { window }),
       }) as BoxNode;
-      this.#svg = polarPlotBoxSvg(this.#polar);
+      this.#draw();
     };
     drawPolar(undefined);
-    this.#home = this.#windowOf(this.#polar);
+    this.#home = this.#windowOf(this.#box);
     if (radii) {
-      this.#redo = (window) => {
-        drawPolar(window);
-        this.#finish();
-      };
+      this.#redo = drawPolar;
       if (this.#window !== undefined) drawPolar(this.#window);
     }
-    this.#finish();
   }
 
   /** The plane a plot box shows. */
@@ -610,7 +602,6 @@ export class PlotView {
     };
     const { x, y, options } = vectorOptionsOf(settings);
     this.#box = vectorPlotBox(field, x[0], x[1], y[0], y[1], options) as BoxNode;
-    this.#polar = undefined;
     this.#field = true;
     this.#draw();
   }
@@ -619,7 +610,6 @@ export class PlotView {
   #listed(box: unknown): void {
     this.#unzoomable();
     this.#series = [];
-    this.#polar = undefined;
     this.#frame = undefined;
     this.#box = box as BoxNode;
     this.#field = true;
@@ -634,7 +624,6 @@ export class PlotView {
   async #rasterize(head: string, settings: Readonly<Record<string, string>>, generation: number): Promise<void> {
     this.#unzoomable();
     this.#series = [];
-    this.#polar = undefined;
     this.#frame = undefined;
     const listed = fieldBoxOfData(head, settings);
     if (listed !== undefined) {
@@ -828,7 +817,7 @@ export class PlotView {
 
   /** The plot as a box, for an environment that draws boxes. */
   get box(): Box | undefined {
-    return this.#diagram ?? this.#polar ?? this.#box;
+    return this.#diagram ?? this.#box;
   }
 
   /** Whether the reader can zoom this plot: one sampled from an expression. */
@@ -850,7 +839,7 @@ export class PlotView {
 
   /** The plot area's geometry as drawn, polar or Cartesian. */
   get #geometry(): PlotFrame | undefined {
-    return this.#polar ? polarFrameOf(this.#polar) : this.#frame;
+    return this.#frame;
   }
 
   /** A pointer's place in the SVG's viewBox units. */
@@ -881,7 +870,7 @@ export class PlotView {
 
   /** Whether the view has a y-window of its own (a parametric or polar plot's), not the samples'. */
   get #fitsY(): boolean {
-    return this.#polar !== undefined || this.#plane || on(this.#settings["parametric"]);
+    return this.#plane || on(this.#settings["parametric"]);
   }
 
   /** `window`, or undefined once it shows the whole plot. */
@@ -973,7 +962,7 @@ export class PlotView {
 
   #onPointerMove = (e: PointerEvent): void => {
     if (this.#dragTo(e)) return;
-    if (this.#polar || this.#field || this.#diagram || this.#charted) return;
+    if (this.#field || this.#diagram || this.#charted) return;
     const svg = this.#liveSvg();
     if (!svg) return;
     // Map the pointer into viewBox units; the SVG scales to fit its box.

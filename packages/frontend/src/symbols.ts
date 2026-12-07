@@ -1001,6 +1001,29 @@ const polarMarkers = (value: Json): Record<string, string> => {
   return word === "None" ? { markers: "false" } : unread("PlotMarkers", value, "not Automatic or None");
 };
 
+/** `PolarAxes -> True` draws the polar grid and the outer ring's radius; `False` (the default) leaves them out. */
+const polarAxes = (value: Json): Record<string, string> => {
+  const word = (strOf(value) ?? symOf(value))?.toLowerCase();
+  return word === "true" || word === "false" ? { "polar-axes": word } : unread("PolarAxes", value, "not True or False");
+};
+
+/**
+ * `PolarGridLines`: `Automatic` (or `True`) draws rings at nice radii and 30-degree spokes, a list of
+ * radii rings at those radii, and `None` (the default) nothing.
+ */
+const polarGridLines = (value: Json): Record<string, string> => {
+  const word = symOf(value) ?? strOf(value);
+  if (word === "Automatic" || word === "True") return { "polar-grid": "auto" };
+  if (word === "None" || word === "False") return {};
+  const radii = entriesOf(value)?.map(realOf);
+  if (radii !== undefined && radii.length > 0 && radii.every((r) => r !== undefined && r > 0))
+    return { "polar-grid": radii.join(",") };
+  return unread("PolarGridLines", value, "not Automatic, None or a list of radii");
+};
+
+/** What a polar plot reads of the polar grid. */
+const POLAR_GRID_OPTIONS = { PolarAxes: polarAxes, PolarGridLines: polarGridLines } satisfies VisualSymbol["options"];
+
 /** The frame's options every 2-D plot and `Graphics` read alike. */
 const FRAME_OPTIONS = {
   Axes: axesOption,
@@ -1098,13 +1121,7 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     head: "PolarPlot",
     tag: "graphics-box",
     attributes: (ops) => oneVariable(ops, { value: "expr", variable: "tvar", range: "trange" }),
-    options: {
-      Axes: axesOption,
-      Filled: "filled",
-      PlotLabel: "label",
-      PlotPoints: "n",
-      PlotStyle: written("plot-style"),
-    },
+    options: { ...CURVE_OPTIONS, ...POLAR_GRID_OPTIONS, Filled: "filled", PlotPoints: "n" },
     closed: true,
   },
   {
@@ -1113,13 +1130,7 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     head: "ListPolarPlot",
     tag: "graphics-box",
     attributes: dataOnly,
-    options: {
-      Axes: axesOption,
-      Closed: "closed",
-      PlotLabel: "label",
-      PlotMarkers: polarMarkers,
-      PlotStyle: written("plot-style"),
-    },
+    options: { ...CURVE_OPTIONS, ...POLAR_GRID_OPTIONS, Closed: "closed", PlotMarkers: polarMarkers },
     closed: true,
   },
   chart("ListPlot", "list", LIST_OPTIONS),

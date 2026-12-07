@@ -43,8 +43,6 @@ graphics-box[data-plot] canvas.graphics-box-field { position: absolute; pointer-
 graphics-box[data-plot] canvas.graphics-box-field + svg { position: relative; }
 graphics-box[data-plot] svg { width: 340px; max-width: 100%; height: auto; overflow: hidden; }
 
-graphics-box[data-plot] svg[aria-label="polar plot"] { width: 260px; }
-
 /* A figure in space: a projected surface, mesh, bars or curve whose axis labels can sit just outside
    the viewBox. Dragging turns it. */
 graphics-3d-box { display: block; line-height: 0; }

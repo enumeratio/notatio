@@ -35,6 +35,22 @@ const FRAME = {
   Ticks: "None",
 };
 
+/** What the polar heads read of the frame, besides the polar grid. */
+const POLAR_FRAME = {
+  AspectRatio: "0.5",
+  Axes: "False",
+  AxesOrigin: "(1, 1)",
+  Frame: "True",
+  GridLines: "True",
+  PlotLabel: '"title"',
+  PlotRange: "(-0.5, 0.5)",
+  PlotRangePadding: "0.5",
+  PlotStyle: "Red",
+  PolarAxes: "True",
+  PolarGridLines: "Automatic",
+  Ticks: "None",
+};
+
 const NAMED = { Filling: "Top", FillingStyle: "Red", PlotLabels: '["a", "b"]', PlotLegends: '["a", "b"]' };
 
 /** An option that only shows beside another: what both calls of its probe are given. */
@@ -75,7 +91,7 @@ const PROBES: Readonly<Record<string, Probe>> = {
   },
   PolarPlot: {
     call: "PolarPlot(1 + Sin(t), (t, 0, 6))",
-    options: { Axes: "False", Filled: "True", PlotLabel: '"title"', PlotPoints: "10", PlotStyle: "Red" },
+    options: { ...POLAR_FRAME, Filled: "True", PlotPoints: "10" },
   },
   VectorPlot: {
     call: "VectorPlot((x, -y), (x, -2, 2), (y, -2, 2))",
@@ -106,7 +122,7 @@ const PROBES: Readonly<Record<string, Probe>> = {
   ListLinePlot: { call: "ListLinePlot([1, 3, 2, 5])", options: LIST_OPTIONS },
   ListPolarPlot: {
     call: "ListPolarPlot([[0, 1], [1, 2], [2, 1]])",
-    options: { Axes: "False", Closed: "True", PlotLabel: '"title"', PlotMarkers: "None", PlotStyle: "Red" },
+    options: { ...POLAR_FRAME, Closed: "True", PlotMarkers: "None" },
   },
   BarChart: {
     call: "BarChart([1, 3, 2])",
