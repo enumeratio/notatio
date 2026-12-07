@@ -84,3 +84,17 @@ test("MeijerGReduce declines a bare log(x) and an expr independent of the named 
   const independent = ce.box(["MeijerGReduce", ["Sin", "y"], "x"]).evaluate();
   expect(independent.operator).toBe("MeijerGReduce");
 });
+
+test("MeijerG: p = q past |z| = 1 by inversion G(z | a; b) = G(1/z | 1-b; 1-a) (DLMF 16.17)", () => {
+  const r = ce
+    .box(["MeijerG", ["List", ["List", -0.829], ["List"]], ["List", ["List", -0.9], ["List"]], -2.075] as never)
+    .N();
+  // wolframscript: 0.4357454995009607 + 0.2595503380493144 I
+  expect(r.re).toBeCloseTo(0.4357454995009607, 12);
+  expect(r.im).toBeCloseTo(0.2595503380493144, 12);
+  // Closed form G^{1,1}_{1,1}(z | a; b) = Γ(1+b−a) z^b (1+z)^(a−b−1) at a positive z.
+  const z = 3.3;
+  const want = Math.pow(z, 0.3) * Math.pow(1 + z, 0.7 - 0.3 - 1); // times Γ(0.6)
+  const gamma06 = 1.489192248812817;
+  expect(g([[0.7], []], [[0.3], []], z)).toBeCloseTo(want * gamma06, 12);
+});
