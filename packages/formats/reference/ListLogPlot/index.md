@@ -2,7 +2,7 @@
 name: ListLogPlot
 domain: Graphics
 signature: ListLogPlot(...)
-summary: Wolfram's own ListLogPlot, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: "A list of points drawn with a log y axis: a geometric sequence draws as points on a line. It takes the options of `ListPlot`."
 names:
   wolframIdentity: true
 options:
@@ -26,7 +26,7 @@ options:
   - Ticks
 signatures:
   - call: ListLogPlot(...)
-    description: Wolfram's own ListLogPlot, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: "A list of points drawn with a log y axis: a geometric sequence draws as points on a line. It takes the options of `ListPlot`."
     library: enumeratio-formats
     type: (any*) -> any
 ---

@@ -397,7 +397,7 @@ const testCount = computed(() => (entry.value?.examples ?? []).filter((ex) => ex
         <!-- eslint-disable-next-line vue/no-v-html -- prose is trusted local data -->
         <code v-html="callHtml(sig.call)"></code>
         <!-- eslint-disable-next-line vue/no-v-html -- prose is trusted local data -->
-        <span class="ref-sig-desc" v-html="inline(sig.description)"></span>
+        <span v-if="sig.description !== entry.summary" class="ref-sig-desc" v-html="inline(sig.description)"></span>
         <Crosswalk v-if="forSignature(sig).length" :references="forSignature(sig)" inline />
       </div>
     </div>

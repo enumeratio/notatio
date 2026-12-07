@@ -310,8 +310,16 @@ const cdfOf = (ce: Engine, dist: Expr, x: Expr, options: EvaluateOptions): Expr 
       );
       return finish(ce.function("Add", terms), options);
     }
-    // BinormalDistribution's CDF has no elementary closed form (Owen's T / a 2D integral) —
-    // left unevaluated, per the "stays unevaluated" policy.
+    case "BinormalDistribution": {
+      // At the mean the orthant probability is 1/4 + arcsin(rho)/(2 pi) (Sheppard); elsewhere
+      // the CDF has no elementary closed form (Owen's T) and stays unevaluated.
+      const params = binormalParams(ce, dist);
+      const point = list2(ce, x);
+      if (params === undefined || point === undefined) return undefined;
+      if (point[0].isEqual(params.mu1) !== true || point[1].isEqual(params.mu2) !== true) return undefined;
+      const orthant = ce.function("Divide", [ce.function("Arcsin", [params.rho]), ce.function("Multiply", [2, ce.Pi])]);
+      return finish(ce.function("Add", [ce.number([1, 4]), orthant]), options);
+    }
     default:
       return undefined;
   }

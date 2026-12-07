@@ -2,12 +2,12 @@
 name: ListPicker
 domain: Graphics
 signature: ListPicker(...)
-summary: Wolfram's own ListPicker, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: A control that picks one or more items from a list into a variable.
 names:
   wolframIdentity: true
 signatures:
   - call: ListPicker(...)
-    description: Wolfram's own ListPicker, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: A control that picks one or more items from a list into a variable.
     library: enumeratio-formats
     type: (any*) -> any
 ---

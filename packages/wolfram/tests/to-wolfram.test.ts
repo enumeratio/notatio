@@ -444,6 +444,7 @@ test("a decimal stays as written at a double's digits or fewer", () => {
 test("the named colors and style words are Wolfram's own names, and each is a System symbol", () => {
   expect(DIRECTIVE_NAMES.filter((name) => !isSystemName(name))).toEqual([]);
   expect(PLOT_WORDS.filter((name) => !isSystemName(name))).toEqual([]);
+  for (const name of ["Full", "All"]) expect(isWolframOwnName(name)).toBe(true);
   for (const name of ["Red", "LightBlue", "Thick", "Dashed", "Large"]) expect(isWolframOwnName(name)).toBe(true);
   // A color of ours that Wolfram does not name stays ours.
   expect(isWolframOwnName("Teal")).toBe(false);

@@ -34,8 +34,7 @@
       [Multiply, [Sin, x], [Cos, y]],
       [Tuple, x, -3.14, 3.14],
       [Tuple, y, -3.14, 3.14],
-      [Tuple, Azimuth, 200],
-      [Tuple, Elevation, 40],
+      [Rule, ViewPoint, [Tuple, -0.262, -0.72, 0.643]],
       [Tuple, Zoom, 0.8],
     ]
 - id: two-overlaid-surfaces

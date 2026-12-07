@@ -2,12 +2,12 @@
 name: Disk
 domain: Graphics
 signature: Disk(...)
-summary: Wolfram's own Disk, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: A filled disk or a sector of one; it takes a center, then optionally a radius (or two, for an ellipse) and a pair of angles.
 names:
   wolframIdentity: true
 signatures:
   - call: Disk(...)
-    description: Wolfram's own Disk, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: A filled disk or a sector of one; it takes a center, then optionally a radius (or two, for an ellipse) and a pair of angles.
     library: enumeratio-formats
     type: (any*) -> any
 ---

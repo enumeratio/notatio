@@ -2,7 +2,7 @@
 name: Plot
 domain: Graphics
 signature: Plot(...)
-summary: Wolfram's own Plot, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: One or more functions of x drawn over a range, as curves; it takes the plot options.
 names:
   wolframIdentity: true
 options:
@@ -43,7 +43,7 @@ optionValues:
     - false
 signatures:
   - call: Plot(...)
-    description: Wolfram's own Plot, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: One or more functions of x drawn over a range, as curves; it takes the plot options.
     library: enumeratio-formats
     type: (any*) -> any
 ---

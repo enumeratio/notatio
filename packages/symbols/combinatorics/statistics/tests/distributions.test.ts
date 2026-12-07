@@ -95,9 +95,21 @@ describe("BinormalDistribution", () => {
     // Covariance (declared with the sixth wave) is tested in distributions-6.test.ts.
   });
 
-  test("CDF has no closed form here — stays unevaluated", () => {
-    const r = evalOf(["CDF", ["BinormalDistribution", 0.5], ["List", 0, 0]]);
-    expect(r.operator).toEqual("CDF");
+  test("CDF at the mean is 1/4 + arcsin(rho)/(2 pi); elsewhere it stays unevaluated", () => {
+    expect(evalOf(["CDF", ["BinormalDistribution", ["Rational", 1, 2]], ["List", 0, 0]]).json).toEqual([
+      "Rational",
+      1,
+      3,
+    ]);
+    expect(
+      evalOf(["CDF", ["BinormalDistribution", ["List", 1, 2], ["List", 3, 4], ["Rational", 1, 2]], ["List", 1, 2]])
+        .json,
+    ).toEqual(["Rational", 1, 3]);
+    const n = box(ce, ["CDF", ["BinormalDistribution", 0.5], ["List", 0, 0]] as Json).N();
+    expect(n.re).toBeCloseTo(1 / 3, 12);
+    const third = box(ce, ["CDF", ["BinormalDistribution", ["Rational", 1, 3]], ["List", 0, 0]] as Json).N();
+    expect(third.re).toBeCloseTo(1 / 4 + Math.asin(1 / 3) / (2 * Math.PI), 12);
+    expect(evalOf(["CDF", ["BinormalDistribution", 0.5], ["List", 0, 1]]).operator).toEqual("CDF");
   });
 });
 

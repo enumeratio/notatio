@@ -1,0 +1,4 @@
+id	in
+bare	Graphics3D[Cone[]]
+base-apex	Graphics3D[Cone[List[List[0, 0, 0], List[1, 1, 2]], 0.6]]
+axes	Graphics3D[Cone[List[List[List[0, 0, 0], List[0, 0, 1]], List[List[2, 0, 1], List[2, 0, 0]]], 0.5]]

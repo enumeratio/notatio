@@ -2,12 +2,12 @@
 name: Checkbox
 domain: Graphics
 signature: Checkbox(...)
-summary: Wolfram's own Checkbox, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: A control that toggles a variable between True and False.
 names:
   wolframIdentity: true
 signatures:
   - call: Checkbox(...)
-    description: Wolfram's own Checkbox, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: A control that toggles a variable between True and False.
     library: enumeratio-formats
     type: (any*) -> any
 ---

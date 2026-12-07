@@ -2,7 +2,7 @@
 name: PolarPlot
 domain: Graphics
 signature: PolarPlot(...)
-summary: Wolfram's own PolarPlot, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: A curve r(theta) drawn in polar form over a range of angles; `Filled -> True` shades the enclosed region.
 names:
   wolframIdentity: true
 options:
@@ -26,7 +26,7 @@ optionValues:
     - false
 signatures:
   - call: PolarPlot(...)
-    description: Wolfram's own PolarPlot, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: A curve r(theta) drawn in polar form over a range of angles; `Filled -> True` shades the enclosed region.
     library: enumeratio-formats
     type: (any*) -> any
 ---

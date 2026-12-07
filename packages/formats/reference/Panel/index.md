@@ -2,12 +2,12 @@
 name: Panel
 domain: Graphics
 signature: Panel(...)
-summary: Wolfram's own Panel, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: An expression drawn inside a bordered panel.
 names:
   wolframIdentity: true
 signatures:
   - call: Panel(...)
-    description: Wolfram's own Panel, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: An expression drawn inside a bordered panel.
     library: enumeratio-formats
     type: (any*) -> any
 ---

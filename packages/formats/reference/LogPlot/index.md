@@ -2,7 +2,7 @@
 name: LogPlot
 domain: Graphics
 signature: LogPlot(...)
-summary: Wolfram's own LogPlot, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: "A function drawn with a log y axis: an exponential draws as a straight line. It takes the options of `Plot`."
 names:
   wolframIdentity: true
 options:
@@ -43,7 +43,7 @@ optionValues:
     - false
 signatures:
   - call: LogPlot(...)
-    description: Wolfram's own LogPlot, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: "A function drawn with a log y axis: an exponential draws as a straight line. It takes the options of `Plot`."
     library: enumeratio-formats
     type: (any*) -> any
 ---

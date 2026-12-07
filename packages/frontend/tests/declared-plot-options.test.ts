@@ -16,6 +16,8 @@ import { optionIssuesOf } from "../src/symbols.ts";
 interface Probe {
   readonly call: string;
   readonly options: Readonly<Record<string, string>>;
+  /** A call that stands in for `call` where an option is measured: the one `call` already sets it, or its default draws nothing. */
+  readonly alone?: Readonly<Record<string, string>>;
 }
 
 /** What the frame's options of every curve head are set to. */
@@ -54,20 +56,44 @@ const POLAR_FRAME = {
 const NAMED = { Filling: "Top", FillingStyle: "Red", PlotLabels: '["a", "b"]', PlotLegends: '["a", "b"]' };
 
 /** An option that only shows beside another: what both calls of its probe are given. */
-const BESIDE: Readonly<Record<string, string>> = { FillingStyle: "Filling -> Axis", PlotMarkers: "Joined -> True" };
+const BESIDE: Readonly<Record<string, string>> = {
+  FillingStyle: "Filling -> Axis",
+  MeshStyle: "Mesh -> All",
+  PlotMarkers: "Joined -> True",
+};
+
+/** What every figure in space reads of its view and chrome. */
+const VIEW = { AxesLabel: '("x", "y", "z")', Boxed: "False", ViewPoint: "Top" };
 
 const LIST_OPTIONS = { ...FRAME, ...NAMED, ScalingFunctions: '"Log"' };
 
 /** What the three parametric surface heads read: the grid (`Gpu -> n` is a denser one), the lines, the color and the box. */
 const SURFACE = {
+  ...VIEW,
   Axes: "False",
   BoxRatios: "(1, 1, 3)",
   ColorFunction: '"Magma"',
   Gpu: "20",
   Mesh: "None",
+  MeshStyle: "Red",
   PlotLabel: '"title"',
   PlotPoints: "(5, 6)",
+  PlotRange: "(0.1, 0.4)",
   PlotStyle: "Red",
+};
+
+/** What the height fields read: a surface of a function, and of data (here scattered points, binned onto a grid). */
+const HEIGHT_FIELD = {
+  ...VIEW,
+  Axes: "False",
+  BoxRatios: "(1, 1, 3)",
+  ColorFunction: '"Magma"',
+  MeshStyle: "Red",
+  PlotLabel: '"title"',
+  PlotLegends: "True",
+  PlotRange: "(0.2, 0.6)",
+  PlotStyle: "Red",
+  ScalingFunctions: '"Log"',
 };
 
 const CHART_LABELS = '["a", "b", "c"]';
@@ -152,12 +178,27 @@ const PROBES: Readonly<Record<string, Probe>> = {
     call: "Chart([1, 3, 2])",
     options: { ChartLabels: CHART_LABELS, ColorFunction: '"Magma"', PlotLabel: '"title"' },
   },
+  Plot3D: {
+    call: "Plot3D(x*y, (x, 0.1, 1), (y, 0.1, 1))",
+    options: { ...HEIGHT_FIELD, Gpu: "20", Mesh: "None", PlotPoints: "(5, 6)" },
+  },
+  ListPlot3D: {
+    // Scattered points are binned onto `PlotPoints` cells a side, so the call sets a count that leaves faces.
+    call: "ListPlot3D([[0, 0, 1], [1, 0, 2], [2, 0, 1], [0, 1, 2], [1, 1, 4], [2, 1, 2], [0, 2, 1], [1, 2, 2], [2, 2, 1], [0.4, 0.4, 1.5], [1.6, 1.4, 3]], PlotPoints -> 3)",
+    options: { ...HEIGHT_FIELD, Mesh: "Full", PlotPoints: "3" },
+    // At the default of 12 cells a side, eleven points leave no face.
+    alone: {
+      PlotPoints:
+        "ListPlot3D([[0, 0, 1], [1, 0, 2], [2, 0, 1], [0, 1, 2], [1, 1, 4], [2, 1, 2], [0, 2, 1], [1, 2, 2], [2, 2, 1], [0.4, 0.4, 1.5], [1.6, 1.4, 3]])",
+    },
+  },
   ParametricPlot3D: { call: "ParametricPlot3D((Cos(u), Sin(u), v), (u, 0, 1), (v, 0, 1))", options: SURFACE },
   RevolutionPlot3D: { call: "RevolutionPlot3D(t^2, (t, 0, 1))", options: SURFACE },
   SphericalPlot3D: { call: "SphericalPlot3D(1, (t, 0, Pi), (p, 0, 2*Pi))", options: SURFACE },
   ListPointPlot3D: {
     call: "ListPointPlot3D([[1, 1, 1], [2, 2, 2], [3, 1, 2]])",
     options: {
+      ...VIEW,
       Axes: "False",
       ColorFunction: '"Magma"',
       PlotLabel: '"title"',
@@ -187,7 +228,7 @@ test.each(Object.keys(PROBES))("%s: every declared option has a probe, and every
 
 test.each(
   Object.entries(PROBES).flatMap(([head, probe]) =>
-    Object.entries(probe.options).map(([o, v]) => [head, o, v, probe.call] as const),
+    Object.entries(probe.options).map(([o, v]) => [head, o, v, probe.alone?.[o] ?? probe.call] as const),
   ),
 )("%s: %s changes the box or is reported", (head, option, value, call) => {
   const base = BESIDE[option] === undefined ? call : `${call.slice(0, -1)}, ${BESIDE[option]})`;

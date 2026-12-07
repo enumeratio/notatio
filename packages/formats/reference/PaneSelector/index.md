@@ -2,12 +2,12 @@
 name: PaneSelector
 domain: Graphics
 signature: PaneSelector(...)
-summary: Wolfram's own PaneSelector, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: One of several panes, shown by the value of a variable.
 names:
   wolframIdentity: true
 signatures:
   - call: PaneSelector(...)
-    description: Wolfram's own PaneSelector, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: One of several panes, shown by the value of a variable.
     library: enumeratio-formats
     type: (any*) -> any
 ---

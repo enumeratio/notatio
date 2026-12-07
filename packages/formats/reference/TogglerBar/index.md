@@ -2,12 +2,12 @@
 name: TogglerBar
 domain: Graphics
 signature: TogglerBar(...)
-summary: Wolfram's own TogglerBar, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: A control that switches several values on or off, bound to a variable holding the list that is on.
 names:
   wolframIdentity: true
 signatures:
   - call: TogglerBar(...)
-    description: Wolfram's own TogglerBar, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: A control that switches several values on or off, bound to a variable holding the list that is on.
     library: enumeratio-formats
     type: (any*) -> any
 ---

@@ -2,7 +2,7 @@
 name: AbsoluteThickness
 domain: Graphics
 signature: AbsoluteThickness(d)
-summary: "Wolfram's AbsoluteThickness, held inert: lines are drawn d pixels thick."
+summary: Lines are drawn d pixels thick.
 names:
   wolframIdentity: true
 seeAlso:
@@ -10,7 +10,7 @@ seeAlso:
   - Line
 signatures:
   - call: AbsoluteThickness(d)
-    description: "Wolfram's AbsoluteThickness, held inert: lines are drawn d pixels thick."
+    description: Lines are drawn d pixels thick.
     library: enumeratio-formats
     type: (any*) -> any
 ---

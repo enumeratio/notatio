@@ -210,7 +210,9 @@ export const GRAPHICS_HEADS: readonly string[] = [
   "Thickness",
   "Translate",
   // What a `Graphics3D` reads besides: the solids, a transform by a matrix, and two directives for a lit drawer.
+  "Cone",
   "Cuboid",
+  "Cylinder",
   "GeometricTransformation",
   "Glow",
   "Hexahedron",
@@ -219,6 +221,7 @@ export const GRAPHICS_HEADS: readonly string[] = [
   "Pyramid",
   "Specularity",
   "Tetrahedron",
+  "Tube",
 ];
 
 export { GRAPHICS_OPTIONS } from "./graphics-options.ts";

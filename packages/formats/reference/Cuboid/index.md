@@ -2,7 +2,7 @@
 name: Cuboid
 domain: Graphics
 signature: Cuboid((x, y, z), (X, Y, Z))
-summary: "Wolfram's Cuboid, held inert: the box between two opposite corners; the unit cube when it names none."
+summary: The box between two opposite corners; the unit cube when it names none.
 names:
   wolframIdentity: true
 seeAlso:
@@ -10,7 +10,7 @@ seeAlso:
   - Hexahedron
 signatures:
   - call: Cuboid((x, y, z), (X, Y, Z))
-    description: "Wolfram's Cuboid, held inert: the box between two opposite corners; the unit cube when it names none."
+    description: The box between two opposite corners; the unit cube when it names none.
     library: enumeratio-formats
     type: (any*) -> any
 ---

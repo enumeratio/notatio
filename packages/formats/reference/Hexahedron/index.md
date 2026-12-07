@@ -2,7 +2,7 @@
 name: Hexahedron
 domain: Graphics
 signature: Hexahedron([p1, …, p8])
-summary: "Wolfram's Hexahedron, held inert: the solid on eight points: the bottom ring, then the top ring over it."
+summary: "The solid on eight points: the bottom ring, then the top ring over it."
 names:
   wolframIdentity: true
 seeAlso:
@@ -10,7 +10,7 @@ seeAlso:
   - Parallelepiped
 signatures:
   - call: Hexahedron([p1, …, p8])
-    description: "Wolfram's Hexahedron, held inert: the solid on eight points: the bottom ring, then the top ring over it."
+    description: "The solid on eight points: the bottom ring, then the top ring over it."
     library: enumeratio-formats
     type: (any*) -> any
 ---

@@ -989,6 +989,13 @@ const PROJECTION_GLYPH: Record<string, string> = {
   curve3d: "◠",
 };
 
+/** The camera's turn and climb, in degrees, as `ViewPoint`'s direction. */
+function viewPointOf(azimuth: number, elevation: number): string {
+  const [a, e] = [(azimuth * Math.PI) / 180, (elevation * Math.PI) / 180];
+  const n = (x: number): number => Math.round(x * 1000) / 1000;
+  return `(${n(Math.sin(a) * Math.cos(e))}, ${n(Math.cos(a) * Math.cos(e))}, ${n(Math.sin(e))})`;
+}
+
 function paneFor(d: Drawable, view: SpaceView | undefined): unknown {
   const v = view ?? {
     center: [0, 0] as [number, number],
@@ -1017,14 +1024,14 @@ function paneFor(d: Drawable, view: SpaceView | undefined): unknown {
     // expression here would double the cost of every frame.
     return html`<graphics-3d-box
       .points=${d.points}
-      .value=${`Graphics3D(Line(points), Closed -> True, Azimuth -> ${v.azimuth}, Elevation -> ${v.elevation})`}
+      .value=${`Graphics3D(Line(points), Closed -> True, ViewPoint -> ${viewPointOf(v.azimuth, v.elevation)})`}
     ></graphics-3d-box>`;
   }
   if (d.kind === "curve") {
     return html`<graphics-box .value=${`Plot(${d.source}, (x, ${x[0]}, ${x[1]}))`}></graphics-box>`;
   }
   return html`<graphics-3d-box
-    .value=${`Plot3D(${d.source}, (x, ${x[0]}, ${x[1]}), (y, ${y[0]}, ${y[1]}), Azimuth -> ${v.azimuth}, Elevation -> ${v.elevation})`}
+    .value=${`Plot3D(${d.source}, (x, ${x[0]}, ${x[1]}), (y, ${y[0]}, ${y[1]}), ViewPoint -> ${viewPointOf(v.azimuth, v.elevation)})`}
   ></graphics-3d-box>`;
 }
 

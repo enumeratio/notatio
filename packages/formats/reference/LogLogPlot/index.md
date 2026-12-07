@@ -2,7 +2,7 @@
 name: LogLogPlot
 domain: Graphics
 signature: LogLogPlot(...)
-summary: Wolfram's own LogLogPlot, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: "A function drawn with log x and log y axes, sampled evenly in `Log(x)`: a power law draws as a straight line. It takes the options of `Plot`."
 names:
   wolframIdentity: true
 options:
@@ -43,7 +43,7 @@ optionValues:
     - false
 signatures:
   - call: LogLogPlot(...)
-    description: Wolfram's own LogLogPlot, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: "A function drawn with log x and log y axes, sampled evenly in `Log(x)`: a power law draws as a straight line. It takes the options of `Plot`."
     library: enumeratio-formats
     type: (any*) -> any
 ---

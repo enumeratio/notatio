@@ -2,7 +2,7 @@
 name: BSplineCurve
 domain: Graphics
 signature: BSplineCurve([p1, p2, ...])
-summary: "Wolfram's BSplineCurve, held inert: a smooth cubic B-spline drawn toward its control points, from the first to the last."
+summary: A smooth cubic B-spline drawn toward its control points, from the first to the last.
 names:
   wolframIdentity: true
 seeAlso:
@@ -10,7 +10,7 @@ seeAlso:
   - Line
 signatures:
   - call: BSplineCurve([p1, p2, ...])
-    description: "Wolfram's BSplineCurve, held inert: a smooth cubic B-spline drawn toward its control points, from the first to the last."
+    description: A smooth cubic B-spline drawn toward its control points, from the first to the last.
     library: enumeratio-formats
     type: (any*) -> any
 ---

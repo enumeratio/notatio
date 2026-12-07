@@ -2,14 +2,14 @@
 name: TreeGraph
 domain: Graphics
 signature: TreeGraph(...)
-summary: Wolfram's own TreeGraph, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: A tree drawn as nodes and edges, with the root on top; it takes a graph or a list of edges.
 names:
   wolframIdentity: true
 options:
   - PlotLabel
 signatures:
   - call: TreeGraph(...)
-    description: Wolfram's own TreeGraph, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: A tree drawn as nodes and edges, with the root on top; it takes a graph or a list of edges.
     library: enumeratio-formats
     type: (any*) -> any
 ---

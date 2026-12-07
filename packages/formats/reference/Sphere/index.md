@@ -1,13 +1,15 @@
 ---
 name: Sphere
 domain: Graphics
-signature: Sphere(...)
-summary: Wolfram's own Sphere, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+signature: Sphere(c, r)
+summary: A sphere with a center and a radius.
 names:
   wolframIdentity: true
 signatures:
-  - call: Sphere(...)
-    description: Wolfram's own Sphere, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+  - call: Sphere(c, r)
+    description: A sphere with a center and a radius.
     library: enumeratio-formats
     type: (any*) -> any
 ---
+
+Read inside a `Graphics3D`: a surface of the radius about a centre, lit by the one light. `Sphere()` is the unit sphere at the origin, and a list of centres draws one sphere at each.

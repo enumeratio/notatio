@@ -2,7 +2,7 @@
 name: ListStreamPlot
 domain: Graphics
 signature: ListStreamPlot(data)
-summary: "Wolfram's ListStreamPlot, held inert: a vector field given as data, drawn as streamlines."
+summary: A vector field given as data, drawn as streamlines.
 names:
   wolframIdentity: true
 options:
@@ -18,7 +18,7 @@ seeAlso:
   - ListVectorPlot
 signatures:
   - call: ListStreamPlot(data)
-    description: "Wolfram's ListStreamPlot, held inert: a vector field given as data, drawn as streamlines."
+    description: A vector field given as data, drawn as streamlines.
     library: enumeratio-formats
     type: (any*) -> any
 ---
