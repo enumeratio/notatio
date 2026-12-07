@@ -7,7 +7,7 @@ signatures:
   - call: NumberExpand(n)
     description: the base-10 place-value terms of $n$
     library: enumeratio-numerals
-    type: (integer, integer?, integer?) -> list
+    type: (broadcastable<integer>, broadcastable<integer>?, broadcastable<integer>?) -> list
   - call: NumberExpand(n, base)
     description: place-value terms in the given base
   - call: NumberExpand(n, base, len)

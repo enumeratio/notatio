@@ -48,8 +48,7 @@ function evaluateHyperfactorial(
 
 export function declareHyperfactorial(ce: ComputeEngine): void {
   ce.declare("Hyperfactorial", {
-    signature: "(number) -> number",
-    broadcastable: true,
+    signature: "(broadcastable<number>) -> number",
     evaluate: (ops: readonly Expression[], options: EvalOptions) => evaluateHyperfactorial(ce, ops[0], ops, options),
   });
 }

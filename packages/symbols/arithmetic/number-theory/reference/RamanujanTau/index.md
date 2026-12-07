@@ -7,7 +7,7 @@ signatures:
   - call: RamanujanTau(n)
     description: the coefficient of $q^n$ in $\Delta(q)$
     library: enumeratio-number-theory
-    type: (integer) -> integer
+    type: (broadcastable<integer>) -> integer
 seeAlso:
   - PartitionsQ
 names:

@@ -7,7 +7,7 @@ signatures:
   - call: IntegerPart(x)
     description: x truncated toward 0.
     library: "@notatio/analytic"
-    type: (number) -> number
+    type: (broadcastable<number>) -> number
 names:
   wolframIdentity: true
 bindings:

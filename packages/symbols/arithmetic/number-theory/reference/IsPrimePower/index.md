@@ -7,7 +7,7 @@ signatures:
   - call: IsPrimePower(n)
     description: $n = p^k$ for a prime $p$, $k \ge 1$
     library: enumeratio-number-theory
-    type: (integer) -> boolean
+    type: (broadcastable<integer>) -> boolean
 seeAlso:
   - IsPrime
   - FactorInteger

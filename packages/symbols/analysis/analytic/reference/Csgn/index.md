@@ -7,7 +7,7 @@ signatures:
   - call: Csgn(z)
     description: broadcasts element-wise over a list, like compute-engine's other numeric heads
     library: "@notatio/analytic"
-    type: (number) -> number
+    type: (broadcastable<number>) -> number
 seeAlso:
   - RealSign
   - Sign

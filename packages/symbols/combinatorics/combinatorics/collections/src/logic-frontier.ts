@@ -355,8 +355,7 @@ function declareIsTrue(ce: Engine): void {
  *  convention as `IsPrime`. */
 function declareIsInteger(ce: Engine): void {
   ce.declare("IsInteger", {
-    signature: "(any) -> boolean",
-    broadcastable: true,
+    signature: "(broadcastable<any>) -> boolean",
     evaluate: (ops: readonly Expr[]): Expr | undefined => {
       const x = ops[0];
       return x === undefined ? undefined : ce.symbol(x.evaluate().isInteger === true ? "True" : "False");
@@ -481,8 +480,7 @@ function isMersennePrimeExponent(p: number): boolean {
 
 function declareIsMersennePrimeExponent(ce: Engine): void {
   ce.declare("IsMersennePrimeExponent", {
-    signature: "(integer) -> boolean",
-    broadcastable: true,
+    signature: "(broadcastable<integer>) -> boolean",
     evaluate: (ops: readonly Expr[]): Expr | undefined => {
       const n = ops[0];
       if (n === undefined || !n.isInteger) return undefined;

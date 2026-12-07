@@ -7,7 +7,7 @@ signatures:
   - call: MangoldtLambda(n)
     description: $\ln p$ for $n=p^k$, else 0
     library: enumeratio-number-theory
-    type: (integer) -> number
+    type: (broadcastable<integer>) -> number
 bindings:
   - origin: mapped
     form: sympy

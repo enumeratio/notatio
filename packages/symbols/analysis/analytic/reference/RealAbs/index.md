@@ -7,7 +7,7 @@ signatures:
   - call: RealAbs(x)
     description: the absolute value of the real number x.
     library: "@notatio/analytic"
-    type: (number) -> number
+    type: (broadcastable<number>) -> number
 names:
   wolframIdentity: true
 bindings:

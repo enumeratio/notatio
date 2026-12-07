@@ -595,8 +595,7 @@ export function declareNumerals(ce: Engine): void {
   const baseArg = (expr: Expr | undefined): bigint => (expr === undefined ? undefined : bigIntegerAt(expr)) ?? 10n;
 
   ce.declare("IntegerLength", {
-    signature: "(integer, integer?) -> integer",
-    broadcastable: true,
+    signature: "(broadcastable<integer>, broadcastable<integer>?) -> integer",
     evaluate: (ops: readonly Expr[]) => {
       const n = bigIntegerAt(ops[0]);
       const base = baseArg(ops[1]);
@@ -606,8 +605,7 @@ export function declareNumerals(ce: Engine): void {
   });
 
   ce.declare("IntegerReverse", {
-    signature: "(integer, any?, integer?) -> integer",
-    broadcastable: true,
+    signature: "(broadcastable<integer>, broadcastable<any>?, broadcastable<integer>?) -> integer",
     evaluate: (ops: readonly Expr[]) => {
       const n = integerAt(ops[0]);
       // A numeral system in the base slot (MixedRadix, FactorialNumerals, …): reverse its
@@ -642,8 +640,7 @@ export function declareNumerals(ce: Engine): void {
   });
 
   ce.declare("NumberExpand", {
-    signature: "(integer, integer?, integer?) -> list",
-    broadcastable: true,
+    signature: "(broadcastable<integer>, broadcastable<integer>?, broadcastable<integer>?) -> list",
     evaluate: (ops: readonly Expr[]) => {
       const n = bigIntegerAt(ops[0]);
       const base = baseArg(ops[1]);
@@ -659,8 +656,7 @@ export function declareNumerals(ce: Engine): void {
   });
 
   ce.declare("RomanNumeral", {
-    signature: "(integer) -> string",
-    broadcastable: true,
+    signature: "(broadcastable<integer>) -> string",
     evaluate: (ops: readonly Expr[]) => {
       const n = integerAt(ops[0]);
       const roman = n === undefined ? undefined : romanNumeralOf(n);
