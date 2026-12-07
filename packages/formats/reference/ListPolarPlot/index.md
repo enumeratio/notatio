@@ -2,7 +2,7 @@
 name: ListPolarPlot
 domain: Graphics
 signature: ListPolarPlot(...)
-summary: Wolfram's own ListPolarPlot, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: A list of (angle, radius) points drawn in polar form; `Closed -> True` joins the last point to the first.
 names:
   wolframIdentity: true
 options:
@@ -17,7 +17,7 @@ optionValues:
     - false
 signatures:
   - call: ListPolarPlot(...)
-    description: Wolfram's own ListPolarPlot, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: A list of (angle, radius) points drawn in polar form; `Closed -> True` joins the last point to the first.
     library: enumeratio-formats
     type: (any*) -> any
 ---

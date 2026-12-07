@@ -2,12 +2,12 @@
 name: Point
 domain: Graphics
 signature: Point(...)
-summary: Wolfram's own Point, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: A point, or several for a list of points.
 names:
   wolframIdentity: true
 signatures:
   - call: Point(...)
-    description: Wolfram's own Point, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: A point, or several for a list of points.
     library: enumeratio-formats
     type: (any*) -> list<any>
 ---

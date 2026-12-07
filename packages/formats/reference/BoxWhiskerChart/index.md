@@ -2,12 +2,12 @@
 name: BoxWhiskerChart
 domain: Graphics
 signature: BoxWhiskerChart(...)
-summary: Wolfram's own BoxWhiskerChart, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: A box-and-whisker summary of a list of numbers, or one for each list in a list of lists.
 names:
   wolframIdentity: true
 signatures:
   - call: BoxWhiskerChart(...)
-    description: Wolfram's own BoxWhiskerChart, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: A box-and-whisker summary of a list of numbers, or one for each list in a list of lists.
     library: enumeratio-formats
     type: (any*) -> any
 options:

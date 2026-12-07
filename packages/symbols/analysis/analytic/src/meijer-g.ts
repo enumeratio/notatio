@@ -1,7 +1,7 @@
-import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
+import { BigDecimal, type Expression, type ComputeEngine } from "@cortex-js/compute-engine";
 import { operandsOf } from "@notatio/engine";
-import { type EvalOptions, isFiniteNum, numberResult, wantsNumber, add, cx, type Cx } from "@notatio/ce-patches";
-import { meijerGSeriesBig } from "./meijer-g-big.ts";
+import { type EvalOptions, isFiniteNum, numberResult, wantsNumber, cx, type Cx, div } from "@notatio/ce-patches";
+import { meijerGLogCaseBig, meijerGSeriesBig } from "./meijer-g-big.ts";
 
 // MeijerG[{{a1,…,an},{a(n+1),…,ap}}, {{b1,…,bm},{b(m+1),…,bq}}, z]: numeric evaluation
 // via the standard reduction to a finite sum of ordinary pFq series (DLMF 16.17.2),
@@ -14,10 +14,9 @@ import { meijerGSeriesBig } from "./meijer-g-big.ts";
 //
 // valid when m ≥ 1, p ≤ q (so every term's pFq has upper-count ≤ lower-count + 1, which
 // `pfqSeries` already requires to converge), and the b_h are pairwise non-congruent mod
-// 1 (simple poles — a repeated or integer-separated b needs the log-case formula this
-// does not implement). Each declines rather than answering when: p > q, m = 0, any two
-// b_h coincide mod 1, or a Γ argument in the prefactor lands on a non-positive integer
-// (a further, un-implemented degeneracy). Verified against wolframscript's `MeijerG`
+// 1 (simple poles); lower parameters that differ by an integer take the log case, a limit of this
+// sum (`meijerGLogCaseBig`). Declines rather than answering when: p > q, m = 0, or a Γ argument
+// in the prefactor lands on a non-positive integer outside that cluster (a contour pinch). Verified against wolframscript's `MeijerG`
 // at several parameter sets (see meijer-g.test.ts) including the exponential case
 // (m=1,n=0,p=0,q=1) and a case with both a- and b-parameters.
 //
@@ -26,8 +25,6 @@ import { meijerGSeriesBig } from "./meijer-g-big.ts";
 // cancellations — the Γ-prefactor's own shift recurrence, and the outer sum over poles b_h,
 // whose terms can be tens of times larger than their total. Only the cheap domain declines
 // (below) stay in double.
-
-const isNonPosInt = (z: Cx): boolean => z.im === 0 && z.re <= 0 && Number.isInteger(z.re);
 
 function listPair(expr: Expression | undefined): [Cx[], Cx[]] | undefined {
   if (expr === undefined || expr.operator !== "List") return undefined;
@@ -42,26 +39,64 @@ function listPair(expr: Expression | undefined): [Cx[], Cx[]] | undefined {
 }
 
 /**
+ * Index sets of the lower parameters that collide with a pole b_h (h < m): another pole differing by an
+ * integer, or a non-summed b_j at least one above it (1/Γ(1−b_j+b_h) then meets a pFq pole). Their sum
+ * is the log case of DLMF 16.17.2.
+ */
+function collidingLowerParameters(b: readonly Cx[], m: number): number[][] {
+  const parent = b.map((_, i) => i);
+  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const collides = (h: number, j: number): boolean => {
+    if (b[h].im !== b[j].im) return false;
+    // Differences are read in decimal, as typed: 2.2 − 1.2 is 1, not the double 1.0000000000000002.
+    const d = new BigDecimal(b[h].re).sub(new BigDecimal(b[j].re));
+    return d.isInteger() && (j < m || d.toNumber() <= -1);
+  };
+  let any = false;
+  for (let h = 0; h < m; h++)
+    for (let j = 0; j < b.length; j++)
+      if (j !== h && collides(h, j)) {
+        parent[find(j)] = find(h);
+        any = true;
+      }
+  if (!any) return [];
+  const groups = new Map<number, number[]>();
+  b.forEach((_, i) => groups.set(find(i), [...(groups.get(find(i)) ?? []), i]));
+  return [...groups.values()].filter((g) => g.length > 1);
+}
+
+/**
  * The DLMF 16.17.2 sum. `a` is the p upper parameters (block1 ++ block2, in that order —
  * the split only matters for the prefactor); `b` is the q lower parameters, with the first
  * `m` (`bBlock1.length`) the ones the sum runs over. Declines the cheap domain checks in
- * double (m ≥ 1, p ≤ q, pairwise-simple poles) before handing the arithmetic itself to
- * `meijerGSeriesBig`.
+ * double (m ≥ 1, p ≤ q) before handing the arithmetic itself to `meijerGSeriesBig`, or to
+ * `meijerGLogCaseBig` when poles collide.
  */
 function meijerGSeries(a: readonly Cx[], b: readonly Cx[], m: number, n: number, z: Cx): Cx | undefined {
   const p = a.length;
   const q = b.length;
   if (m < 1 || p > q) return undefined;
-  // p = q: the pFq's lower list is one short, so it converges only inside the unit disc
-  // (past it the sum diverges; the continuation through 1/z is not implemented).
-  if (p === q && Math.hypot(z.re, z.im) >= 1) return undefined;
-  for (let h = 0; h < m; h++) {
-    for (let j = 0; j < m; j++) {
-      if (h === j) continue;
-      const d = add(b[h], cx(-b[j].re, -b[j].im));
-      if (isNonPosInt(d) || (d.im === 0 && Number.isInteger(d.re))) return undefined; // non-simple pole
-    }
+  // p = q: the pFq's lower list is one short, so it converges only inside the unit disc. Past it
+  // the inversion G^{m,n}_{p,p}(z | a; b) = G^{n,m}_{p,p}(1/z | 1−b; 1−a) (DLMF 16.17, Luke 5.3.1)
+  // trades the poles of Γ(b_j − s) for those of Γ(1 − a_j + s), and the sum runs in 1/z.
+  if (p === q && Math.hypot(z.re, z.im) >= 1) {
+    const size = Math.hypot(z.re, z.im);
+    if (size === 1 || n < 1) return undefined;
+    // On the cut, 1/z lands on the other side of it (arg −π against the principal π): real
+    // parameters make G(z̄) = conj G(z), so the principal 1/z is conjugated back; complex ones decline.
+    const onCut = z.im === 0 && z.re < 0;
+    if (onCut && [...a, ...b].some((x) => x.im !== 0)) return undefined;
+    const r = meijerGSeries(
+      b.map((x) => cx(1 - x.re, -x.im)),
+      a.map((x) => cx(1 - x.re, -x.im)),
+      n,
+      m,
+      div(cx(1), z),
+    );
+    return r === undefined ? undefined : onCut ? cx(r.re, -r.im) : r;
   }
+  const clusters = collidingLowerParameters(b, m);
+  if (clusters.length > 0) return meijerGLogCaseBig(a, b, m, n, z, clusters);
   return meijerGSeriesBig(a, b, m, n, z);
 }
 

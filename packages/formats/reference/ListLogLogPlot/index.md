@@ -2,7 +2,7 @@
 name: ListLogLogPlot
 domain: Graphics
 signature: ListLogLogPlot(...)
-summary: Wolfram's own ListLogLogPlot, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: "A list of points drawn with log x and log y axes: a power law draws as points on a line. It takes the options of `ListPlot`."
 names:
   wolframIdentity: true
 options:
@@ -26,7 +26,7 @@ options:
   - Ticks
 signatures:
   - call: ListLogLogPlot(...)
-    description: Wolfram's own ListLogLogPlot, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: "A list of points drawn with log x and log y axes: a power law draws as points on a line. It takes the options of `ListPlot`."
     library: enumeratio-formats
     type: (any*) -> any
 ---

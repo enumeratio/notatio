@@ -2,12 +2,12 @@
 name: Polygon
 domain: Graphics
 signature: Polygon(...)
-summary: Wolfram's own Polygon, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: A filled polygon through a list of points.
 names:
   wolframIdentity: true
 signatures:
   - call: Polygon(...)
-    description: Wolfram's own Polygon, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: A filled polygon through a list of points.
     library: enumeratio-formats
     type: (any*) -> any
 ---

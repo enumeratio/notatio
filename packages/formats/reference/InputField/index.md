@@ -2,12 +2,12 @@
 name: InputField
 domain: Graphics
 signature: InputField(...)
-summary: Wolfram's own InputField, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: A control that edits a variable as text.
 names:
   wolframIdentity: true
 signatures:
   - call: InputField(...)
-    description: Wolfram's own InputField, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: A control that edits a variable as text.
     library: enumeratio-formats
     type: (any*) -> any
 ---

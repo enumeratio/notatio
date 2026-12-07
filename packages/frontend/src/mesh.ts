@@ -215,7 +215,9 @@ export function meshOfGrid(grid: PointGrid, options: MeshBuildOptions = {}): Mes
     const [after] = step(i, j, di, dj);
     const [before] = step(i, j, -di, -dj);
     const [a, b] = [after ?? node(i, j), before ?? node(i, j)];
-    return a === b ? undefined : sub(position(a), position(b));
+    const d = sub(position(a), position(b));
+    // A step across a pole (nodes at one point, off by rounding, like `sin(π)`) has no direction.
+    return a === b || length(d) <= tolerance ? undefined : d;
   };
   const faceNormals: [number, number, number][] = vertices.map(() => [0, 0, 0]);
   for (const face of faces)

@@ -2,11 +2,12 @@
 // directives of `directives.ts` scoped as in the plane (a directive holds for what follows it in
 // its list). Every primitive here is flat: a point, a polyline, a polygon or a text, and a solid
 // (`Cuboid`, `Tetrahedron`, `Prism`, …) is its faces. The round ones (`Sphere`, `Cylinder`, `Cone`,
-// `Tube`) are meshes and are not read here; what is not read is named in the box's `Notes`.
+// `Tube`) are grids of points, welded into meshes with outward normals by `meshOfGrid` when the box is
+// made, so a transform moves the grid and the normals follow. What is not read is named in the box's `Notes`.
 //
 // A face keeps the color its look gives it: both backends light every filled face themselves.
 
-import { type Box, inset, line3d, type OptionValue, point3d, polygon3d } from "@notatio/boxes";
+import { type Box, graphicsComplex3d, inset, line3d, type OptionValue, point3d, polygon3d } from "@notatio/boxes";
 import { directive, type GraphicsLook, pixels } from "./directives.ts";
 import { argsOf, headOf, type Json } from "./frame-json.ts";
 import { type Graphics3dOptions, graphics3dMarksBox } from "./graphics-3d-box.ts";
@@ -15,6 +16,21 @@ import { categoryColors, plotPalette } from "./plot-color.ts";
 import type { Triple } from "./extent.ts";
 import { heldNumber as numOf } from "./primitives.ts";
 import { minMax } from "./extent.ts";
+import { meshOfGrid } from "./mesh.ts";
+import {
+  add,
+  coneGrids,
+  cross,
+  cylinderGrids,
+  dot,
+  type GridPart,
+  norm,
+  sphereGrid,
+  sub,
+  times,
+  tubeGrid,
+  unit,
+} from "./round-grids.ts";
 
 /** A primitive in space, with the look in force where it stands. */
 export type Primitive3 = (
@@ -22,6 +38,8 @@ export type Primitive3 = (
   | { kind: "line"; points: Triple[] }
   | { kind: "polygon"; points: Triple[]; /** An arrowhead: drawn in its line's color, flat. */ ink?: true }
   | { kind: "text"; text: string; at: Triple }
+  /** A round primitive's grid of points (`meshOfGrid`'s input), and which sides close. */
+  | { kind: "mesh"; grid: Triple[][]; wrapU?: boolean; wrapV?: boolean }
 ) & { look?: GraphicsLook };
 
 /** What `primitives3dOf` read, and the heads it met and does not read, each once. */
@@ -29,6 +47,12 @@ export interface Read3 {
   readonly primitives: Primitive3[];
   readonly unread: string[];
 }
+
+/** The axis a bare `Cylinder`, `Cone` or `Tube` stands on. */
+const AXIS: Triple[] = [
+  [0, 0, -1],
+  [0, 0, 1],
+];
 
 const isList = (node: Json): boolean => headOf(node) === "List" || headOf(node) === "Tuple";
 
@@ -64,18 +88,6 @@ function pathsOf(node: Json, coordinates?: readonly Triple[]): Triple[][] {
         .filter((p) => p.length > 0)
     : [];
 }
-
-const add = (a: Triple, b: Triple): Triple => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-const sub = (a: Triple, b: Triple): Triple => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const times = (a: Triple, s: number): Triple => [a[0] * s, a[1] * s, a[2] * s];
-const dot = (a: Triple, b: Triple): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: Triple, b: Triple): Triple => [
-  a[1] * b[2] - a[2] * b[1],
-  a[2] * b[0] - a[0] * b[2],
-  a[0] * b[1] - a[1] * b[0],
-];
-const norm = (a: Triple): number => Math.hypot(a[0], a[1], a[2]);
-const unit = (a: Triple): Triple | undefined => (norm(a) > 0 ? times(a, 1 / norm(a)) : undefined);
 
 /** The faces of a solid on `vertices`, each a ring of vertex numbers from 0. */
 const faces = (vertices: readonly Triple[], rings: readonly (readonly number[])[]): Triple[][] =>
@@ -180,6 +192,7 @@ function turned(p: Triple, angle: number, w: Triple, center: Triple): Triple {
 }
 
 function moved(p: Primitive3, f: (q: Triple) => Triple): Primitive3 {
+  if (p.kind === "mesh") return { ...p, grid: p.grid.map((row) => row.map(f)) };
   return p.kind === "text" ? { ...p, at: f(p.at) } : { ...p, points: p.points.map(f) };
 }
 
@@ -207,6 +220,8 @@ export function primitives3dOf(node: Json, look: GraphicsLook = {}, coordinates?
     const styled = Object.keys(inForce).length > 0 ? { look: inForce } : {};
     const head = headOf(at);
     const args = argsOf(at);
+    const meshes = (parts: GridPart | readonly GridPart[]): Primitive3[] =>
+      [parts].flat().map((part): Primitive3 => ({ kind: "mesh", ...part, ...styled }));
     const polygons = (rings: readonly Triple[][]): Primitive3[] =>
       rings.filter((ring) => ring.length >= 3).map((points): Primitive3 => ({ kind: "polygon", points, ...styled }));
     switch (head) {
@@ -261,6 +276,26 @@ export function primitives3dOf(node: Json, look: GraphicsLook = {}, coordinates?
         // One solid's points, or a list of solids.
         const groups = pathsOf(args[0], coords).filter((points) => points.length === solid.count);
         return groups.flatMap((points) => polygons(faces(points, solid.rings)));
+      }
+      case "Sphere": {
+        // Sphere[] is the unit sphere at the origin; one centre, or a list of them.
+        const centers = args[0] === undefined ? [[0, 0, 0] as Triple] : triplesOf(args[0], coords);
+        const r = args[1] === undefined ? 1 : numOf(args[1]);
+        return r !== undefined && r > 0 ? centers.flatMap((c) => meshes([sphereGrid(c, r)])) : [];
+      }
+      case "Cylinder":
+      case "Cone": {
+        // The axis from the first point to the second (a cone's base, then its apex), or a list of axes.
+        const axes = args[0] === undefined ? [AXIS] : pathsOf(args[0], coords).filter((ends) => ends.length === 2);
+        const r = args[1] === undefined ? 1 : numOf(args[1]);
+        const grids = head === "Cone" ? coneGrids : cylinderGrids;
+        return r !== undefined && r > 0 ? axes.flatMap(([p, q]) => meshes(grids(p!, q!, r))) : [];
+      }
+      case "Tube": {
+        const paths = args[0] === undefined ? [AXIS] : pathsOf(args[0], coords);
+        const r = args[1] === undefined ? 1 : numOf(args[1]);
+        if (r === undefined || !(r > 0)) return [];
+        return paths.flatMap((path) => meshes(tubeGrid(path, r) ?? []));
       }
       case "Text": {
         const text = strOf(args[0]) ?? (typeof args[0] === "number" ? String(args[0]) : undefined);
@@ -320,8 +355,35 @@ const LINE_WIDTH = 1.6;
 const POINT_RADIUS = 3;
 const FONT_SIZE = 10;
 
+/**
+ * A round primitive's mesh as one complex: the welded vertices with their `VertexNormals`, and the faces in
+ * the one color (a face is stroked in its own color, so no grid outline shows; the vertices carry it too, so
+ * the GPU shares them). A grid with no face to draw has no box.
+ */
+function meshBox(p: Extract<Primitive3, { kind: "mesh" }>, faceColor: string): Box | undefined {
+  const look = p.look ?? {};
+  const mesh = meshOfGrid(p.grid, { wrapU: p.wrapU === true, wrapV: p.wrapV === true });
+  if (mesh.faces.length === 0) return undefined;
+  const face = look.face === undefined ? look : look.face;
+  const color = face?.color ?? look.color ?? (look.face === null ? (look.edge?.color ?? faceColor) : faceColor);
+  const opacity = face?.opacity ?? look.opacity;
+  const surface = polygon3d({
+    Indices: mesh.faces.map((f) => [...f]),
+    FaceColors: mesh.faces.map(() => color),
+    EdgeWidth: 0.5,
+    ...(face === null && { Wireframe: true }),
+    ...(opacity !== undefined && { Opacity: opacity }),
+  });
+  return graphicsComplex3d(
+    mesh.vertices.map((v) => [...v]),
+    [surface],
+    { VertexNormals: mesh.normals.map((n) => [...n]), VertexColors: mesh.vertices.map(() => color) },
+  );
+}
+
 /** One primitive as its box: the colors resolved. */
-function boxOf(p: Primitive3, faceColor: string): Box {
+function boxOf(p: Primitive3, faceColor: string): Box | undefined {
+  if (p.kind === "mesh") return meshBox(p, faceColor);
   const look = p.look ?? {};
   if (p.kind === "point")
     return point3d({
@@ -379,13 +441,15 @@ function cubeAround(points: readonly Triple[]): [[number, number], [number, numb
 export function graphics3dPrimitivesBox(written: Json, options: Graphics3dOptions = {}): Box {
   const { primitives, unread } = primitives3dOf(written);
   const [faceColor] = categoryColors(plotPalette(options), 1);
-  const all = primitives.flatMap((p) => (p.kind === "text" ? [p.at] : p.points));
+  const all = primitives.flatMap((p) =>
+    p.kind === "text" ? [p.at] : p.kind === "mesh" ? p.grid.flat().filter((q) => q.every(Number.isFinite)) : p.points,
+  );
   const notes =
     unread.length === 0
       ? []
       : [`${unread.join(", ")} ${unread.length === 1 ? "is" : "are"} not drawn: no primitive of that name is read.`];
   return graphics3dMarksBox(
-    primitives.map((p) => boxOf(p, faceColor!)),
+    primitives.map((p) => boxOf(p, faceColor!)).filter((box) => box !== undefined),
     all.length > 0 ? cubeAround(all) : undefined,
     options,
     notes,

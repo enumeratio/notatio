@@ -18,8 +18,7 @@
         [List, 0, 1, 2, 1, 0],
         [List, 0, 0, 0, 0, 0],
       ],
-      [Tuple, Azimuth, 55],
-      [Tuple, Elevation, 35],
+      [Rule, ViewPoint, [Tuple, 0.671, 0.47, 0.574]],
       [Tuple, Label, "'a ridge'"],
     ]
 - id: wireframe
@@ -107,7 +106,7 @@
         [List, 0.4, 0.4, 1.5],
         [List, 1.6, 1.4, 3],
       ],
-      [Tuple, N, 3],
+      [Rule, PlotPoints, 3],
     ]
 - id: heights-on-the-cool-gradient
   caption: Heights on the cool gradient

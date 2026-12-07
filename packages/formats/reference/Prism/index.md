@@ -2,7 +2,7 @@
 name: Prism
 domain: Graphics
 signature: Prism([p1, …, p6])
-summary: "Wolfram's Prism, held inert: the solid between two triangles, p1 p2 p3 and p4 p5 p6."
+summary: The solid between two triangles, p1 p2 p3 and p4 p5 p6.
 names:
   wolframIdentity: true
 seeAlso:
@@ -10,7 +10,7 @@ seeAlso:
   - Tetrahedron
 signatures:
   - call: Prism([p1, …, p6])
-    description: "Wolfram's Prism, held inert: the solid between two triangles, p1 p2 p3 and p4 p5 p6."
+    description: The solid between two triangles, p1 p2 p3 and p4 p5 p6.
     library: enumeratio-formats
     type: (any*) -> any
 ---

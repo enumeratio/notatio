@@ -101,6 +101,17 @@ function expandOne(ce: ComputeEngine, e: Expression, allReal: boolean, kn: Knowl
   if (op === "Argument" && ops.length === 1 && (allReal || isKnownReal(ce, ops[0]))) {
     return ce.box(["Piecewise", ["List", ["List", "Pi", ["Less", ops[0].json, 0]]], 0] as never);
   }
+  // Re(i·c·v) = −c·Im(v) for real c, whatever v is: Wolfram writes it so, with no assumption on v.
+  if (op === "Real" && ops.length === 1 && ops[0].operator === "Multiply") {
+    const factors = operandsOf(ops[0]);
+    const k = factors.findIndex((f) => isNumber(f) && f.re === 0 && f.im !== 0 && Number.isFinite(f.im));
+    if (k >= 0) {
+      const c = (factors[k] as { im: number }).im;
+      const rest = factors.filter((_, j) => j !== k).map((f) => f.json);
+      const v = rest.length === 1 ? rest[0] : ["Multiply", ...rest];
+      return ce.box(["Multiply", -c, ["Imaginary", v]] as never);
+    }
+  }
   // Wolfram's If, Boole and the deltas are conditional values already: no argument need be real.
   const clause = (value: unknown, cond: unknown) => ["List", value, cond];
   if (op === "If" && (ops.length === 2 || ops.length === 3)) {

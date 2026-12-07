@@ -12,7 +12,7 @@ real-0	Re[0]	0		\Re(0)	0
 real-positiveinfinity	Re[Infinity]	Infinity		\Re(\infty )	\infty	
 real-positiveinfinity-times-i	Re[Times[Infinity, Complex[0, 1]]]	0		\Re(\infty  i)	0	disagree
 real-complexinfinity	Re[ComplexInfinity]	Indeterminate		\Re(\text{ComplexInfinity})	\text{Indeterminate}	
-piecewiseexpand-re-imaginaryunit-times-x-neg-2	PiecewiseExpand[Re[Times[I, x]], Less[-2, x, 2]]	-Im[x]		\text{PiecewiseExpand}[\Re(i x),-2<x<2]	-\Im(x)	disagree
+piecewiseexpand-re-imaginaryunit-times-x-neg-2	PiecewiseExpand[Re[Times[I, x]], Less[-2, x, 2]]	-Im[x]		\text{PiecewiseExpand}[\Re(i x),-2<x<2]	-\Im(x)	
 simplify-re-x-x-gt-0	Simplify[Re[x], Greater[x, 0]]	x		\text{Simplify}[\Re(x),x>0]	x	disagree
 a-gaussian-integer-is-a-complex-number	Re[Times[Complex[2, 1], Complex[1, 3]]]	-1		\Re((2+i) (1+3 i))	-1	
 re-of-a-symbolic-value-stays-unevaluated	Re[x]	Re[x]		\Re(x)	\Re(x)	

@@ -2,7 +2,7 @@
 name: Locator
 domain: Graphics
 signature: Locator(...)
-summary: Wolfram's own Locator, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: A draggable point in a figure, bound to a variable holding its position.
 names:
   wolframIdentity: true
 options:
@@ -10,7 +10,7 @@ options:
   - LocatorAutoCreate
 signatures:
   - call: Locator(...)
-    description: Wolfram's own Locator, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: A draggable point in a figure, bound to a variable holding its position.
     library: enumeratio-formats
     type: (any*) -> any
 ---

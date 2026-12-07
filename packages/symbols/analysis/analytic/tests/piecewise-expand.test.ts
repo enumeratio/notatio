@@ -891,3 +891,9 @@ test("If is written with its branches in Wolfram's order", () => {
   ]);
   expect(expand(["If", ["Greater", "x", 0], 1, 2])).toEqual(["Piecewise", ["List", ["List", 1, ["Less", 0, "x"]]], 2]);
 });
+
+test("Re(i x) is -Im(x), with or without a condition on x", () => {
+  const out = ["Negate", ["Imaginary", "x"]];
+  expect(expand(["Real", ["Multiply", "ImaginaryUnit", "x"]])).toEqual(out);
+  expect(expand(["Real", ["Multiply", "ImaginaryUnit", "x"]], ["Less", -2, "x", 2])).toEqual(out);
+});

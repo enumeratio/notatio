@@ -2,12 +2,12 @@
 name: Rectangle
 domain: Graphics
 signature: Rectangle(...)
-summary: Wolfram's own Rectangle, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: A filled rectangle between two opposite corners.
 names:
   wolframIdentity: true
 signatures:
   - call: Rectangle(...)
-    description: Wolfram's own Rectangle, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: A filled rectangle between two opposite corners.
     library: enumeratio-formats
     type: (any*) -> any
 ---
