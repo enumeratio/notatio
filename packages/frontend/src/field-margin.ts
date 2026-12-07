@@ -3,6 +3,8 @@
 // fills and the boundary marching squares traces are the same function, and no route depends on how a
 // compile target treats booleans. Pure MathJSON in, MathJSON out; engine-free.
 
+import { functionNamesOf } from "@notatio/formats/graphics-options";
+
 // `unknown` already admits `undefined`, which `marginOf` and `levelOf` return for what they decline.
 type Json = unknown;
 
@@ -86,15 +88,33 @@ export function fieldSourcesOf(head: string, body: Json): FieldSources | undefin
   return { kind: "value", sources: [body] };
 }
 
+/** A function-valued option's body, and the names it is written over: a `Function`'s parameters, in order; none for an expression. */
+export interface FunctionOption {
+  readonly body: Json;
+  readonly params: readonly string[];
+}
+
+/**
+ * The one reader of a function-valued option (`ColorFunction`, `MeshFunctions`, `RegionFunction`;
+ * the wiki's Speculative-Plotting, §10.8) on `head`. The value is an expression over names, which
+ * `params` leaves empty, or Wolfram's pure function, `Function(body, a, b, …)`, whose parameters bind
+ * to `head`'s argument names by position. Undefined for a `Function` whose parameters are not names,
+ * or that has more than `head` has arguments.
+ */
+export function functionOptionOf(head: string, value: Json): FunctionOption | undefined {
+  if (headOf(value) !== "Function") return { body: value, params: [] };
+  const [body, ...params] = argsOf(value);
+  const limit = functionNamesOf(head)?.args.length ?? 0;
+  if (!params.every((p) => typeof p === "string") || params.length > limit) return undefined;
+  return { body, params: params as string[] };
+}
+
 /**
  * A `RegionFunction`'s margin and the names it is written over. Its value is a predicate over the
- * plot's own variables, or Wolfram's pure function (`Function(body, x, y)` here), whose parameters
- * stand for the plot's variables in order. Undefined when the predicate has no margin.
+ * plot's own variables, or a `Function` of them. Undefined when the predicate has no margin.
  */
-export function regionFunctionOf(value: Json): { margin: Json; params: readonly string[] } | undefined {
-  const isFunction = headOf(value) === "Function";
-  const [body, ...params] = isFunction ? argsOf(value) : [value];
-  const margin = marginOf(body);
-  if (margin === undefined || !params.every((p) => typeof p === "string")) return undefined;
-  return { margin, params: params as string[] };
+export function regionMarginOf(head: string, value: Json): { margin: Json; params: readonly string[] } | undefined {
+  const read = functionOptionOf(head, value);
+  const margin = read === undefined ? undefined : marginOf(read.body);
+  return read === undefined || margin === undefined ? undefined : { margin, params: read.params };
 }

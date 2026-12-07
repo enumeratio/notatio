@@ -6,6 +6,7 @@
 // last a real in [-10, 10]. Pure: no DOM, no engine required.
 
 import type { ComputeEngine } from "@cortex-js/compute-engine";
+import { boundByOption } from "@notatio/formats/graphics-options";
 import type { ControlType } from "./manipulate.ts";
 import type { Domain } from "./variables.ts";
 
@@ -126,7 +127,18 @@ const PLOT_HEADS = new Set([
   "ComplexPlot",
   "ComplexPlot3D",
 ]);
-const ITERATOR_HEADS = new Set([...PLOT_HEADS, "Sum", "Product", "Integrate", "Table", "Limit", "Manipulate"]);
+const ITERATOR_HEADS = new Set([
+  ...PLOT_HEADS,
+  "ParametricPlot3D",
+  "SphericalPlot3D",
+  "RevolutionPlot3D",
+  "Sum",
+  "Product",
+  "Integrate",
+  "Table",
+  "Limit",
+  "Manipulate",
+]);
 const FUNCTION_HEADS = new Set(["Function", "Lambda"]);
 /** The variables a plot reads when its range does not name them. */
 const PLOT_VARIABLES = ["x", "y", "t", "z"];
@@ -174,6 +186,13 @@ export function freeSymbols(json: Json): string[] {
         const items = tuple?.[0] === "Tuple" ? tuple.slice(1) : undefined;
         const s = items && items.length >= (PLOT_HEADS.has(head) ? 3 : 2) ? symbolOf(items[0]) : undefined;
         if (s !== undefined) bound.add(s);
+      }
+    // A function-valued option binds its head's coordinate names (`ColorFunction -> Hue(z)`).
+    if (head !== undefined)
+      for (const op of operands) {
+        const rule = partsOf(op);
+        const option = rule?.[0] === "Rule" ? symbolOf(rule[1] as Json) : undefined;
+        if (option !== undefined) for (const name of boundByOption(head, option)) bound.add(name);
       }
     for (const op of operands) walk(op);
   };

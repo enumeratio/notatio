@@ -14,4 +14,4 @@ title-without-axes	RevolutionPlot3D[Power[t, 2], List[t, 0, 1.5], Rule[PlotLabel
 plot-points	RevolutionPlot3D[Power[t, 2], List[t, 0, 1.5], Rule[PlotPoints, List[8, 20]]]
 gpu	RevolutionPlot3D[Power[t, 2], List[t, 0, 1.5], Rule[Gpu, True]]
 color-gradient	RevolutionPlot3D[Power[t, 2], List[t, 0, 1.5], Rule[ColorFunction, "Plasma"]]
-color-by-argument	RevolutionPlot3D[Power[t, 2], List[t, 0, 1.5], Rule[ColorFunction, "r"]]
+color-by-argument	RevolutionPlot3D[Power[t, 2], List[t, 0, 1.5], Rule[ColorFunction, r]]

@@ -10,7 +10,7 @@ import type { BoxShape, MathJSON } from "@notatio/entry";
 import { SURFACE_PLAN_HEADS } from "../src/graphics-3d-lowering.ts";
 import { unsampledGraphics3d } from "../src/graphics-3d-draw.ts";
 import { optionsOf } from "@notatio/formats";
-import { fieldSourcesOf, regionFunctionOf } from "../src/field-margin.ts";
+import { fieldSourcesOf, regionMarginOf } from "../src/field-margin.ts";
 import { plainJson } from "../src/graphics-rules.ts";
 import { type CompiledItem, compilePlot, engineRuntime, systemHelpersOf } from "../src/plot-compile.ts";
 import {
@@ -151,7 +151,7 @@ function sampled(ce: ComputeEngine, held: readonly unknown[]): Box {
       );
     // The `RegionFunction` as written, read as the page's settings read it: its margin, compiled.
     const written = optionsOf(held as never).options["RegionFunction"];
-    const region = written === undefined ? undefined : regionFunctionOf(written);
+    const region = written === undefined ? undefined : regionMarginOf(head, written);
     const inside = region && gridOf(samplers(ce, region.margin).items[0]!, regionFunctionVars(settings, vx, vy));
     return fieldBoxOfGrids(
       head,

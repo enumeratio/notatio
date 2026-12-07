@@ -311,8 +311,11 @@ export class Graphics3DBoxElement extends LitElement {
     const plan = surfacePlanOf(head, settings);
     const raw = plan.sources[0]?.trim();
     if (!raw) return undefined;
-    const loaded = await plotFunctions(raw, { each: true });
-    if (generation !== this.#generation) return undefined;
+    // The surface's components, then each function-valued option's.
+    const [loaded, ...options] = await Promise.all(
+      plan.sources.map((text) => plotFunctions(text.trim(), { each: true })),
+    );
+    if (loaded === undefined || generation !== this.#generation) return undefined;
     const bindings = this.bindings;
     let sampled: { us: number[]; vs: number[]; grids: number[][][] } | undefined;
     if (plan.gpu !== undefined) {
@@ -335,7 +338,7 @@ export class Graphics3DBoxElement extends LitElement {
         sampled = { us, vs, grids: results };
     }
     this.#usedGpu = sampled !== undefined;
-    const drawn = plan.draw([loaded], { ...(bindings && { bindings }), ...(sampled && { sampled }) });
+    const drawn = plan.draw([loaded, ...options], { ...(bindings && { bindings }), ...(sampled && { sampled }) });
     if ("unbound" in drawn) throw new Error(`no value for ${drawn.unbound.join(", ")}`);
     if ("failed" in drawn) throw new Error(drawn.failed);
     if ("empty" in drawn) throw new Error(drawn.empty);
@@ -348,7 +351,7 @@ export class Graphics3DBoxElement extends LitElement {
         grids: grids.map((grid) => thinGrid(grid, rows, cols)),
       };
       this.#coarse = () => {
-        const coarse = plan.draw([loaded], { ...(bindings && { bindings }), sampled: thin });
+        const coarse = plan.draw([loaded, ...options], { ...(bindings && { bindings }), sampled: thin });
         return "box" in coarse ? coarse.box : undefined;
       };
     }

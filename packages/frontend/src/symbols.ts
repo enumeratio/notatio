@@ -24,7 +24,7 @@ import { optionsOf, withOptions } from "@notatio/formats";
 import { parseExpression, serializeExpression } from "@notatio/formats/expression";
 import { FRAME_HEIGHT, figureLayerOf, VALUE_FRAMES } from "./figure-frames.ts";
 import { renderBox } from "./box-render.ts";
-import { fieldSourcesOf, regionFunctionOf } from "./field-margin.ts";
+import { fieldSourcesOf, functionOptionOf, regionMarginOf } from "./field-margin.ts";
 import { plainJson } from "./graphics-rules.ts";
 import { GRADIENTS } from "./palettes.ts";
 import { type Primitive, primitivesOf } from "./primitives.ts";
@@ -97,7 +97,9 @@ export interface VisualSymbol {
   readonly holdsOptions?: true;
   /** Whether the symbol draws these operands; where it does not, the head typesets as it did. */
   readonly when?: (ops: readonly MathJsonExpression[]) => boolean;
-  readonly options?: Readonly<Record<string, string | ((value: MathJsonExpression) => Record<string, string>)>>;
+  readonly options?: Readonly<
+    Record<string, string | ((value: MathJsonExpression, head?: string) => Record<string, string>)>
+  >;
   /** The head reads only the `options` it names: another name is reported, not read as its kebab-cased attribute. */
   readonly closed?: true;
   /** For a control: the shape of what it binds, which is how `reduce` reads it statically. */
@@ -525,18 +527,43 @@ function controlName(node: Json): string | undefined {
  */
 const AXES_LABEL_OPTIONS = { XLabel: "x-label", YLabel: "y-label" };
 
-/**
- * `ColorFunction -> "Viridis"` (or `ColorData("Viridis")`): the gradient the color of a
- * continuous value is drawn from, as the component's `gradient`. Only a name that is one
- * of our own gradients (`GRADIENTS`, any case) lowers; Wolfram's other schemes ("Rainbow",
- * "TemperatureMap", …) have no exact counterpart here, and are left out rather than
- * approximated, as is anything that is not a name (a pure function, `Automatic`).
- */
-const gradientName = (value: Json): string | undefined => {
-  const named = headOf(value) === "ColorData" ? opsOf(value)[0] : value;
-  const wanted = (strOf(named) ?? symOf(named))?.toLowerCase();
+/** One of our gradients by its name (any case), from a string; Wolfram's other schemes have no counterpart here. */
+const gradientNamed = (node: Json): string | undefined => {
+  const wanted = strOf(node)?.toLowerCase();
   return GRADIENTS.find((g) => g.name === wanted)?.name;
 };
+
+/** A gradient `ColorFunction` chose, and what is placed on it (`ColorData(spec, over)`; none for the head's own argument). */
+interface ColorChoice {
+  readonly gradient: string;
+  readonly reverse: boolean;
+  readonly over?: Json;
+}
+
+/**
+ * `ColorFunction -> "Viridis"` and `ColorData("Viridis")`: the gradient the color of a continuous value is
+ * drawn from, as the component's `gradient`. The spec may be a list with `"Reverse"`, Wolfram's spelling of
+ * the gradient run backwards (`ColorData(["Viridis", "Reverse"])`), and `ColorData(spec, t)` places the number
+ * `t` on it. Only a name that is one of our own gradients (`GRADIENTS`, any case) lowers; a string is a
+ * gradient's name and nothing else. Undefined for anything that is not one.
+ */
+const colorChoiceOf = (value: Json): ColorChoice | undefined => {
+  if (headOf(value) !== "ColorData") {
+    const gradient = gradientNamed(value);
+    return gradient === undefined ? undefined : { gradient, reverse: false };
+  }
+  const [spec, over] = opsOf(value);
+  const parts = headOf(spec) === "List" ? opsOf(spec) : [spec];
+  const gradient = gradientNamed(parts[0]);
+  if (gradient === undefined || parts.slice(1).some((p) => strOf(p) !== "Reverse")) return undefined;
+  return { gradient, reverse: parts.length > 1, ...(over !== undefined && { over }) };
+};
+
+/** The attributes a gradient choice is: its name, and `reverse` when it runs backwards. */
+const gradientAttributes = ({ gradient, reverse }: ColorChoice): Record<string, string> => ({
+  gradient,
+  ...(reverse && { reverse: "true" }),
+});
 
 /** The option an unread value leaves: nothing in the settings, and a sentence for `optionIssuesOf`. */
 const unread = (name: string, value: Json, why: string): Record<string, string> => ({
@@ -547,22 +574,32 @@ const unread = (name: string, value: Json, why: string): Record<string, string> 
 const noGradient = (value: Json): Record<string, string> =>
   unread("ColorFunction", value, `no gradient of that name; the names are ${GRADIENTS.map((g) => g.name).join(", ")}`);
 
+/** What a head with no function-valued `ColorFunction` reads: a gradient's name, `Automatic` or `None`. */
 const colorFunction = (value: Json): Record<string, string> => {
-  const gradient = gradientName(value);
-  if (gradient !== undefined) return { gradient };
-  return typeof (strOf(value) ?? symOf(value)) === "string" ? noGradient(value) : {};
+  const choice = colorChoiceOf(value);
+  if (choice !== undefined && choice.over === undefined) return gradientAttributes(choice);
+  if (typeof strOf(value) === "string") return noGradient(value);
+  const word = symOf(value);
+  return word === "Automatic" || word === "None"
+    ? {}
+    : unread("ColorFunction", value, 'read are a gradient\'s name, ColorData(name) and ColorData([name, "Reverse"])');
 };
 
 /**
- * `Plot`'s `ColorFunction`: `"x"` / `"y"` colors the curve by that coordinate (`color-by`),
- * and a gradient name colors it by x -- Wolfram's own default -- along that gradient.
+ * `Plot`'s `ColorFunction`: `x` / `y` colors the curve by that coordinate (`color-by`), a gradient name
+ * colors it by x -- Wolfram's own default -- along that gradient, and `ColorData(spec, y)` places a
+ * coordinate on the gradient `spec` names.
  */
 const plotColorFunction = (value: Json): Record<string, string> => {
-  const axis = (strOf(value) ?? symOf(value))?.toLowerCase();
+  const axis = symOf(value);
   if (axis === "x" || axis === "y") return { "color-by": axis };
-  const gradient = gradientName(value);
-  if (gradient !== undefined) return { "color-by": "x", gradient };
-  return typeof (strOf(value) ?? symOf(value)) === "string" ? noGradient(value) : {};
+  const choice = colorChoiceOf(value);
+  const over = choice?.over === undefined ? "x" : symOf(choice.over);
+  if (choice !== undefined && (over === "x" || over === "y"))
+    return { "color-by": over, ...gradientAttributes(choice) };
+  return typeof strOf(value) === "string"
+    ? noGradient(value)
+    : unread("ColorFunction", value, "read are x, y, a gradient's name and ColorData(name, x or y)");
 };
 
 /** `FrameLabel -> [x, y]`: the captions of a framed plot's two axes. */
@@ -580,9 +617,10 @@ const frameLabel = (value: Json): Record<string, string> => {
  * predicate's margin (`field-margin.ts`), and for a `Function` the parameters that stand for the
  * plot's variables; a predicate with no margin declines the plot.
  */
-const regionFunction = (value: Json): Record<string, string> => {
-  const region = regionFunctionOf(plainJson(value as never));
-  if (region === undefined) return { declined: "RegionFunction" };
+const regionFunction = (value: Json, head = "ContourPlot"): Record<string, string> => {
+  const region = regionMarginOf(head, plainJson(value as never));
+  // A third parameter is the field's value, which a region is not sampled over.
+  if (region === undefined || region.params.length > 2) return { declined: "RegionFunction" };
   return {
     "region-function": epsil(region.margin as Json),
     ...(region.params.length > 0 && { "region-function-vars": region.params.join(",") }),
@@ -614,9 +652,9 @@ const vectorColorFunction = (value: Json): Record<string, string> => {
   const word = symOf(value);
   if (word === "None") return { "vector-color": "false" };
   if (word === "Automatic") return {};
-  const gradient = gradientName(value);
-  return gradient !== undefined
-    ? { gradient }
+  const choice = colorChoiceOf(value);
+  return choice !== undefined && choice.over === undefined
+    ? gradientAttributes(choice)
     : unread("VectorColorFunction", value, "not None, Automatic or a gradient's name");
 };
 
@@ -1396,20 +1434,63 @@ const plotPoints3Option = (value: Json): Record<string, string> => {
     : unread("PlotPoints", value, "read are a count of at least 3, or a pair of them");
 };
 
-/**
- * A parametric surface's `ColorFunction`, one string as `Plot`'s is: a gradient name (`"Magma"`) colors the
- * height, scaled to 0..1; the name of one of the head's arguments (`"x"`, `"z"`, a parameter's own name,
- * `"r"`) colors by that argument, scaled to 0..1, on the default gradient. A function of the arguments
- * is not read yet: `parseExpression` refuses a `Function` outside a statement (`STATEMENT_HEADS`).
- */
-const surfaceColorFunction = (value: Json): Record<string, string> => {
-  const gradient = gradientName(value);
-  if (gradient !== undefined) return { gradient };
-  const name = strOf(value) ?? symOf(value);
-  return name !== undefined
-    ? { "color-by": name }
-    : unread("ColorFunction", value, "read are a gradient name and the name of one of the head's arguments");
+/** The color heads a `ColorFunction` may return, with how many arguments each takes (`Hue(h)` .. `Hue(h, s, b)`). */
+const COLOR_KINDS: Readonly<Record<string, { kind: string; arity: readonly number[] }>> = {
+  Hue: { kind: "hue", arity: [1, 2, 3] },
+  RGBColor: { kind: "rgb", arity: [3] },
+  GrayLevel: { kind: "gray", arity: [1] },
 };
+
+/**
+ * A surface's `ColorFunction` (the wiki's Speculative-Plotting, §10.8): a gradient's name colors the
+ * height; otherwise a function of the point, an expression over the head's names or a `Function` of its
+ * arguments by position. Its value is a color (`Hue`, `RGBColor`, `GrayLevel`), a number placed on the
+ * head's gradient, or `ColorData(spec, t)`, a number placed on the gradient `spec` names. A string
+ * is a gradient's name and nothing else.
+ */
+const surfaceColorFunction = (value: Json, head = "ParametricPlot3D"): Record<string, string> => {
+  const choice = colorChoiceOf(value);
+  if (choice !== undefined && choice.over === undefined) return gradientAttributes(choice);
+  if (typeof strOf(value) === "string") return noGradient(value);
+  const read = functionOptionOf(head, plainJson(value as never));
+  if (read === undefined)
+    return unread("ColorFunction", value, `a Function takes at most the head's arguments, as names`);
+  const body = read.body as Json;
+  const bodyChoice = headOf(body) === "ColorData" ? colorChoiceOf(body) : undefined;
+  const color = COLOR_KINDS[headOf(body) ?? ""];
+  let [kind, parts, placed]: [string, readonly Json[], Record<string, string>] = ["number", [body], {}];
+  if (bodyChoice?.over !== undefined) [parts, placed] = [[bodyChoice.over], gradientAttributes(bodyChoice)];
+  else if (headOf(body) === "ColorData") return unread("ColorFunction", value, "no gradient of that name");
+  else if (color !== undefined) {
+    if (!color.arity.includes(opsOf(body).length))
+      return unread("ColorFunction", value, `${headOf(body)} takes ${color.arity.join(" to ")} arguments`);
+    [kind, parts] = [color.kind, opsOf(body)];
+  }
+  return {
+    ...placed,
+    "color-function": epsil(["List", ...parts.map((p) => plainJson(p as never) as Json)] as Json),
+    "color-function-kind": kind,
+    ...(read.params.length > 0 && { "color-function-vars": read.params.join(",") }),
+  };
+};
+
+/**
+ * A surface's `RegionFunction -> pred`: the faces are kept where the predicate holds, cut where its margin
+ * crosses zero (`field-margin.ts`). An expression over the head's names, or a `Function` of its arguments; a
+ * predicate with no margin is reported, not guessed. It gets the point's coordinates as they are.
+ */
+const surfaceRegionFunction = (value: Json, head = "ParametricPlot3D"): Record<string, string> => {
+  const region = regionMarginOf(head, plainJson(value as never));
+  if (region === undefined)
+    return unread("RegionFunction", value, "read are comparisons joined by And, Or and Not, or a Function of one");
+  return {
+    "region-function": epsil(region.margin as Json),
+    ...(region.params.length > 0 && { "region-function-vars": region.params.join(",") }),
+  };
+};
+
+/** `ColorFunctionScaling -> False`: a `ColorFunction` gets the point's own coordinates, not scaled to 0..1. */
+const colorScalingOption = (value: Json): Record<string, string> => (isOff(value) ? { "color-scaling": "false" } : {});
 
 /** What a parametric surface or curve reads as options. */
 const PARAMETRIC_3D_OPTIONS = {
@@ -1419,6 +1500,8 @@ const PARAMETRIC_3D_OPTIONS = {
   Boxed: boxedOption,
   AxesLabel: axesLabel3,
   ColorFunction: surfaceColorFunction,
+  ColorFunctionScaling: colorScalingOption,
+  RegionFunction: surfaceRegionFunction,
   PlotStyle: written("plot-style"),
   PlotPoints: plotPoints3Option,
   PlotRange: surfaceRange,
@@ -1520,7 +1603,14 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
     tag: "graphics-3d-box",
     attributes: (ops) =>
       twoVariables(ops, { value: "value", x: "xvar", y: "yvar", xrange: "x-domain", yrange: "y-domain" }),
-    options: { ...HEIGHT_FIELD_OPTIONS, PlotPoints: plotPoints3Option, Mesh: meshOption(false) },
+    options: {
+      ...HEIGHT_FIELD_OPTIONS,
+      ColorFunction: surfaceColorFunction,
+      ColorFunctionScaling: colorScalingOption,
+      RegionFunction: surfaceRegionFunction,
+      PlotPoints: plotPoints3Option,
+      Mesh: meshOption(false),
+    },
   },
   {
     head: "ParametricPlot3D",
@@ -2115,9 +2205,16 @@ export function lowerOptions(
   const children: Rendering[] = [];
   const issues: string[] = [];
   for (const [name, value] of Object.entries(options)) {
+    // `Reverse` shares its name with a head; a reversed gradient is `ColorData([name, "Reverse"])`.
+    if (name === "Reverse") {
+      issues.push(
+        unread(name, value, 'retired; write ColorFunction -> ColorData(["Name", "Reverse"])')[OPTION_ISSUES]!,
+      );
+      continue;
+    }
     const rule = symbol?.options?.[name];
     if (typeof rule === "function") {
-      const { [OPTION_ISSUES]: own, ...read } = rule(value);
+      const { [OPTION_ISSUES]: own, ...read } = rule(value, symbol?.head);
       if (own !== undefined) issues.push(own);
       Object.assign(attributes, read);
       if (headOf(value) === "Set" && Object.keys(read).length === 0) {

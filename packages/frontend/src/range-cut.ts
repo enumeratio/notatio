@@ -85,3 +85,48 @@ export function clipPolyline(points: readonly Vertex3[], bounds: Bounds): Vertex
   flush();
   return runs;
 }
+
+// A surface cut at its `RegionFunction`: the function's margin is positive where the region holds
+// (`field-margin.ts`), known at the nodes and taken to vary linearly along an edge, so a face is clipped
+// where its margin crosses zero and a mesh line is cut there.
+
+/** A margin that decides a node: `NaN` (no value there) is outside. */
+const holds = (m: number): boolean => m >= 0;
+
+const along = (a: Vertex3, b: Vertex3, ma: number, mb: number): Vertex3 => {
+  const f = ma / (ma - mb);
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+};
+
+/** `polygon` kept where `margins` (one per corner) is not negative (Sutherland-Hodgman); empty when nothing of it is. */
+export function clipPolygonBy(polygon: readonly Vertex3[], margins: readonly number[]): Vertex3[] {
+  const out: Vertex3[] = [];
+  polygon.forEach((p, n) => {
+    const [m, k] = [margins[n]!, (n + 1) % polygon.length];
+    const [q, mq] = [polygon[k]!, margins[k]!];
+    if (holds(m)) out.push(p);
+    // An edge with a corner that has no value leaves where it enters the region from the other corner.
+    if (holds(m) !== holds(mq)) out.push(along(p, q, Number.isNaN(m) ? -1 : m, Number.isNaN(mq) ? -1 : mq));
+  });
+  return out.length >= 3 ? out : [];
+}
+
+/** The parts of a polyline where `margins` (one per point) is not negative, each run cut where it crosses zero. */
+export function clipPolylineBy(points: readonly Vertex3[], margins: readonly number[]): Vertex3[][] {
+  const runs: Vertex3[][] = [];
+  let run: Vertex3[] = [];
+  const flush = (): void => {
+    if (run.length >= 2) runs.push(run);
+    run = [];
+  };
+  points.forEach((p, n) => {
+    if (n > 0 && holds(margins[n]!) !== holds(margins[n - 1]!)) {
+      const [ma, mb] = [margins[n - 1]!, margins[n]!];
+      run.push(along(points[n - 1]!, p, Number.isNaN(ma) ? -1 : ma, Number.isNaN(mb) ? -1 : mb));
+      if (!holds(mb)) flush();
+    }
+    if (holds(margins[n]!)) run.push(p);
+  });
+  flush();
+  return runs;
+}

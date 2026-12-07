@@ -40,7 +40,11 @@ const FRAME = {
 const NAMED = { Filling: "Top", FillingStyle: "Red", PlotLabels: '["a", "b"]', PlotLegends: '["a", "b"]' };
 
 /** An option that only shows beside another: what both calls of its probe are given. */
-const BESIDE: Readonly<Record<string, string>> = { FillingStyle: "Filling -> Axis", MeshStyle: "Mesh -> All" };
+const BESIDE: Readonly<Record<string, string>> = {
+  ColorFunctionScaling: "ColorFunction -> Hue(x)",
+  FillingStyle: "Filling -> Axis",
+  MeshStyle: "Mesh -> All",
+};
 
 /** What every figure in space reads of its view and chrome. */
 const VIEW = { AxesLabel: '("x", "y", "z")', Boxed: "False", ViewPoint: "Top" };
@@ -53,6 +57,7 @@ const SURFACE = {
   Axes: "False",
   BoxRatios: "(1, 1, 3)",
   ColorFunction: '"Magma"',
+  ColorFunctionScaling: "False",
   Gpu: "20",
   Mesh: "None",
   MeshStyle: "Red",
@@ -60,6 +65,7 @@ const SURFACE = {
   PlotPoints: "(5, 6)",
   PlotRange: "(0.1, 0.4)",
   PlotStyle: "Red",
+  RegionFunction: "z > 0.3",
 };
 
 /** What the height fields read: a surface of a function, and of data (here scattered points, binned onto a grid). */
@@ -160,7 +166,14 @@ const PROBES: Readonly<Record<string, Probe>> = {
   },
   Plot3D: {
     call: "Plot3D(x*y, (x, 0.1, 1), (y, 0.1, 1))",
-    options: { ...HEIGHT_FIELD, Gpu: "20", Mesh: "None", PlotPoints: "(5, 6)" },
+    options: {
+      ...HEIGHT_FIELD,
+      ColorFunctionScaling: "False",
+      Gpu: "20",
+      Mesh: "None",
+      PlotPoints: "(5, 6)",
+      RegionFunction: "z > 0.3",
+    },
   },
   ListPlot3D: {
     // Scattered points are binned onto `PlotPoints` cells a side, so the call sets a count that leaves faces.
@@ -257,4 +270,17 @@ test.each(RETIRED)("%s: %s is no option any more, and is reported", (head, optio
   const set = lowered(callWith(call, option, value));
   expect(set.issues.some((issue) => issue.startsWith(`${option} ->`))).toBe(true);
   expect(set.box).toBe(lowered(call).box);
+});
+
+test("Reverse is retired: it is reported, with the Wolfram spelling that replaces it", () => {
+  for (const call of [
+    "Plot(Sin(x), (x, 0, 1), Reverse -> True)",
+    "DensityPlot(x * y, (x, 0, 1), (y, 0, 1), Reverse -> True)",
+    "ArrayPlot([[1, 2], [3, 4]], Reverse -> True)",
+  ]) {
+    const { box, issues } = lowered(call);
+    expect(issues, call).toHaveLength(1);
+    expect(issues[0], call).toContain('ColorData(["Name", "Reverse"])');
+    expect(box, call).toEqual(lowered(call.replace(", Reverse -> True", "")).box);
+  }
 });
