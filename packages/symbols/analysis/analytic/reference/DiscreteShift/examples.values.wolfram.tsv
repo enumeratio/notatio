@@ -1,6 +1,6 @@
 id	in	out	tex.in	tex.out	verdict
 discreteshift-one-step	DiscreteShift[a[n], n]	a[1 + n]	\unicode{f4a3}_na(n)	a(n+1)	
-discreteshift-sin-neg-2-over-7-times-i-times-pi	DiscreteShift[Sin[Times[Complex[0, Rational[-2, 7]], Pi]], List[Complex[0, 1], 10]]	DiscreteShift[(-I)*Sinh[(2*Pi)/7], {I, 10}]			disagree
+discreteshift-sin-neg-2-over-7-times-i-times-pi	DiscreteShift[Sin[Times[Complex[0, Rational[-2, 7]], Pi]], List[Complex[0, 1], 10]]	DiscreteShift[(-I)*Sinh[(2*Pi)/7], {I, 10}]	\unicode{f4a3}_i^{10}\sin ((\text{Rational}[-2,7] i) \pi )	\unicode{f4a3}_i^{10}\left(-i \sinh \left(\frac{2 \pi }{7}\right)\right)	disagree
 discreteshift-sin-2-over-7-times-pi-times-k-pow	DiscreteShift[Sin[Times[Rational[2, 7], Pi, Power[k, 3]]], List[k, 10]]	Sin[(2*(3 + k)^3*Pi)/7]	\unicode{f4a3}_k^{10}\sin \left(\frac{2}{7} \pi  k^3\right)	\sin \left(\frac{2}{7} \pi  (k+3)^3\right)	
 discreteshift-fibonacci-k-list-k-5	DiscreteShift[Fibonacci[k], List[k, 5]]	3*Fibonacci[k] + 5*Fibonacci[1 + k]	\unicode{f4a3}_k^5F_k	3 F_k+5 F_{k+1}	
 discreteshift-k-factorial-list-k-5	DiscreteShift[Factorial[k], List[k, 5]]	(120 + 274*k + 225*k^2 + 85*k^3 + 15*k^4 + k^5)*k!	\unicode{f4a3}_k^5k!	\left(k^5+15 k^4+85 k^3+225 k^2+274 k+120\right) k!	

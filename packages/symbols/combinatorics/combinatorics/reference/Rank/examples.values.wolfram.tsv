@@ -20,4 +20,4 @@ rank-list-1-2	ArrayDepth[List[1, 2]]	1	\text{ArrayDepth}[\{1,2\}]	1
 rank-list-list-1-2	ArrayDepth[List[List[1, 2]]]	2	\text{ArrayDepth}\left[\left( \begin{array}{cc}  1 & 2 \\ \end{array} \right)\right]	2	
 rank-array-a-list-2-1-4-3-eq-length-list-2-1-4-3	(ArrayDepth[Array[a, List[2, 1, 4, 3]]] == Length[List[2, 1, 4, 3]])	True	\text{ArrayDepth}[\text{Array}[a,\{2,1,4,3\}]]=\text{Length}[\{2,1,4,3\}]	\text{True}	
 a-singular-2-2-matrix-still-has-rank-2-its	ArrayDepth[List[List[1, 2], List[2, 4]]]	2	\text{ArrayDepth}\left[\left( \begin{array}{cc}  1 & 2 \\  2 & 4 \\ \end{array} \right)\right]	2	
-rank-sqrt-2	ArrayDepth[Sqrt[2]]	1			disagree
+rank-sqrt-2	ArrayDepth[Sqrt[2]]	1	\text{ArrayDepth}\left[\sqrt{2}\right]	1	disagree
