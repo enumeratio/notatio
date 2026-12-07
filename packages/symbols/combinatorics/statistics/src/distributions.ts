@@ -250,6 +250,16 @@ const pdfOf = (ce: Engine, dist: Expr, x: Expr, options: EvaluateOptions): Expr 
 /** The largest integer point at which a binomial CDF is expanded into its finite sum. */
 const BINOMIAL_SUM_LIMIT = 32;
 
+/** arcsin(r)/π as a rational when r is sin of a multiple of π/12 up to π/2 (CE leaves ArcSin(1/2) as it is). */
+const arcSinOverPi = (ce: Engine, r: Expr): Expr | undefined => {
+  const t = r.N().re;
+  if (!(Math.abs(t) <= 1)) return undefined;
+  const q = Math.round((Math.asin(t) / Math.PI) * 12);
+  if (Math.abs(Math.asin(t) / Math.PI - q / 12) > 1e-9) return undefined;
+  const exact = ce.function("Sin", [ce.function("Multiply", [ce.number([q, 12]), ce.Pi])]).evaluate();
+  return exact.isEqual(r) === true ? ce.number([q, 12]) : undefined;
+};
+
 const cdfOf = (ce: Engine, dist: Expr, x: Expr, options: EvaluateOptions): Expr | undefined => {
   switch (dist.operator) {
     case "BetaDistribution": {
@@ -310,8 +320,20 @@ const cdfOf = (ce: Engine, dist: Expr, x: Expr, options: EvaluateOptions): Expr 
       );
       return finish(ce.function("Add", terms), options);
     }
-    // BinormalDistribution's CDF has no elementary closed form (Owen's T / a 2D integral) —
-    // left unevaluated, per the "stays unevaluated" policy.
+    case "BinormalDistribution": {
+      // At the mean the orthant probability is 1/4 + arcsin(rho)/(2 pi) (Sheppard); elsewhere
+      // the CDF has no elementary closed form (Owen's T) and stays unevaluated.
+      const params = binormalParams(ce, dist);
+      const point = list2(ce, x);
+      if (params === undefined || point === undefined) return undefined;
+      if (point[0].isEqual(params.mu1) !== true || point[1].isEqual(params.mu2) !== true) return undefined;
+      const turns = arcSinOverPi(ce, params.rho);
+      const orthant =
+        turns === undefined
+          ? ce.function("Divide", [ce.function("ArcSin", [params.rho]), ce.function("Multiply", [2, ce.Pi])])
+          : ce.function("Divide", [turns, 2]);
+      return finish(ce.function("Add", [ce.number([1, 4]), orthant]), options);
+    }
     default:
       return undefined;
   }
