@@ -11,7 +11,16 @@ import { meshOfGrid, type Vertex3 } from "./mesh.ts";
 import { meshLines } from "./mesh-lines.ts";
 import { plotPalette, rampColor } from "./plot-color.ts";
 import { fenceWindow } from "./plot-range.ts";
-import { clipPolygon, clipPolyline, cuts, inside, type Bounds, OPEN } from "./range-cut.ts";
+import {
+  clipPolygon,
+  clipPolygonBy,
+  clipPolyline,
+  clipPolylineBy,
+  cuts,
+  inside,
+  type Bounds,
+  OPEN,
+} from "./range-cut.ts";
 import { pixels } from "./directives.ts";
 
 export { DEFAULT_MESH, type MeshSetting, meshSettingOf } from "./mesh-lines.ts";
@@ -35,6 +44,8 @@ export interface SurfaceOptions extends Graphics3dOptions {
    * Without it, or where it has no value, the height takes the gradient.
    */
   colorFunction?: (scaled: readonly number[], raw: readonly number[]) => string | number | undefined;
+  /** `RegionFunction`'s margin from a node's arguments as they are (the order of `colorFunction`'s): faces are cut where it crosses zero. */
+  regionOfPoint?: (raw: readonly number[]) => number;
   /** Which radius the last argument is: of the plane (`xy`, revolution) or of space (`xyz`). */
   radius?: "xy" | "xyz";
 }
@@ -131,6 +142,20 @@ export function parametricSurfaceBox(grids: SurfaceGrids, o: SurfaceOptions = {}
     );
   };
   const nodeColor = (i: number, j: number): string => colorOf(argumentsAt(i, j));
+  // `RegionFunction`'s margin at each node, and at each welded vertex by its first node.
+  const nodeMargins = o.regionOfPoint
+    ? vs.map((_, j) =>
+        us.map((__, i) =>
+          points[j]![i]!.every(Number.isFinite) ? o.regionOfPoint!(argumentsAt(i, j).raw) : Number.NaN,
+        ),
+      )
+    : undefined;
+  const vertexMargins: number[] = [];
+  if (nodeMargins)
+    for (let n = 0; n < nu * nv; n++) {
+      const v = mesh.index[n]!;
+      if (v >= 0 && vertexMargins[v] === undefined) vertexMargins[v] = nodeMargins[Math.floor(n / nu)]![n % nu]!;
+    }
 
   // A vertex takes the color of its first node; a face the color at the mean of its cell's finite corners.
   const vertexColors: string[] = [];
@@ -177,12 +202,14 @@ export function parametricSurfaceBox(grids: SurfaceGrids, o: SurfaceOptions = {}
   const kept: string[] = [];
   mesh.faces.forEach((face, k) => {
     const ring = face.map((v) => mesh.vertices[v]!);
-    if (!cut || ring.every((p) => inside(p, bounds))) {
+    const margins = nodeMargins && face.map((v) => vertexMargins[v]!);
+    const inRegion = margins === undefined || margins.every((m) => m >= 0);
+    if (inRegion && (!cut || ring.every((p) => inside(p, bounds)))) {
       faces.push([...face]);
       kept.push(faceColors[k]!);
       return;
     }
-    const piece = clipPolygon(ring, bounds);
+    const piece = clipPolygon(inRegion ? ring : clipPolygonBy(ring, margins), bounds);
     if (piece.length === 0) return;
     faces.push(piece.map((p) => adopt(p, face)));
     kept.push(faceColors[k]!);
@@ -205,8 +232,16 @@ export function parametricSurfaceBox(grids: SurfaceGrids, o: SurfaceOptions = {}
     };
     const owners = run.map(vertexOf).filter((v) => v >= 0);
     const along = run.map((q) => q.p);
-    for (const part of cut ? clipPolyline(along, bounds) : [along])
-      lines.push(tag(line3d({ Indices: part.map((p) => adopt(p, owners)), Role: "Mesh", ...lineStyle }), "Mesh"));
+    // A point's margin is its edge's nodes' blended.
+    const inRegion = nodeMargins
+      ? clipPolylineBy(
+          along,
+          run.map((q) => nodeMargins[q.a.j]![q.a.i]! * (1 - q.f) + nodeMargins[q.b.j]![q.b.i]! * q.f),
+        )
+      : [along];
+    for (const piece of inRegion)
+      for (const part of cut ? clipPolyline(piece, bounds) : [piece])
+        lines.push(tag(line3d({ Indices: part.map((p) => adopt(p, owners)), Role: "Mesh", ...lineStyle }), "Mesh"));
   }
 
   const surface = tag(

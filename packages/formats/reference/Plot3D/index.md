@@ -20,6 +20,7 @@ options:
   - PlotPoints
   - PlotRange
   - PlotStyle
+  - RegionFunction
   - ScalingFunctions
   - ViewPoint
 signatures:

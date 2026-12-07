@@ -1474,6 +1474,21 @@ const surfaceColorFunction = (value: Json, head = "ParametricPlot3D"): Record<st
   };
 };
 
+/**
+ * A surface's `RegionFunction -> pred`: the faces are kept where the predicate holds, cut where its margin
+ * crosses zero (`field-margin.ts`). An expression over the head's names, or a `Function` of its arguments; a
+ * predicate with no margin is reported, not guessed. It gets the point's coordinates as they are.
+ */
+const surfaceRegionFunction = (value: Json, head = "ParametricPlot3D"): Record<string, string> => {
+  const region = regionMarginOf(head, plainJson(value as never));
+  if (region === undefined)
+    return unread("RegionFunction", value, "read are comparisons joined by And, Or and Not, or a Function of one");
+  return {
+    "region-function": epsil(region.margin as Json),
+    ...(region.params.length > 0 && { "region-function-vars": region.params.join(",") }),
+  };
+};
+
 /** `ColorFunctionScaling -> False`: a `ColorFunction` gets the point's own coordinates, not scaled to 0..1. */
 const colorScalingOption = (value: Json): Record<string, string> => (isOff(value) ? { "color-scaling": "false" } : {});
 
@@ -1486,6 +1501,7 @@ const PARAMETRIC_3D_OPTIONS = {
   AxesLabel: axesLabel3,
   ColorFunction: surfaceColorFunction,
   ColorFunctionScaling: colorScalingOption,
+  RegionFunction: surfaceRegionFunction,
   PlotStyle: written("plot-style"),
   PlotPoints: plotPoints3Option,
   PlotRange: surfaceRange,
@@ -1591,6 +1607,7 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
       ...HEIGHT_FIELD_OPTIONS,
       ColorFunction: surfaceColorFunction,
       ColorFunctionScaling: colorScalingOption,
+      RegionFunction: surfaceRegionFunction,
       PlotPoints: plotPoints3Option,
       Mesh: meshOption(false),
     },
@@ -2188,6 +2205,13 @@ export function lowerOptions(
   const children: Rendering[] = [];
   const issues: string[] = [];
   for (const [name, value] of Object.entries(options)) {
+    // `Reverse` shares its name with a head; a reversed gradient is `ColorData([name, "Reverse"])`.
+    if (name === "Reverse") {
+      issues.push(
+        unread(name, value, 'retired; write ColorFunction -> ColorData(["Name", "Reverse"])')[OPTION_ISSUES]!,
+      );
+      continue;
+    }
     const rule = symbol?.options?.[name];
     if (typeof rule === "function") {
       const { [OPTION_ISSUES]: own, ...read } = rule(value, symbol?.head);

@@ -433,6 +433,15 @@ function sidesOf(text: string | undefined, fallback: number, max: number): [numb
   return [side(a), side(b ?? a)];
 }
 
+/** The arguments of a height field's node `(i, j)`: `(x, y, z)`. */
+const heightArguments = (
+  grid: readonly (readonly number[])[],
+  xs: readonly number[],
+  ys: readonly number[],
+  i: number,
+  j: number,
+): number[] => [xs[i]!, ys[j]!, grid[j]![i]!];
+
 /** A height field's `ColorFunction` as the colors of its cells: each at the mean of its corners' arguments, scaled to the grid's extent. */
 function heightFaceColors(
   colorFunction: NonNullable<SurfaceOptions["colorFunction"]>,
@@ -506,7 +515,14 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
   const colorParams = (settings["color-function-vars"] ?? "").split(",").filter(Boolean);
   const colorKind = settings["color-function-kind"] ?? "number";
   const colorScaled = settings["color-scaling"] !== "false";
-  const sources = [settings["value"] ?? "", ...(colorText === undefined ? [] : [colorText])];
+  const regionText = settings["region-function"]?.trim() || undefined;
+  const regionParams = (settings["region-function-vars"] ?? "").split(",").filter(Boolean);
+  const sources = [
+    settings["value"] ?? "",
+    ...(colorText === undefined ? [] : [colorText]),
+    ...(regionText === undefined ? [] : [regionText]),
+  ];
+  const regionAt = regionText === undefined ? -1 : sources.length - 1;
   return {
     head,
     sources,
@@ -545,6 +561,15 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
             const value = fn.at(colorScaled ? scaled : raw);
             return colorKind === "number" ? value[0] : colorOfHead(colorKind, value);
           };
+      }
+      let regionMargin: ((raw: readonly number[]) => number) | undefined;
+      if (regionText !== undefined) {
+        const fn =
+          loaded[regionAt] && !curve
+            ? pointFunctionOf(loaded[regionAt]!, names, regionParams, view.bindings)
+            : undefined;
+        if (fn !== undefined && "unbound" in fn) return { unbound: fn.unbound };
+        if (fn !== undefined) regionMargin = (raw) => fn.at(raw)[0]!;
       }
       const empty = { empty: `no real value of ${settings["value"]} on the plotted domain` };
       if (curve) {
@@ -588,6 +613,9 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
             ...view3,
             mesh: meshSettingOf(settings["mesh"]),
             ...(faceColor && { faceColor }),
+            ...(regionMargin && {
+              regionMargin: (i: number, j: number) => regionMargin(heightArguments(grids[0]!, us, vs, i, j)),
+            }),
           }),
         };
       }
@@ -602,6 +630,7 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
           ? { color: style ?? DEFAULT_PLOT_STYLE }
           : {}),
         ...(colorFunction !== undefined && { colorFunction }),
+        ...(regionMargin !== undefined && { regionOfPoint: regionMargin }),
         ...(radius !== undefined && { radius }),
       };
       const surface: SurfaceGrids = { us, vs, x: grids[0]!, y: grids[1]!, z: grids[2]! };

@@ -19,6 +19,7 @@ options:
   - PlotPoints
   - PlotRange
   - PlotStyle
+  - RegionFunction
   - ViewPoint
 signatures:
   - call: ParametricPlot3D(...)

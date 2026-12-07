@@ -13,7 +13,7 @@ import { graphics3dSvg } from "../src/graphics-3d-draw.ts";
 import { plainJson } from "../src/graphics-rules.ts";
 import { compilePlot, engineRuntime } from "../src/plot-compile.ts";
 import { CURVE_SPEC, loadCompiled, surfacePlanOf } from "../src/plot-sample.ts";
-import { graphics3dSettingsOf } from "../src/symbols.ts";
+import { graphics3dSettingsOf, optionIssuesOf } from "../src/symbols.ts";
 import { eulerCharacteristic } from "../src/mesh.ts";
 
 const ce = declaredEngine();
@@ -286,6 +286,64 @@ test("a ColorFunction that reads a name nothing binds is reported", () => {
   const plan = surfacePlanOf("ParametricPlot3D", {
     ...graphics3dSettingsOf(parseExpression(SPHERE).json as never)!,
     "color-function": "[w]",
+  });
+  const loaded = plan.sources.map((text) =>
+    loadCompiled(compilePlot(ce, parseExpression(text, { ce }).json, CURVE_SPEC), engineRuntime(ce)),
+  );
+  expect(plan.draw(loaded)).toEqual({ unbound: ["w"] });
+});
+
+// A `RegionFunction` on a surface cuts its faces where the predicate's margin crosses zero.
+test("RegionFunction keeps the part of a surface where its predicate holds, cut at the boundary", () => {
+  const zs = (option: string): number[] => {
+    const { coordinates, primitives } = complexOf(boxOf(`${SPHERE.slice(0, -1)}, ${option})`));
+    const faces = surfaceOf(primitives).Indices;
+    return [...new Set(faces.flat())].map((v) => coordinates[v]![2]!);
+  };
+  const whole = zs("Mesh -> None");
+  expect(Math.min(...whole)).toBeLessThan(-0.9);
+  const upper = zs("Mesh -> None, RegionFunction -> (z > 0)");
+  // Nothing below the equator, and the faces that crossed it end exactly on it.
+  expect(Math.min(...upper)).toBeGreaterThan(-1e-9);
+  expect(upper.some((z) => Math.abs(z) < 1e-9)).toBe(true);
+  expect(upper.length).toBeLessThan(whole.length);
+  // A Function binds by position: its third parameter is z.
+  expect(zs("Mesh -> None, RegionFunction -> Function(c > 0, a, b, c)")).toEqual(upper);
+  // The coordinates are as they are, not scaled to the figure: the sphere's x runs -1..1.
+  const right = zs("Mesh -> None, RegionFunction -> (x > 0.5)");
+  expect(right.length).toBeGreaterThan(0);
+  expect(right.length).toBeLessThan(whole.length);
+});
+
+test("RegionFunction cuts the mesh lines too, and a height field's faces", () => {
+  const roles = (text: string): Record<string, number> =>
+    shapeOf(boxOf(text), { head: "", marks: {}, roles: {} }).roles ?? {};
+  const whole = roles(SPHERE);
+  const upper = roles(`${SPHERE.slice(0, -1)}, RegionFunction -> (z > 0))`);
+  expect(upper["Surface"]).toBe(1);
+  expect(upper["Mesh"]).toBeGreaterThan(0);
+  const disc = boxOf(
+    "Plot3D(x*y, (x, -1, 1), (y, -1, 1), PlotPoints -> 24, Mesh -> None, RegionFunction -> (x^2 + y^2 < 1))",
+  );
+  const faces = surfaceOf(complexOf(disc).primitives).Indices;
+  const { coordinates } = complexOf(disc);
+  for (const face of faces)
+    for (const v of face) expect(Math.hypot(coordinates[v]![0]!, coordinates[v]![1]!)).toBeLessThan(1.5);
+  expect(faces.length).toBeLessThan(23 * 23);
+  expect(whole["Surface"]).toBe(1);
+});
+
+test("a RegionFunction with no margin is reported, and one that reads an unbound name too", () => {
+  expect(
+    optionIssuesOf(
+      plainJson(
+        parseExpression(`${SPHERE.slice(0, -1)}, RegionFunction -> Element(x, Integers))`).json as never,
+      ) as never,
+    ),
+  ).toHaveLength(1);
+  const plan = surfacePlanOf("ParametricPlot3D", {
+    ...graphics3dSettingsOf(parseExpression(SPHERE).json as never)!,
+    "region-function": "w",
   });
   const loaded = plan.sources.map((text) =>
     loadCompiled(compilePlot(ce, parseExpression(text, { ce }).json, CURVE_SPEC), engineRuntime(ce)),
