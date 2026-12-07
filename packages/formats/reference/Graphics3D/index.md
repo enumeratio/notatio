@@ -14,6 +14,7 @@ options:
   - Clock
   - Closed
   - ColorFunction
+  - Lighting
   - PlotLabel
   - PlotLegends
   - ScalingFunctions

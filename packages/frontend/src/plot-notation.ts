@@ -28,12 +28,15 @@ import { FIGURE_NOTATION } from "./show-box.ts";
 import {
   barBoxOfSettings,
   GRAPHICS_3D_HEADS,
+  histogramBoxOfSettings,
+  lineBoxOfSettings,
   listBoxOfSettings,
   literalCurveBox,
   pointBoxOfSettings,
 } from "./graphics-3d-lowering.ts";
 import { primitivesBoxOfSettings } from "./graphics-3d-primitives.ts";
 import { unsampledGraphics3dBox } from "./graphics-3d-box.ts";
+import { functionOptionsOf } from "./plot-sample.ts";
 import { complexPlotOptionsOf, unsampledComplexPlotBox } from "./complex-plot-box.ts";
 import type { Primitive } from "./primitives.ts";
 import { complexPlotSettingsOf, graphics3dSettingsOf, marksOfText, plotSettingsOf } from "./symbols.ts";
@@ -90,7 +93,7 @@ const chartRule =
   };
 
 /**
- * A figure in space's rule: `ListPlot3D`, `ListPointPlot3D` and `BarChart3D` hold their data and lower whole;
+ * A figure in space's rule: `ListPlot3D`, `ListPointPlot3D`, `ListLinePlot3D`, `BarChart3D` and `Histogram3D` hold their data and lower whole;
  * a `Plot3D`, a parametric surface or a curve is sampled by the page, so its box holds the expression it came from.
  */
 const graphics3dRule =
@@ -99,8 +102,11 @@ const graphics3dRule =
     const expr = plainJson([head, ...args] as never);
     const settings = graphics3dSettingsOf(expr as never);
     if (settings === undefined) return undefined;
-    if (head === "ListPlot3D") return listBoxOfSettings(settings);
+    // A list that reads a function of its points is sampled by a host that can compile it, as a surface is.
+    if (head === "ListPlot3D" && functionOptionsOf(settings).sources.length === 0) return listBoxOfSettings(settings);
     if (head === "ListPointPlot3D") return pointBoxOfSettings(settings);
+    if (head === "ListLinePlot3D") return lineBoxOfSettings(settings);
+    if (head === "Histogram3D") return histogramBoxOfSettings(settings);
     if (head === "BarChart3D") return barBoxOfSettings(settings);
     if (head === "Graphics3D") {
       const placed = primitivesBoxOfSettings(settings) ?? literalCurveBox(settings);

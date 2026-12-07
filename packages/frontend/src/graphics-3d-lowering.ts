@@ -14,13 +14,20 @@ import {
   curveBox,
   type CurveOptions,
   type Graphics3dOptions,
+  lineBox,
   meshBox,
   type PlotRangeSetting,
   scatterBox,
+  stemBox,
 } from "./graphics-3d-box.ts";
 import { type GraphicsLook, lookOf } from "./directives.ts";
 import { minMax, type Triple } from "./extent.ts";
+import { categoryColors, plotPalette } from "./plot-color.ts";
 import { meshSettingOf } from "./mesh-lines.ts";
+import { CLIP_COLOR } from "./height-field.ts";
+import { heightFaceColors } from "./height-color.ts";
+import type { PointFunctions } from "./plot-sample.ts";
+import type { Shading } from "./mesh-levels.ts";
 
 /** The heads whose figures are `Graphics3DBox`es, drawn by `<graphics-3d-box>`. */
 export const GRAPHICS_3D_HEADS: readonly string[] = [
@@ -31,15 +38,18 @@ export const GRAPHICS_3D_HEADS: readonly string[] = [
   "ComplexPlot3D",
   "ListPlot3D",
   "ListPointPlot3D",
+  "ListLinePlot3D",
+  "DiscretePlot3D",
   "BarChart3D",
+  "Histogram3D",
   "Graphics3D",
 ];
 
 /** The heads that draw a parametric surface or a space curve: each is a rewrite onto the one surface plan (`surfacePlanOf`). */
 export const PARAMETRIC_3D_HEADS: readonly string[] = ["ParametricPlot3D", "RevolutionPlot3D", "SphericalPlot3D"];
 
-/** The heads the one surface plan samples and draws (`surfacePlanOf`): `Plot3D`'s height fields and the parametric heads. */
-export const SURFACE_PLAN_HEADS: readonly string[] = ["Plot3D", ...PARAMETRIC_3D_HEADS];
+/** The heads the one surface plan samples and draws (`surfacePlanOf`): `Plot3D`'s height fields, `DiscretePlot3D`'s integer grid and the parametric heads. */
+export const SURFACE_PLAN_HEADS: readonly string[] = ["Plot3D", "DiscretePlot3D", ...PARAMETRIC_3D_HEADS];
 
 const spellings = (heads: readonly string[]): string =>
   heads.flatMap((h) => [h, h.charAt(0).toLowerCase() + h.slice(1)]).join("|");
@@ -177,6 +187,34 @@ export function looksOf(text: string | undefined): GraphicsLook[] | undefined {
   return looks.every((look): look is GraphicsLook => look !== undefined) && looks.length > 0 ? looks : undefined;
 }
 
+/**
+ * `MeshShading` as the colors of its bands: a list of directives (a directive without a color keeps the face's own),
+ * or a matrix of them; `None` is a hole.
+ */
+export function meshShadingOf(text: string | undefined): Shading | undefined {
+  const written = jsonOf(text) as Json;
+  if (!Array.isArray(written) || written[0] !== "List") return undefined;
+  const entries = written.slice(1) as Json[];
+  const colorOfEntry = (entry: Json): string | null | undefined => (entry === "None" ? null : lookOf(entry)?.color);
+  const matrix = entries.length > 0 && entries.every((e) => Array.isArray(e) && e[0] === "List");
+  const rows = matrix ? entries.map((r) => (r as Json[]).slice(1).map(colorOfEntry)) : [entries.map(colorOfEntry)];
+  return rows.every((r) => r.length > 0) && rows.length > 0 ? { matrix, rows } : undefined;
+}
+
+/** `ClippingStyle` as the look of a cap: none for `None` (and absent), a neutral gray for `Automatic`, else the directive. */
+function clippingOf(text: string | undefined): GraphicsLook | undefined {
+  const written = jsonOf(text) as Json;
+  if (written === undefined || written === "None") return undefined;
+  return written === "Automatic" ? { color: CLIP_COLOR } : { color: CLIP_COLOR, ...lookOf(written) };
+}
+
+/** `filling`: `Bottom`, `Top`, `Axis`, or a height. */
+function fillingOf(text: string | undefined): Graphics3dOptions["filling"] {
+  const t = text?.trim();
+  if (t === "Bottom" || t === "Top" || t === "Axis") return t;
+  return number(t);
+}
+
 /** `PlotRange` as the surface's cut: the windows it names (`{"x": [lo, hi], "z": "Automatic"}`). */
 function plotRangeOf(text: string | undefined): PlotRangeSetting | undefined {
   const range = jsonOf(text);
@@ -196,9 +234,14 @@ export function graphics3dOptionsOf(settings: Graphics3dSettings): Graphics3dOpt
   const axesLabel = jsonOf(settings["axes-label"]);
   return {
     ...(settings["boxed"] === "false" && { boxed: false }),
+    ...((settings["lighting"] === "Neutral" || settings["lighting"] === "None") && { lighting: settings["lighting"] }),
     ...(Array.isArray(axesLabel) && { axesLabel: axesLabel.map(String) }),
     ...(settings["mesh"] !== undefined && { mesh: meshSettingOf(settings["mesh"]) }),
-    ...(looksOf(settings["mesh-style"]) && { meshStyle: looksOf(settings["mesh-style"])![0]! }),
+    ...(looksOf(settings["mesh-style"]) && { meshStyles: looksOf(settings["mesh-style"])! }),
+    ...(clippingOf(settings["clipping-style"]) && { clipping: clippingOf(settings["clipping-style"])! }),
+    ...(fillingOf(settings["filling"]) !== undefined && { filling: fillingOf(settings["filling"])! }),
+    ...(looksOf(settings["filling-style"]) && { fillingStyle: looksOf(settings["filling-style"])![0]! }),
+    ...(meshShadingOf(settings["mesh-shading"]) && { meshShading: meshShadingOf(settings["mesh-shading"])! }),
     ...(looksOf(settings["plot-style"]) && { plotStyle: looksOf(settings["plot-style"])! }),
     ...(plotRangeOf(settings["plot-range"]) && { plotRange: plotRangeOf(settings["plot-range"])! }),
     ...(boxRatiosOf(settings["box-ratios"]) && { boxRatios: boxRatiosOf(settings["box-ratios"])! }),
@@ -241,8 +284,170 @@ export function pointBoxOfSettings(settings: Graphics3dSettings): Box | undefine
     : undefined;
 }
 
-/** `ListPlot3D`: a height grid (or scattered triples, binned onto one) as a mesh. */
-export function listBoxOfSettings(settings: Graphics3dSettings): Box | undefined {
+/** `ListLinePlot3D`: a polyline of triples, or a list of them, each one `PlotStyle` color unless `ColorFunction` asks for a gradient. */
+export function lineBoxOfSettings(settings: Graphics3dSettings): Box | undefined {
+  const parsed = jsonOf(settings["data"]);
+  const one = triplesOf(parsed);
+  const several = Array.isArray(parsed) ? parsed.map(triplesOf) : [];
+  const lines = one !== undefined ? [one] : several.every((line) => line !== undefined) ? (several as Triple[][]) : [];
+  if (lines.length === 0) return undefined;
+  const styles = looksOf(settings["plot-style"]);
+  const colors = styles?.map((look) => colorOf(look as never) ?? DEFAULT_PLOT_STYLE);
+  return lineBox(lines, {
+    ...graphics3dOptionsOf(settings),
+    zRange: pairOf(settings["z-range"] ?? settings["zrange"]),
+    ...(settings["gradient"] === undefined && {
+      colors: colors ?? (lines.length === 1 ? [DEFAULT_PLOT_STYLE] : categoryColors(plotPalette(), lines.length)),
+    }),
+  });
+}
+
+/** `DiscretePlot3D` of `ExtentSize -> None`, its default: the integer grid's values as points on stems. */
+export function stemBoxOfPoints(points: readonly Triple[], settings: Graphics3dSettings): Box {
+  return stemBox(points, {
+    ...graphics3dOptionsOf(settings),
+    ...(settings["gradient"] === undefined && {
+      color: colorOf(jsonOf(settings["plot-style"]) as never) ?? DEFAULT_PLOT_STYLE,
+    }),
+  });
+}
+
+/**
+ * Where a count of bins puts a variable's edges: multiples of the smallest 1, 2 or 5 times a power of ten whose
+ * bins, from the one holding the least value to the one holding the greatest, are no more than `count`.
+ */
+export function binEdges(values: readonly number[], count: number): number[] {
+  const [lo, hi] = minMax(values);
+  const target = Math.max(1, Math.round(count));
+  const start = Math.floor(Math.log10((hi - lo || 1) / target)) - 1;
+  for (let step = 0; ; step++) {
+    const width = [1, 2, 5][step % 3]! * 10 ** (start + Math.floor(step / 3));
+    const first = Math.floor(lo / width);
+    const bins = Math.floor(hi / width) - first + 1;
+    if (bins <= target)
+      return Array.from({ length: bins + 1 }, (_, k) => Number(((first + k) * width).toPrecision(12)));
+  }
+}
+
+/** The most values Wand's pilot estimate pairs up (it is quadratic); more are thinned evenly. */
+const WAND_SAMPLE_MAX = 2000;
+
+/** The relative slack with which a gap counts as a multiple of the lattice step. */
+const LATTICE_SLACK = 1e-9;
+
+/** Below this many lattice steps a Wand width reads as one step: each value on the lattice gets its own bin. */
+const LATTICE_CENTRED_RATIO = 2.5;
+
+/** The 1, 2 or 5 times a power of ten nearest `width`. */
+function niceWidth(width: number): number {
+  const decade = 10 ** Math.floor(Math.log10(width));
+  return [1, 2, 5, 10].map((m) => m * decade).reduce((a, b) => (Math.abs(b - width) < Math.abs(a - width) ? b : a));
+}
+
+/**
+ * Wand's one-level rule for a histogram's bin width, h = (6 / (-psi2 n))^(1/3), with psi2 (the integrated
+ * squared slope's estimate) from a Gaussian kernel whose bandwidth takes the normal-scale psi4. Undefined
+ * for fewer than two values or no spread.
+ */
+function wandWidth(values: readonly number[]): number | undefined {
+  const sorted = values.toSorted((a, b) => a - b);
+  const n = sorted.length;
+  const at = (q: number): number => sorted[Math.min(n - 1, Math.floor(q * n))]!;
+  const mean = sorted.reduce((a, b) => a + b, 0) / n;
+  const sd = Math.sqrt(sorted.reduce((a, v) => a + (v - mean) ** 2, 0) / (n - 1));
+  const robust = (at(0.75) - at(0.25)) / 1.349;
+  const scale = robust > 0 ? Math.min(sd, robust) : sd;
+  if (!(scale > 0)) return undefined;
+  const psi4 = 3 / (8 * Math.sqrt(Math.PI) * scale ** 5);
+  const g = (2 / Math.sqrt(2 * Math.PI) / (psi4 * n)) ** (1 / 5);
+  const stride = Math.ceil(n / WAND_SAMPLE_MAX);
+  const sample = sorted.filter((_, i) => i % stride === 0);
+  let sum = 0;
+  for (const a of sample)
+    for (const b of sample) {
+      const u = (a - b) / g;
+      sum += ((u * u - 1) * Math.exp((-u * u) / 2)) / Math.sqrt(2 * Math.PI) / g ** 3;
+    }
+  const psi2 = sum / sample.length ** 2;
+  return psi2 < 0 ? (6 / (-psi2 * n)) ** (1 / 3) : undefined;
+}
+
+/** The spacing of the lattice the values sit on (the gcd of their gaps), when it is 1, 2 or 5 times a power of ten. */
+function latticeStep(values: readonly number[]): number | undefined {
+  const sorted = [...new Set(values)].toSorted((a, b) => a - b);
+  if (sorted.length < 2) return undefined;
+  const slack = LATTICE_SLACK * Math.max(Math.abs(sorted[0]!), Math.abs(sorted.at(-1)!), 1);
+  const gcd = (a: number, b: number): number => {
+    const r = a % b;
+    return r < slack || b - r < slack ? b : gcd(b, r);
+  };
+  const gaps = sorted.slice(1).map((v, i) => v - sorted[i]!);
+  const step = gaps.reduce((g, d) => gcd(Math.max(g, d), Math.min(g, d)));
+  return Math.abs(niceWidth(step) - step) < LATTICE_SLACK * step ? step : undefined;
+}
+
+/**
+ * Where `Histogram3D`'s default puts a variable's edges, as `HistogramList` does: Wand's width rounded to a
+ * nice one, or one lattice step where the values sit on a lattice and Wand's width is under
+ * `LATTICE_CENTRED_RATIO` of them: that bin is centred on each value, so integer data bin on the half-integers.
+ */
+export function automaticBinEdges(values: readonly number[]): number[] {
+  const wand = wandWidth(values);
+  if (wand === undefined) return binEdges(values, 1);
+  const step = latticeStep(values);
+  const centred = step !== undefined && wand < LATTICE_CENTRED_RATIO * step;
+  const width = centred ? step : niceWidth(wand);
+  const [lo, hi] = minMax(values);
+  const first = centred ? lo - width / 2 : Math.floor(lo / width) * width;
+  const bins = Math.floor((hi - first) / width + LATTICE_SLACK) + 1;
+  return Array.from({ length: bins + 1 }, (_, k) => Number((first + k * width).toPrecision(12)));
+}
+
+/**
+ * `Histogram3D`: pairs binned by `bins` (a count, or one per variable; Wand's rule where absent) and drawn as bars.
+ * `histogram-scale` is `Count` (the default), `Probability` (counts over the total) or `PDF` (also over a bin's area).
+ */
+export function histogramBoxOfSettings(settings: Graphics3dSettings): Box | undefined {
+  const parsed = jsonOf(settings["data"]);
+  if (!Array.isArray(parsed) || parsed.length === 0) return undefined;
+  if (!parsed.every((p) => Array.isArray(p) && p.length === 2 && p.every(isNumber))) return undefined;
+  const pairs = parsed as [number, number][];
+  const [bx, by] = (settings["bins"] ?? "").split(",").map((s) => number(s.trim()));
+  const edgesOf = (values: number[], count: number | undefined): number[] =>
+    count === undefined ? automaticBinEdges(values) : binEdges(values, count);
+  const [xs, ys] = [
+    edgesOf(
+      pairs.map((p) => p[0]),
+      bx,
+    ),
+    edgesOf(
+      pairs.map((p) => p[1]),
+      by ?? bx,
+    ),
+  ];
+  const counts = Array.from({ length: ys.length - 1 }, () => Array.from({ length: xs.length - 1 }, () => 0));
+  const cell = (edges: readonly number[], v: number): number =>
+    Math.max(
+      0,
+      Math.min(
+        edges.length - 2,
+        edges.findLastIndex((e) => e <= v),
+      ),
+    );
+  for (const [x, y] of pairs) counts[cell(ys, y)]![cell(xs, x)]!++;
+  const scale = settings["histogram-scale"];
+  const area = (i: number, j: number): number => (xs[i + 1]! - xs[i]!) * (ys[j + 1]! - ys[j]!);
+  const heights =
+    scale === "Probability"
+      ? counts.map((row) => row.map((c) => c / pairs.length))
+      : scale === "PDF"
+        ? counts.map((row, j) => row.map((c, i) => c / pairs.length / area(i, j)))
+        : counts;
+  return barChart3dBox(heights, { ...graphics3dOptionsOf(settings), gap: 0 });
+}
+
+/** `ListPlot3D`: a height grid (or scattered triples, binned onto one) as a mesh, its `ColorFunction` and `MeshFunctions` as `functions` read them. */
+export function listBoxOfSettings(settings: Graphics3dSettings, functions: PointFunctions = {}): Box | undefined {
   const parsed = jsonOf(settings["data"]);
   const points = triplesOf(parsed);
   const view = graphics3dOptionsOf(settings);
@@ -253,8 +458,30 @@ export function listBoxOfSettings(settings: Graphics3dSettings): Box | undefined
   const triples =
     points !== undefined && points.length !== TRIPLE && (parsed as unknown[][]).every((r) => r.length === TRIPLE);
   const heights = triples ? undefined : matrixOf(parsed);
-  const grid = heights ?? (points ? gridFromPoints(points, size, size).grid : undefined);
-  return grid && meshBox(grid, { ...view, zRange, wireframe: on(settings["wireframe"]), origin: heights ? 1 : 0 });
+  const binned = heights ? undefined : points ? gridFromPoints(points, size, size) : undefined;
+  const grid = heights ?? binned?.grid;
+  if (grid === undefined) return undefined;
+  const origin = heights ? 1 : 0;
+  const index = (n: number): number[] => Array.from({ length: n }, (_, k) => k + origin);
+  // The functions see the data's coordinates: a data matrix's are its indices, scattered points' their bins' positions.
+  const xs = binned?.xs ?? index(grid[0]!.length);
+  const ys = binned?.ys ?? index(grid.length);
+  const at = (axis: readonly number[], t: number): number => {
+    const k = Math.max(0, Math.min(axis.length - 1, t - origin));
+    const lo = Math.min(Math.floor(k), axis.length - 2);
+    return axis.length < 2 ? axis[0]! : axis[lo]! + (k - lo) * (axis[lo + 1]! - axis[lo]!);
+  };
+  const { colorFunction, meshFunctions } = functions;
+  return meshBox(grid, {
+    ...view,
+    zRange,
+    wireframe: on(settings["wireframe"]),
+    origin,
+    ...(meshFunctions && {
+      meshFunctions: (raw: readonly number[]) => meshFunctions([at(xs, raw[0]!), at(ys, raw[1]!), raw[2]!]),
+    }),
+    ...(colorFunction && { faceColor: heightFaceColors(colorFunction, grid, xs, ys, view) }),
+  });
 }
 
 /** `BarChart3D`: a matrix of heights (a flat list is one row) as bars. */

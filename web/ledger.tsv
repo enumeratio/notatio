@@ -5813,3 +5813,13 @@ symbol	/reference/symbol/SphericalHarmonicY
 symbol	/reference/symbol/Cylinder
 symbol	/reference/symbol/Cone
 symbol	/reference/symbol/Tube
+symbol	/reference/symbol/DiscretePlot3D
+symbol	/reference/symbol/Histogram3D
+symbol	/reference/symbol/ListLinePlot3D
+symbol	/reference/symbol/NotSame
+symbol	/reference/symbol/IsCollected
+symbol	/reference/symbol/IsExpanded
+symbol	/reference/symbol/IsFactored
+symbol	/reference/symbol/IsLowestTerms
+symbol	/reference/symbol/MatrixSpace
+symbol	/reference/symbol/VectorSpace

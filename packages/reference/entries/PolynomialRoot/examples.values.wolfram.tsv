@@ -1,7 +1,7 @@
 id	in	out	tex.in	tex.out	verdict
 root-of-x2-x-1-is-a-cube-root-of-unity	Root[Function[x, Plus[Power[x, 2], x, 1]], 1]	(-1 - I*Sqrt[3])/2	\text{Root}\left[x^2+x+1,1\right]	\frac{1}{2} \left(-1-i \sqrt{3}\right)	
 smaller-root-first	Root[Function[x, Plus[Power[x, 2], -2]], 1]	-Sqrt[2]	\text{Root}\left[x^2-2,1\right]	-\sqrt{2}	
-dedekind-cubic-stays-a-root	Root[Function[x, Plus[Power[x, 3], Minus[Power[x, 2]], Times[-2, x], -8]], 1]	Root[-8 - 2*#1 - #1^2 + #1^3 & , 1, 0]	\text{Root}\left[x^3-x^2-2 x-8,1\right]	""	disagree
+dedekind-cubic-stays-a-root	Root[Function[x, Plus[Power[x, 3], Minus[Power[x, 2]], Times[-2, x], -8]], 1]	Root[-8 - 2*#1 - #1^2 + #1^3 & , 1, 0]	\text{Root}\left[x\unicode{f4a1}x^3-x^2-2 x-8,1\right]	""	disagree
 cube-root-of-2-as-a-number	N[Root[Function[x, Plus[Power[x, 3], -2]], 1]]	1.2599210498948732	N\left[\text{Root}\left[x\unicode{f4a1}x^3-2,1\right]\right]	1.25992	
 complex-roots-follow-the-real-one	N[Root[Function[x, Plus[Power[x, 3], -2]], 2]]	-0.6299605249474366 - 1.0911236359717214*I	N\left[\text{Root}\left[x\unicode{f4a1}x^3-2,2\right]\right]	-0.629961-1.09112 i	
 complex-roots-follow-the-real-one-conjugate	N[Root[Function[x, Plus[Power[x, 3], -2]], 3]]	-0.6299605249474366 + 1.0911236359717214*I	N\left[\text{Root}\left[x\unicode{f4a1}x^3-2,3\right]\right]	-0.629961+1.09112 i	

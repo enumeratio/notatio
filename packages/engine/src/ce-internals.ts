@@ -3,25 +3,18 @@
 // compiler (`library-shadowing`, 0.152). A compute-engine bump has to re-check both:
 // tests/ce-internals.test.ts fails until `CHECKED_COMPUTE_ENGINE` is moved on with it.
 
-import type { ComputeEngine } from "@cortex-js/compute-engine";
+import { type ComputeEngine, mapsEveryOperand } from "@cortex-js/compute-engine";
 import type { CompileHandler } from "./facade.ts";
 
 /** The compute-engine version whose shadow rules this file was checked against. */
-export const CHECKED_COMPUTE_ENGINE = "0.212.0";
+export const CHECKED_COMPUTE_ENGINE = "0.213.0";
 
 /** A canonical call of `name` on already-canonical operands, bypassing the head's own `canonical` handler. */
 export const canonicalCall = (ce: ComputeEngine, name: string, ops: readonly unknown[]): unknown =>
   (ce as unknown as { _fn(h: string, o: readonly unknown[]): unknown })._fn(name, ops);
 
 /** The fields of a definition that, replaced, make an extension a shadow of the library head. */
-export const SHADOWING_FIELDS = [
-  "evaluate",
-  "canonical",
-  "derivative",
-  "lazy",
-  "broadcastable",
-  "evaluateAsync",
-] as const;
+export const SHADOWING_FIELDS = ["evaluate", "canonical", "derivative", "lazy", "evaluateAsync"] as const;
 
 export type Operator = { compile?: CompileHandler } & { [K in (typeof SHADOWING_FIELDS)[number]]?: unknown };
 
@@ -39,7 +32,7 @@ export function libraryOperator(ce: ComputeEngine, name: string): Operator | und
 }
 
 /** What compute-engine compares of an extension (the copy `ce.declare(..., { extend: true })` makes of a library head). */
-const EXTENSION_SHADOWING_FIELDS = ["lazy", "broadcastable", "evaluateAsync"] as const;
+const EXTENSION_SHADOWING_FIELDS = ["lazy", "evaluateAsync"] as const;
 
 /** The definitions `extendHead` built from an earlier one. */
 export const extensions = new WeakSet<object>();
@@ -53,4 +46,53 @@ export function shadowsLibrary(ce: ComputeEngine, name: string, operator: Operat
   const library = libraryOperator(ce, name);
   const fields: readonly (keyof Operator)[] = extension ? EXTENSION_SHADOWING_FIELDS : SHADOWING_FIELDS;
   return library !== undefined && operator !== library && fields.some((key) => operator[key] !== library[key]);
+}
+
+/** The fields compute-engine derives "maps every list operand" from (0.213), copied from one definition to its extension. */
+const MAPPING_FIELDS = ["_mapsEveryOperand", "_broadcastSlots", "_mapsEveryOperandFrom"] as const;
+
+/**
+ * The mapping of `operator`, when it maps every list operand. An extension whose signature adds an
+ * overload with a parameter that can hold a list (`(number, any*) -> boolean`, a head's options) ends
+ * the mapping of the library head; `restoreMapping` puts it back, so the first operand of the head
+ * keeps threading over a list as the library's does.
+ */
+export function mappingOf(operator: object | undefined): Record<string, unknown> | undefined {
+  if (operator === undefined || !mapsEveryOperand(operator as never)) return undefined;
+  return Object.fromEntries(MAPPING_FIELDS.map((field) => [field, (operator as Record<string, unknown>)[field]]));
+}
+
+/** Give `operator` the `mapping` an earlier definition of the head had, if the extension dropped it. */
+export function restoreMapping(operator: object | undefined, mapping: Record<string, unknown> | undefined): void {
+  if (operator === undefined || mapping === undefined || mapsEveryOperand(operator as never)) return;
+  // Only the mapping fields: `evaluate` and `canonical` stay the extension's own.
+  const definition = operator as Record<string, unknown>;
+  Object.assign(definition, mapping);
+}
+
+/** How many list-mapping parameters a head has: required, optional, and whether the last repeats. */
+export interface MappingShape {
+  readonly required: number;
+  readonly optional: number;
+  readonly variadic: boolean;
+}
+
+/**
+ * Make `operator` map a list at every parameter of `shape`, or stop it. compute-engine derives the
+ * mapping when it builds a definition, not when a signature is assigned in place, and a parameter
+ * whose type can hold a list (`any*`, a head's options) does not map by its declaration, so a head
+ * that is Listable as Wolfram's is says so here.
+ */
+export function setMapping(operator: object, shape: MappingShape | undefined): void {
+  const target = operator as Record<string, unknown>;
+  target._mapsEveryOperand = shape !== undefined;
+  target._broadcastSlots =
+    shape === undefined
+      ? undefined
+      : {
+          args: Array.from({ length: shape.required }, () => true),
+          optArgs: Array.from({ length: shape.optional }, () => true),
+          hasVariadic: shape.variadic,
+          variadic: shape.variadic,
+        };
 }

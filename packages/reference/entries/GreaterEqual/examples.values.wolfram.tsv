@@ -7,7 +7,7 @@ pi-times-an-indeterminate-factor-lt-eq-n-pi	LessEqual[Times[Pi, Plus[1, Times[0,
 pi-lt-eq-n-pi-20	LessEqual[Pi, N[Pi, 20]]	True		\pi \leq N[\pi ,20]	\text{True}	
 sqrt-5-plus-2-times-sqrt-6-lt-eq-sqrt-2-plus	LessEqual[Sqrt[Plus[5, Times[2, Sqrt[6]]]], Plus[Sqrt[2], Sqrt[3]]]	True		\sqrt{5+2 \sqrt{6}}\leq \sqrt{2}+\sqrt{3}	\text{True}	
 pi-times-1-plus-256-times-10-pow-neg-20-lt-eq-n	LessEqual[Times[Pi, Plus[1, Times[256, Power[10, -20]]]], N[Pi, 20]]	False				
-x-lt-eq-x	LessEqual[x, x]	x <= x				disagree
+x-lt-eq-x	LessEqual[x, x]	x <= x		x\leq x	x\leq x	disagree
 pi-pow-exponentiale-lt-eq-exponentiale-pow-pi	LessEqual[Power[Pi, E], Power[E, Pi]]	True		\pi ^e\leq e^{\pi }	\text{True}	
 refine-sqrt-x-pow-2-x-gt-eq-0	Refine[Sqrt[Power[x, 2]], GreaterEqual[x, 0]]	x		\text{Refine}\left[\sqrt{x^2},x\geq 0\right]	x	
 integrate-boole-1-lt-eq-x-pow-2-plus-y-pow-2-lt	Integrate[Times[Boole[LessEqual[1, Plus[Power[x, 2], Power[y, 2]], 2]], Power[x, 2]], List[x, -Infinity, Infinity], List[y, -Infinity, Infinity]]	(3*Pi)/4		\int _{-\infty }^{\infty }\int _{-\infty }^{\infty }\text{Boole}\left[1\leq x^2+y^2\leq 2\right] x^2dydx	\frac{3 \pi }{4}	

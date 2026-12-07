@@ -115,16 +115,7 @@ if (args.includes("--overrides")) {
   const inner = scopeOf(declared);
   const outer = inner.parent;
   if (outer === undefined) throw new Error("the declared engine has one scope");
-  const FIELDS = [
-    "evaluate",
-    "canonical",
-    "lazy",
-    "signature",
-    "broadcastable",
-    "collection",
-    "evaluateAsync",
-    "compile",
-  ];
+  const FIELDS = ["evaluate", "canonical", "lazy", "signature", "collection", "evaluateAsync", "compile"];
   for (const [name, binding] of inner.bindings) {
     const library = outer.bindings.get(name) as { operator?: Record<string, unknown> } | undefined;
     const mine = binding.operator as Record<string, unknown> | undefined;

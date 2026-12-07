@@ -7,7 +7,8 @@
 import { type Box, type BoxNode, graphics, raster, tag } from "@notatio/boxes";
 import { fieldFrame } from "./contour.ts";
 import { renderPlot } from "./plot-box.ts";
-import { type ColorOptions, gradientOf } from "./plot-color.ts";
+import { type ColorOptions, colorAtValue, gradientOf } from "./plot-color.ts";
+import type { ColorAt } from "./point-function.ts";
 import { type Gradient, sampleGradient } from "./palettes.ts";
 import { minMax } from "./extent.ts";
 
@@ -37,6 +38,8 @@ export interface DensityOptions extends ColorOptions {
   legend?: boolean;
   /** Explicit color-scale bounds; otherwise the sampled min/max. */
   zRange?: readonly [number, number];
+  /** `ColorFunction`: a color, or a number to place on the gradient, from a value scaled to 0..1 and as it is. */
+  colorFunction?: ColorAt;
   xLabel?: string;
   yLabel?: string;
   title?: string;
@@ -68,17 +71,21 @@ export function densityPlotBox(
   const zmin = opts.zRange ? opts.zRange[0] : flatLo;
   const zmax = opts.zRange ? opts.zRange[1] : flatHi;
   const gradient = gradientOf(opts);
+  const paint = colorAtValue((t) => densityColor(t, gradient), opts.colorFunction);
   let cells = grid.map((r) =>
     r.map((v) => {
       const t = normalize(v, zmin, zmax);
-      return Number.isFinite(t) ? densityColor(t, gradient) : "";
+      return Number.isFinite(t) ? paint(t, v) : "";
     }),
   );
   if (ys[ny - 1]! < ys[0]!) cells = cells.toReversed();
   if (xs[nx - 1]! < xs[0]!) cells = cells.map((r) => r.toReversed());
   if (opts.legend)
     options["BarLegend"] = [
-      Array.from({ length: BAR_BANDS }, (_, k) => densityColor(k / (BAR_BANDS - 1), gradient)),
+      Array.from({ length: BAR_BANDS }, (_, k) => {
+        const t = k / (BAR_BANDS - 1);
+        return paint(t, zmin + t * (zmax - zmin));
+      }),
       [zmin, zmax],
     ];
   const [xlo, xhi] = [Math.min(...xs.slice(0, nx)), Math.max(...xs.slice(0, nx))];

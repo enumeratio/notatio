@@ -1,3 +1,3 @@
 id	section	role	expr	expected	caption	epsil.in	epsil.out	tex.in	tex.out	traditional.in	traditional.out	fullform.in	fullform.out	notatio.in	notatio.out
-acyclic	Basic		[QuiverIsAcyclic, [LinearQuiver, 4]]	True		QuiverIsAcyclic(LinearQuiver(4))	True	\mathrm{QuiverIsAcyclic}(\mathrm{LinearQuiver}(4))	\mathrm{True}	\operatorname{QuiverIsAcyclic}({\vec{A}}_4)	\top	QuiverIsAcyclic(LinearQuiver(4))	True	<QuiverIsAcyclic><LinearQuiver>4</LinearQuiver></QuiverIsAcyclic>	<True />
+acyclic	Basic		[QuiverIsAcyclic, [LinearQuiver, 4]]	True		QuiverIsAcyclic(LinearQuiver(4))	True	\operatorname{QuiverIsAcyclic}(\operatorname{LinearQuiver}(4))	\mathrm{True}	\operatorname{QuiverIsAcyclic}({\vec{A}}_4)	\top	QuiverIsAcyclic(LinearQuiver(4))	True	<QuiverIsAcyclic><LinearQuiver>4</LinearQuiver></QuiverIsAcyclic>	<True />
 path-algebra-dimension	Basic		[AlgebraDimension, [PathAlgebra, [LinearQuiver, 6]]]	21	$\binom{7}{2}$ paths										

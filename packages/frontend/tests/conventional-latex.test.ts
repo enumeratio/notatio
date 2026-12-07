@@ -255,7 +255,7 @@ test("`|…|` and `\\vert…\\vert` read as Count by the operand's type, else Ab
 test("a rule is an arrow, as an option in a plotting head's call or anywhere", () => {
   const tex = (json: unknown) => ce.box(json as never, { form: "raw" }).latex;
   expect(tex(["Plot", ["Sin", "x"], ["Tuple", "x", 0, 1], ["Rule", "PlotRange", ["Tuple", -6, 6]]])).toBe(
-    "\\mathrm{Plot}(\\sin(x), (x,0,1), \\mathrm{PlotRange}\\to (-6,6))",
+    "\\operatorname{Plot}(\\sin(x), (x,0,1), \\mathrm{PlotRange}\\to (-6,6))",
   );
   expect(tex(["BarChart", ["List", 1, 2], ["Rule", "PlotRange", "All"]])).toContain(
     "\\mathrm{PlotRange}\\to \\mathrm{All}",

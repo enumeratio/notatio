@@ -49,6 +49,25 @@ export function clipPolygon(polygon: readonly Vertex3[], bounds: Bounds): Vertex
   return ring.length >= 3 ? ring : [];
 }
 
+/**
+ * The parts of `polygon` beyond each finite wall of `bounds`, flattened onto that wall (and kept within the other
+ * walls): the cap `ClippingStyle` draws where a face was cut.
+ */
+export function capsOf(polygon: readonly Vertex3[], bounds: Bounds): Vertex3[][] {
+  const caps: Vertex3[][] = [];
+  for (let k = 0; k < 3; k++)
+    for (const side of [0, 1] as const) {
+      const wall = bounds[k]![side];
+      if (!Number.isFinite(wall)) continue;
+      const beyond = bounds.map((b, a) =>
+        a !== k ? b : side === 1 ? [wall, Infinity] : [-Infinity, wall],
+      ) as unknown as Bounds;
+      const piece = clipPolygon(polygon, beyond);
+      if (piece.length > 0) caps.push(piece.map((p) => p.map((v, a) => (a === k ? wall : v)) as unknown as Vertex3));
+    }
+  return caps;
+}
+
 /** The parts of a polyline inside `bounds`, each run cut at the wall it crosses. */
 export function clipPolyline(points: readonly Vertex3[], bounds: Bounds): Vertex3[][] {
   const runs: Vertex3[][] = [];

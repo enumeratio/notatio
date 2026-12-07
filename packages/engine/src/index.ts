@@ -1,6 +1,6 @@
 import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
 import { type CompileStance, extendHead } from "./extend.ts";
-import { addHeadSignature, EVALUATES_OPERANDS, replaceHeadSignature } from "./overloads.ts";
+import { addHeadSignature, EVALUATES_OPERANDS, replaceHeadSignature, threadHeadOperands } from "./overloads.ts";
 
 // Reading values back out of compute-engine expressions.
 //
@@ -304,6 +304,8 @@ export { ce0204Decline, CE_0204_DEFECTS } from "./ce-0204.ts";
 export { type CompileStance, declareCompile, type HeadPatch, isExtension } from "./extend.ts";
 export { isNativeHead, nativeCanonical, nativeEvaluate, withAssumptions } from "./probe.ts";
 export { extendHead };
+export { threadHeadOperands } from "./overloads.ts";
+export { mapsEveryOperand } from "@cortex-js/compute-engine";
 export { takeOptionsAsRules } from "./option-operands.ts";
 
 export { isOptionList, optionName, optionsOf, ruleOf, type Split, withOptions } from "./options.ts";
@@ -372,15 +374,13 @@ export function replaceSignature(
 
 /**
  * Make operators the engine already defines thread over a list argument, as Wolfram's
- * Listable heads do: `Totient([2, 4, 6])` is `[1, 2, 2]` instead of a type error. Flagged
- * through `extendHead`, so every other part of each definition — and any wrapper
+ * Listable heads do: `Totient([2, 4, 6])` is `[1, 2, 2]` instead of a type error. Every parameter
+ * is declared `broadcastable<T>`, so every other part of each definition — and any wrapper
  * already attached — is kept. Only heads that reject or ignore a list natively belong here:
  * the flag widens what they answer, it never changes an answer they already give.
  */
 export function threadOverLists(ce: ComputeEngine, names: readonly string[]): void {
-  for (const name of names) {
-    extendHead(ce, name, { broadcastable: true });
-  }
+  for (const name of names) threadHeadOperands(ce, name);
 }
 
 /** A `widenSignature` gate for heads natively typed `integer`: anything not provably non-integer. */

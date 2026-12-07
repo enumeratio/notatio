@@ -4,7 +4,7 @@
 // rectangles (a Young diagram) is ruled with box-drawing characters instead. Pure: boxes in,
 // text out. Selection and hover are the web's; the marks' own colors are kept where the terminal has color.
 
-import { type Box, type BoxNode, graphicsOf, isNode, optionsOfBox, type Options } from "@notatio/boxes";
+import { type Box, type BoxNode, graphics3dOf, graphicsOf, isNode, optionsOfBox, type Options } from "@notatio/boxes";
 import {
   arrowhead,
   complexOf,
@@ -15,6 +15,7 @@ import {
   pinnedBox,
   plotItems,
 } from "@notatio/frontend";
+import { shadeCells, spaceOf, type Space } from "./cell-3d.ts";
 
 type Point = readonly number[];
 
@@ -723,8 +724,54 @@ function drawChartCells(box: BoxNode, options: CellOptions): string {
   return title + cells.toString(options.color ?? false);
 }
 
+/** Fewest rows a figure in space is drawn on, whatever the caller allows a plot: a surface on fewer reads as noise. */
+const SPACE_ROWS = 20;
+
+/**
+ * A figure in space on cells. Its faces are shaded, nearest at each cell, with its lines and points over them; a
+ * figure of lines and points alone is drawn as a plane figure's curves are, on braille, from the page they project to.
+ */
+function drawSpace(space: Space, drawing: BoxNode, options: CellOptions): string {
+  const color = options.color ?? false;
+  const wide = options.width ?? 60;
+  const tall = Math.max(options.height ?? 0, SPACE_ROWS);
+  // A cell is twice as tall as it is wide.
+  const cols = Math.max(1, Math.min(wide, Math.round((tall * 2 * space.width) / space.height)));
+  const rows = Math.max(1, Math.min(tall, Math.round((cols * space.height) / space.width / 2)));
+  let body: string;
+  if (space.faces.length === 0) {
+    const marks: Mark[] = [
+      ...space.lines.map(({ points, colors }): Mark => ({
+        shape: { head: "Line", points: points.map((p) => [p[0], -p[1]]), breaks: [] },
+        ...(colors[0] && { edge: colors[0] }),
+      })),
+      ...space.dots.map(({ points, colors }): Mark => ({
+        shape: { head: "Disk", center: [points[0]![0], -points[0]![1]] },
+        ...(colors[0] && { face: colors[0] }),
+      })),
+    ];
+    const cells = drawBraille(marks, cols, rows);
+    body = cells.width === 0 ? "(nothing to draw)" : cells.toString(color);
+  } else {
+    // Without color a face's own color is the lightness of its glyph.
+    const tone = (css: string | undefined): number => {
+      const rgb = color ? undefined : rgbOf(css);
+      return rgb === undefined ? 1 : 0.35 + (0.65 * (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2])) / 255;
+    };
+    const cells = new Cells(cols, rows);
+    shadeCells(space, cols, rows, tone).forEach((cell, i) => {
+      if (cell) cells.put(i % cols, Math.floor(i / cols), cell.glyph, rgbOf(cell.color));
+    });
+    body = cells.toString(color);
+  }
+  return withNotes(drawing, space.title === undefined ? body : `${space.title}\n${body}`);
+}
+
 /** A figure's `GraphicsBox` on character cells; the reason it can't be drawn, as text, otherwise. */
 export function drawGraphicsBox(box: Box, options: CellOptions = {}): string {
+  const solid = graphics3dOf(box)?.box;
+  const space = solid === undefined ? undefined : spaceOf(box);
+  if (solid !== undefined && space !== undefined) return drawSpace(space, solid, options);
   const drawing = graphicsOf(box)?.box;
   if (drawing !== undefined) {
     if (isPlotBox(drawing)) return drawPlotBox(drawing, options);

@@ -4,7 +4,7 @@ the-nontrivial-character-mod-4-chi-2-3-1-this-is	DirichletCharacter[4, 2, 3]	-1	
 chi-2-2-i-mod-5-2-is-a-primitive-root-so-it	DirichletCharacter[5, 2, 2]	I	\chi _{5,2}(2)	i	
 values-are-roots-of-unity-3-generates-z-7-times	DirichletCharacter[7, 3, 3]	E^(((2*I)/3)*Pi)	\chi _{7,3}(3)	e^{\frac{2 i \pi }{3}}	
 listable-in-n-the-nontrivial-character-mod-3	DirichletCharacter[3, 2, List[1, 2, 3, 4, 5]]	{1, -1, 0, 1, -1}	\chi _{3,2}(\{1,2,3,4,5\})	\{1,-1,0,1,-1\}	
-dirichletcharacter-20-factorial-300-23	DirichletCharacter[Factorial[20], 300, 23]	E^((I/9)*Pi)			disagree
+dirichletcharacter-20-factorial-300-23	DirichletCharacter[Factorial[20], 300, 23]	E^((I/9)*Pi)	\chi _{20!,300}(23)	e^{\frac{i \pi }{9}}	disagree
 a-character-vanishes-where-gcd-n-k-1	DirichletCharacter[5, 2, 5]	0	\chi _{5,2}(5)	0	
 chi-3-mod-5-is-the-quadratic-character-its	DirichletCharacter[5, 3, 2]	-1	\chi _{5,3}(2)	-1	
 the-trivial-character-mod-1-is-1-everywhere-its	DirichletCharacter[1, 1, 7]	1	\chi _{1,1}(7)	1	

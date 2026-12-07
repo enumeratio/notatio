@@ -24,7 +24,7 @@ import { optionsOf, withOptions } from "@notatio/formats";
 import { parseExpression, serializeExpression } from "@notatio/formats/expression";
 import { FRAME_HEIGHT, figureLayerOf, VALUE_FRAMES } from "./figure-frames.ts";
 import { renderBox } from "./box-render.ts";
-import { fieldSourcesOf, functionOptionOf, regionMarginOf } from "./field-margin.ts";
+import { fieldSourcesOf, functionOptionOf, levelOf, regionMarginOf } from "./field-margin.ts";
 import { plainJson } from "./graphics-rules.ts";
 import { GRADIENTS } from "./palettes.ts";
 import { type Primitive, primitivesOf } from "./primitives.ts";
@@ -698,6 +698,15 @@ const STREAMLINE_OPTIONS = {
  */
 const FIELD_OPTIONS = { ...VECTOR_OPTIONS, FrameLabel: frameLabel, RegionFunction: regionFunction };
 
+/**
+ * What a plot of an expression colors by: `ColorFunction` a function of the value (`Hue(z)`, scaled to 0..1 over the
+ * plot's values; `Function(Hue(c), c)` by position), or a gradient's name. The list heads read the name alone.
+ */
+const VALUE_COLOR = {
+  ColorFunction: (value: Json, head?: string): Record<string, string> => surfaceColorFunction(value, head),
+  ColorFunctionScaling: (value: Json): Record<string, string> => colorScalingOption(value),
+};
+
 /** `ContourPlot`'s options: the field options, and a color bar for its levels. */
 const CONTOUR_OPTIONS = { ...FIELD_OPTIONS, ...BAR_LEGEND };
 
@@ -1194,7 +1203,12 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     head,
     tag: "graphics-box",
     attributes: (ops) => fieldVariables(head, ops),
-    options: head === "DensityPlot" ? DENSITY_OPTIONS : head === "RegionPlot" ? REGION_OPTIONS : CONTOUR_OPTIONS,
+    options:
+      head === "DensityPlot"
+        ? { ...DENSITY_OPTIONS, ...VALUE_COLOR }
+        : head === "RegionPlot"
+          ? REGION_OPTIONS
+          : { ...CONTOUR_OPTIONS, ...VALUE_COLOR },
   })),
   {
     // `ListContourPlot(grid)`: a pre-sampled grid contoured directly, no expression or
@@ -1367,8 +1381,17 @@ const surfaceRange = (value: Json): Record<string, string> => {
   return Object.keys(named).length > 0 ? { "plot-range": JSON.stringify(named) } : {};
 };
 
+/** `Lighting -> Automatic | "Neutral" | None`: the named scheme the faces are lit by; `None` is flat color. */
+const lightingOption = (value: Json): Record<string, string> => {
+  const name = symOf(value) ?? strOf(value);
+  if (name === "Automatic") return {};
+  if (name === "Neutral" || name === "None") return { lighting: name };
+  return unread("Lighting", value, 'read are Automatic, "Neutral" and None; a list of light sources is not');
+};
+
 /** What a figure in space reads as options: its view, its chrome and its color. */
 const GRAPHICS_3D_OPTIONS = {
+  Lighting: lightingOption,
   PlotLabel: "label",
   ViewPoint: viewPointOption,
   Boxed: boxedOption,
@@ -1452,7 +1475,7 @@ const surfaceColorFunction = (value: Json, head = "ParametricPlot3D"): Record<st
   const choice = colorChoiceOf(value);
   if (choice !== undefined && choice.over === undefined) return gradientAttributes(choice);
   if (typeof strOf(value) === "string") return noGradient(value);
-  const read = functionOptionOf(head, plainJson(value as never));
+  const read = functionOptionOf(head, plainJson(value as never), "ColorFunction");
   if (read === undefined)
     return unread("ColorFunction", value, `a Function takes at most the head's arguments, as names`);
   const body = read.body as Json;
@@ -1489,12 +1512,65 @@ const surfaceRegionFunction = (value: Json, head = "ParametricPlot3D"): Record<s
   };
 };
 
+/**
+ * A surface's `MeshFunctions -> [f, g, …]`: the mesh lines are level sets of each function of the point, an
+ * expression over the head's names or a `Function` of its arguments by position (one `Function` per entry, each with
+ * its own parameters). `Mesh` counts the levels, and a function is given the point as it is.
+ */
+const surfaceMeshFunctions = (value: Json, head = "ParametricPlot3D"): Record<string, string> => {
+  const entries = headOf(value) === "List" ? opsOf(value) : (tupleOf(value) ?? [value]);
+  const reads = entries.map((entry) => functionOptionOf(head, plainJson(entry as never)));
+  if (entries.length === 0 || reads.some((read) => read === undefined))
+    return unread(
+      "MeshFunctions",
+      value,
+      "read are a function, or a list of them, of the head's names or a Function of its arguments",
+    );
+  const bodies = reads.map((read) => plainJson(read!.body as never) as Json);
+  return {
+    "mesh-functions": epsil(["List", ...bodies] as Json),
+    ...(reads.some((read) => read!.params.length > 0) && {
+      "mesh-functions-vars": JSON.stringify(reads.map((read) => read!.params)),
+    }),
+  };
+};
+
+/**
+ * A surface's `Exclusions -> None | [a == b, …]`: the faces an excluded curve crosses are left out, so a pole or a
+ * branch cut is a gap and not a wall. Each equation is the function `a - b`, over the head's names, and its zero set
+ * the curve. `Automatic`, which asks the interval compile, is not read yet and is said.
+ */
+const surfaceExclusions = (value: Json): Record<string, string> => {
+  if (symOf(value) === "None") return {};
+  const listed = headOf(value) === "List" ? opsOf(value) : (tupleOf(value) ?? [value]);
+  const levels = listed.map((e) => levelOf(plainJson(e as never)));
+  if (symOf(value) === "Automatic" || levels.length === 0 || levels.some((l) => l === undefined))
+    return unread(
+      "Exclusions",
+      value,
+      "read are None and equations, a == b, alone or in a list; Automatic waits for the interval compile",
+    );
+  return { exclusions: epsil(["List", ...levels] as Json) };
+};
+
+/** A height field's `Filling -> Bottom | Top | Axis | z`: walls from the surface's boundary down to that height. */
+const surfaceFilling = (value: Json): Record<string, string> => {
+  const word = symOf(value);
+  if (word === "None" || word === "False") return {};
+  if (word === "Bottom" || word === "Top" || word === "Axis") return { filling: word };
+  const height = realOf(value);
+  return height === undefined
+    ? unread("Filling", value, "read are None, Bottom, Top, Axis and a height")
+    : { filling: String(height) };
+};
+
 /** `ColorFunctionScaling -> False`: a `ColorFunction` gets the point's own coordinates, not scaled to 0..1. */
 const colorScalingOption = (value: Json): Record<string, string> => (isOff(value) ? { "color-scaling": "false" } : {});
 
 /** What a parametric surface or curve reads as options. */
 const PARAMETRIC_3D_OPTIONS = {
   PlotLabel: "label",
+  Lighting: lightingOption,
   Axes: GRAPHICS_3D_OPTIONS.Axes,
   ViewPoint: viewPointOption,
   Boxed: boxedOption,
@@ -1506,7 +1582,11 @@ const PARAMETRIC_3D_OPTIONS = {
   PlotPoints: plotPoints3Option,
   PlotRange: surfaceRange,
   Mesh: meshOption(false),
+  MeshFunctions: surfaceMeshFunctions,
+  MeshShading: written("mesh-shading"),
   MeshStyle: written("mesh-style"),
+  Exclusions: surfaceExclusions,
+  ClippingStyle: written("clipping-style"),
   BoxRatios: boxRatiosOption,
 };
 
@@ -1515,9 +1595,67 @@ const HEIGHT_FIELD_OPTIONS = {
   ...GRAPHICS_3D_OPTIONS,
   PlotStyle: written("plot-style"),
   PlotRange: surfaceRange,
+  MeshShading: written("mesh-shading"),
   MeshStyle: written("mesh-style"),
+  ClippingStyle: written("clipping-style"),
+  Filling: surfaceFilling,
+  FillingStyle: written("filling-style"),
   BoxRatios: boxRatiosOption,
 };
+
+/** The options a figure of points or lines reads: the chrome and a style, with no height legend to key. */
+const POINTS_3D_OPTIONS = {
+  ...Object.fromEntries(Object.entries(GRAPHICS_3D_OPTIONS).filter(([name]) => name !== "PlotLegends")),
+  PlotStyle: written("plot-style"),
+};
+
+/**
+ * `DiscretePlot3D(f, (i, a, b), (j, c, d))`, an iterator also `(i, b)` (from 1) or `(i, a, b, di)`: `f` at the
+ * values each variable steps through. The ranges are written as numbers; a symbolic end reads as no range, which
+ * the plan says.
+ */
+function discrete3Attributes(ops: readonly Json[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (ops[0] !== undefined) out["value"] = epsil(ops[0]);
+  (
+    [
+      ["x", ops[1]],
+      ["y", ops[2]],
+    ] as const
+  ).forEach(([axis, node]) => {
+    const parts = tupleOf(node) ?? (headOf(node) === "Set" ? opsOf(node) : undefined);
+    const variable = symOf(parts?.[0]);
+    if (variable) out[`${axis}var`] = variable;
+    if (parts === undefined || parts.length < 2 || parts.length > 4) return;
+    const [lo, hi, step] =
+      parts.length === 2 ? [1, realOf(parts[1])] : [realOf(parts[1]), realOf(parts[2]), parts[3] && realOf(parts[3])];
+    if (lo === undefined || hi === undefined) return;
+    out[`${axis}-domain`] = `${lo},${hi}`;
+    if (typeof step === "number") out[`${axis}-step`] = String(step);
+  });
+  return out;
+}
+
+/** `ExtentSize -> Full` draws bars where the default is stems; the partial widths are said, not drawn. */
+const extentSize = (value: Json): Record<string, string> => {
+  const name = strOf(value) ?? symOf(value);
+  if (name === "Full") return { "extent-size": "full" };
+  return name === "None" ? {} : unread("ExtentSize", value, "read are Full and None");
+};
+
+/** `Histogram3D(pairs, bins, scale)`: bins is a count or a count for each variable; scale is Count, Probability or PDF. */
+function histogram3Attributes(ops: readonly Json[]): Record<string, string> {
+  const out: Record<string, string> = ops[0] === undefined ? {} : { data: json(ops[0]) };
+  const bins = ops[1] === undefined ? undefined : (numbersOf(ops[1]) ?? [realOf(ops[1])]);
+  if (bins !== undefined && bins.length <= 2 && bins.every((n) => n !== undefined && n >= 1 && Number.isInteger(n)))
+    out["bins"] = bins.join(",");
+  else if (ops[1] !== undefined && (strOf(ops[1]) ?? symOf(ops[1])) !== "Automatic")
+    return { ...out, ...unread("bins", ops[1], "read are a count and a pair of counts") };
+  const scale = ops[2] === undefined ? undefined : (strOf(ops[2]) ?? symOf(ops[2]));
+  if (scale === "Count" || scale === "Probability" || scale === "PDF") out["histogram-scale"] = scale;
+  else if (ops[2] !== undefined) return { ...out, ...unread("height", ops[2], "read are Count, Probability and PDF") };
+  return out;
+}
 
 /** A name as a symbol node: a bare string in plain MathJSON would print as a string literal where it is not ASCII. */
 const symbolNode = (name: string): Json => ({ sym: name }) as unknown as Json;
@@ -1610,6 +1748,8 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
       RegionFunction: surfaceRegionFunction,
       PlotPoints: plotPoints3Option,
       Mesh: meshOption(false),
+      MeshFunctions: surfaceMeshFunctions,
+      Exclusions: surfaceExclusions,
     },
   },
   {
@@ -1641,14 +1781,22 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
     options: {
       PlotLabel: GRAPHICS_3D_OPTIONS.PlotLabel,
       Axes: GRAPHICS_3D_OPTIONS.Axes,
-      ColorFunction: colorFunction,
+      ColorFunction: surfaceColorFunction,
+      ColorFunctionScaling: colorScalingOption,
     },
   },
   {
     head: "ListPlot3D",
     tag: "graphics-3d-box",
     attributes: dataOnly,
-    options: { ...HEIGHT_FIELD_OPTIONS, PlotPoints: plotPoints3Option, Mesh: meshOption(true) },
+    options: {
+      ...HEIGHT_FIELD_OPTIONS,
+      ColorFunction: surfaceColorFunction,
+      ColorFunctionScaling: colorScalingOption,
+      PlotPoints: plotPoints3Option,
+      Mesh: meshOption(true),
+      MeshFunctions: surfaceMeshFunctions,
+    },
   },
   {
     // Points have no surface to key a height legend to.
@@ -1660,7 +1808,22 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
       PlotStyle: written("plot-style"),
     },
   },
+  { head: "ListLinePlot3D", tag: "graphics-3d-box", attributes: dataOnly, options: POINTS_3D_OPTIONS, closed: true },
+  {
+    head: "DiscretePlot3D",
+    tag: "graphics-3d-box",
+    attributes: discrete3Attributes,
+    options: { ...POINTS_3D_OPTIONS, ExtentSize: extentSize },
+    closed: true,
+  },
   { head: "BarChart3D", tag: "graphics-3d-box", attributes: dataOnly, options: GRAPHICS_3D_OPTIONS, closed: true },
+  {
+    head: "Histogram3D",
+    tag: "graphics-3d-box",
+    attributes: histogram3Attributes,
+    options: GRAPHICS_3D_OPTIONS,
+    closed: true,
+  },
   {
     // `Graphics3D(Line(points), …)`: a curve in space, its points the value of an expression the page
     // evaluates. The rest of Wolfram's `Graphics3D` has no drawer yet.

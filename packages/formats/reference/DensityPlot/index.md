@@ -7,6 +7,7 @@ names:
   wolframIdentity: true
 options:
   - ColorFunction
+  - ColorFunctionScaling
   - FrameLabel
   - PlotLabel
   - PlotLegends
@@ -22,4 +23,4 @@ signatures:
     type: (any*) -> any
 ---
 
-`DensityPlot(f, (x, a, b), (y, c, d))` colors each cell by the value of `f`. `ColorFunction` names the gradient, `PlotRange` pins the scale, `PlotLegends -> True` adds a color bar and `RegionFunction` leaves clear whatever lies outside a predicate.
+`DensityPlot(f, (x, a, b), (y, c, d))` colors each cell by the value of `f`. `ColorFunction` names the gradient or is a function of the value, scaled to 0..1 over the plot (`Hue(z)`, or a `Function` of one parameter; `ColorFunctionScaling -> False` gives it as it is), `PlotRange` pins the scale, `PlotLegends -> True` adds a color bar and `RegionFunction` leaves clear whatever lies outside a predicate.

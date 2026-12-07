@@ -378,7 +378,7 @@ n-lerchphi-tiny-z-s-neg-12-5-over-2	N[LerchPhi[-1*^-12, -12, Rational[5, 2]]]	59
 lerch-phi-0-negative-base-principal-branch	N[LerchPhi[0, 2.976, -2.664]]	0.05415145868879059		N[\Phi (0,2.976,-2.664)]	0.0541515	disagree
 n-lerchphi-tiny-z-complex-s-neg-1-neg-2i-2	N[LerchPhi[-1*^-12, Complex[-1, -2], 2]]	0.3669139494883622 + 1.9660554808200572*I		N\left[\Phi \left(-\frac{1}{1000000000000},-1-2 i,2\right)\right]	0.366914\, +1.96606 i	
 n-lerchphi-s-0-is-1-over-1-minus-z-at-900000i	N[LerchPhi[Complex[0, 900000], 0, -6.677]]	1.2345679012330436*^-12 + 1.1111111111097395*^-6*I		N[\Phi (900000 i,0,-6.677)]	\text{1.2345679012330436$\grave{ }$*${}^{\wedge}$-12}+\text{1.1111111111097395$\grave{ }$*${}^{\wedge}$-6} i	
-n-lerchphi-past-the-unit-disk-imaginary-s-and-a	N[LerchPhi[Complex[1, 2], Complex[0, 1], Complex[0, -2]]]	3.4703637330540813 - 3.2538796215942924*I		N[\Phi (1+2 i,i,-2 i)]	3.47036\, -3.25388 i	disagree
+n-lerchphi-past-the-unit-disk-imaginary-s-and-a	N[LerchPhi[Complex[1, 2], Complex[0, 1], Complex[0, -2]]]	3.4703637330732597 - 3.2538796215981343*I		N[\Phi (1+2 i,i,-2 i)]	3.47036\, -3.25388 i	disagree
 n-lerchphi-tiny-negative-z-negative-integer-s	N[LerchPhi[-1*^-12, -3, 2]]	7.999999999973		N\left[\Phi \left(-\frac{1}{1000000000000},-3,2\right)\right]	8.	
 n-lerchphi-4-neg-1-neg-2-polynomial-s	N[LerchPhi[4, -1, -2]]	13.11111111111111		N[\Phi (4,-1,-2)]	13.1111	disagree
 lerchphi-neg-3-neg-2-1-over-2	LerchPhi[-3, -2, Rational[1, 2]]	-1/32		\Phi \left(-3,-2,\frac{1}{2}\right)	-\frac{1}{32}	

@@ -99,13 +99,13 @@ const FIGURES: [string, unknown][] = [
   ["Sphere", ["Sphere", ["Tuple", 0, 0, 0], 1]],
 ];
 
-test.each(FIGURES)("%s is declared, held, printed as \\mathrm and read back", (head, json) => {
+test.each(FIGURES)("%s is declared, held, printed as \\operatorname and read back", (head, json) => {
   const ce = engine();
   const boxed = ce.box(json as never);
   expect(boxed.isValid).toBe(true);
   expect(boxed.evaluate().json).toEqual(boxed.json);
   const latex = boxed.latex;
-  expect(latex).toContain(`\\mathrm{${head}}`);
+  expect(latex).toContain(`\\operatorname{${head}}`);
   expect(ce.parse(latex).json).toEqual(boxed.json);
 });
 

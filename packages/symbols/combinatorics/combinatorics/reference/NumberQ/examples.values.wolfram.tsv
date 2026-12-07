@@ -5,5 +5,5 @@ a-plain-symbol-is-not-numberq	NumberQ[x]	False	\text{NumberQ}[x]	\text{False}
 numberq-n-sqrt-2	NumberQ[N[Sqrt[2]]]	True	\text{NumberQ}\left[N\left[\sqrt{2}\right]\right]	\text{True}	
 list-numberq-c-numberq-d	List[NumberQ[c], NumberQ[d]]	{False, False}	\{\text{NumberQ}[c],\text{NumberQ}[d]\}	\{\text{False},\text{False}\}	
 list-numberq-o-numberq-u	List[NumberQ[o], NumberQ[u]]	{False, False}	\{\text{NumberQ}[o],\text{NumberQ}[u]\}	\{\text{False},\text{False}\}	
-numberq-sqrt-2	NumberQ[Sqrt[2]]	False			disagree
-numberq-positiveinfinity	NumberQ[Infinity]	False			disagree
+numberq-sqrt-2	NumberQ[Sqrt[2]]	False	\text{NumberQ}\left[\sqrt{2}\right]	\text{False}	disagree
+numberq-positiveinfinity	NumberQ[Infinity]	False	\text{NumberQ}[\infty ]	\text{False}	disagree
