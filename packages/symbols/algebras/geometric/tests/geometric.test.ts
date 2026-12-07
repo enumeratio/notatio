@@ -54,7 +54,7 @@ test("Grade answers only for a homogeneous element", () => {
   expect(ev("\\mathrm{Grade}(e_1e_2)")).toBe("2");
   expect(ev("\\mathrm{Grade}(3e_1 + 4e_2)")).toBe("1");
   // A rotor has two grades and therefore no grade; it stays unevaluated.
-  expect(ev("\\mathrm{Grade}(1 + e_1e_2)")).toBe("\\mathrm{Grade}(e_1e_2+1)");
+  expect(ev("\\mathrm{Grade}(1 + e_1e_2)")).toBe("\\operatorname{Grade}(e_1e_2+1)");
 });
 
 test("GradePart splits a rotor into its parts", () => {
@@ -123,7 +123,7 @@ test("the dual survives a degenerate metric, where the pseudoscalar has no inver
 });
 
 test("a generator outside the algebra leaves the dual unevaluated", () => {
-  expect(ev(`\\mathrm{Dual}(e_3, ${CL2})`)).toBe(`\\mathrm{Dual}(e_3, ${CL2})`);
+  expect(ev(`\\mathrm{Dual}(e_3, ${CL2})`)).toBe("\\operatorname{Dual}(e_3, \\operatorname{CliffordAlgebra}(2))");
 });
 
 test("the vee is the wedge of the duals, dualised back", () => {

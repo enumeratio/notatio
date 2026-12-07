@@ -1,5 +1,5 @@
 import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
-import { type Operator, extensions, shadowsLibrary } from "./ce-internals.ts";
+import { type Operator, extensions, mappingOf, restoreMapping, shadowsLibrary } from "./ce-internals.ts";
 import type { CompileHandler } from "./facade.ts";
 import { addHeadOverload } from "./overloads.ts";
 
@@ -34,8 +34,6 @@ export interface HeadPatch {
   collection?: OperatorDefinition["collection"];
   /** The residue of a call modulo an integer `>= 2`, without forming its value (`Mod`, `PowerMod` read it). */
   evaluateMod?: OperatorDefinition["evaluateMod"];
-  broadcastable?: boolean;
-  broadcastExemptions?: OperatorDefinition["broadcastExemptions"];
   canonical?: OperatorDefinition["canonical"];
   /** How the head compiles, for a patch that replaces `evaluate` or `canonical`: see `CompileStance`. */
   compile?: CompileStance;
@@ -147,9 +145,11 @@ export function extendHead(ce: ComputeEngine, name: string, patch: HeadPatch & {
   if (evaluate !== undefined) (definition.operator as { evaluate?: unknown }).evaluate = evaluate;
   if (addSignature !== undefined && !addHeadOverload(ce, name, addSignature)) return false;
   if (Object.keys(rest).length > 0) {
+    const mapping = mappingOf(definition.operator);
     try {
       ce.declare(name, rest as never, { extend: true } as never);
       extensions.add(ce.lookupDefinition(name) as object);
+      restoreMapping((ce.lookupDefinition(name) as { operator?: object } | undefined)?.operator, mapping);
     } catch {
       // A collection-backed head that carries a carrier arm (`(permutation) -> permutation`) fails
       // `extend`'s check that its result is a collection; the fields are set on the definition.

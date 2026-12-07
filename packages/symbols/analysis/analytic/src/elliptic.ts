@@ -55,9 +55,9 @@ function delegate(
 }
 
 /**
- * F(φ, 0) = E(φ, 0) = Π(0; φ, 0) = φ (DLMF 19.6.1, 19.6.2), so an infinite φ (ComplexInfinity from
- * Arccsc(0), or either signed infinity) is its own value. For any other parameter the call declines:
- * the integral has no value at an infinite amplitude.
+ * Π(0; φ, 0) = φ (DLMF 19.6.1, 19.6.2), so an infinite φ (ComplexInfinity from Arccsc(0), or either
+ * signed infinity) is its own value; compute-engine's `EllipticF` and `EllipticE` fold it themselves.
+ * For any other parameter the call declines: the integral has no value at an infinite amplitude.
  */
 const infiniteAmplitudeAtZeroParameter = (phi: Expression | undefined, m: Expression | undefined): boolean =>
   phi?.isInfinity === true && m !== undefined && isExactZero(m);
@@ -236,17 +236,6 @@ function declareIncompleteEllipticPi(ce: ComputeEngine): void {
  * twin (elliptic-pi-big.ts); anything they decline goes back to native unchanged.
  */
 function declareEllipticPrecision(ce: ComputeEngine): void {
-  // IncompleteEllipticF and IncompleteEllipticE box to these two heads.
-  for (const head of ["EllipticE", "EllipticF"] as const) {
-    // compile builtin: an infinite amplitude has no compiled form; the lowering keeps native's
-    wrapOperator(
-      ce,
-      [head, 0.5, 0.3],
-      (ops) => ops.length === 2 && infiniteAmplitudeAtZeroParameter(ops[0], ops[1]),
-      () => (ops) => ops[0],
-      { arity: 2, compile: "builtin" },
-    );
-  }
   // compile builtin: digits past a double's, for real operands
   wrapOperator(
     ce,

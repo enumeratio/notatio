@@ -33,7 +33,10 @@ export const UNICODE_TEX: readonly UnicodeSymbol[] = [
     "alpha beta gamma delta zeta eta theta vartheta iota kappa lambda mu nu xi pi varpi rho varrho sigma varsigma tau upsilon phi chi psi omega",
   ),
   ...zip("ΓΔΘΛΞΠΣΥΦΨΩ", "Gamma Delta Theta Lambda Xi Pi Sigma Upsilon Phi Psi Omega"),
-  ...zip("≤≥≠≈≡∈∉∼≅⊂⊆⊃⊇∋", "le ge ne approx equiv in notin sim cong subset subseteq supset supseteq ni"),
+  ...zip(
+    "≤≥≠≈≡∈∉∼≅⊂⊊⊆⊃⊋⊇∋",
+    "le ge ne approx equiv in notin sim cong subset subsetneq subseteq supset supsetneq supseteq ni",
+  ),
   ...zip("→↔⇒⇔↦", "to leftrightarrow Rightarrow Leftrightarrow mapsto"),
   ...zip("×±∓⊗⊕∪∩÷∘∖∧∨¬∂", "times pm mp otimes oplus cup cap div circ setminus land lor lnot partial"),
   ...zip("∞ℓℵℏ", "infty ell aleph hbar"),
