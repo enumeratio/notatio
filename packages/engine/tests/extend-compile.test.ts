@@ -6,7 +6,7 @@ import { defineOverload, declareCompile, extendHead, refusing, widenSignature, w
 
 // compute-engine lowers a head by name (`Sin` to `Math.sin`) only while its definition keeps the library's
 // handlers: a definition whose `evaluate` was replaced is a shadow, and compiling it declines (an extension
-// shadows only by `lazy`, `broadcastable` or `evaluateAsync`). A package says how the head compiles instead
+// shadows only by `lazy` or `evaluateAsync`). A package says how the head compiles instead
 // (`CompileStance`); a replacement that says nothing closes the head.
 const code = (ce: ComputeEngine, head: string, ...operands: string[]): string | undefined =>
   compileTyped(ce, [head, ...operands], Object.fromEntries(operands.map((name) => [name, "real"])))?.code;
@@ -35,15 +35,16 @@ test("a head that states nothing is closed on a fresh engine, with nothing exten
 
 test("a replaced evaluate on an extension is closed too, not left to compute-engine's shadow check", () => {
   const ce = new ComputeEngine();
-  extendHead(ce, "Sin", { broadcastable: true });
+  extendHead(ce, "Sin", { evaluateMod: undefined });
   wrapOperator(ce, ["Sin", 1], () => false, inert, 1);
   expect(failure(ce, ["Sin", "x"])).toMatch(CLOSED);
 });
 
 test("a head that states 'builtin' keeps the target's lowering, after a signature or a flag extension", () => {
   const ce = new ComputeEngine();
+  ce.declare("x", "real");
   defineOverload(ce, "Sin", { package: "test", on: ["Interval"], written: true, evaluate: () => undefined });
-  extendHead(ce, "Sin", { broadcastable: true });
+  extendHead(ce, "Sin", { evaluateMod: undefined });
   wrapOperator(ce, ["Sin", 1], () => false, inert, { arity: 1, compile: "builtin" });
   expect(code(ce, "Sin", "x")).toContain(SIN);
   expect(compileExpression(ce.box(["Sin", "x"]))?.({ x: 0 })).toBe(0);
@@ -51,7 +52,7 @@ test("a head that states 'builtin' keeps the target's lowering, after a signatur
 
 test("one unstated replacement closes the head, whatever else states 'builtin'", () => {
   const ce = new ComputeEngine();
-  extendHead(ce, "Sin", { broadcastable: true });
+  extendHead(ce, "Sin", { evaluateMod: undefined });
   wrapOperator(ce, ["Sin", 1], () => false, inert, { arity: 1, compile: "builtin" });
   wrapOperator(ce, ["Sin", 1], () => false, inert, 1);
   wrapOperator(ce, ["Sin", 1], () => false, inert, { arity: 1, compile: "builtin" });
@@ -70,7 +71,7 @@ test("a head with a widened signature compiles up to its native operand count", 
 // takes no code text from one).
 test("a lowering of its own answers with an expression, and declines to the built-in", () => {
   const ce = new ComputeEngine();
-  extendHead(ce, "Sin", { broadcastable: true });
+  extendHead(ce, "Sin", { evaluateMod: undefined });
   wrapOperator(ce, ["Sin", 1], () => false, inert, {
     arity: 1,
     compile: (args) => (JSON.stringify(args[0]?.json) === '"y"' ? ce.box(["Cos", "y"]) : undefined),
@@ -81,7 +82,7 @@ test("a lowering of its own answers with an expression, and declines to the buil
 
 test("a guard throws for the operands it can't vouch for and declines otherwise", () => {
   const ce = new ComputeEngine();
-  extendHead(ce, "Sin", { broadcastable: true });
+  extendHead(ce, "Sin", { evaluateMod: undefined });
   const guard = refusing((operands) => operands.some((op) => JSON.stringify(op.json) === '"y"'), "y is special");
   wrapOperator(ce, ["Sin", 1], () => false, inert, { arity: 1, compile: guard });
   expect(failure(ce, ["Sin", "y"])).toMatch(/no javascript lowering: y is special/);
@@ -90,7 +91,7 @@ test("a guard throws for the operands it can't vouch for and declines otherwise"
 
 test("a handler attached in place states its own stance", () => {
   const ce = new ComputeEngine();
-  extendHead(ce, "Sin", { broadcastable: true });
+  extendHead(ce, "Sin", { evaluateMod: undefined });
   const operator = (ce.lookupDefinition("Sin") as { operator: { evaluate?: unknown } }).operator;
   operator.evaluate = () => undefined;
   // compute-engine compiles an extension whose `evaluate` was replaced in place as the library head.
@@ -98,7 +99,7 @@ test("a handler attached in place states its own stance", () => {
   declareCompile(ce, "Sin", undefined);
   expect(failure(ce, ["Sin", "x"])).toMatch(CLOSED);
   const stated = new ComputeEngine();
-  extendHead(stated, "Sin", { broadcastable: true });
+  extendHead(stated, "Sin", { evaluateMod: undefined });
   (stated.lookupDefinition("Sin") as { operator: { evaluate?: unknown } }).operator.evaluate = () => undefined;
   declareCompile(stated, "Sin", "builtin");
   expect(code(stated, "Sin", "x")).toContain(SIN);
@@ -107,7 +108,7 @@ test("a handler attached in place states its own stance", () => {
 test("an overload row with no carrier states how the head compiles", () => {
   const ce = new ComputeEngine();
   defineOverload(ce, "Sin", { package: "test", compile: "builtin", when: () => false, evaluate: () => undefined });
-  extendHead(ce, "Sin", { broadcastable: true });
+  extendHead(ce, "Sin", { evaluateMod: undefined });
   wrapOperator(ce, ["Sin", 1], () => false, inert, { arity: 1, compile: "builtin" });
   expect(code(ce, "Sin", "x")).toContain(SIN);
   const closed = new ComputeEngine();

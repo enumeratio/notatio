@@ -1,14 +1,14 @@
 {
   "IntegerDigits(93784, MixedRadix([24, 60, 60]))": {
-    "latex": "\\mathrm{IntegerDigits}(93\\,784, \\mathrm{MixedRadix}(\\bigl\\lbrack24, 60, 60\\bigr\\rbrack))",
+    "latex": "\\operatorname{IntegerDigits}(93\\,784, \\operatorname{MixedRadix}(\\bigl\\lbrack24, 60, 60\\bigr\\rbrack))",
     "errors": []
   },
   "FromDigits([1, 2, 3, 4], MixedRadix([24, 60, 60]))": {
-    "latex": "\\mathrm{FromDigits}(\\bigl\\lbrack1, 2, 3, 4\\bigr\\rbrack, \\mathrm{MixedRadix}(\\bigl\\lbrack24, 60, 60\\bigr\\rbrack))",
+    "latex": "\\operatorname{FromDigits}(\\bigl\\lbrack1, 2, 3, 4\\bigr\\rbrack, \\operatorname{MixedRadix}(\\bigl\\lbrack24, 60, 60\\bigr\\rbrack))",
     "errors": []
   },
   "At(SymmetricGroup(4), 6)": {
-    "latex": "\\mathrm{SymmetricGroup}(4)[6]",
+    "latex": "\\operatorname{SymmetricGroup}(4)[6]",
     "errors": []
   },
   "CircleTimes(f_1, f_2, f_1, f_2)": {
@@ -20,7 +20,7 @@
     "errors": []
   },
   "LorenzBraid(\"LLRLR\")": {
-    "latex": "\\mathrm{LorenzBraid}(\\text{LLRLR})",
+    "latex": "\\operatorname{LorenzBraid}(\\text{LLRLR})",
     "errors": []
   },
   "1 / 2 + 1 / 3": {
@@ -28,7 +28,7 @@
     "errors": []
   },
   "Integrate(x ^ 2, (x, 0, 1))": {
-    "latex": "\\int_{0}^{1}\\!x^2\\, \\mathrm{d}x",
+    "latex": "\\int_{0}^{1}\\!x^2\\, \\differentialD x",
     "errors": []
   },
   "Sin(x) * Cos(y)": {
@@ -52,7 +52,7 @@
     "errors": []
   },
   "TraditionalForm(Binomial(10, 3))": {
-    "latex": "\\mathrm{TraditionalForm}(\\binom{10}{3})",
+    "latex": "\\operatorname{TraditionalForm}(\\binom{10}{3})",
     "errors": []
   },
   "$\\frac{1}{2}$ + Sqrt(2)": {
@@ -64,7 +64,7 @@
     "errors": []
   },
   "HurwitzZeta(s, a)": {
-    "latex": "\\mathrm{HurwitzZeta}(s, a)",
+    "latex": "\\operatorname{HurwitzZeta}(s, a)",
     "errors": []
   }
 }

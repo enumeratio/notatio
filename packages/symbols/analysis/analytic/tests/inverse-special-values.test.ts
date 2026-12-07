@@ -57,8 +57,11 @@ test("the same values reach a list and a matrix function", () => {
 });
 
 test("Arccsc is odd for an exact argument that does not fold", () => {
-  const x = ["Divide", 2, ["Sqrt", ["Add", 2, ["Sqrt", 2]]]];
+  const x = ["Sqrt", 7];
   expect(evaluate(["Arccsc", ["Negate", x]]).json).toEqual(["Negate", evaluate(["Arccsc", x]).json]);
+  // csc(3π/8) = 2/√(2+√2): compute-engine folds the eighths itself, and odd.
+  const eighth = ["Divide", 2, ["Sqrt", ["Add", 2, ["Sqrt", 2]]]];
+  expect(evaluate(["Arccsc", ["Negate", eighth]]).json).toEqual(["Multiply", ["Rational", -3, 8], "Pi"]);
   expect(evaluate(["Arccsc", -2]).json).toEqual(["Multiply", ["Rational", -1, 6], "Pi"]);
   expect(evaluate(["Arccsc", ["Divide", -1, 2]]).N().re).toBeCloseTo(
     -evaluate(["Arccsc", ["Rational", 1, 2]]).N().re,

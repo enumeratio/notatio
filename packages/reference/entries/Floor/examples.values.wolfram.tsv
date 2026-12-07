@@ -7,6 +7,7 @@ floor-2p4	Floor[2.4]	2	\lfloor 2.4\rfloor	2
 floor-2p6	Floor[2.6]	2	\lfloor 2.6\rfloor	2	
 floor-2p7	Floor[2.7]	2	\lfloor 2.7\rfloor	2	
 floor-add-x-1-a-free-variable-is-untouched	Floor[Plus[x, 1]]	1 + Floor[x]	\lfloor x+1\rfloor	\lfloor x\rfloor +1	disagree
+simplify-floor-add-x-1-moves-the-integer-out	Simplify[Floor[Plus[x, 1]]]	1 + Floor[x]	\text{Simplify}[\lfloor x+1\rfloor ]	\lfloor x\rfloor +1	
 stays-symbolic	Floor[x]	Floor[x]	\lfloor x\rfloor	\lfloor x\rfloor	
 exact-radicals-are-decided-numerically	Floor[Sqrt[50]]	7	\left\lfloor \sqrt{50}\right\rfloor	7	
 a-negative-radicand-inside-floor	Floor[Sqrt[-1]]	I	\left\lfloor \sqrt{-1}\right\rfloor	i	

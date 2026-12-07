@@ -27,7 +27,7 @@ const template = (s: UnicodeSymbol, x: string): string => {
   if (s.char === "ζ") return `${x}(s)`;
   if ("∀∃".includes(s.char)) return `${x} x, x > 0`;
   if (s.char === "¬" || s.char === "∂") return `${x} f`;
-  if ("≤≥≠≈≡∈∉∼≅⊂⊆⊃⊇∋→↔⇒⇔↦×±∓⊗⊕∪∩÷∘∖∧∨".includes(s.char)) return `a ${x} b`;
+  if ("≤≥≠≈≡∈∉∼≅⊂⊊⊆⊃⊋⊇∋→↔⇒⇔↦×±∓⊗⊕∪∩÷∘∖∧∨".includes(s.char)) return `a ${x} b`;
   if (s.command.startsWith("\\mathbb")) return `a \\in ${x}`;
   return x;
 };
@@ -64,7 +64,9 @@ test("each is written as itself, and reads back to what was written", () => {
     const tex = display.serialize(written);
     const plain = commandForm.serialize(written);
     // Where the command form uses the command, the Unicode form uses the character.
-    if (plain.includes(s.command) && !tex.includes(s.char)) unwritten.push(`${s.char}: ${tex}`);
+    // (`\subsetneq` is not `\subset`: the command ends where a letter does not follow.)
+    const command = new RegExp(`${s.command.replaceAll("\\", "\\\\")}(?![a-zA-Z])`);
+    if (command.test(plain) && !tex.includes(s.char)) unwritten.push(`${s.char}: ${tex}`);
     // And wherever the command form reads back to what was written, so does this.
     if (read(commandForm, plain) === JSON.stringify(written) && read(display, tex) !== JSON.stringify(written)) {
       lost.push(`${s.char}: ${tex}`);

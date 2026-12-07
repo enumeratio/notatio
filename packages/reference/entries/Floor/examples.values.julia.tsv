@@ -7,6 +7,7 @@ floor-2p4	enumeratio_floor(enumeratio_decimal("2.4"))	2
 floor-2p6	enumeratio_floor(enumeratio_decimal("2.6"))	2	
 floor-2p7	enumeratio_floor(enumeratio_decimal("2.7"))	2	
 floor-add-x-1-a-free-variable-is-untouched			
+simplify-floor-add-x-1-moves-the-integer-out			
 stays-symbolic			
 exact-radicals-are-decided-numerically	enumeratio_floor(enumeratio_ball(sqrt, 50))	7	
 a-negative-radicand-inside-floor	enumeratio_floor(enumeratio_ball(sqrt, -1))	(0.0+1.0j)	

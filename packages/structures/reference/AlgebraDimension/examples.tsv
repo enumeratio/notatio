@@ -1,4 +1,4 @@
 id	section	role	expr	expected	caption	epsil.in	epsil.out	tex.in	tex.out	traditional.in	traditional.out	fullform.in	fullform.out	notatio.in	notatio.out
-algebradimension-quaternions			[AlgebraDimension, Quaternions]	4		AlgebraDimension(Quaternions)	4	\mathrm{AlgebraDimension}(\mathrm{Quaternions})	4	\dim(\operatorname{Quaternions})	4	AlgebraDimension(Quaternions)	4	<AlgebraDimension>Quaternions</AlgebraDimension>	<ToExpression>4</ToExpression>
+algebradimension-quaternions			[AlgebraDimension, Quaternions]	4		AlgebraDimension(Quaternions)	4	\operatorname{AlgebraDimension}(\mathrm{Quaternions})	4	\dim(\operatorname{Quaternions})	4	AlgebraDimension(Quaternions)	4	<AlgebraDimension>Quaternions</AlgebraDimension>	<ToExpression>4</ToExpression>
 algebradimension-cliffordalgebra-2-1			[AlgebraDimension, [CliffordAlgebra, 2, 1]]	8											
 c-4			[AlgebraDimension, [MulticomplexAlgebra, 4]]	16	$\mathbb{C}_4$										
