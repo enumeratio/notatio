@@ -327,11 +327,82 @@ export function binEdges(values: readonly number[], count: number): number[] {
   }
 }
 
-/** Sturges' rule, as the plane's `Histogram` takes it: the bins of a variable the call gave no count for. */
-const sturges = (n: number): number => (n <= 1 ? 1 : Math.ceil(Math.log2(n) + 1));
+/** The most values Wand's pilot estimate pairs up (it is quadratic); more are thinned evenly. */
+const WAND_SAMPLE_MAX = 2000;
+
+/** The relative slack with which a gap counts as a multiple of the lattice step. */
+const LATTICE_SLACK = 1e-9;
+
+/** Below this many lattice steps a Wand width reads as one step: each value on the lattice gets its own bin. */
+const LATTICE_CENTRED_RATIO = 2.5;
+
+/** The 1, 2 or 5 times a power of ten nearest `width`. */
+function niceWidth(width: number): number {
+  const decade = 10 ** Math.floor(Math.log10(width));
+  return [1, 2, 5, 10].map((m) => m * decade).reduce((a, b) => (Math.abs(b - width) < Math.abs(a - width) ? b : a));
+}
 
 /**
- * `Histogram3D`: pairs binned by `bins` (a count, or one per variable; Sturges' rule where absent) and drawn as bars.
+ * Wand's one-level rule for a histogram's bin width, h = (6 / (-psi2 n))^(1/3), with psi2 (the integrated
+ * squared slope's estimate) from a Gaussian kernel whose bandwidth takes the normal-scale psi4. Undefined
+ * for fewer than two values or no spread.
+ */
+function wandWidth(values: readonly number[]): number | undefined {
+  const sorted = values.toSorted((a, b) => a - b);
+  const n = sorted.length;
+  const at = (q: number): number => sorted[Math.min(n - 1, Math.floor(q * n))]!;
+  const mean = sorted.reduce((a, b) => a + b, 0) / n;
+  const sd = Math.sqrt(sorted.reduce((a, v) => a + (v - mean) ** 2, 0) / (n - 1));
+  const robust = (at(0.75) - at(0.25)) / 1.349;
+  const scale = robust > 0 ? Math.min(sd, robust) : sd;
+  if (!(scale > 0)) return undefined;
+  const psi4 = 3 / (8 * Math.sqrt(Math.PI) * scale ** 5);
+  const g = (2 / Math.sqrt(2 * Math.PI) / (psi4 * n)) ** (1 / 5);
+  const stride = Math.ceil(n / WAND_SAMPLE_MAX);
+  const sample = sorted.filter((_, i) => i % stride === 0);
+  let sum = 0;
+  for (const a of sample)
+    for (const b of sample) {
+      const u = (a - b) / g;
+      sum += ((u * u - 1) * Math.exp((-u * u) / 2)) / Math.sqrt(2 * Math.PI) / g ** 3;
+    }
+  const psi2 = sum / sample.length ** 2;
+  return psi2 < 0 ? (6 / (-psi2 * n)) ** (1 / 3) : undefined;
+}
+
+/** The spacing of the lattice the values sit on (the gcd of their gaps), when it is 1, 2 or 5 times a power of ten. */
+function latticeStep(values: readonly number[]): number | undefined {
+  const sorted = [...new Set(values)].toSorted((a, b) => a - b);
+  if (sorted.length < 2) return undefined;
+  const slack = LATTICE_SLACK * Math.max(Math.abs(sorted[0]!), Math.abs(sorted.at(-1)!), 1);
+  const gcd = (a: number, b: number): number => {
+    const r = a % b;
+    return r < slack || b - r < slack ? b : gcd(b, r);
+  };
+  const gaps = sorted.slice(1).map((v, i) => v - sorted[i]!);
+  const step = gaps.reduce((g, d) => gcd(Math.max(g, d), Math.min(g, d)));
+  return Math.abs(niceWidth(step) - step) < LATTICE_SLACK * step ? step : undefined;
+}
+
+/**
+ * Where `Histogram3D`'s default puts a variable's edges, as `HistogramList` does: Wand's width rounded to a
+ * nice one, or one lattice step where the values sit on a lattice and Wand's width is under
+ * `LATTICE_CENTRED_RATIO` of them: that bin is centred on each value, so integer data bin on the half-integers.
+ */
+export function automaticBinEdges(values: readonly number[]): number[] {
+  const wand = wandWidth(values);
+  if (wand === undefined) return binEdges(values, 1);
+  const step = latticeStep(values);
+  const centred = step !== undefined && wand < LATTICE_CENTRED_RATIO * step;
+  const width = centred ? step : niceWidth(wand);
+  const [lo, hi] = minMax(values);
+  const first = centred ? lo - width / 2 : Math.floor(lo / width) * width;
+  const bins = Math.floor((hi - first) / width + LATTICE_SLACK) + 1;
+  return Array.from({ length: bins + 1 }, (_, k) => Number((first + k * width).toPrecision(12)));
+}
+
+/**
+ * `Histogram3D`: pairs binned by `bins` (a count, or one per variable; Wand's rule where absent) and drawn as bars.
  * `histogram-scale` is `Count` (the default), `Probability` (counts over the total) or `PDF` (also over a bin's area).
  */
 export function histogramBoxOfSettings(settings: Graphics3dSettings): Box | undefined {
@@ -340,14 +411,16 @@ export function histogramBoxOfSettings(settings: Graphics3dSettings): Box | unde
   if (!parsed.every((p) => Array.isArray(p) && p.length === 2 && p.every(isNumber))) return undefined;
   const pairs = parsed as [number, number][];
   const [bx, by] = (settings["bins"] ?? "").split(",").map((s) => number(s.trim()));
+  const edgesOf = (values: number[], count: number | undefined): number[] =>
+    count === undefined ? automaticBinEdges(values) : binEdges(values, count);
   const [xs, ys] = [
-    binEdges(
+    edgesOf(
       pairs.map((p) => p[0]),
-      bx ?? sturges(pairs.length),
+      bx,
     ),
-    binEdges(
+    edgesOf(
       pairs.map((p) => p[1]),
-      by ?? bx ?? sturges(pairs.length),
+      by ?? bx,
     ),
   ];
   const counts = Array.from({ length: ys.length - 1 }, () => Array.from({ length: xs.length - 1 }, () => 0));

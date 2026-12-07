@@ -480,9 +480,6 @@ function heightFaceColors(
 /** The most integers a side of a `DiscretePlot3D` samples: its stems and bars are one primitive each. */
 export const DISCRETE_3D_SIDE_MAX = 50;
 
-/** The most integer labels a side of `DiscretePlot3D`'s bars carries before they crowd the floor's edge. */
-const DISCRETE_3D_LABELS = 12;
-
 /** `lo,hi` stepped by `step` (default 1): the values a `DiscretePlot3D` variable takes, or undefined without a numeric range. */
 function discreteAxis(domain: string | undefined, step: string | undefined): number[] | undefined {
   const span = spanOf(domain);
@@ -623,11 +620,7 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
         );
         if (!heights.some((row) => row.some(Number.isFinite))) return empty;
         if (settings["extent-size"] === "full") {
-          const labels = (axis: readonly number[]): string[] | undefined =>
-            axis.length <= DISCRETE_3D_LABELS ? axis.map(String) : undefined;
-          return {
-            box: barChart3dBox(heights, { ...view3, gap: 0, colLabels: labels(xs), rowLabels: labels(ys) }),
-          };
+          return { box: barChart3dBox(heights, { ...view3, gap: 0, places: { xs, ys } }) };
         }
         const points = ys.flatMap((y, j) => xs.map((x, i) => [x, y, heights[j]![i]!] as const));
         return { box: stemBoxOfPoints(points, settings) };
