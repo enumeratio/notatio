@@ -9,6 +9,7 @@ attributes:
   - HoldAll
 options:
   - Axes
+  - AxesLabel
   - Boxed
   - Clock
   - Closed
@@ -17,6 +18,7 @@ options:
   - PlotLegends
   - ScalingFunctions
   - Torus
+  - ViewPoint
 signatures:
   - call: Graphics3D(primitives, options)
     description: Primitives drawn in space, each styled by the directives before it.
@@ -45,6 +47,6 @@ the farther, and color runs along the parameter (`ColorFunction -> "Viridis"` ch
 `Torus -> (2, 1)` draws the tube the curve lies on, faintly behind it, and `Clock -> True` sends a
 marker along the curve with the page's clock.
 
-`Azimuth`, `Elevation` and `Zoom` are ours, where Wolfram has `ViewPoint`; `Closed` is ours too, as a
+`ViewPoint` is the direction the viewer looks from (a triple, or `Top`, `Front` and the like; the camera is orthographic, so the distance does not count), and `AxesLabel` names the axes. `Zoom` is ours; `Closed` is ours too, as a
 knot is a loop and Wolfram repeats the first point. Wolfram draws no axes around a `Graphics3D`
 unless asked; ours labels the box's ranges, and `Axes -> False` leaves them out with the box.

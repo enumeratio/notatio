@@ -8,13 +8,13 @@ import { type Box, graphics3d, graphicsComplex3d, line3d, type OptionValue, poly
 import { chrome, emptyBox, type Graphics3dOptions } from "./graphics-3d-box.ts";
 import { MESH_LINE_OPACITY } from "./graphics-3d-frame.ts";
 import { meshOfGrid, type Vertex3 } from "./mesh.ts";
+import { meshLines } from "./mesh-lines.ts";
 import { plotPalette, rampColor } from "./plot-color.ts";
+import { fenceWindow } from "./plot-range.ts";
+import { clipPolygon, clipPolyline, cuts, inside, type Bounds, OPEN } from "./range-cut.ts";
+import { pixels } from "./directives.ts";
 
-/** Lines of constant `u` and `v`: `n` each way inside the domain, `Automatic` is `DEFAULT_MESH`, `All` every grid line. */
-export type MeshSetting = "Automatic" | "None" | "All" | number;
-
-/** What `Mesh -> Automatic` draws, each way. */
-export const DEFAULT_MESH = 15;
+export { DEFAULT_MESH, type MeshSetting, meshSettingOf } from "./mesh-lines.ts";
 
 /** The components of a surface over its grid: `x[j][i]` at the `i`-th of `us` and the `j`-th of `vs`. */
 export interface SurfaceGrids {
@@ -26,9 +26,6 @@ export interface SurfaceGrids {
 }
 
 export interface SurfaceOptions extends Graphics3dOptions {
-  mesh?: MeshSetting;
-  /** `Automatic`: true scale, so a sphere is round; or the ratios of the box's three sides. */
-  boxRatios?: "Automatic" | readonly [number, number, number];
   /** `PlotStyle`'s color: every face one color, in place of the height gradient. */
   color?: string;
   /**
@@ -64,28 +61,6 @@ function sameEdge(a: readonly Vertex3[], b: readonly Vertex3[], tolerance: numbe
   return a.some(finite) && (matches(b) || matches(b.toReversed()));
 }
 
-/** A line along the grid, from the grid's nodes at fractional index `at` along one axis. */
-interface Along {
-  readonly at: number;
-  readonly axis: "u" | "v";
-}
-
-/** The indices of the lines `mesh` asks for along an axis of `count` nodes. */
-function linesAlong(mesh: MeshSetting, count: number, axis: "u" | "v"): Along[] {
-  if (mesh === "None") return [];
-  if (mesh === "All") return Array.from({ length: count }, (_, k) => ({ at: k, axis }));
-  const n = mesh === "Automatic" ? DEFAULT_MESH : Math.max(0, Math.floor(mesh));
-  return Array.from({ length: n }, (_, k) => ({ at: ((k + 1) / (n + 1)) * (count - 1), axis }));
-}
-
-/** Parameter lines to draw for the `Mesh` option, by name or count. */
-export function meshSettingOf(text: string | undefined): MeshSetting {
-  const t = (text ?? "").trim();
-  if (t === "None" || t === "All") return t;
-  const n = Number(t);
-  return t !== "" && Number.isFinite(n) && n >= 0 ? Math.floor(n) : "Automatic";
-}
-
 /**
  * The surface of `grids` as a box. The first and last column or row that land on the same points are
  * one seam, welded; a node with no value is a hole. A surface with no face to draw is an empty frame.
@@ -112,11 +87,18 @@ export function parametricSurfaceBox(grids: SurfaceGrids, o: SurfaceOptions = {}
   const mesh = meshOfGrid(points, { wrapU, wrapV });
   if (mesh.faces.length === 0) return emptyBox(o, "Fixed", defaults, description);
 
-  const range = [0, 1, 2].map((k) => rangeOf(mesh.vertices.map((p) => p[k]!))) as unknown as [
+  // `PlotRange` names the box, and what leaves it is cut at its walls.
+  const found = [0, 1, 2].map((k) => rangeOf(mesh.vertices.map((p) => p[k]!))) as unknown as [
     readonly [number, number],
     readonly [number, number],
     readonly [number, number],
   ];
+  const stated = o.plotRange;
+  const z = stated?.z;
+  const zWindow: readonly [number, number] | undefined =
+    typeof z === "object" ? z : z === "Automatic" ? rangeOf(fenceWindow(mesh.vertices.map((p) => p[2]!))) : undefined;
+  const range = [stated?.x ?? found[0], stated?.y ?? found[1], zWindow ?? found[2]] as const;
+  const bounds: Bounds = stated === undefined ? OPEN : [stated.x ?? OPEN[0], stated.y ?? OPEN[1], zWindow ?? OPEN[2]];
   const [uRange, vRange] = [rangeOf(us), rangeOf(vs)];
   const radial = (p: Vertex3): number =>
     o.radius === "xy" ? Math.hypot(p[0], p[1]) : o.radius === "xyz" ? Math.hypot(p[0], p[1], p[2]) : Number.NaN;
@@ -158,60 +140,71 @@ export function parametricSurfaceBox(grids: SurfaceGrids, o: SurfaceOptions = {}
     return colorOf(mean);
   });
 
-  // The complex's coordinates: the mesh's vertices, then the points the mesh lines pass through.
+  // The complex's coordinates: the mesh's vertices, then the points the cut faces and the mesh lines pass through.
   const coordinates: OptionValue[] = mesh.vertices.map((p) => [...p]);
   const normals: OptionValue[] = mesh.normals.map((n) => [...n]);
   const colors: OptionValue[] = [...vertexColors];
-  const lines: Box[] = [];
-  const setting = o.mesh ?? "Automatic";
-  const addLine = (positions: readonly (readonly [Vertex3, Vertex3 | undefined, number] | undefined)[]): void => {
-    // A run of consecutive nodes with a value is one line; a node without one ends it.
-    let run: number[] = [];
-    const flush = (): void => {
-      if (run.length >= 2)
-        lines.push(tag(line3d({ Indices: run, Thickness: 0.7, Opacity: MESH_LINE_OPACITY, Role: "Mesh" }), "Mesh"));
-      run = [];
-    };
-    for (const entry of positions) {
-      if (entry === undefined) {
-        flush();
-        continue;
-      }
-      const [p, n, colorIndex] = entry;
-      run.push(coordinates.length);
-      coordinates.push([...p]);
-      normals.push(n === undefined ? [0, 0, 1] : [...n]);
-      colors.push(colors[colorIndex] ?? "currentColor");
+  const cut = cuts(bounds);
+  // A point added by cutting takes the normal and color of the vertex nearest it.
+  const adopt = (p: Vertex3, from: readonly number[]): number => {
+    let near = from[0] ?? 0;
+    let best = Infinity;
+    for (const v of from) {
+      const q = mesh.vertices[v]!;
+      const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
+      if (d < best) [best, near] = [d, v];
     }
-    flush();
+    coordinates.push([...p]);
+    normals.push(mesh.normals[near] === undefined ? [0, 0, 1] : [...mesh.normals[near]!]);
+    colors.push(colors[near] ?? "currentColor");
+    return coordinates.length - 1;
   };
-  const nodeAt = (i: number, j: number): { p: Vertex3; vertex: number } => ({
-    p: points[j]![i]!,
-    vertex: mesh.index[j * nu + i]!,
+
+  // A face that leaves the box is clipped at its walls, and one wholly outside is left out.
+  const faces: number[][] = [];
+  const kept: string[] = [];
+  mesh.faces.forEach((face, k) => {
+    const ring = face.map((v) => mesh.vertices[v]!);
+    if (!cut || ring.every((p) => inside(p, bounds))) {
+      faces.push([...face]);
+      kept.push(faceColors[k]!);
+      return;
+    }
+    const piece = clipPolygon(ring, bounds);
+    if (piece.length === 0) return;
+    faces.push(piece.map((p) => adopt(p, face)));
+    kept.push(faceColors[k]!);
   });
-  const lerp = (a: Vertex3, b: Vertex3, f: number): Vertex3 => [
-    a[0] + (b[0] - a[0]) * f,
-    a[1] + (b[1] - a[1]) * f,
-    a[2] + (b[2] - a[2]) * f,
-  ];
-  // The point of a line between two grid nodes, on the face's edge, with the nearer node's normal and color.
-  const between = (a: ReturnType<typeof nodeAt>, b: ReturnType<typeof nodeAt>, f: number) => {
-    if (!a.p.every(Number.isFinite) || !b.p.every(Number.isFinite)) return undefined;
-    const near = f < 0.5 || b.vertex < 0 ? a.vertex : b.vertex;
-    const normal = mesh.normals[near >= 0 ? near : Math.max(a.vertex, b.vertex)];
-    return [lerp(a.p, b.p, f), normal, Math.max(0, near)] as const;
+  if (faces.length === 0) return emptyBox(o, "Fixed", defaults, description);
+
+  const lines: Box[] = [];
+  const meshStyle = o.meshStyle;
+  const lineStyle = {
+    Thickness: meshStyle?.thickness === undefined ? 0.7 : pixels(meshStyle.thickness),
+    Opacity: meshStyle?.opacity ?? MESH_LINE_OPACITY,
+    ...(meshStyle?.color !== undefined && { Color: meshStyle.color }),
   };
-  for (const { at } of linesAlong(setting, nu, "u")) {
-    const [c0, f] = [Math.min(Math.floor(at), nu - 2), at - Math.min(Math.floor(at), nu - 2)];
-    addLine(vs.map((_, j) => between(nodeAt(c0, j), nodeAt(c0 + 1, j), f)));
-  }
-  for (const { at } of linesAlong(setting, nv, "v")) {
-    const [r0, f] = [Math.min(Math.floor(at), nv - 2), at - Math.min(Math.floor(at), nv - 2)];
-    addLine(us.map((_, i) => between(nodeAt(i, r0), nodeAt(i, r0 + 1), f)));
+  for (const run of meshLines(o.mesh ?? "Automatic", nu, nv, (i, j) => points[j]![i]!)) {
+    // Each point takes the nearer node's vertex; a node the mesh left out falls back to the other.
+    const vertexOf = (q: (typeof run)[number]): number => {
+      const [va, vb] = [mesh.index[q.a.j * nu + q.a.i]!, mesh.index[q.b.j * nu + q.b.i]!];
+      const near = q.f < 0.5 || vb < 0 ? va : vb;
+      return near >= 0 ? near : Math.max(va, vb);
+    };
+    const owners = run.map(vertexOf).filter((v) => v >= 0);
+    const along = run.map((q) => q.p);
+    for (const part of cut ? clipPolyline(along, bounds) : [along])
+      lines.push(tag(line3d({ Indices: part.map((p) => adopt(p, owners)), Role: "Mesh", ...lineStyle }), "Mesh"));
   }
 
   const surface = tag(
-    polygon3d({ Indices: mesh.faces.map((f) => [...f]), FaceColors: faceColors, EdgeWidth: 0.5, Role: "Surface" }),
+    polygon3d({
+      Indices: faces,
+      FaceColors: kept,
+      EdgeWidth: 0.5,
+      Role: "Surface",
+      ...(o.plotStyle?.[0]?.opacity !== undefined && { Opacity: o.plotStyle[0].opacity }),
+    }),
     "Surface",
   );
   const options = chrome(o, range, "Fixed", defaults, description);

@@ -7,6 +7,7 @@
 
 import type { Box } from "@notatio/boxes";
 import { colorOf, NAMED_COLORS } from "./graphics-rules.ts";
+import type { Json } from "./frame-json.ts";
 import {
   barChart3dBox,
   type BarOptions,
@@ -14,9 +15,12 @@ import {
   type CurveOptions,
   type Graphics3dOptions,
   meshBox,
+  type PlotRangeSetting,
   scatterBox,
 } from "./graphics-3d-box.ts";
+import { type GraphicsLook, lookOf } from "./directives.ts";
 import { minMax, type Triple } from "./extent.ts";
+import { meshSettingOf } from "./mesh-lines.ts";
 
 /** The heads whose figures are `Graphics3DBox`es, drawn by `<graphics-3d-box>`. */
 export const GRAPHICS_3D_HEADS: readonly string[] = [
@@ -33,6 +37,9 @@ export const GRAPHICS_3D_HEADS: readonly string[] = [
 
 /** The heads that draw a parametric surface or a space curve: each is a rewrite onto the one surface plan (`surfacePlanOf`). */
 export const PARAMETRIC_3D_HEADS: readonly string[] = ["ParametricPlot3D", "RevolutionPlot3D", "SphericalPlot3D"];
+
+/** The heads the one surface plan samples and draws (`surfacePlanOf`): `Plot3D`'s height fields and the parametric heads. */
+export const SURFACE_PLAN_HEADS: readonly string[] = ["Plot3D", ...PARAMETRIC_3D_HEADS];
 
 const spellings = (heads: readonly string[]): string =>
   heads.flatMap((h) => [h, h.charAt(0).toLowerCase() + h.slice(1)]).join("|");
@@ -155,36 +162,46 @@ export function thinIndices(count: number, cap: number = MAX_SURFACE_SAMPLES): n
 export const thinGrid = <T>(grid: readonly (readonly T[])[], rows: readonly number[], cols: readonly number[]): T[][] =>
   rows.map((j) => cols.map((i) => grid[j]![i]!));
 
-/**
- * The grids of `items` surfaces over `xs` by `ys`: `at(k, x, y)` is surface `k` at a point, `NaN`
- * where it has no real value.
- */
-export const sampleGrids = (
-  items: number,
-  xs: readonly number[],
-  ys: readonly number[],
-  at: (k: number, x: number, y: number) => number,
-): number[][][] => Array.from({ length: items }, (_, k) => ys.map((y) => xs.map((x) => at(k, x, y))));
-
-/** A Plot3D's grid per side, from its `N` setting: 2 to 60, 26 by default. */
-export const gridSide = (settings: Graphics3dSettings): number =>
-  Math.max(2, Math.min(60, Number(settings["n"]) || 26));
-
-/** The ranges a Plot3D samples over, from its settings: -3 to 3 for an axis that names none. */
-export const surfaceDomains = (settings: Graphics3dSettings): [[number, number], [number, number]] => [
-  pairOf(settings["x-domain"]) ?? [-3, 3],
-  pairOf(settings["y-domain"]) ?? [-3, 3],
-];
-
 /** A curve whose points are written out (`Graphics3D(Line([[0, 0, 0], …]))`), lowered whole; undefined when they are an expression to evaluate. */
 export function literalCurveBox(settings: Graphics3dSettings): Box | undefined {
   const points = triplesOf(jsonOf(settings["value"]));
   return points && curveBox(points, { ...curveOptionsOf(settings), marker: number(settings["phase"]) });
 }
 
+/** A style setting (`PlotStyle`, `MeshStyle`) as the looks it gives: a list is one look each, anything else is one for all. */
+export function looksOf(text: string | undefined): GraphicsLook[] | undefined {
+  const written = jsonOf(text) as Json;
+  if (written === undefined) return undefined;
+  const entries = Array.isArray(written) && written[0] === "List" ? (written.slice(1) as Json[]) : [written];
+  const looks = entries.map((entry) => lookOf(entry));
+  return looks.every((look): look is GraphicsLook => look !== undefined) && looks.length > 0 ? looks : undefined;
+}
+
+/** `PlotRange` as the surface's cut: the windows it names (`{"x": [lo, hi], "z": "Automatic"}`). */
+function plotRangeOf(text: string | undefined): PlotRangeSetting | undefined {
+  const range = jsonOf(text);
+  return typeof range === "object" && range !== null ? (range as PlotRangeSetting) : undefined;
+}
+
+/** `box-ratios`: three positive numbers, else the head's own framing. */
+function boxRatiosOf(text: string | undefined): readonly [number, number, number] | undefined {
+  const sides = (text ?? "").split(",").map((s) => Number(s.trim()));
+  return sides.length === 3 && sides.every((n) => Number.isFinite(n) && n > 0)
+    ? (sides as unknown as [number, number, number])
+    : undefined;
+}
+
 /** What a figure's settings say about how it is drawn: the chrome, the view, the colors. */
 export function graphics3dOptionsOf(settings: Graphics3dSettings): Graphics3dOptions {
+  const axesLabel = jsonOf(settings["axes-label"]);
   return {
+    ...(settings["boxed"] === "false" && { boxed: false }),
+    ...(Array.isArray(axesLabel) && { axesLabel: axesLabel.map(String) }),
+    ...(settings["mesh"] !== undefined && { mesh: meshSettingOf(settings["mesh"]) }),
+    ...(looksOf(settings["mesh-style"]) && { meshStyle: looksOf(settings["mesh-style"])![0]! }),
+    ...(looksOf(settings["plot-style"]) && { plotStyle: looksOf(settings["plot-style"])! }),
+    ...(plotRangeOf(settings["plot-range"]) && { plotRange: plotRangeOf(settings["plot-range"])! }),
+    ...(boxRatiosOf(settings["box-ratios"]) && { boxRatios: boxRatiosOf(settings["box-ratios"])! }),
     axes: settings["axes"] !== "false",
     azimuth: number(settings["azimuth"]),
     elevation: number(settings["elevation"]),
@@ -230,7 +247,7 @@ export function listBoxOfSettings(settings: Graphics3dSettings): Box | undefined
   const points = triplesOf(parsed);
   const view = graphics3dOptionsOf(settings);
   const zRange = pairOf(settings["z-range"] ?? settings["zrange"]);
-  const size = Math.max(2, Math.min(120, number(settings["n"]) ?? 12));
+  const size = Math.max(2, Math.min(120, number((settings["plot-points"] ?? "").split(",")[0]) ?? 12));
   // Rows of three numbers are triples, except a 3 x 3 array, which is a small grid of heights: any
   // other count of triples would otherwise read as a tall grid with three columns.
   const triples =

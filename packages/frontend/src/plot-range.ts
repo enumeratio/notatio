@@ -7,6 +7,20 @@ const FENCE = 3;
 /** A run is a pole only if it reaches past the fence by this many fence widths (the peak of sin(x)/x beside its gap at 0 is not). */
 const POLE_REACH = 1;
 
+/**
+ * The window of a surface's heights for `PlotRange -> Automatic`: the heights inside the Tukey fence, so a pole's tower
+ * is cut and the rest sets the window. A grid has no order to read a pole by, so every height counts alike.
+ */
+export function fenceWindow(values: readonly number[]): [number, number] {
+  const finite = values.filter(Number.isFinite).toSorted((a, b) => a - b);
+  if (finite.length === 0) return [Infinity, -Infinity];
+  const at = (p: number): number => finite[Math.min(finite.length - 1, Math.floor(p * finite.length))]!;
+  const [q1, q3] = [at(0.25), at(0.75)];
+  const iqr = q3 - q1;
+  if (!(iqr > 0)) return [finite[0]!, finite.at(-1)!];
+  return [Math.max(finite[0]!, q1 - FENCE * iqr), Math.min(finite.at(-1)!, q3 + FENCE * iqr)];
+}
+
 /** The share of a plot's range left clear around it when `PlotRangePadding` gives none. */
 export const RANGE_PADDING = 0.06;
 

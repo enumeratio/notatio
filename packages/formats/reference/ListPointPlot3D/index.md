@@ -7,10 +7,13 @@ names:
   wolframIdentity: true
 options:
   - Axes
+  - AxesLabel
+  - Boxed
   - ColorFunction
   - PlotLabel
   - PlotStyle
   - ScalingFunctions
+  - ViewPoint
 signatures:
   - call: ListPointPlot3D(...)
     description: Triples (x, y, z) as points in space.
@@ -18,4 +21,4 @@ signatures:
     type: (any*) -> any
 ---
 
-`ListPointPlot3D(points)` draws a list of triples `(x, y, z)` as points, nearer ones larger; `ListPlot3D` joins them into a surface instead. The points are one color, `PlotStyle`'s or a default that reads on a light and a dark page; `ColorFunction` names a gradient to color them by height.
+`ListPointPlot3D(points)` draws a list of triples `(x, y, z)` as points, nearer ones larger; `ListPlot3D` joins them into a surface instead. The points are one color, `PlotStyle`'s or a default that reads on a light and a dark page; `ColorFunction` names a gradient to color them by height, and `ViewPoint`, `Boxed` and `AxesLabel` set the view and the box.
