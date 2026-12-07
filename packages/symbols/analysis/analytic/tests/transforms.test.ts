@@ -36,9 +36,9 @@ test("declines outside the table rather than guessing", () => {
   expect(f1.evaluate().operator).toBe("Divide"); // this one IS covered — sanity check the negative below differs
   const declined = ce.box(["LaplaceTransform", ["f", "t"], "t", "s"]).evaluate();
   expect(declined.operator).toBe("LaplaceTransform");
-  // a product of two independently-transformable, non-exponential pieces
+  // a product of two trigonometric pieces (no table entry; t^n times a transformable piece is the moment theorem)
   const declinedProduct = ce
-    .box(["LaplaceTransform", ["Multiply", ["Power", "t", 2], ["Sin", "t"]], "t", "s"])
+    .box(["LaplaceTransform", ["Multiply", ["Sin", "t"], ["Cos", ["Multiply", 2, "t"]]], "t", "s"])
     .evaluate();
   expect(declinedProduct.operator).toBe("LaplaceTransform");
 });

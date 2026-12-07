@@ -4,3 +4,10 @@ gaussian	FourierTransform[Power[E, Minus[Power[t, 2]]], t, w]	1/(Sqrt[2]*E^(w^2/
 cosine	FourierTransform[Cos[Times[a, t]], t, w]	Sqrt[Pi/2]*DiracDelta[-a + w] + Sqrt[Pi/2]*DiracDelta[a + w]	\mathcal{F}_t[\cos (a t)](w)	\sqrt{\frac{\pi }{2}} \delta (w-a)+\sqrt{\frac{\pi }{2}} \delta (a+w)	inconclusive
 fouriertransform-x-times-y-times-z-pow-3-times	FourierTransform[Times[Power[Times[x, y, z], 3], Power[E, Plus[Minus[Power[x, 2]], Minus[Power[y, 2]], Minus[Power[z, 2]]]]], List[x, y, z], List[u, v, w]]	((I/1024)*E^(-1/4*u^2 - v^2/4 - w^2/4)*u*(-6 + u^2)*v*(-6 + v^2)*w*(-6 + w^2))/Sqrt[2]	\mathcal{F}_{x,y,z}\left[(x y z)^3 e^{-x^2-y^2-z^2}\right](u,v,w)	\frac{i u \left(u^2-6\right) v \left(v^2-6\right) w \left(w^2-6\right) e^{-\frac{u^2}{4}-\frac{v^2}{4}-\frac{w^2}{4}}}{1024 \sqrt{2}}	disagree
 fouriertransform-squarewave-y-times-1-over-2pi	FourierTransform[Times[SquareWave[Times[y, Divide[1, Times[2, Pi]]]], Power[E, Minus[Abs[x]]]], List[x, y], List[u, v]]	(Sqrt[2/Pi]*Sum[2*Sqrt[2*Pi]*DiracDelta[2*v + K[1]]*Piecewise[{{0, K[1] == 0}}, ((-1/2*I)*(-1)^K[1]*(1 + (-1)^K[1])*(-1 + I^K[1])^2)/(Pi*K[1])], {K[1], -Infinity, Infinity}])/(1 + u^2)	\mathcal{F}_{x,y}\left[\text{SquareWave}\left[y \frac{1}{2 \pi }\right] e^{-| x| }\right](u,v)	\frac{\sqrt{\frac{2}{\pi }} \sum _{K[1]=-\infty }^{\infty } 2 \sqrt{2 \pi } \delta (2 v+K[1]) \left( \begin{array}{cc}  \{ &  \begin{array}{cc}  0 & K[1]=0 \\  -\frac{i (-1)^{K[1]} \left(1+(-1)^{K[1]}\right) \left(-1+i^{K[1]}\right)^2}{2 \pi  K[1]} & \text{True} \\ \end{array}  \\ \end{array} \right)}{u^2+1}	disagree
+t-times-gaussian	FourierTransform[Times[t, Exp[Minus[(t)^2]]], t, w]				
+t-cubed-gaussian	FourierTransform[Times[Power[t, 3], Exp[Minus[(t)^2]]], t, w]				
+lorentzian	FourierTransform[Divide[1, Plus[(t)^2, 4]], t, w]				
+t-over-t-squared-plus-one	FourierTransform[Divide[t, Plus[(t)^2, 1]], t, w]				
+cos-times-gaussian	FourierTransform[Times[Cos[t], Exp[Minus[(t)^2]]], t, w]				
+round-trip-gaussian	InverseFourierTransform[FourierTransform[Exp[Minus[(t)^2]], t, w], w, t]				
+round-trip-lorentzian	InverseFourierTransform[FourierTransform[Divide[1, Plus[(t)^2, 1]], t, w], w, t]				

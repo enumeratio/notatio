@@ -21,3 +21,8 @@ separable-two-variables	LaplaceTransform[Times[Power[x, 2], Exp[Times[3, y]]], L
 together-laplacetransform-1-plus-a-times-t-times	Together[LaplaceTransform[Times[Plus[1, Times[a, t]], Exp[Times[a, t]]], t, s]]	s/(a - s)^2	\text{Together}\left[\mathcal{L}_t[(1+a t) \exp (a t)](s)\right]	\frac{s}{(a-s)^2}	disagree
 laplacetransform-ln-t-t-s	LaplaceTransform[Log[t], t, s]	-((EulerGamma + Log[s])/s)	\mathcal{L}_t[\log (t)](s)	-\frac{\log (s)+\gamma }{s}	
 laplacetransform-fresnelc-sqrt-a-times-t-times	LaplaceTransform[FresnelC[Times[Sqrt[Times[a, t]], Sqrt[Times[2, Divide[1, Pi]]]]], t, s]	(Sqrt[a]*Sqrt[s + Sqrt[a^2 + s^2]])/(2*s*Sqrt[a^2 + s^2])	\mathcal{L}_t\left[C\left(\sqrt{a t} \sqrt{2 \frac{1}{\pi }}\right)\right](s)	\frac{\sqrt{a} \sqrt{\sqrt{a^2+s^2}+s}}{2 s \sqrt{a^2+s^2}}	
+t-squared-sin	LaplaceTransform[Times[(t)^2, Sin[t]], t, s]				
+t-cos-2t	LaplaceTransform[Times[t, Cos[Times[2, t]]], t, s]				
+t-times-sinh	LaplaceTransform[Times[t, Sinh[t]], t, s]				
+round-trip-sin	InverseLaplaceTransform[LaplaceTransform[Sin[Times[3, t]], t, s], s, t]				
+round-trip-cos	InverseLaplaceTransform[LaplaceTransform[Cos[Times[2, t]], t, s], s, t]				
