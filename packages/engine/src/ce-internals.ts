@@ -65,7 +65,9 @@ export function mappingOf(operator: object | undefined): Record<string, unknown>
 /** Give `operator` the `mapping` an earlier definition of the head had, if the extension dropped it. */
 export function restoreMapping(operator: object | undefined, mapping: Record<string, unknown> | undefined): void {
   if (operator === undefined || mapping === undefined || mapsEveryOperand(operator as never)) return;
-  Object.assign(operator, mapping);
+  // Only the mapping fields: `evaluate` and `canonical` stay the extension's own.
+  const definition = operator as Record<string, unknown>;
+  Object.assign(definition, mapping);
 }
 
 /** How many list-mapping parameters a head has: required, optional, and whether the last repeats. */
