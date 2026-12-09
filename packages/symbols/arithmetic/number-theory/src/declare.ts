@@ -165,8 +165,7 @@ export function declareNumberTheory(ce: Engine): void {
   // valuation of a rational is AdicValuation's.
   ce.declare("IntegerExponent", {
     description: SUMMARIES.IntegerExponent,
-    signature: "(number, number?) -> integer | number",
-    broadcastable: true,
+    signature: "(broadcastable<number>, broadcastable<number>?) -> integer | number",
     evaluate: (ops: readonly Expr[]) => {
       const n = bigIntegerAt(ops[0]);
       const b = ops[1] === undefined ? 10n : bigIntegerAt(ops[1]);

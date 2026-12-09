@@ -1,7 +1,11 @@
-id	in	out	tex.in	tex.out
-sine-s-period-is-2-pi	FunctionPeriod[Sin[x], x]	2*Pi	\text{FunctionPeriod}[\sin (x),x]	2 \pi
-tangent-s-period-is-pi	FunctionPeriod[Tan[x], x]	Pi	\text{FunctionPeriod}[\tan (x),x]	\pi
-scaling-the-argument-scales-the-period	FunctionPeriod[Sin[Times[2, x]], x]	Pi	\text{FunctionPeriod}[\sin (2 x),x]	\pi
-exp-is-not-periodic	FunctionPeriod[Exp[x], x]	0	\text{FunctionPeriod}[\exp (x),x]	0
-a-polynomial-is-not-periodic	FunctionPeriod[Power[x, 2], x]	0	\text{FunctionPeriod}\left[x^2,x\right]	0
-assuming-a-gt-0-functionperiod-sin-a-times-x-x	Assuming[Greater[a, 0], FullSimplify[FunctionPeriod[Sin[Times[a, x]], x]]]	(2*Pi)/a	\text{Assuming}[a>0,\text{FullSimplify}[\text{FunctionPeriod}[\sin (a x),x]]]	\frac{2 \pi }{a}
+id	in	out	tex.in	tex.out	verdict
+sine-s-period-is-2-pi	FunctionPeriod[Sin[x], x]	2*Pi	\text{FunctionPeriod}[\sin (x),x]	2 \pi	
+tangent-s-period-is-pi	FunctionPeriod[Tan[x], x]	Pi	\text{FunctionPeriod}[\tan (x),x]	\pi	
+scaling-the-argument-scales-the-period	FunctionPeriod[Sin[Times[2, x]], x]	Pi	\text{FunctionPeriod}[\sin (2 x),x]	\pi	
+exp-is-not-periodic	FunctionPeriod[Exp[x], x]	0	\text{FunctionPeriod}[\exp (x),x]	0	
+a-polynomial-is-not-periodic	FunctionPeriod[Power[x, 2], x]	0	\text{FunctionPeriod}\left[x^2,x\right]	0	
+assuming-a-gt-0-functionperiod-sin-a-times-x-x	Assuming[Greater[a, 0], FullSimplify[FunctionPeriod[Sin[Times[a, x]], x]]]	(2*Pi)/a	\text{Assuming}[a>0,\text{FullSimplify}[\text{FunctionPeriod}[\sin (a x),x]]]	\frac{2 \pi }{a}	
+a-sum-takes-the-lcm-of-its-periods	FunctionPeriod[Plus[Sin[Times[2, x]], Cos[Times[4, x]]], x]	Pi	\text{FunctionPeriod}[\sin (2 x)+\cos (4 x),x]	\pi	
+a-product-reduces-to-a-sum	FunctionPeriod[Times[Sin[x], Cos[x]], x]	2*Pi	\text{FunctionPeriod}[\sin (x) \cos (x),x]	2 \pi	disagree
+a-power-of-sine	FunctionPeriod[Power[Sin[x], 2], x]	Pi	\text{FunctionPeriod}\left[\sin ^2(x),x\right]	\pi	
+rational-frequencies-have-a-common-period	FunctionPeriod[Plus[Sin[Divide[x, 2]], Sin[Divide[x, 3]]], x]	12*Pi	\text{FunctionPeriod}\left[\sin \left(\frac{x}{2}\right)+\sin \left(\frac{x}{3}\right),x\right]	12 \pi	

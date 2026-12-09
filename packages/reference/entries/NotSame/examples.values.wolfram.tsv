@@ -1,0 +1,6 @@
+id	in	out	tex.in	tex.out
+distinct-symbols	UnsameQ[a, b]	True	a\text{=!=}b	\text{True}
+identical-symbols	UnsameQ[a, a]	False	a\text{=!=}a	\text{False}
+one-pair-repeats	UnsameQ[a, b, a]	False	a\text{=!=}b\text{=!=}a	\text{False}
+all-distinct	UnsameQ[1, 2, 3]	True	1\text{=!=}2\text{=!=}3	\text{True}
+values-compared	UnsameQ[Reverse[List[1, 2]], List[2, 1]]	False	\text{Reverse}[\{1,2\}]\text{=!=}\{2,1\}	\text{False}

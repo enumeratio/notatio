@@ -1,7 +1,7 @@
-id	in	out	tex.in	tex.out	verdict
-1-lt-2-3-lt-pi	And[Less[1, 2], Less[3, Pi]]	True	1<2\land 3<\pi	\text{True}	
-replaceall-x-factorial-eq-0-y-eq-1-times-x-pow	ReplaceAll[And[Unequal[x, 0], (y == Times[1, Power[x, -1]])], Rule[x, 0]]	False	x\neq 0\land y=\frac{1}{x}\text{/.}\, x\to 0	\text{False}	
-replaceall-y-eq-1-times-x-pow-neg-1-x-factorial	ReplaceAll[And[(y == Times[1, Power[x, -1]]), Unequal[x, 0]], Rule[x, 0]]	False	y=\frac{1}{x}\land x\neq 0\text{/.}\, x\to 0	\text{False}	
-refine-a-pow-b-pow-c-a-gt-eq-0-b-in-realnumbers	Refine[Power[Power[a, b], c], And[GreaterEqual[a, 0], Element[b, Reals]]]	a^(b*c)	\text{Refine}\left[\left(a^b\right)^c,a\geq 0\land b\in \mathbb{R}\right]	a^{b c}	
-integrate-boole-x-pow-2-plus-y-pow-2-lt-1-x	Integrate[Boole[And[Less[Plus[Power[x, 2], Power[y, 2]], 1], Less[Plus[Power[Plus[x, -1], 2], Power[y, 2]], 2]]], List[x, -Infinity, Infinity], List[y, -Infinity, Infinity]]	-1 + Pi	\int _{-\infty }^{\infty }\int _{-\infty }^{\infty }\text{Boole}\left[x^2+y^2<1\land (x-1)^2+y^2<2\right]dydx	\pi -1	disagree
-booleanconvert-factorial-a-b	BooleanConvert[Not[And[a, b]]]	!a ||  !b	\text{BooleanConvert}[\neg (a\land b)]	\neg a\lor \neg b	
+id	in	out	tex.in	tex.out
+1-lt-2-3-lt-pi	And[Less[1, 2], Less[3, Pi]]	True	1<2\land 3<\pi	\text{True}
+replaceall-x-factorial-eq-0-y-eq-1-times-x-pow	ReplaceAll[And[Unequal[x, 0], (y == Times[1, Power[x, -1]])], Rule[x, 0]]	False	x\neq 0\land y=\frac{1}{x}\text{/.}\, x\to 0	\text{False}
+replaceall-y-eq-1-times-x-pow-neg-1-x-factorial	ReplaceAll[And[(y == Times[1, Power[x, -1]]), Unequal[x, 0]], Rule[x, 0]]	False	y=\frac{1}{x}\land x\neq 0\text{/.}\, x\to 0	\text{False}
+refine-a-pow-b-pow-c-a-gt-eq-0-b-in-realnumbers	Refine[Power[Power[a, b], c], And[GreaterEqual[a, 0], Element[b, Reals]]]	a^(b*c)	\text{Refine}\left[\left(a^b\right)^c,a\geq 0\land b\in \mathbb{R}\right]	a^{b c}
+integrate-boole-x-pow-2-plus-y-pow-2-lt-1-x	Integrate[Boole[And[Less[Plus[Power[x, 2], Power[y, 2]], 1], Less[Plus[Power[Plus[x, -1], 2], Power[y, 2]], 2]]], List[x, -Infinity, Infinity], List[y, -Infinity, Infinity]]	-1 + Pi	\int _{-\infty }^{\infty }\int _{-\infty }^{\infty }\text{Boole}\left[x^2+y^2<1\land (x-1)^2+y^2<2\right]dydx	\pi -1
+booleanconvert-factorial-a-b	BooleanConvert[Not[And[a, b]]]	!a ||  !b	\text{BooleanConvert}[\neg (a\land b)]	\neg a\lor \neg b

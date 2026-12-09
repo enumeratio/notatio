@@ -1,8 +1,8 @@
-id	in	out	tex.in	tex.out	verdict
-2-lt-1-3-lt-pi	Or[Less[2, 1], Less[3, Pi]]	True	2<1\lor 3<\pi	\text{True}	
-x-true-z	Or[x, True, z]	True	x\lor \text{True}\lor z	\text{True}	
-replaceall-x-eq-0-y-eq-1-times-x-pow-neg-1-rule	ReplaceAll[Or[(x == 0), (y == Times[1, Power[x, -1]])], Rule[x, 0]]	True	x=0\lor y=\frac{1}{x}\text{/.}\, x\to 0	\text{True}	
-replaceall-y-eq-1-times-x-pow-neg-1-x-eq-0-rule	ReplaceAll[Or[(y == Times[1, Power[x, -1]]), (x == 0)], Rule[x, 0]]	True	y=\frac{1}{x}\lor x=0\text{/.}\, x\to 0	\text{True}	
-refine-sqrt-x-pow-2-minus-1-pow-2-x-lt-eq-neg-1	Refine[Sqrt[Power[Plus[Power[x, 2], -1], 2]], Or[LessEqual[x, -1], GreaterEqual[x, 1]]]	-1 + x^2	\text{Refine}\left[\sqrt{\left(x^2-1\right)^2},x\leq -1\lor x\geq 1\right]	x^2-1	
-integrate-boole-x-pow-2-plus-y-pow-2-lt-1-x	Integrate[Boole[Or[Less[Plus[Power[x, 2], Power[y, 2]], 1], Less[Plus[Power[Plus[x, -1], 2], Power[y, 2]], 2]]], List[x, -Infinity, Infinity], List[y, -Infinity, Infinity]]	1 + 2*Pi	\int _{-\infty }^{\infty }\int _{-\infty }^{\infty }\text{Boole}\left[x^2+y^2<1\lor (x-1)^2+y^2<2\right]dydx	1+2 \pi	disagree
-booleanconvert-factorial-a-b-c	BooleanConvert[Not[Or[a, b, c]]]	!a &&  !b &&  !c	\text{BooleanConvert}[\neg (a\lor b\lor c)]	\neg a\land \neg b\land \neg c	
+id	in	out	tex.in	tex.out
+2-lt-1-3-lt-pi	Or[Less[2, 1], Less[3, Pi]]	True	2<1\lor 3<\pi	\text{True}
+x-true-z	Or[x, True, z]	True	x\lor \text{True}\lor z	\text{True}
+replaceall-x-eq-0-y-eq-1-times-x-pow-neg-1-rule	ReplaceAll[Or[(x == 0), (y == Times[1, Power[x, -1]])], Rule[x, 0]]	True	x=0\lor y=\frac{1}{x}\text{/.}\, x\to 0	\text{True}
+replaceall-y-eq-1-times-x-pow-neg-1-x-eq-0-rule	ReplaceAll[Or[(y == Times[1, Power[x, -1]]), (x == 0)], Rule[x, 0]]	True	y=\frac{1}{x}\lor x=0\text{/.}\, x\to 0	\text{True}
+refine-sqrt-x-pow-2-minus-1-pow-2-x-lt-eq-neg-1	Refine[Sqrt[Power[Plus[Power[x, 2], -1], 2]], Or[LessEqual[x, -1], GreaterEqual[x, 1]]]	-1 + x^2	\text{Refine}\left[\sqrt{\left(x^2-1\right)^2},x\leq -1\lor x\geq 1\right]	x^2-1
+integrate-boole-x-pow-2-plus-y-pow-2-lt-1-x	Integrate[Boole[Or[Less[Plus[Power[x, 2], Power[y, 2]], 1], Less[Plus[Power[Plus[x, -1], 2], Power[y, 2]], 2]]], List[x, -Infinity, Infinity], List[y, -Infinity, Infinity]]	1 + 2*Pi	\int _{-\infty }^{\infty }\int _{-\infty }^{\infty }\text{Boole}\left[x^2+y^2<1\lor (x-1)^2+y^2<2\right]dydx	1+2 \pi
+booleanconvert-factorial-a-b-c	BooleanConvert[Not[Or[a, b, c]]]	!a &&  !b &&  !c	\text{BooleanConvert}[\neg (a\lor b\lor c)]	\neg a\land \neg b\land \neg c

@@ -60,8 +60,8 @@
 - id: color-by-value
   caption: Colour by value (ColorFunction)
   category: Chrome & color
-  notes: '`ColorFunction -> "y"` ramps the stroke from blue (low) to accent (high) by height; `"x"` ramps left-to-right.'
-  expr: [Plot, [Sin, x], [Tuple, x, -6.283, 6.283], [Tuple, ColorFunction, "'y'"]]
+  notes: "`ColorFunction -> y` ramps the stroke from blue (low) to accent (high) by height; `x` ramps left-to-right."
+  expr: [Plot, [Sin, x], [Tuple, x, -6.283, 6.283], [Rule, ColorFunction, y]]
 - id: axes-off
   caption: Axes off (bare curve)
   category: Chrome & color
@@ -139,16 +139,9 @@
 - id: colored-by-height-on-a-gradient
   caption: Colored by height on a gradient
   category: Chrome & color
-  notes: '`ColorFunction -> "y"` colors the curve along y; `Gradient` picks which one (default `viridis`), and `Reverse` runs it the other way. Several series take the `Discrete` scheme instead: here `Set1`, not the default `tableau10`.'
+  notes: '`ColorFunction -> ColorData(["Magma", "Reverse"], y)` places y on the gradient, run from its last color to its first. Several series take the `Discrete` scheme instead: here `Set1`, not the default `tableau10`.'
   expr:
-    [
-      Plot,
-      [Sin, x],
-      [Tuple, x, -6.283, 6.283],
-      [Tuple, ColorFunction, "'y'"],
-      [Tuple, Gradient, "'magma'"],
-      [Tuple, Reverse, True],
-    ]
+    [Plot, [Sin, x], [Tuple, x, -6.283, 6.283], [Rule, ColorFunction, [ColorData, [List, "'Magma'", "'Reverse'"], y]]]
 - id: series-in-a-discrete-scheme
   caption: Series in another discrete scheme
   category: Chrome & color

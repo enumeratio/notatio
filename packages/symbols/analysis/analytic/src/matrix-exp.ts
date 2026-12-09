@@ -1,5 +1,5 @@
 import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
-import { operandsOf } from "@notatio/engine";
+import { extendHead, operandsOf, widenSignatureKeepingNative } from "@notatio/engine";
 import { add, cx, type Cx, mul, scale, type EvalOptions, wantsNumber, inexactComplex } from "@notatio/ce-patches";
 
 // MatrixExp(m) — the matrix exponential e^M = Σ_{k≥0} M^k / k!, for a square matrix m.
@@ -331,8 +331,9 @@ export function evaluateMatrixExp(
 }
 
 export function declareMatrixExp(ce: ComputeEngine): void {
-  ce.declare("MatrixExp", {
-    signature: "(matrix, list<number>?) -> matrix | list<number>",
+  // compute-engine's `(matrix) -> matrix` stays whole; the vector form `MatrixExp(m, v)` joins it.
+  widenSignatureKeepingNative(ce, "MatrixExp", "(matrix, list<number>) -> list<number>");
+  extendHead(ce, "MatrixExp", {
     evaluate: (ops: readonly Expression[], options: EvalOptions) => evaluateMatrixExp(ce, ops, options),
   });
 }

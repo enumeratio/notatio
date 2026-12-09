@@ -4,6 +4,7 @@ trigtoexp-sinh-x	SR(sinh(SR.var("x"))).exponentialize()	-1/2*e^(-x) + 1/2*e^x
 trigtoexp-tanh-x	SR(tanh(SR.var("x"))).exponentialize()	-(e^(-x) - e^x)/(e^(-x) + e^x)	
 trigtoexp-arcsin-x	SR(arcsin(SR.var("x"))).exponentialize()	arcsin(x)	
 trigtoexp-arcoth-x	SR(arccoth(SR.var("x"))).exponentialize()	arccoth(x)	
+trigtoexp-arcoth-on-the-cut			
 trigtoexp-sinh-x-lt-eq-11-arctan-x-eq-7			
 trigtoexp-list-sin-x-cos-x-tan-x	[SR(sin(SR.var("x"))).exponentialize(), SR(cos(SR.var("x"))).exponentialize(), SR(tan(SR.var("x"))).exponentialize()]	[-1/2*I*e^(I*x) + 1/2*I*e^(-I*x), 1/2*e^(I*x) + 1/2*e^(-I*x), (-I*e^(I*x) + I*e^(-I*x))/(e^(I*x) + e^(-I*x))]	
 trigtoexp-cos-x-plus-imaginaryunit-times-sin-x	SR((cos(SR.var("x")) + (I * sin(SR.var("x"))))).exponentialize()	e^(I*x)	

@@ -1,0 +1,7 @@
+id	in
+stems	DiscretePlot3D[Times[m, n], List[m, 1, 4], List[n, 1, 4]]
+full	DiscretePlot3D[Times[m, n], List[m, 1, 4], List[n, 1, 4], Rule[ExtentSize, Full]]
+step	DiscretePlot3D[Sin[Divide[Times[m, n], 3]], List[m, 0, 6, 2], List[n, 0, 6, 2]]
+difference	DiscretePlot3D[Abs[Subtract[m, n]], List[m, 1, 6], List[n, 1, 6], Rule[ExtentSize, Full]]
+plot-style	DiscretePlot3D[Times[m, n], List[m, 1, 4], List[n, 1, 4], Rule[PlotStyle, Orange]]
+color-function	DiscretePlot3D[Times[m, n], List[m, 1, 4], List[n, 1, 4], Rule[ColorFunction, "Plasma"], Rule[ExtentSize, Full]]

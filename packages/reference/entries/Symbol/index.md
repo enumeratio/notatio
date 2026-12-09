@@ -9,7 +9,7 @@ signatures:
   - call: Symbol(value+) -> symbol
     description: stays unevaluated unless its argument is a string, as in Wolfram.
     library: enumeratio-combinatorics
-    type: function
+    type: (any*) -> unknown
     overrides: compute-engine
 stub: engine
 names:

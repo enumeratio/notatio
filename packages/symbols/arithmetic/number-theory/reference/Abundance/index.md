@@ -7,7 +7,7 @@ signatures:
   - call: Abundance(n)
     description: $\sigma(n) - 2n$, where $\sigma$ is the sum of the divisors of $|n|$.
     library: enumeratio-number-theory
-    type: (integer) -> integer
+    type: (broadcastable<integer>) -> integer
 seeAlso:
   - AliquotSum
   - DivisorSigma

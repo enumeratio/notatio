@@ -119,3 +119,20 @@ test("D(UnitBox(x)) is 0 away from the boundary, undefined exactly at x = ±1/2"
   expect(d.subs({ x: ce.box(["Rational", 1, 2]) }).evaluate().isNaN).toBe(true);
   expect(d.subs({ x: ce.box(["Rational", -1, 2]) }).evaluate().isNaN).toBe(true);
 });
+
+test("HeavisideTheta is orderless and merges repeated arguments, on every route", () => {
+  const want = ce.box(["HeavisideTheta", "a", "b"]);
+  for (const form of [
+    ["HeavisideTheta", "b", "b", "a"],
+    ["HeavisideTheta", "b", "a"],
+    ["HeavisideTheta", "a", "b", "a", "b"],
+  ]) {
+    const boxed = ce.box(form as never);
+    expect(boxed.isSame(want), JSON.stringify(form)).toBe(true);
+    expect(boxed.evaluate().isSame(want), JSON.stringify(form)).toBe(true);
+  }
+  // A merged call still evaluates: θ(2, 2, -1) = θ(-1, 2) = 0, θ(2, 2, 3) = θ(2, 3) = 1.
+  expect(ce.box(["HeavisideTheta", 2, 2, -1]).evaluate().isSame(0)).toBe(true);
+  expect(ce.box(["HeavisideTheta", 2, 2, 3]).evaluate().isSame(1)).toBe(true);
+  expect(ce.box(["HeavisideTheta", 2, 2, 3]).N().isSame(1)).toBe(true);
+});

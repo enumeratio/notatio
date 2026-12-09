@@ -109,5 +109,5 @@ test("Random over an infinite set stays unevaluated", () => {
   const ce = wired();
   const drawn = ce.box(["Random", "Primes"] as never).evaluate();
   expect(drawn.json).toEqual(["Random", "Primes"]);
-  expect(drawn.latex).toBe("\\mathrm{Random}(\\mathbb{P})");
+  expect(drawn.latex).toBe("\\operatorname{Random}(\\mathbb{P})");
 });

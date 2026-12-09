@@ -1,8 +1,8 @@
-id	in	out	tex.in	tex.out	verdict
-2-over-17-lt-1-over-5-lt-1-over-10-times-pi	Less[Rational[2, 17], Rational[1, 5], Times[Rational[1, 10], Pi]]	True	\frac{2}{17}<\frac{1}{5}<\frac{1}{10} \pi	\text{True}	
-3-over-2-lt-5-over-3	Less[Rational[3, 2], Rational[5, 3]]	True	\frac{3}{2}<\frac{5}{3}	\text{True}	
-1-lt-1-plus-128-times-10-pow-neg-16	Less[1, Plus[1, Times[128, Power[10, -16]]]]	True	1<1+\frac{128}{10^{16}}	\text{True}	
-1-lt-1-plus-256-times-10-pow-neg-16	Less[1, Plus[1, Times[256, Power[10, -16]]]]	True	1<1+\frac{256}{10^{16}}	\text{True}	
-pi-pow-exponentiale-lt-exponentiale-pow-pi	Less[Power[Pi, E], Power[E, Pi]]	True	\pi ^e<e^{\pi }	\text{True}	
-refine-sqrt-x-pow-2-x-lt-0	Refine[Sqrt[Power[x, 2]], Less[x, 0]]	-x	\text{Refine}\left[\sqrt{x^2},x<0\right]	-x	
-integrate-boole-1-lt-x-pow-2-plus-y-pow-2-lt-2	Integrate[Times[Boole[Less[1, Plus[Power[x, 2], Power[y, 2]], 2]], Power[x, 2]], List[x, -Infinity, Infinity], List[y, -Infinity, Infinity]]	(3*Pi)/4	\int _{-\infty }^{\infty }\int _{-\infty }^{\infty }\text{Boole}\left[1<x^2+y^2<2\right] x^2dydx	\frac{3 \pi }{4}	disagree
+id	in	out	tex.in	tex.out
+2-over-17-lt-1-over-5-lt-1-over-10-times-pi	Less[Rational[2, 17], Rational[1, 5], Times[Rational[1, 10], Pi]]	True	\frac{2}{17}<\frac{1}{5}<\frac{1}{10} \pi	\text{True}
+3-over-2-lt-5-over-3	Less[Rational[3, 2], Rational[5, 3]]	True	\frac{3}{2}<\frac{5}{3}	\text{True}
+1-lt-1-plus-128-times-10-pow-neg-16	Less[1, Plus[1, Times[128, Power[10, -16]]]]	True	1<1+\frac{128}{10^{16}}	\text{True}
+1-lt-1-plus-256-times-10-pow-neg-16	Less[1, Plus[1, Times[256, Power[10, -16]]]]	True	1<1+\frac{256}{10^{16}}	\text{True}
+pi-pow-exponentiale-lt-exponentiale-pow-pi	Less[Power[Pi, E], Power[E, Pi]]	True	\pi ^e<e^{\pi }	\text{True}
+refine-sqrt-x-pow-2-x-lt-0	Refine[Sqrt[Power[x, 2]], Less[x, 0]]	-x	\text{Refine}\left[\sqrt{x^2},x<0\right]	-x
+integrate-boole-1-lt-x-pow-2-plus-y-pow-2-lt-2	Integrate[Times[Boole[Less[1, Plus[Power[x, 2], Power[y, 2]], 2]], Power[x, 2]], List[x, -Infinity, Infinity], List[y, -Infinity, Infinity]]	(3*Pi)/4	\int _{-\infty }^{\infty }\int _{-\infty }^{\infty }\text{Boole}\left[1<x^2+y^2<2\right] x^2dydx	\frac{3 \pi }{4}

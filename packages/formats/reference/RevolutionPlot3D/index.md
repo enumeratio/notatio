@@ -10,14 +10,21 @@ options:
   - AxesLabel
   - BoxRatios
   - Boxed
+  - ClippingStyle
   - ColorFunction
+  - ColorFunctionScaling
+  - Exclusions
   - Gpu
+  - Lighting
   - Mesh
+  - MeshFunctions
+  - MeshShading
   - MeshStyle
   - PlotLabel
   - PlotPoints
   - PlotRange
   - PlotStyle
+  - RegionFunction
   - ViewPoint
 signatures:
   - call: RevolutionPlot3D(...)

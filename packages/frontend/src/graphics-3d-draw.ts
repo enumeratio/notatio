@@ -1,7 +1,7 @@
 // A `Graphics3DBox` drawn: the web's (and any SVG consumer's) half of the contract. The primitives
 // are placed in a unit cube from `PlotRange` (through `ScalingFunctions`), projected orthographically
 // from an azimuth and an elevation, and painted back to front on their depth (the painter's
-// algorithm): a polygon on its mean depth, a bar on its base, a curve in arcs. Colors arrive resolved
+// algorithm): a polygon on its mean depth (reordered against the faces it overlaps, `paintOrder`), a bar on its base, a curve in arcs. Colors arrive resolved
 // in the box (`FaceColors`, `VertexColors`, `PointColors`), so nothing here knows a gradient. Pure: the
 // same box and view give byte-identical SVG, in Node and in the browser.
 
@@ -24,8 +24,9 @@ import {
 } from "./graphics-3d-frame.ts";
 import { minMax } from "./extent.ts";
 import { COLOR_SCALE, onPage } from "./plot-color.ts";
-import { faceBrightness, shaded } from "./graphics-3d-lighting.ts";
+import { faceBrightness, lightingSchemeOf, shaded } from "./graphics-3d-lighting.ts";
 import { ringNormal } from "./graphics-3d-scene.ts";
+import { type Facet, paintOrder } from "./graphics-3d-order.ts";
 
 export { graphics3dHome, type Graphics3dView };
 
@@ -64,11 +65,12 @@ export function unsampledGraphics3d(box: Box): unknown {
 interface Drawable {
   readonly depth: number;
   readonly svg: string;
+  /** A face's shape on the page: it is ordered against the faces it overlaps, not on its mean depth alone. */
+  readonly facet?: Facet;
 }
 
 const byDepth = (items: Drawable[]): string =>
-  items
-    .toSorted((p, q) => p.depth - q.depth)
+  paintOrder(items)
     .map((d) => d.svg)
     .join("");
 
@@ -191,7 +193,11 @@ function polygons(
     const look = wire
       ? `fill="none" stroke="${base}" stroke-width="0.7" stroke-linejoin="round" opacity="0.8"`
       : `fill="${fill}"${typeof o.Opacity === "number" ? ` fill-opacity="${o.Opacity}"` : ""} stroke="${strokeOf(o, seam ? fill : EDGE)}" stroke-width="${n2(width)}"${typeof o.EdgeOpacity === "number" ? ` stroke-opacity="${o.EdgeOpacity}"` : ""} stroke-linejoin="round"`;
-    out.push({ depth: mean(pts.map((p) => p[2])), svg: `<polygon points="${points}" ${look}/>` });
+    out.push({
+      depth: mean(pts.map((p) => p[2])),
+      svg: `<polygon points="${points}" ${look}/>`,
+      facet: { triangles: pts.slice(2).map((p, i) => [pts[0]!, pts[i + 1]!, p] as const) },
+    });
   });
 }
 
@@ -201,7 +207,7 @@ function faceLight(frame: Graphics3dFrame, ring: readonly (Triple | undefined)[]
   if (units.some((u) => u === undefined)) return 1;
   const { sides } = frame;
   const drawn = (units as Triple[]).map((u): Triple => [u[0] * sides[0], u[1] * sides[1], u[2] * sides[2]]);
-  return faceBrightness(ringNormal(drawn), frame.rotation);
+  return faceBrightness(ringNormal(drawn), frame.rotation, lightingSchemeOf(frame.options.Lighting));
 }
 
 function cuboidFaces(
@@ -234,7 +240,8 @@ function cuboidFaces(
     [0, 1, 0],
     [-1, 0, 0],
   ];
-  const lit = (n: Triple): string => shaded(ink, faceBrightness(n, frame.rotation));
+  const lit = (n: Triple): string =>
+    shaded(ink, faceBrightness(n, frame.rotation, lightingSchemeOf(frame.options.Lighting)));
   const face = (ps: readonly Projected[], fill: string, d: number): Drawable => ({
     depth: d,
     svg: `<polygon points="${poly(ps)}" fill="${fill}" stroke="${EDGE}" stroke-width="0.5" stroke-linejoin="round"/>`,

@@ -41,6 +41,7 @@ import {
 } from "./regionplot.ts";
 import { fieldOfData, vectorPlotBox, type VectorPlotOptions } from "./vectorplot.ts";
 import { minMax } from "./extent.ts";
+import type { ColorAt } from "./point-function.ts";
 
 /**
  * The heads of the field plots: a grid of values drawn as lines (`ContourPlot`), cells
@@ -781,12 +782,13 @@ export function fieldBoxOfGrids(
   xs: readonly number[],
   ys: readonly number[],
   inside?: readonly (readonly number[])[],
+  colorFunction?: ColorAt,
 ): Box {
   const shown = inside === undefined ? grids : grids.map((g) => maskGrid(g, inside));
-  const options = fieldOptionsOf(head, settings);
+  const options = { ...fieldOptionsOf(head, settings), ...(colorFunction && { colorFunction }) };
   if (settings["field"] === "regions") return regionPlotBox(shown, xs, ys, options);
   if (settings["field"] === "curves") return implicitPlotBox(shown, xs, ys, options);
-  return fieldBoxOfGrid(head, settings, shown[0] ?? [], xs, ys);
+  return fieldBoxOfGrid(head, settings, shown[0] ?? [], xs, ys, colorFunction);
 }
 
 /**
@@ -821,8 +823,9 @@ export function fieldBoxOfGrid(
   grid: readonly (readonly number[])[],
   xs: readonly number[],
   ys: readonly number[],
+  colorFunction?: ColorAt,
 ): Box {
-  const options = fieldOptionsOf(head, settings);
+  const options = { ...fieldOptionsOf(head, settings), ...(colorFunction && { colorFunction }) };
   return isDensity(head) ? densityPlotBox(grid, xs, ys, options) : contourPlotBox(grid, xs, ys, options);
 }
 

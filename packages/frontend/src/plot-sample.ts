@@ -5,6 +5,7 @@
 
 import type { Box } from "@notatio/boxes";
 import { debug } from "./debug.ts";
+import { minMax } from "./extent.ts";
 import type { PlotSeries } from "./plot-box.ts";
 import type { CompiledItem, CompiledPlot, PlotCompileSpec } from "./plot-compile.ts";
 import {
@@ -20,10 +21,14 @@ import {
   polarSampleCount,
   spanOf,
 } from "./plot-lowering.ts";
-import { curveBox, surfaceBox } from "./graphics-3d-box.ts";
+import { barChart3dBox, curveBox, surfaceBox } from "./graphics-3d-box.ts";
+import { plotPalette, rampColor } from "./plot-color.ts";
 import { colorOf } from "./graphics-rules.ts";
-import { DEFAULT_PLOT_STYLE, graphics3dOptionsOf, gridAxis } from "./graphics-3d-lowering.ts";
+import { DEFAULT_PLOT_STYLE, graphics3dOptionsOf, gridAxis, stemBoxOfPoints } from "./graphics-3d-lowering.ts";
 import type { Vertex3 } from "./mesh.ts";
+import { heightFaceColors } from "./height-color.ts";
+import { functionNamesOf } from "@notatio/formats/graphics-options";
+import { type ColorAt, type NameAt, colorOfHead, pointFunctionOf } from "./point-function.ts";
 import { meshSettingOf, parametricSurfaceBox, type SurfaceGrids, type SurfaceOptions } from "./parametric-surface.ts";
 import { type PolarPoint, samplePolar } from "./polarplot.ts";
 import { sampleSpaceCurve } from "./space-curve.ts";
@@ -431,31 +436,144 @@ function sidesOf(text: string | undefined, fallback: number, max: number): [numb
   return [side(a), side(b ?? a)];
 }
 
+/** The arguments of a height field's node `(i, j)`: `(x, y, z)`. */
+const heightArguments = (
+  grid: readonly (readonly number[])[],
+  xs: readonly number[],
+  ys: readonly number[],
+  i: number,
+  j: number,
+): number[] => [xs[i]!, ys[j]!, grid[j]![i]!];
+
+/** What a figure's function-valued options came to, each as a function of a point's arguments. */
+export interface PointFunctions {
+  readonly colorFunction?: ColorAt;
+  /** `RegionFunction`'s margin at the point's arguments as they are. */
+  readonly regionMargin?: (raw: readonly number[]) => number;
+  readonly meshFunctions?: (raw: readonly number[]) => readonly number[];
+  readonly exclusions?: (raw: readonly number[]) => readonly number[];
+}
+
+/** A figure's function-valued options: the sources to compile beside its own, and how to read the compiled code. */
+export interface FunctionOptions {
+  /** One Epsil source per option the settings carry (`ColorFunction`, `RegionFunction`, `MeshFunctions`, `Exclusions`). */
+  readonly sources: readonly string[];
+  /**
+   * Each option as a function of a point, from `loaded` (one per source, in order) and the names its
+   * arguments go by. `unbound` lists a name the options read that nothing gives a value.
+   */
+  read(
+    loaded: readonly LoadedPlot[],
+    names: readonly NameAt[],
+    bindings?: Readonly<Record<string, unknown>>,
+  ): PointFunctions | { readonly unbound: string[] };
+}
+
+/** The function-valued options `functionOptionsOf` reads: `ColorFunction`, `RegionFunction`, `MeshFunctions`, `Exclusions`. */
+const ALL_KINDS: ReadonlySet<string> = new Set(["color", "region", "mesh", "exclusions"]);
+
+/** A field plot's `ColorFunction` alone: its `RegionFunction` is sampled by the plot itself, on its grid. */
+export const COLOR_KIND: ReadonlySet<string> = new Set(["color"]);
+
 /**
- * The index of the argument `ColorFunction` names in `(x, y, z, u, v, r)`: `x`, `y`, `z`, the
- * parameters by their own names (or `u`, `v`), and `r` where the head has a radius.
+ * The function-valued options of a figure's settings through the one point function (`point-function.ts`), for
+ * every head that reads them: a surface, a space curve, a list's grid, a complex surface.
  */
-function colorArgumentOf(
-  name: string | undefined,
-  [u, v]: readonly [string, string],
-  radial: boolean,
-): number | undefined {
-  if (name === undefined) return undefined;
-  const at = ["x", "y", "z"].indexOf(name);
-  if (at >= 0) return at;
-  if (name === u || name === "u") return 3;
-  if (name === v || name === "v") return 4;
-  return name === "r" && radial ? 5 : undefined;
+export function functionOptionsOf(
+  settings: Readonly<Record<string, string>>,
+  kinds: ReadonlySet<string> = ALL_KINDS,
+): FunctionOptions {
+  const text = (kind: string, key: string): string | undefined =>
+    (kinds.has(kind) ? settings[key]?.trim() : undefined) || undefined;
+  const colorText = text("color", "color-function");
+  const colorParams = (settings["color-function-vars"] ?? "").split(",").filter(Boolean);
+  const colorKind = settings["color-function-kind"] ?? "number";
+  const colorScaled = settings["color-scaling"] !== "false";
+  const regionText = text("region", "region-function");
+  const regionParams = (settings["region-function-vars"] ?? "").split(",").filter(Boolean);
+  const meshText = text("mesh", "mesh-functions");
+  const meshParams = (jsonOf(settings["mesh-functions-vars"]) as string[][] | undefined) ?? [];
+  const excludeText = text("exclusions", "exclusions");
+  // Each option, in the order it is compiled; its place among the sources.
+  const extras = [colorText, regionText, meshText, excludeText];
+  const placeOf = (k: number): number =>
+    extras[k] === undefined ? -1 : extras.slice(0, k).filter((t) => t !== undefined).length;
+  const [colorAt, regionAt, meshAt, excludeAt] = [0, 1, 2, 3].map(placeOf);
+  return {
+    sources: extras.filter((t): t is string => t !== undefined),
+    read(loaded, names, bindings) {
+      const compiled = (at: number, params: readonly (readonly string[])[]) =>
+        loaded[at] === undefined ? undefined : pointFunctionOf(loaded[at]!, names, params, bindings);
+      const out: { -readonly [K in keyof PointFunctions]: PointFunctions[K] } = {};
+      const color = colorText === undefined ? undefined : compiled(colorAt!, [colorParams]);
+      const region = regionText === undefined ? undefined : compiled(regionAt!, [regionParams]);
+      const mesh = meshText === undefined ? undefined : compiled(meshAt!, meshParams);
+      const exclude = excludeText === undefined ? undefined : compiled(excludeAt!, [[]]);
+      for (const fn of [color, region, mesh, exclude]) if (fn !== undefined && "unbound" in fn) return fn;
+      if (color !== undefined && "at" in color)
+        out.colorFunction = (scaled, raw) => {
+          const value = color.at(colorScaled ? scaled : raw);
+          return colorKind === "number" ? value[0] : colorOfHead(colorKind, value);
+        };
+      if (region !== undefined && "at" in region) out.regionMargin = (raw) => region.at(raw)[0]!;
+      if (mesh !== undefined && "at" in mesh) out.meshFunctions = (raw) => mesh.at(raw);
+      if (exclude !== undefined && "at" in exclude) out.exclusions = (raw) => exclude.at(raw);
+      return out;
+    },
+  };
+}
+
+/** A head's arguments as names at their places, for the options it reads (`functionNamesOf`). */
+export const argumentNames = (head: string): NameAt[] =>
+  (functionNamesOf(head)?.args ?? []).map((name, k) => [name, k]);
+
+/**
+ * A space curve's `ColorFunction` at each of its points, from `(x, y, z, u)`: scaled to 0..1 over the curve's own extent
+ * and the parameter's domain, or as they are. A number is placed on the palette; a point it has no value at takes `fallback`.
+ */
+function curveColors(
+  colorFunction: ColorAt,
+  points: readonly Vertex3[],
+  us: readonly number[],
+  domain: readonly [number, number],
+  options: SurfaceOptions,
+  fallback = "currentColor",
+): string[] {
+  const spans = [0, 1, 2].map((k) => minMax(points.map((p) => p[k]!)));
+  const unit = (v: number, [lo, hi]: readonly [number, number]): number => (hi > lo ? (v - lo) / (hi - lo) : 0.5);
+  const palette = plotPalette(options);
+  return points.map((p, i) => {
+    const raw = [...p, us[i]!];
+    const scaled = [...p.map((v, k) => unit(v, spans[k]!)), unit(us[i]!, domain)];
+    const chosen = colorFunction(scaled, raw);
+    if (typeof chosen === "string") return chosen;
+    return chosen !== undefined && Number.isFinite(chosen)
+      ? rampColor(palette, Math.max(0, Math.min(1, chosen)))
+      : fallback;
+  });
+}
+
+/** The most integers a side of a `DiscretePlot3D` samples: its stems and bars are one primitive each. */
+export const DISCRETE_3D_SIDE_MAX = 50;
+
+/** `lo,hi` stepped by `step` (default 1): the values a `DiscretePlot3D` variable takes, or undefined without a numeric range. */
+function discreteAxis(domain: string | undefined, step: string | undefined): number[] | undefined {
+  const span = spanOf(domain);
+  const by = step === undefined ? 1 : Number(step);
+  if (span === undefined || !(by > 0)) return undefined;
+  const count = Math.floor((span[1] - span[0]) / by + 1e-9) + 1;
+  return Array.from({ length: Math.max(0, count) }, (_, k) => span[0] + k * by);
 }
 
 /**
- * The plan for `Plot3D`, `ParametricPlot3D`, `RevolutionPlot3D` or `SphericalPlot3D` from its settings (the
+ * The plan for `Plot3D`, `DiscretePlot3D`, `ParametricPlot3D`, `RevolutionPlot3D` or `SphericalPlot3D` from its settings (the
  * heads that rewrite onto a parametric form give `value` as the three components already). `Plot3D` is a
  * height field: each expression of its list is a surface `z = f(x, y)`. Two parameters are a surface, on a
  * `PlotPoints` grid; one is a space curve, sampled by bisection on bend.
  */
 export function surfacePlanOf(head: string, settings: Readonly<Record<string, string>>): SurfacePlan {
-  const height = head === "Plot3D";
+  const discrete = head === "DiscretePlot3D";
+  const height = head === "Plot3D" || discrete;
   const curve = !height && settings["vvar"] === undefined && settings["v-domain"] === undefined;
   const gpuRaw = settings["gpu"];
   const gpu = !curve && flag(gpuRaw) ? Math.max(3, Math.min(SURFACE_POINTS_GPU_MAX, Number(gpuRaw) || 120)) : undefined;
@@ -481,9 +599,11 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
     const u = uName || free[0] || (height ? "x" : "u");
     return [u, vName || free.find((n) => n !== u) || (height ? "y" : "v")];
   };
+  const functions = functionOptionsOf(settings);
+  const sources = [settings["value"] ?? "", ...functions.sources];
   return {
     head,
-    sources: [settings["value"] ?? ""],
+    sources,
     curve,
     gpu,
     points: [pu, pv],
@@ -500,23 +620,74 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
       const unbound = main.plot.unknowns.filter((n) => !n.startsWith("_") && !known(n));
       if (unbound.length > 0) return { unbound };
       if (main.failed !== undefined) return { failed: main.failed };
-      const colorBy = colorArgumentOf(settings["color-by"], [u, v], radius !== undefined);
+      // The names a function-valued option reads, in the head's argument order: the coordinates, then the call's own.
+      const names: NameAt[] = height
+        ? [
+            ["x", 0],
+            ["y", 1],
+            ["z", 2],
+            [u, 0],
+            [v, 1],
+          ]
+        : [["x", 0], ["y", 1], ["z", 2], ...(radius === undefined ? [] : ([["r", 5]] as NameAt[])), [u, 3], [v, 4]];
+      const read = functions.read(loaded.slice(1), names, view.bindings);
+      if ("unbound" in read) return read;
+      const { colorFunction } = read;
+      // A space curve takes a color alone, from `(x, y, z, u)`; the rest are a surface's.
+      const { regionMargin, meshFunctions, exclusions } = curve ? ({} as PointFunctions) : read;
       const empty = { empty: `no real value of ${settings["value"]} on the plotted domain` };
+      if (discrete) {
+        const [xs, ys] = [
+          discreteAxis(settings["x-domain"], settings["x-step"]),
+          discreteAxis(settings["y-domain"], settings["y-step"]),
+        ];
+        if (xs === undefined || ys === undefined)
+          return { empty: "DiscretePlot3D needs a numeric range for each variable" };
+        if (xs.length > DISCRETE_3D_SIDE_MAX || ys.length > DISCRETE_3D_SIDE_MAX)
+          return { empty: `DiscretePlot3D samples at most ${DISCRETE_3D_SIDE_MAX} values a side` };
+        const heights = ys.map((y) =>
+          xs.map((x) => {
+            scope[u] = x;
+            scope[v] = y;
+            return main.samplers[0]!(scope);
+          }),
+        );
+        if (!heights.some((row) => row.some(Number.isFinite))) return empty;
+        if (settings["extent-size"] === "full") {
+          return { box: barChart3dBox(heights, { ...view3, gap: 0, places: { xs, ys } }) };
+        }
+        const points = ys.flatMap((y, j) => xs.map((x, i) => [x, y, heights[j]![i]!] as const));
+        return { box: stemBoxOfPoints(points, settings) };
+      }
       if (curve) {
+        // A point's parameter, by the point itself: the refinement hands back the points it was given.
+        const params = new Map<Vertex3, number>();
         const at = (t: number): Vertex3 => {
           scope[u] = t;
-          return [main.samplers[0]!(scope), main.samplers[1]!(scope), main.samplers[2]!(scope)];
+          const p: Vertex3 = [main.samplers[0]!(scope), main.samplers[1]!(scope), main.samplers[2]!(scope)];
+          params.set(p, t);
+          return p;
         };
         const points = sampleSpaceCurve(at, uDomain[0], uDomain[1], { points: pu }).filter((p) =>
           p.every(Number.isFinite),
         );
+        const colors =
+          colorFunction &&
+          curveColors(
+            colorFunction,
+            points,
+            points.map((p) => params.get(p)!),
+            uDomain,
+            view3,
+            style,
+          );
         return points.length < 2
           ? empty
           : {
               box: curveBox(points, {
                 ...view3,
                 closed: false,
-                solid: { ...(style !== undefined && { color: style }) },
+                solid: { ...(style !== undefined && { color: style }), ...(colors && { colors }) },
               }),
             };
       }
@@ -537,19 +708,34 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
       if (!grids.some((g) => g.some((row) => row.some(Number.isFinite)))) return empty;
       if (height) {
         // A height field keeps its own framing, and its mesh is on unless `Mesh` says otherwise.
-        return { box: surfaceBox(grids, us, vs, { ...view3, mesh: meshSettingOf(settings["mesh"]) }) };
+        const faceColor = colorFunction && heightFaceColors(colorFunction, grids[0]!, us, vs, view3);
+        return {
+          box: surfaceBox(grids, us, vs, {
+            ...view3,
+            mesh: meshSettingOf(settings["mesh"]),
+            ...(meshFunctions && { meshFunctions }),
+            ...(exclusions && { exclusions }),
+            ...(faceColor && { faceColor }),
+            ...(regionMargin && {
+              regionMargin: (i: number, j: number) => regionMargin(heightArguments(grids[0]!, us, vs, i, j)),
+            }),
+          }),
+        };
       }
       const surfaceOptions: SurfaceOptions = {
         ...view3,
         mesh: meshSettingOf(settings["mesh"]),
+        ...(meshFunctions && { meshFunctions }),
+        ...(exclusions && { exclusions }),
         ...(ratios.length === 3 && ratios.every((n) => Number.isFinite(n) && n > 0)
           ? { boxRatios: ratios as unknown as [number, number, number] }
           : {}),
-        // One color unless `ColorFunction` asks for a gradient: a gradient of height is arbitrary on a torus.
-        ...(style !== undefined || (settings["gradient"] === undefined && colorBy === undefined)
+        // One color unless `ColorFunction` asks for a gradient or a function: a gradient of height is arbitrary on a torus.
+        ...(colorFunction === undefined && (style !== undefined || settings["gradient"] === undefined)
           ? { color: style ?? DEFAULT_PLOT_STYLE }
           : {}),
-        ...(colorBy !== undefined && { colorArgument: colorBy }),
+        ...(colorFunction !== undefined && { colorFunction }),
+        ...(regionMargin !== undefined && { regionOfPoint: regionMargin }),
         ...(radius !== undefined && { radius }),
       };
       const surface: SurfaceGrids = { us, vs, x: grids[0]!, y: grids[1]!, z: grids[2]! };

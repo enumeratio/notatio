@@ -4,6 +4,7 @@
 // the head's signature is computed from them, never assigned.
 
 import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
+import { type MappingShape, setMapping } from "./ce-internals.ts";
 import { type CompileStance, declareCompile, extendHead } from "./extend.ts";
 import { widenedSignature } from "./widen.ts";
 import type { EvaluateOptions } from "./index.ts";
@@ -86,6 +87,8 @@ interface Table {
   dispatch?: Evaluate;
   /** The signature last installed, to notice one assigned from outside. */
   computed?: string;
+  /** `threadOverLists` (true) or its undoing (false) was asked of the head: its mapping follows the signature. */
+  threaded?: boolean;
 }
 
 const tables = new WeakMap<ComputeEngine, Map<string, Table>>();
@@ -248,6 +251,59 @@ function install(ce: ComputeEngine, head: string, table: Table, widened: boolean
   extendHead(ce, head, patch);
   for (const row of table.rows) if (!isCarrierRow(row)) declareCompile(ce, head, row.compile);
   table.computed = String(visibleOperator(ce, head)?.signature);
+  const after = visibleOperator(ce, head);
+  if (table.threaded !== undefined && after !== undefined)
+    setMapping(after, table.threaded ? mappingShape(signatureOf(table)) : undefined);
+}
+
+/** The indices of `text`'s `separator` characters that sit outside every bracket (`->` is spelled `→` here). */
+function topLevel(text: string, separator: string): number[] {
+  const at: number[] = [];
+  let depth = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]!;
+    if ("(<[{".includes(c)) depth++;
+    else if (")>]}".includes(c)) depth--;
+    else if (c === separator && depth === 0) at.push(i);
+  }
+  return at;
+}
+
+/** `text` cut at the given indices, the separators dropped. */
+const cutAt = (text: string, at: readonly number[]): string[] =>
+  [-1, ...at, text.length].flatMap((from, k, all) => (k + 1 < all.length ? [text.slice(from + 1, all[k + 1])] : []));
+
+/** The widest call shape among the terms of `signature`. */
+function mappingShape(signature: string): MappingShape {
+  const terms = cutAt(signature.replaceAll("->", "→"), topLevel(signature.replaceAll("->", "→"), "&"));
+  let required = 0;
+  let optional = 0;
+  let variadic = false;
+  for (const raw of terms) {
+    const term = raw.trim().replace(/^\((.*)\)$/s, (whole, inner: string) => (inner.includes("→") ? whole : inner));
+    const arrow = topLevel(term, "→")[0];
+    if (arrow === undefined) continue;
+    const params = cutAt(
+      term.slice(1, term.lastIndexOf(")", arrow)),
+      topLevel(term.slice(1, term.lastIndexOf(")", arrow)), ","),
+    )
+      .map((param) => param.trim())
+      .filter((param) => param !== "");
+    required = Math.max(required, params.filter((param) => !/[?+*]$/.test(param)).length);
+    optional = Math.max(optional, params.filter((param) => param.endsWith("?")).length);
+    variadic ||= params.some((param) => /[+*]$/.test(param));
+  }
+  return { required, optional, variadic };
+}
+
+/** Make a head the engine already defines map over a list at any parameter (`threadOverLists`), or stop it. */
+export function threadHeadOperands(ce: ComputeEngine, head: string, on = true): boolean {
+  const table = tableOf(ce, head);
+  if (table === undefined) return false;
+  table.threaded = on;
+  const operator = visibleOperator(ce, head);
+  if (operator !== undefined) setMapping(operator, on ? mappingShape(signatureOf(table)) : undefined);
+  return true;
 }
 
 /** Add a call shape to a head as an overload of its own. Returns false when the engine has no such head. */

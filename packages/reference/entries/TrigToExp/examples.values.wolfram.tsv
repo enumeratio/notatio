@@ -4,6 +4,7 @@ trigtoexp-sinh-x	TrigToExp[Sinh[x]]	-1/2*1/E^x + E^x/2	\text{TrigToExp}[\sinh (x
 trigtoexp-tanh-x	TrigToExp[Tanh[x]]	-(1/(E^x*(E^(-x) + E^x))) + E^x/(E^(-x) + E^x)	\text{TrigToExp}[\tanh (x)]	\frac{e^x}{e^{-x}+e^x}-\frac{e^{-x}}{e^{-x}+e^x}
 trigtoexp-arcsin-x	TrigToExp[ArcSin[x]]	(-I)*Log[I*x + Sqrt[1 - x^2]]	\text{TrigToExp}\left[\sin ^{-1}(x)\right]	-i \log \left(\sqrt{1-x^2}+i x\right)
 trigtoexp-arcoth-x	TrigToExp[ArcCoth[x]]	-1/2*Log[1 - x^(-1)] + Log[1 + x^(-1)]/2	\text{TrigToExp}\left[\coth ^{-1}(x)\right]	\frac{1}{2} \log \left(\frac{1}{x}+1\right)-\frac{1}{2} \log \left(1-\frac{1}{x}\right)
+trigtoexp-arcoth-on-the-cut				
 trigtoexp-sinh-x-lt-eq-11-arctan-x-eq-7	TrigToExp[And[LessEqual[Sinh[x], 11], (ArcTan[x] == 7)]]	-1/2*1/E^x + E^x/2 <= 11 && (I/2)*Log[1 - I*x] - (I/2)*Log[1 + I*x] == 7	\text{TrigToExp}\left[\sinh (x)\leq 11\land \tan ^{-1}(x)=7\right]	\frac{e^x}{2}-\frac{e^{-x}}{2}\leq 11\land \frac{1}{2} i \log (1-i x)-\frac{1}{2} i \log (1+i x)=7
 trigtoexp-list-sin-x-cos-x-tan-x	TrigToExp[List[Sin[x], Cos[x], Tan[x]]]	{(I/2)/E^(I*x) - (I/2)*E^(I*x), 1/(2*E^(I*x)) + E^(I*x)/2, (I*(E^((-I)*x) - E^(I*x)))/(E^((-I)*x) + E^(I*x))}	\text{TrigToExp}[\{\sin (x),\cos (x),\tan (x)\}]	\left\{\frac{1}{2} i e^{-i x}-\frac{1}{2} i e^{i x},\frac{e^{-i x}}{2}+\frac{e^{i x}}{2},\frac{i \left(e^{-i x}-e^{i x}\right)}{e^{-i x}+e^{i x}}\right\}
 trigtoexp-cos-x-plus-imaginaryunit-times-sin-x	TrigToExp[Plus[Cos[x], Times[I, Sin[x]]]]	E^(I*x)	\text{TrigToExp}[\cos (x)+i \sin (x)]	e^{i x}

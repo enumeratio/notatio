@@ -7,6 +7,7 @@ floor-2p4	enumeratio_floor(2.4)	2
 floor-2p6	enumeratio_floor(2.6)	2	
 floor-2p7	enumeratio_floor(2.7)	2	
 floor-add-x-1-a-free-variable-is-untouched	enumeratio_floor((SR.var("x") + 1))	floor(x + 1)	
+simplify-floor-add-x-1-moves-the-integer-out	SR(enumeratio_floor((SR.var("x") + 1))).simplify_full()		
 stays-symbolic	enumeratio_floor(SR.var("x"))	floor(x)	
 exact-radicals-are-decided-numerically	enumeratio_floor(sqrt(50))	7	
 a-negative-radicand-inside-floor	enumeratio_floor(sqrt(-1))	I	

@@ -57,13 +57,17 @@ const NAMED = { Filling: "Top", FillingStyle: "Red", PlotLabels: '["a", "b"]', P
 
 /** An option that only shows beside another: what both calls of its probe are given. */
 const BESIDE: Readonly<Record<string, string>> = {
+  ColorFunctionScaling: "ColorFunction -> Hue(x)",
   FillingStyle: "Filling -> Axis",
+  MeshFunctions: "Mesh -> 3",
   MeshStyle: "Mesh -> All",
   PlotMarkers: "Joined -> True",
+  MeshShading: "Mesh -> 3",
+  ClippingStyle: "PlotRange -> (0.1, 0.4)",
 };
 
 /** What every figure in space reads of its view and chrome. */
-const VIEW = { AxesLabel: '("x", "y", "z")', Boxed: "False", ViewPoint: "Top" };
+const VIEW = { AxesLabel: '("x", "y", "z")', Boxed: "False", Lighting: "None", ViewPoint: "Top" };
 
 const LIST_OPTIONS = { ...FRAME, ...NAMED, ScalingFunctions: '"Log"' };
 
@@ -72,14 +76,20 @@ const SURFACE = {
   ...VIEW,
   Axes: "False",
   BoxRatios: "(1, 1, 3)",
+  ClippingStyle: "Automatic",
   ColorFunction: '"Magma"',
+  ColorFunctionScaling: "False",
+  Exclusions: "[x == 0.7]",
   Gpu: "20",
   Mesh: "None",
+  MeshFunctions: "[z]",
+  MeshShading: "[Red, Blue]",
   MeshStyle: "Red",
   PlotLabel: '"title"',
   PlotPoints: "(5, 6)",
   PlotRange: "(0.1, 0.4)",
   PlotStyle: "Red",
+  RegionFunction: "z > 0.3",
 };
 
 /** What the height fields read: a surface of a function, and of data (here scattered points, binned onto a grid). */
@@ -87,7 +97,11 @@ const HEIGHT_FIELD = {
   ...VIEW,
   Axes: "False",
   BoxRatios: "(1, 1, 3)",
+  ClippingStyle: "Automatic",
   ColorFunction: '"Magma"',
+  Filling: "Bottom",
+  FillingStyle: "Red",
+  MeshShading: "[Red, Blue]",
   MeshStyle: "Red",
   PlotLabel: '"title"',
   PlotLegends: "True",
@@ -180,12 +194,21 @@ const PROBES: Readonly<Record<string, Probe>> = {
   },
   Plot3D: {
     call: "Plot3D(x*y, (x, 0.1, 1), (y, 0.1, 1))",
-    options: { ...HEIGHT_FIELD, Gpu: "20", Mesh: "None", PlotPoints: "(5, 6)" },
+    options: {
+      ...HEIGHT_FIELD,
+      ColorFunctionScaling: "False",
+      Exclusions: "[x == 0.5]",
+      Gpu: "20",
+      Mesh: "None",
+      MeshFunctions: "[z]",
+      PlotPoints: "(5, 6)",
+      RegionFunction: "z > 0.3",
+    },
   },
   ListPlot3D: {
     // Scattered points are binned onto `PlotPoints` cells a side, so the call sets a count that leaves faces.
     call: "ListPlot3D([[0, 0, 1], [1, 0, 2], [2, 0, 1], [0, 1, 2], [1, 1, 4], [2, 1, 2], [0, 2, 1], [1, 2, 2], [2, 2, 1], [0.4, 0.4, 1.5], [1.6, 1.4, 3]], PlotPoints -> 3)",
-    options: { ...HEIGHT_FIELD, Mesh: "Full", PlotPoints: "3" },
+    options: { ...HEIGHT_FIELD, ColorFunctionScaling: "False", Mesh: "Full", MeshFunctions: "[z]", PlotPoints: "3" },
     // At the default of 12 cells a side, eleven points leave no face.
     alone: {
       PlotPoints:
@@ -277,4 +300,17 @@ test.each(RETIRED)("%s: %s is no option any more, and is reported", (head, optio
   const set = lowered(callWith(call, option, value));
   expect(set.issues.some((issue) => issue.startsWith(`${option} ->`))).toBe(true);
   expect(set.box).toBe(lowered(call).box);
+});
+
+test("Reverse is retired: it is reported, with the Wolfram spelling that replaces it", () => {
+  for (const call of [
+    "Plot(Sin(x), (x, 0, 1), Reverse -> True)",
+    "DensityPlot(x * y, (x, 0, 1), (y, 0, 1), Reverse -> True)",
+    "ArrayPlot([[1, 2], [3, 4]], Reverse -> True)",
+  ]) {
+    const { box, issues } = lowered(call);
+    expect(issues, call).toHaveLength(1);
+    expect(issues[0], call).toContain('ColorData(["Name", "Reverse"])');
+    expect(box, call).toEqual(lowered(call.replace(", Reverse -> True", "")).box);
+  }
 });

@@ -35,6 +35,13 @@ const cases: readonly [string, string, Json, Json][] = [
   ["FunctionMonotonicity", "x^4 + 2x^3: the derivative is an odd cubic", ["Add", x4, ["Multiply", 2, x3]], "NaN"],
   ["FunctionMonotonicity", "1/(x^2+1) rises then falls", ["Divide", 1, ["Add", x2, 1]], "NaN"],
   ["FunctionMonotonicity", "a cubic is increasing", x3, 1],
+  [
+    "FunctionMonotonicity",
+    "x^3/(x^2+1): the derivative's numerator x^4 + 3x^2 is nonnegative",
+    ["Divide", x3, ["Add", x2, 1]],
+    1,
+  ],
+  ["FunctionSign", "an even quartic with positive terms is positive", ["Add", x4, ["Multiply", 2, x2], 1], 1],
   ["FunctionConvexity", "a cubic has an inflection point", x3, "NaN"],
   ["FunctionConvexity", "1/x is not defined at 0", ["Divide", 1, "x"], "NaN"],
   ["FunctionConvexity", "Sin is concave and convex in turn", ["Sin", "x"], "NaN"],
@@ -47,9 +54,6 @@ test.each(cases)("%s: %s", (head, _name, f, expected) => {
 
 // Neither the property nor its failure is provable here, so the call stays unevaluated.
 const declined: readonly [string, Json][] = [
-  // Increasing everywhere, but the derivative's numerator x^4 + 3x^2 is an even quartic with several terms.
-  ["FunctionMonotonicity", ["Divide", x3, ["Add", x2, 1]]],
-  ["FunctionSign", ["Add", x4, ["Multiply", 2, x2], 1]], // quartic of several terms: no root count here
   ["FunctionConvexity", ["Divide", 1, ["Add", x2, 1]]], // a rational with no real pole: convexity not analysed
   ["FunctionConvexity", ["Sqrt", ["Add", x2, 1]]], // convex, but not proven here
   ["FunctionMonotonicity", ["Sqrt", ["Add", x2, 1]]], // a hyperbola branch: not analysed

@@ -7,7 +7,7 @@ signatures:
   - call: IntegerLength(n)
     description: the number of base-10 digits of $n$
     library: enumeratio-numerals
-    type: (integer, integer?) -> integer
+    type: (broadcastable<integer>, broadcastable<integer>?) -> integer
   - call: IntegerLength(n, base)
     description: the number of digits in the given base
 seeAlso:

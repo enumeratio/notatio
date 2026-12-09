@@ -5,7 +5,7 @@ import { stripAnsi } from "../src/ansi.ts";
 import { runCommand } from "../src/command.ts";
 import { Session } from "../src/engine.ts";
 import { figureText, plotText } from "../src/figure.ts";
-import { sampledField, sampledFigure } from "../src/textual.ts";
+import { sampledField, sampledFigure, textOf } from "../src/textual.ts";
 
 // Not a head's value, so a golden of the drawing. Regenerate with `UPDATE_CELLS=1 vp test`.
 const GOLDEN = fileURLToPath(new URL("./cell-draw.golden.json", import.meta.url));
@@ -66,6 +66,29 @@ for (const [name, input] of Object.entries(CASES)) {
       expect(row).toBe(row.trimEnd());
     }
     if (!updating) expect(text).toBe(golden[name]);
+  });
+}
+
+// A figure in space is shaded where it has faces and drawn as lines where it has none; a surface of an expression is sampled by the session.
+const SPACE_CASES: Record<string, string> = {
+  surface: "Plot3D(Sin(x) * Cos(y), (x, -3, 3), (y, -3, 3))",
+  bars: "BarChart3D([[1, 2, 3], [2, 4, 3], [3, 1, 5]])",
+  histogram: "Histogram3D([[1, 2], [2, 3], [3, 3], [4, 1], [2, 2], [3, 4], [1, 1], [5, 5], [4, 4], [2, 3]], 3)",
+  stems: "DiscretePlot3D(m * n, (m, 1, 4), (n, 1, 4))",
+  line: "ListLinePlot3D([[0, 0, 0], [1, 0, 1], [1, 1, 2], [0, 1, 3]])",
+  points: "ListPointPlot3D([[0, 0, 0], [1, 1, 1], [2, 0, 1], [1, 2, 3]])",
+};
+
+for (const [name, input] of Object.entries(SPACE_CASES)) {
+  it(`draws ${name} in space on cells`, () => {
+    const text = textOf(session, session.evaluate(input).expr.json as never);
+    fresh[`space-${name}`] = text;
+    expect(text.trim().length).toBeGreaterThan(0);
+    for (const row of text.split("\n")) {
+      expect(Array.from(row).length).toBeLessThanOrEqual(60);
+      expect(row).toBe(row.trimEnd());
+    }
+    if (!updating) expect(text).toBe(golden[`space-${name}`]);
   });
 }
 

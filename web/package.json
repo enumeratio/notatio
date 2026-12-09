@@ -45,7 +45,7 @@
     "katex": "catalog:"
   },
   "devDependencies": {
-    "@cortex-js/compute-engine": "^0.210.3",
+    "@cortex-js/compute-engine": "^0.213.0",
     "@notatio/config": "workspace:*",
     "@playwright/test": "^1.55.0",
     "vitepress": "2.0.0-alpha.20",

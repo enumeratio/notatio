@@ -57,8 +57,11 @@ test("the same values reach a list and a matrix function", () => {
 });
 
 test("Arccsc is odd for an exact argument that does not fold", () => {
-  const x = ["Divide", 2, ["Sqrt", ["Add", 2, ["Sqrt", 2]]]];
+  const x = ["Sqrt", 7];
   expect(evaluate(["Arccsc", ["Negate", x]]).json).toEqual(["Negate", evaluate(["Arccsc", x]).json]);
+  // csc(3π/8) = 2/√(2+√2): compute-engine folds the eighths itself, and odd.
+  const eighth = ["Divide", 2, ["Sqrt", ["Add", 2, ["Sqrt", 2]]]];
+  expect(evaluate(["Arccsc", ["Negate", eighth]]).json).toEqual(["Multiply", ["Rational", -3, 8], "Pi"]);
   expect(evaluate(["Arccsc", -2]).json).toEqual(["Multiply", ["Rational", -1, 6], "Pi"]);
   expect(evaluate(["Arccsc", ["Divide", -1, 2]]).N().re).toBeCloseTo(
     -evaluate(["Arccsc", ["Rational", 1, 2]]).N().re,
@@ -91,6 +94,32 @@ test("TrigToExp writes the inverse hyperbolic heads as logarithms, matching the 
       const viaForm = form.subs({ z: ce.box(z as never) }).N();
       expect(viaForm.re, `${head} ${re}+${im}i`).toBeCloseTo(truth.re, 9);
       expect(viaForm.im, `${head} ${re}+${im}i`).toBeCloseTo(truth.im, 9);
+    }
+  }
+});
+
+test("TrigToExp of Arcoth and the other inverse heads agrees with the head on and off the cuts", () => {
+  // Arcoth's cut is [-1, 1]; Arcsch's is i*[-1, 1]; Arsech's is (-inf, 0] and [1, inf); Arccsc's is (-1, 1).
+  const points: unknown[] = [
+    ["Rational", 1, 2],
+    ["Rational", -1, 2],
+    0.5,
+    2,
+    -2,
+    3,
+    ["Complex", 0, 0.5],
+    ["Complex", 0, -0.5],
+    ["Complex", 0, 2],
+    ["Complex", 0.5, 1.3],
+    ["Complex", -1.2, -0.8],
+  ];
+  for (const head of ["Arcoth", "Arcsch", "Arsech", "Arccsc", "Arcsec", "Arccot"]) {
+    const form = evaluate(["TrigToExp", [head, "z"]]);
+    for (const z of points) {
+      const truth = ce.box([head, z] as never).N();
+      const viaForm = form.subs({ z: ce.box(z as never) }).N();
+      expect(viaForm.re, `${head} ${JSON.stringify(z)}`).toBeCloseTo(truth.re, 9);
+      expect(viaForm.im, `${head} ${JSON.stringify(z)}`).toBeCloseTo(truth.im, 9);
     }
   }
 });

@@ -270,6 +270,15 @@ test("free symbols leave out constants, wildcards and heads", () => {
   expect(freeSymbols(parseExpression("Sin(a) + Pi * i + _s").json)).toEqual(["a"]);
 });
 
+test("a function-valued option binds its head's coordinates and a Function's parameters", () => {
+  const free = (src: string) => freeSymbols(parseExpression(src).json);
+  // `x`, `y`, `z` are the surface's own coordinates, `a` is a control, `u` and `v` are the call's variables.
+  expect(free("ParametricPlot3D((u, v, a * u * v), (u, 0, 1), (v, 0, 1), ColorFunction -> Hue(z + a))")).toEqual(["a"]);
+  expect(
+    free("ParametricPlot3D((u, v, u * v), (u, 0, 1), (v, 0, 1), ColorFunction -> Function(Hue(c * k), p, q, c))"),
+  ).toEqual(["k"]);
+});
+
 test("every spec reads back as a control of the same kind", () => {
   const kinds = {
     integers: "slider",

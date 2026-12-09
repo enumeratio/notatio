@@ -7,7 +7,8 @@ signatures:
   - call: MatrixExp(A)
     description: the matrix exponential of the square matrix `A`.
     library: "@notatio/analytic"
-    type: (matrix, list<number>?) -> list<number> | matrix
+    type: ((matrix) -> matrix) & ((matrix, list<number>) -> list<number>)
+    overrides: compute-engine
   - call: MatrixExp(A, v)
     description: "$e^A v$: `A`'s matrix exponential applied to the vector `v`."
     library: "@notatio/analytic"

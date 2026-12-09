@@ -1,5 +1,5 @@
 import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
-import { operandsOf, ruleOf } from "@notatio/engine";
+import { extendHead, operandsOf, ruleOf, widenSignatureKeepingNative } from "@notatio/engine";
 import { add, cosPi, cx, mul, scale, sinPi, type Cx, type BoxInput, isFiniteNum } from "@notatio/ce-patches";
 
 // Fourier(list) / InverseFourier(list): the numeric discrete Fourier transform of a
@@ -148,12 +148,15 @@ function evaluateFourier(ce: ComputeEngine, ops: readonly Expression[], invert: 
 }
 
 export function declareFourierTransform(ce: ComputeEngine): void {
-  ce.declare("Fourier", {
-    signature: "(list<number> | list<list<number>>, expression?) -> list<number> | list<list<number>>",
-    evaluate: (ops: readonly Expression[]) => evaluateFourier(ce, ops, false),
-  });
-  ce.declare("InverseFourier", {
-    signature: "(list<number> | list<list<number>>, expression?) -> list<number> | list<list<number>>",
-    evaluate: (ops: readonly Expression[]) => evaluateFourier(ce, ops, true),
-  });
+  // compute-engine declares both heads but takes its options as a dictionary and does not evaluate the
+  // transform; ours takes Wolfram's `FourierParameters -> {a, b}` rule and evaluates, so the native
+  // signature stays and a call with a rule joins it.
+  const widened = "(list<number> | list<list<number>>, expression?) -> list<number> | list<list<number>>";
+  for (const [name, inverse] of [
+    ["Fourier", false],
+    ["InverseFourier", true],
+  ] as const) {
+    widenSignatureKeepingNative(ce, name, widened);
+    extendHead(ce, name, { evaluate: (ops: readonly Expression[]) => evaluateFourier(ce, ops, inverse) });
+  }
 }

@@ -12,6 +12,7 @@ import {
   curvesOf,
   type FigurePlan,
   figurePlanOf,
+  graphics3dSettingsOf,
   headOf,
   loadCompiled,
   type LoadedPlot,
@@ -25,6 +26,8 @@ import {
   type Primitive,
   primitivesOf,
   strOf,
+  SURFACE_PLAN_HEADS,
+  surfacePlanOf,
   tupleOf,
   vectorOptionsOf,
   vectorPlotBox,
@@ -33,7 +36,7 @@ import { parseExpression } from "@notatio/formats/expression";
 import { compilePlot, engineRuntime } from "@notatio/frontend/plot-compile";
 import type { Drawn } from "./cell-layout.ts";
 import type { PlotPoint, Session } from "./engine.ts";
-import { drawPlotBox } from "./cell-draw.ts";
+import { drawGraphicsBox, drawPlotBox } from "./cell-draw.ts";
 import { figureText } from "./figure.ts";
 
 type Json = Parameters<typeof headOf>[0];
@@ -58,7 +61,7 @@ const marksOf = (written: string): Primitive[] | undefined => {
  * A figure's sources compiled by the session's engine; an item with no code is substituted and
  * evaluated. Undefined when a source does not parse.
  */
-function loadedOf(session: Session, plan: FigurePlan): LoadedPlot[] | undefined {
+function loadedOf(session: Session, plan: Pick<FigurePlan, "sources">): LoadedPlot[] | undefined {
   const { ce } = session;
   const runtime = engineRuntime(ce as never, analyticScopeOf(analytic));
   const loaded: LoadedPlot[] = [];
@@ -83,6 +86,26 @@ export function sampledFigure(session: Session, json: Json): Box | undefined {
     const loaded = loadedOf(session, plan);
     const box = loaded && plan.draw(loaded, { marks: marksOf, tight: true });
     return box === undefined || "unbound" in (box as object) || "failed" in (box as object) ? undefined : (box as Box);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * A height field, discrete plot or parametric surface as the `Graphics3DBox` a terminal shades: sampled by the plan
+ * the page uses, with the session's engine. Undefined when it is none, or cannot be compiled or sampled.
+ */
+export function sampledSpace(session: Session, json: Json): Box | undefined {
+  try {
+    const plain = plainJson(json as never) as Json;
+    const head = headOf(plain);
+    const settings =
+      head !== undefined && SURFACE_PLAN_HEADS.includes(head) ? graphics3dSettingsOf(plain as never) : undefined;
+    if (head === undefined || settings === undefined) return undefined;
+    const plan = surfacePlanOf(head, settings);
+    const loaded = loadedOf(session, plan);
+    const drawn = loaded && plan.draw(loaded);
+    return drawn !== undefined && "box" in drawn ? drawn.box : undefined;
   } catch {
     return undefined;
   }
@@ -169,6 +192,8 @@ export function drawnOf(session: Session, json: Json, width = 60, height = 12): 
     const notes = optionIssuesOf(plainJson(json as never) as never).map((issue) => `\n  note: ${issue}`);
     return { text: drawPlotBox(plotted as never, { width, height }) + notes.join("") };
   }
+  const solid = sampledSpace(session, json);
+  if (solid !== undefined) return { text: drawGraphicsBox(solid, { width, height }) };
   const figure = figureText(json, {
     width,
     field: (field) => sampledField(session, field),
