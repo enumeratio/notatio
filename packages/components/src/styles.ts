@@ -8,6 +8,9 @@ import { ensureCopyHandler } from "./selection.ts";
 let injected = false;
 
 const CSS = `
+/* The widest a drawing grows to in a wide column: a plot, chart or 3-D figure takes the column up to this, never past it.
+   A theme overrides the property; the viewBox keeps each drawing's aspect ratio. */
+:root { --notatio-plot-width: 520px; }
 notatio-in, notatio-out, notatio-cell { display: block; }
 /* An In line wider than its column (KaTeX does not break a long call) scrolls inside its own box,
    never the page: the box may shrink below its content and clips with a scrollbar. */
@@ -17,6 +20,9 @@ notatio-in .notatio-static { display: block; min-width: 0; max-width: 100%; over
    widening the page at phone width (a long interval or digit string; BL-658). */
 .notatio-row > notatio-out { min-width: 0; max-width: 100%; }
 notatio-out .notatio-line > .notatio-render { min-width: 0; max-width: 100%; }
+/* An Out holding a plot or 3-D figure takes the room its row has, so the drawing grows to the column. */
+.notatio-row > notatio-out:has(.notatio-render > :is(graphics-box[data-plot], graphics-3d-box)),
+notatio-out .notatio-line > .notatio-render:has(> :is(graphics-box[data-plot], graphics-3d-box)) { flex: 1 1 0; }
 notatio-out .notatio-line > .notatio-render:has(> form-box) { overflow-x: auto; overflow-y: hidden; }
 notatio-out[inline] { display: inline; }
 notatio-out[display] {
@@ -36,21 +42,21 @@ graphics-box.inline-figure .graphics-box-layers { background: none !important; }
 .graphics-box-unbound { display: block; padding: 0.6rem 0.8rem; font-size: 0.85rem; line-height: 1.4; color: var(--vp-c-text-2, #666); }
 
 /* Plots are block figures sized to a max width; the viewBox drives the ratio. */
-graphics-box[data-plot] { display: block; flex: 0 1 auto; width: auto; line-height: 0; position: relative; }
-graphics-box[data-plot] .graphics-box-plot { display: inline-block; max-width: 100%; position: relative; }
+graphics-box[data-plot] { display: block; flex: 0 1 auto; width: min(100%, var(--notatio-plot-width, 520px)); line-height: 0; position: relative; }
+graphics-box[data-plot] .graphics-box-plot { display: block; max-width: 100%; position: relative; }
 /* A region plot drawn per pixel: its canvas fills the plot area, under the frame the SVG draws. */
 graphics-box[data-plot] canvas.graphics-box-field { position: absolute; pointer-events: none; }
 graphics-box[data-plot] canvas.graphics-box-field + svg { position: relative; }
-graphics-box[data-plot] svg { width: 340px; max-width: 100%; height: auto; overflow: hidden; }
+graphics-box[data-plot] svg { width: 100%; height: auto; overflow: hidden; }
 
 /* A figure in space: a projected surface, mesh, bars or curve whose axis labels can sit just outside
    the viewBox. Dragging turns it. */
 graphics-3d-box { display: block; line-height: 0; }
-graphics-3d-box .graphics-3d-box-view { display: inline-block; max-width: 100%; cursor: grab; touch-action: none; user-select: none; }
+graphics-3d-box .graphics-3d-box-view { display: block; width: min(100%, calc(var(--notatio-plot-width, 520px) * 360 / 340)); max-width: 100%; cursor: grab; touch-action: none; user-select: none; }
 graphics-3d-box .graphics-3d-box-view:active { cursor: grabbing; }
-graphics-3d-box svg { width: 360px; max-width: 100%; height: auto; overflow: visible; }
+graphics-3d-box svg { width: 100%; height: auto; overflow: visible; }
 /* The WebGL backend's figure: the box's back edges, a canvas over them, then the labels, all one size. */
-graphics-3d-box .graphics-3d-box-stage { position: relative; display: block; width: 360px; max-width: 100%; }
+graphics-3d-box .graphics-3d-box-stage { position: relative; display: block; width: 100%; }
 graphics-3d-box .graphics-3d-box-stage svg { display: block; width: 100%; max-width: none; }
 graphics-3d-box .graphics-3d-box-stage .graphics-3d-box-over { position: absolute; left: 0; top: 0; height: 100%; pointer-events: none; }
 graphics-3d-box .graphics-3d-box-canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
