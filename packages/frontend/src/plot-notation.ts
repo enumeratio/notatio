@@ -62,7 +62,7 @@ const plotRule =
     if (diagram !== undefined) return diagram;
     if (head === "ListPolarPlot") {
       const { curves, notes } = polarListOf(settings);
-      return polarBoxOfSettings({ markers: "true", ...settings }, curves, { notes });
+      return polarBoxOfSettings(settings, curves, { notes, listed: true });
     }
     if (head === "Graphics") return graphicsBoxOfSettings(settings) ?? unsampledBox(head, expr);
     if (LIST_VECTOR_HEADS.includes(head)) return vectorBoxOfData(settings);

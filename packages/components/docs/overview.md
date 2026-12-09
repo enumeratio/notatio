@@ -26,7 +26,7 @@ These are demos of the parts. To use the whole thing, open a [worksheet](/worksh
 - [Contour Plot](/reference/component/ContourPlot) — contour lines / filled bands of a bivariate function (or a pre-sampled grid) via marching squares; stories moved to its component reference page
 - [Density Plot](/reference/component/DensityPlot) — a bivariate function (or a pre-sampled grid) as a heatmap on a sequential ramp; stories moved to its component reference page
 - [Vector & Stream Plot](/reference/component/VectorPlot) — a planar vector field as arrows, or as streamlines by fixed-step RK4; stories moved to its component reference page
-- [Polar Plot](/reference/component/PolarPlot) — r(θ) curves (and explicit point lists) on a polar grid; stories moved to its component reference page
+- [Polar Plot](/reference/component/PolarPlot) — r(θ) curves (and explicit point lists) on Cartesian axes, with an optional polar grid; stories moved to its component reference page
 - [List Plot 3D](/reference/component/ListPlot3D) — 3-D scatters and height-grid surfaces, orthographically projected; stories moved to its component reference page
 - [Bar Chart 3D](/reference/component/BarChart3D) — a matrix of heights as depth-sorted 3-D bars; stories moved to its component reference page
 - [Chart](/reference/component/Chart) — data-driven 2-D charts (bar, histogram, pie, box-whisker, array, discrete, list); stories moved to its component reference page

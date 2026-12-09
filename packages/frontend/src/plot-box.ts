@@ -108,6 +108,8 @@ export interface PlotOptions extends ColorOptions {
   epilog?: readonly Primitive[];
   /** Marks drawn under the curves (Wolfram's `Prolog`). */
   prolog?: readonly Primitive[];
+  /** Filled regions drawn under the curves, cut to the window as a filled curve is (a polar plot's `Filled`). */
+  fillMarks?: readonly Primitive[];
   /** Draw the zero-axes and range labels (default true). */
   axes?: boolean;
   /** Scaling function name for the x / y axis (default "linear"). */
@@ -903,6 +905,7 @@ export function plotBox(input: readonly PlotPoint[] | readonly PlotSeries[], opt
     [
       ...primitiveBoxes(opts.prolog ?? [], "Prolog"),
       ...fills,
+      ...primitiveBoxes(opts.fillMarks ?? [], "Fill"),
       ...curves,
       ...primitiveBoxes(opts.epilog ?? [], "Epilog"),
     ],

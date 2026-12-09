@@ -1048,6 +1048,49 @@ const polarMarkers = (value: Json): Record<string, string> => {
   return word === "None" ? { markers: "false" } : unread("PlotMarkers", value, "not Automatic or None");
 };
 
+/** `PolarAxes -> True` draws the polar grid and the outer ring's radius; `False` (the default) leaves them out. */
+const polarAxes = (value: Json): Record<string, string> => {
+  const word = (strOf(value) ?? symOf(value))?.toLowerCase();
+  return word === "true" || word === "false" ? { "polar-axes": word } : unread("PolarAxes", value, "not True or False");
+};
+
+/**
+ * `PolarGridLines -> {angles, radii}`: the spokes' angles and the rings' radii, each `Automatic`, `None` or a
+ * list; `Automatic` (or `True`) alone is both, `None` (the default) neither. A bare list is no grid, as
+ * Wolfram says (`PolarAxes::polargrid`), and is reported.
+ */
+const polarGridLines = (value: Json): Record<string, string> => {
+  const word = symOf(value) ?? strOf(value);
+  if (word === "Automatic" || word === "True") return { "polar-grid-angles": "auto", "polar-grid-radii": "auto" };
+  if (word === "None" || word === "False") return {};
+  const pair = entriesOf(value);
+  const list = (node: Json, positive: boolean): string | undefined => {
+    const w = symOf(node);
+    if (w === "Automatic") return "auto";
+    if (w === "None") return "";
+    const places = headOf(node) === "Set" ? undefined : entriesOf(node)?.map(realOf);
+    if (places === undefined || places.some((p) => p === undefined || (positive && !(p > 0)))) return undefined;
+    return places.join(",");
+  };
+  const [angles, radii] = pair?.length === 2 ? [list(pair[0]!, false), list(pair[1]!, true)] : [];
+  if (angles === undefined || radii === undefined)
+    return unread(
+      "PolarGridLines",
+      value,
+      "not Automatic, None or {angles, radii}, each Automatic, None or a list (a radius is positive)",
+    );
+  return { ...(angles && { "polar-grid-angles": angles }), ...(radii && { "polar-grid-radii": radii }) };
+};
+
+/** `Joined -> True` joins a list's points by a line; `False` (the default) leaves plain dots. */
+const joined = (value: Json): Record<string, string> => {
+  const word = (strOf(value) ?? symOf(value))?.toLowerCase();
+  return word === "true" || word === "false" ? { joined: word } : unread("Joined", value, "not True or False");
+};
+
+/** What a polar plot reads of the polar grid. */
+const POLAR_GRID_OPTIONS = { PolarAxes: polarAxes, PolarGridLines: polarGridLines } satisfies VisualSymbol["options"];
+
 /** The frame's options every 2-D plot and `Graphics` read alike. */
 const FRAME_OPTIONS = {
   Axes: axesOption,
@@ -1145,13 +1188,7 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     head: "PolarPlot",
     tag: "graphics-box",
     attributes: (ops) => oneVariable(ops, { value: "expr", variable: "tvar", range: "trange" }),
-    options: {
-      Axes: axesOption,
-      Filled: "filled",
-      PlotLabel: "label",
-      PlotPoints: "n",
-      PlotStyle: written("plot-style"),
-    },
+    options: { ...CURVE_OPTIONS, ...POLAR_GRID_OPTIONS, Filled: "filled", MaxRecursion: maxRecursion, PlotPoints: "n" },
     closed: true,
   },
   {
@@ -1160,13 +1197,7 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     head: "ListPolarPlot",
     tag: "graphics-box",
     attributes: dataOnly,
-    options: {
-      Axes: axesOption,
-      Closed: "closed",
-      PlotLabel: "label",
-      PlotMarkers: polarMarkers,
-      PlotStyle: written("plot-style"),
-    },
+    options: { ...CURVE_OPTIONS, ...POLAR_GRID_OPTIONS, Closed: "closed", Joined: joined, PlotMarkers: polarMarkers },
     closed: true,
   },
   chart("ListPlot", "list", LIST_OPTIONS),

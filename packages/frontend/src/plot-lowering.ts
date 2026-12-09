@@ -29,7 +29,7 @@ import {
 import { categoryColors, plotPalette } from "./plot-color.ts";
 import { noRealValueNote, sampledNoPoint } from "./plot.ts";
 import { type Primitive, primitivesOf } from "./primitives.ts";
-import { type PolarPlotOptions, type PolarPoint, polarPlotBox } from "./polarplot.ts";
+import { type PolarGridSpec, type PolarPlotOptions, type PolarPoint, polarPlotBox } from "./polarplot.ts";
 import {
   BOUNDARY_WIDTH,
   maskGrid,
@@ -584,16 +584,41 @@ export function polarListOf(settings: PlotSettings): { curves: PolarPoint[][]; n
   };
 }
 
-/** What a polar plot's settings say about how it is drawn: the grid, the path, the markers, the title and the looks. */
-export function polarOptionsOf(settings: PlotSettings): PolarPlotOptions {
+/** One list of `PolarGridLines` as setting text: `auto`, else the places listed (`1,2,3`); undefined for none. */
+const polarGridListOf = (text: string | undefined): PolarGridSpec | undefined =>
+  text === "auto" ? "Automatic" : text ? text.split(",").map(Number).filter(Number.isFinite) : undefined;
+
+/**
+ * What a polar plot's settings say about how it is drawn: the ordinary curve options (equal scales and
+ * the data's own extent unless the settings say otherwise), the polar grid, the path and the markers.
+ * A zoomed view's `window` is the plane it shows.
+ */
+export function polarOptionsOf(
+  settings: PlotSettings,
+  window?: { readonly x: readonly [number, number]; readonly y?: readonly [number, number] },
+  listed = false,
+): PolarPlotOptions {
+  const polarAxes = on(settings["polar-axes"]);
+  // A curve's window is its own extent; a list of points is padded as `ListPlot`'s is, so a dot at the edge is whole.
+  // `PolarAxes -> True` stands in for the Cartesian axes (the kernel's `Axes -> False`) unless `Axes` is given.
+  const own = {
+    aspect: "auto",
+    ...(!listed && { "range-padding": "0" }),
+    ...(polarAxes && { axes: "false" }),
+    ...settings,
+  };
+  const [angles, radii] = [
+    polarGridListOf(settings["polar-grid-angles"]),
+    polarGridListOf(settings["polar-grid-radii"]),
+  ];
   return {
-    axes: settings["axes"] !== "false",
+    plot: plotOptionsOf(own, window && { xRange: window.x, ...(window.y && { plotRange: window.y }) }),
     closed: on(settings["closed"]),
     filled: on(settings["filled"]),
-    markers: on(settings["markers"]),
-    max: Number(settings["max"]) > 0 ? Number(settings["max"]) : undefined,
-    title: settings["label"] || undefined,
-    styles: plotStylesOf(settings["plot-style"]),
+    markers: settings["markers"] === "true",
+    joined: on(settings["joined"]),
+    polarAxes,
+    ...((angles || radii) && { polarGrid: { ...(angles && { angles }), ...(radii && { radii }) } }),
   };
 }
 
@@ -609,7 +634,10 @@ const [POLAR_SAMPLES, POLAR_MAX_SAMPLES] = [240, 2000];
 export function polarBoxOfSettings(
   settings: PlotSettings,
   curves: readonly (readonly PolarPoint[])[],
-  extra: PolarPlotOptions & { notes?: readonly string[] } = {},
+  extra: Pick<PolarPlotOptions, "listed"> & {
+    notes?: readonly string[];
+    window?: Parameters<typeof polarOptionsOf>[1];
+  } = {},
 ): Box {
   const notes = [
     ...(extra.notes ?? []),
@@ -619,7 +647,8 @@ export function polarBoxOfSettings(
         : [],
     ),
   ];
-  return polarPlotBox(curves, { ...polarOptionsOf(settings), ...extra, notes });
+  const { window, ...rest } = extra;
+  return polarPlotBox(curves, { ...polarOptionsOf(settings, window, rest.listed), ...rest, notes });
 }
 
 /** Whether a `GraphicsBox` is a plot still to be sampled, and the expression it holds. */
