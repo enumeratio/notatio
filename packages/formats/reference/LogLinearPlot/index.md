@@ -2,7 +2,7 @@
 name: LogLinearPlot
 domain: Graphics
 signature: LogLinearPlot(...)
-summary: Wolfram's own LogLinearPlot, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: "A function drawn with a log x axis, sampled evenly in `Log(x)`: a logarithm draws as a straight line. It takes the options of `Plot`."
 names:
   wolframIdentity: true
 options:
@@ -43,7 +43,7 @@ optionValues:
     - false
 signatures:
   - call: LogLinearPlot(...)
-    description: Wolfram's own LogLinearPlot, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: "A function drawn with a log x axis, sampled evenly in `Log(x)`: a logarithm draws as a straight line. It takes the options of `Plot`."
     library: enumeratio-formats
     type: (any*) -> any
 ---

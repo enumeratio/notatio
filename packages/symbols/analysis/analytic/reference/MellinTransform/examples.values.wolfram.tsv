@@ -5,3 +5,4 @@ gaussian	MellinTransform[Exp[Minus[Power[x, 2]]], x, s]	Gamma[s/2]/2	\mathcal{M}
 log-one-plus-x	MellinTransform[Log[Plus[1, x]], x, s]	(Pi*Csc[Pi*s])/s	\mathcal{M}_x[\log (1+x)](s)	\frac{\pi  \csc (\pi  s)}{s}
 power-shift-x-c-exp	MellinTransform[Times[Power[x, a], Exp[Minus[x]]], x, s]	Gamma[a + s]	\mathcal{M}_x\left[x^a \exp (-x)\right](s)	\Gamma (a+s)
 mellintransform-1-over-x-plus-1-x-1-over-2	MellinTransform[Divide[1, Plus[x, 1]], x, Rational[1, 2]]	Pi	\mathcal{M}_x\left[\frac{1}{x+1}\right]\left(\frac{1}{2}\right)	\pi
+round-trip-exp	InverseMellinTransform[MellinTransform[Exp[Minus[x]], x, s], s, x]	E^(-x)	\mathcal{M}_s^{-1}[\mathcal{M}_x[\exp (-x)](s)](x)	e^{-x}

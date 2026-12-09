@@ -1,2 +1,6 @@
-id	in
-sphere	Sphere[List[0, 0, 0], 1]
+id	in	out	tex.in	tex.out
+sphere	Sphere[List[0, 0, 0], 1]	Sphere[{0, 0, 0}, 1]	\text{Sphere}[\{0,0,0\},1]	\text{Sphere}[\{0,0,0\},1]
+unit	Graphics3D[Sphere[]]			
+center-radius	Graphics3D[Sphere[List[1, 2, 3], 2]]			
+centers	Graphics3D[Sphere[List[List[0, 0, 0], List[3, 0, 0]], 1]]			
+styled	Graphics3D[List[Orange, Sphere[List[0, 0, 0], 1], Opacity[0.5], Blue, Sphere[List[1, 0, 0], 0.6]]]			

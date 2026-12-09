@@ -5,8 +5,10 @@ import {
   type Engine,
   type Expr,
   integerAt,
+  mapsEveryOperand,
   operandsOf,
   symbolNameOf,
+  threadHeadOperands,
 } from "@notatio/engine";
 import { symbolInfo } from "@notatio/manifest";
 
@@ -550,7 +552,6 @@ function defineWriteMessagesOnce(ce: Engine): void {
 interface FlaggedOperator {
   associative: boolean;
   lazy: boolean;
-  broadcastable: boolean;
   commutative: boolean;
 }
 
@@ -559,14 +560,14 @@ function operatorFlagsOf(ce: Engine, name: string): FlaggedOperator | undefined 
   return def !== undefined && "operator" in def ? (def.operator as unknown as FlaggedOperator) : undefined;
 }
 
-const readAttribute = (op: FlaggedOperator, attr: AttributeName): boolean => {
+const readAttribute = (ce: Engine, name: string, op: FlaggedOperator, attr: AttributeName): boolean => {
   switch (attr) {
     case "Flat":
       return op.associative === true;
     case "HoldAll":
       return op.lazy === true;
     case "Listable":
-      return op.broadcastable === true;
+      return mapsEveryOperand(op as never);
     case "Orderless":
       return op.commutative === true;
     default:
@@ -574,7 +575,7 @@ const readAttribute = (op: FlaggedOperator, attr: AttributeName): boolean => {
   }
 };
 
-const writeAttribute = (op: FlaggedOperator, attr: AttributeName, on: boolean): void => {
+const writeAttribute = (ce: Engine, name: string, op: FlaggedOperator, attr: AttributeName, on: boolean): void => {
   switch (attr) {
     case "Flat":
       op.associative = on;
@@ -583,7 +584,7 @@ const writeAttribute = (op: FlaggedOperator, attr: AttributeName, on: boolean): 
       op.lazy = on;
       break;
     case "Listable":
-      op.broadcastable = on;
+      threadHeadOperands(ce, name, on);
       break;
     case "Orderless":
       op.commutative = on;
@@ -602,7 +603,7 @@ function declareAttributes(ce: Engine): void {
       const name = ops[0] !== undefined ? symbolNameOf(ops[0]) : undefined;
       if (name === undefined) return undefined;
       const op = operatorFlagsOf(ce, name);
-      const present: string[] = op === undefined ? [] : ATTRIBUTE_NAMES.filter((a) => readAttribute(op, a));
+      const present: string[] = op === undefined ? [] : ATTRIBUTE_NAMES.filter((a) => readAttribute(ce, name, op, a));
       if (isProtected(name)) present.push("Protected");
       return ce.box(["List", ...present.map((a) => ce.symbol(a))]);
     },
@@ -633,7 +634,7 @@ function declareAttributeWriter(ce: Engine, head: "SetAttributes" | "ClearAttrib
       const names = requested.map((r) => symbolNameOf(r));
       if (names.some((n): n is undefined => n === undefined || !(ATTRIBUTE_NAMES as readonly string[]).includes(n)))
         return undefined;
-      for (const n of names) writeAttribute(op, n as AttributeName, on);
+      for (const n of names) writeAttribute(ce, name, op, n as AttributeName, on);
       return ce.Nothing;
     },
   });

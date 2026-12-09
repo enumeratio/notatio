@@ -370,6 +370,11 @@ test("Random(collection, n) draws with replacement via RandomChoice; a distribut
   expect(toWolfram(["Random", ["NormalDistribution", 0, 1]])).toBe("RandomReal[NormalDistribution[0, 1]]");
 });
 
+test("ColorData(spec, t) is Wolfram's curried ColorData[spec][t]", () => {
+  expect(toWolfram(["ColorData", "'Magma'", "z"])).toBe('ColorData["Magma"][z]');
+  expect(toWolfram(["ColorData", ["List", "'Magma'", "'Reverse'"]])).toBe('ColorData[List["Magma", "Reverse"]]');
+});
+
 test("Subsets(n, spec)/Tuples(n, k) with an integer n draw from Range(n), our carrier-sized overload", () => {
   expect(toWolfram(["Subsets", 4, 2])).toBe("Subsets[Range[4], 2]");
   expect(toWolfram(["Subsets", 4, ["List", 2]])).toBe("Subsets[Range[4], List[2]]");
@@ -444,6 +449,7 @@ test("a decimal stays as written at a double's digits or fewer", () => {
 test("the named colors and style words are Wolfram's own names, and each is a System symbol", () => {
   expect(DIRECTIVE_NAMES.filter((name) => !isSystemName(name))).toEqual([]);
   expect(PLOT_WORDS.filter((name) => !isSystemName(name))).toEqual([]);
+  for (const name of ["Full", "All"]) expect(isWolframOwnName(name)).toBe(true);
   for (const name of ["Red", "LightBlue", "Thick", "Dashed", "Large"]) expect(isWolframOwnName(name)).toBe(true);
   // A color of ours that Wolfram does not name stays ours.
   expect(isWolframOwnName("Teal")).toBe(false);

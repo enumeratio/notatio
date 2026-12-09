@@ -1,0 +1,4 @@
+id	in
+bare	Graphics3D[Tube[]]
+polyline	Graphics3D[Tube[List[List[0, 0, 0], List[3, 0, 0], List[3, 3, 0], List[3, 3, 3]], 0.25]]
+polylines	Graphics3D[Tube[List[List[List[0, 0, 0], List[0, 0, 2]], List[List[1, 0, 0], List[1, 0, 1], List[2, 1, 1]]], 0.2]]

@@ -2,7 +2,7 @@
 name: Pyramid
 domain: Graphics
 signature: Pyramid([p1, …, p5])
-summary: "Wolfram's Pyramid, held inert: the solid on a four-sided base p1 … p4 with its apex at p5."
+summary: The solid on a four-sided base p1 … p4 with its apex at p5.
 names:
   wolframIdentity: true
 seeAlso:
@@ -10,7 +10,7 @@ seeAlso:
   - Tetrahedron
 signatures:
   - call: Pyramid([p1, …, p5])
-    description: "Wolfram's Pyramid, held inert: the solid on a four-sided base p1 … p4 with its apex at p5."
+    description: The solid on a four-sided base p1 … p4 with its apex at p5.
     library: enumeratio-formats
     type: (any*) -> any
 ---

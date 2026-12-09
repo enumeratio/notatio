@@ -2,7 +2,7 @@
 name: Directive
 domain: Graphics
 signature: Directive(directive, ...)
-summary: "Wolfram's Directive, held inert: several graphics directives as one, so a single style can be a color, a thickness and a dashing together."
+summary: Several graphics directives as one, so a single style can be a color, a thickness and a dashing together.
 names:
   wolframIdentity: true
 seeAlso:
@@ -10,7 +10,7 @@ seeAlso:
   - Graphics
 signatures:
   - call: Directive(directive, ...)
-    description: "Wolfram's Directive, held inert: several graphics directives as one, so a single style can be a color, a thickness and a dashing together."
+    description: Several graphics directives as one, so a single style can be a color, a thickness and a dashing together.
     library: enumeratio-formats
     type: (any*) -> any
 ---

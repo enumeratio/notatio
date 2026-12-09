@@ -2,7 +2,7 @@
 name: DynamicModule
 domain: Graphics
 signature: DynamicModule(...)
-summary: Wolfram's own DynamicModule, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: A body with its own local variables, which its controls and dynamic parts share.
 names:
   wolframIdentity: true
 options:
@@ -10,7 +10,7 @@ options:
   - TrackedSymbols
 signatures:
   - call: DynamicModule(...)
-    description: Wolfram's own DynamicModule, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: A body with its own local variables, which its controls and dynamic parts share.
     library: enumeratio-formats
     type: (any*) -> any
 ---

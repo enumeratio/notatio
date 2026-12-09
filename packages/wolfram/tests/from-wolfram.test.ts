@@ -326,13 +326,18 @@ test("Derivative[n][f][x] is the nth derivative of f applied to x", () => {
   expect(fromWolfram("f[x][y]")).toEqual(["Apply", ["f", "x"], "y"]);
 });
 
+test("ColorData[spec][t] is ColorData(spec, t)", () => {
+  expect(fromWolfram('ColorData["Magma"][z]')).toEqual(["ColorData", "'Magma'", "z"]);
+  expect(fromWolfram('ColorData["Magma"]')).toEqual(["ColorData", "'Magma'"]);
+});
+
 test("names Wolfram spells for something ours spells differently", () => {
   expect(fromWolfram("Reduce[Greater[x, 0], x]")).toEqual(["ReduceConditions", ["Greater", "x", 0], "x"]);
   expect(fromWolfram("Root[Function[x, f], 1]")).toEqual(["PolynomialRoot", "f", "x", 1]);
   expect(fromWolfram("PartitionsP[10]")).toEqual(["Count", ["IntegerPartitions", 10]]);
   expect(fromWolfram("Signature[List[2, 1, 3]]")).toEqual(["Sign", ["Permutation", ["List", 2, 1, 3]]]);
   expect(fromWolfram("ProductLog[-1, z]")).toEqual(["LambertW", "z", -1]);
-  expect(fromWolfram("UnsameQ[a, b]")).toEqual(["Not", ["Same", "a", "b"]]);
+  expect(fromWolfram("UnsameQ[a, b]")).toEqual(["NotSame", "a", "b"]);
   expect(fromWolfram("Insert[xs, y, 2]")).toEqual(["Insert", "xs", 2, "y"]);
   expect(fromWolfram("Residue[f, List[z, 0]]")).toEqual(["Residue", "f", "z", 0]);
 });

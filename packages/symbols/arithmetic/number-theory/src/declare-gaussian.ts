@@ -11,7 +11,6 @@ import {
   optionName,
   optionsOf,
   takeOptionsAsRules,
-  widenSignature,
   widenSignatureKeepingNative,
   wrapOperator,
 } from "@notatio/engine";
@@ -146,8 +145,7 @@ export function declareGaussian(ce: Engine): void {
   // Gaussian integers.
   ce.declare("Quotient", {
     description: SUMMARIES.Quotient,
-    signature: "(number, number, number?) -> number",
-    broadcastable: true,
+    signature: "(broadcastable<number>, broadcastable<number>, broadcastable<number>?) -> number",
     evaluate: (ops: Ops) => {
       if (ops.length < 2 || ops.length > 3) return undefined;
       const gaussian = ops.length === 2 ? gaussianCall(ops) : undefined;
@@ -196,12 +194,14 @@ export function declareGaussian(ce: Engine): void {
     );
   }
 
-  widenSignature(ce, "ExtendedGCD", `(number, number) -> ${EXTENDED_GCD_RESULT}`, mayBeInteger);
+  // Past two operands, or with a real or Gaussian one, native's integer signature would be a type error;
+  // a call it can't answer stays unevaluated.
+  widenSignatureKeepingNative(ce, "ExtendedGCD", `(number, number*) -> ${EXTENDED_GCD_RESULT}`, mayBeInteger);
   // compile builtin: a Gaussian integer or rational operand: the built-in lowering handles complex operands
   wrapOperator(
     ce,
     ["ExtendedGCD", 1, 1],
-    // Exactly two: declare-widened.ts widens past that for plain integers, and a Gaussian
+    // Exactly two: compute-engine answers plain integers past that, and a Gaussian
     // in a longer call falls through to it rather than have this handler silently drop
     // every operand past the second.
     (ops) => gaussianCall(ops) !== undefined,

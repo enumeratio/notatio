@@ -21,7 +21,7 @@ test("the library operator is the one a fresh engine's lookup resolves to, and a
   const ce = new ComputeEngine();
   const fresh = (ce.lookupDefinition("Sin") as { operator: object }).operator;
   expect(libraryOperator(ce, "Sin")).toBe(fresh);
-  extendHead(ce, "Sin", { broadcastable: true });
+  extendHead(ce, "Sin", { evaluateMod: undefined });
   const extended = (ce.lookupDefinition("Sin") as { operator: object }).operator;
   expect(extended).not.toBe(fresh);
   expect(libraryOperator(ce, "Sin")).toBe(fresh);
@@ -39,9 +39,10 @@ test("shadowsLibrary agrees with compute-engine's own refusal to compile a shado
     }
   };
   const ce = new ComputeEngine();
+  ce.declare("x", "real");
   const operator = () => (ce.lookupDefinition("Sin") as { operator: { lazy?: boolean; evaluate?: unknown } }).operator;
   expect(shadowsLibrary(ce, "Sin", operator(), true)).toBe(false);
-  extendHead(ce, "Sin", { broadcastable: true });
+  extendHead(ce, "Sin", { evaluateMod: undefined });
   // An extension that replaces `evaluate` in place still compiles as the library head (0.170).
   operator().evaluate = () => undefined;
   expect(shadowsLibrary(ce, "Sin", operator(), true)).toBe(false);
@@ -54,10 +55,11 @@ test("shadowsLibrary agrees with compute-engine's own refusal to compile a shado
 
 test("a definition that is not an extension shadows by a replaced evaluate", () => {
   const ce = new ComputeEngine();
+  ce.declare("x", "real");
   const operator = () => (ce.lookupDefinition("Sin") as { operator: { evaluate?: unknown } }).operator;
   ce.declare("Sin", { signature: "(number) -> number", evaluate: () => undefined } as never);
   expect(shadowsLibrary(ce, "Sin", operator())).toBe(true);
-  expect(() => compile(ce.box(["Sin", "x"]), { fallback: false })).toThrow(/a call of the function Sin of the host/);
+  expect(() => compile(ce.box(["Sin", "x"]), { fallback: false })).toThrow(/a call of the function `Sin` of the host/);
 });
 
 // structuralOperands (index.ts) trusts a symbol's type only if it was declared: `inferredType` tells which.
@@ -79,7 +81,7 @@ test("a declared symbol's definition reports inferredType false, an inferred one
 // message fails here at the bump, not as a warning in every kernel answer.
 test("compile declines of each kind classify as declines, and an ordinary error does not", () => {
   const ce = new ComputeEngine();
-  extendHead(ce, "Sin", { broadcastable: true });
+  extendHead(ce, "Sin", { evaluateMod: undefined });
   wrapOperator(
     ce,
     ["Sin", 1],

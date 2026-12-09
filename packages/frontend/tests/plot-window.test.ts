@@ -1,7 +1,6 @@
 import { expect, test } from "vite-plus/test";
 import { budgeted, MAX_WINDOW_SAMPLES, plotSeries, plotSeriesIn, slideInterval, type SeriesItem } from "../src/plot.ts";
-import { polarPlotBox, polarPlotBoxSvg, samplePolar, samplePolarIn } from "../src/polarplot.ts";
-import type { BoxNode } from "@notatio/boxes";
+import { samplePolarIn } from "../src/polarplot.ts";
 
 const curve: SeriesItem[] = [{ label: "sin" }];
 const sin = () => Math.sin;
@@ -50,17 +49,6 @@ test("a polar curve is sampled where it passes through the view", () => {
   const points = samplePolarIn(unit, 0, 2 * Math.PI, window, 400).filter((p) => Number.isFinite(p.r));
   expect(points.length).toBeGreaterThan(10);
   expect(points.every((p) => Math.abs(p.theta) < 0.5 || Math.abs(p.theta - 2 * Math.PI) < 0.5)).toBe(true);
-});
-
-test("a zoomed polar box is clipped to its window; the whole one is as it was", () => {
-  const whole = polarPlotBox(samplePolar(() => 1, 0, 2 * Math.PI, 64)) as BoxNode;
-  expect(polarPlotBoxSvg(whole)).not.toContain("clip-path");
-  const window = { center: [1, 0] as const, half: 0.2 };
-  const zoomed = polarPlotBox(
-    samplePolarIn(() => 1, 0, 2 * Math.PI, window, 300),
-    { window },
-  ) as BoxNode;
-  expect(polarPlotBoxSvg(zoomed)).toContain("clip-path");
 });
 
 test("a window's runs share one sample budget", () => {

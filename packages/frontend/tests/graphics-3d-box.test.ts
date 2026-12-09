@@ -38,11 +38,15 @@ test("a surface is one complex: every vertex once, the quads as indices", () => 
   expect(isGraphics3dBox(box)).toBe(true);
   const complex = box[1] as readonly unknown[][];
   expect(complex[0]![0]).toBe("GraphicsComplex3DBox");
-  const [, Points, [polygon]] = complex[0] as [
+  const [, Points, [tagged]] = complex[0] as [
     string,
     unknown[],
-    [[string, { Indices: unknown[]; FaceColors: string[] }]],
+    [[string, [string, { Indices: unknown[]; FaceColors: string[] }], string]],
   ];
+  // The surface is a polygon tagged with its role.
+  expect(tagged[0]).toBe("TagBox");
+  expect(tagged[2]).toBe("Surface");
+  const polygon = tagged[1];
   expect(polygon[0]).toBe("Polygon3DBox");
   expect(polygon[1].Indices).toHaveLength(4 * 3);
   expect(polygon[1].FaceColors).toHaveLength(4 * 3);
@@ -516,7 +520,7 @@ test("a head is a figure in space when its value says so", () => {
 
 test("Wolfram's options lower to the settings the figure reads", () => {
   const text =
-    'Plot3D(Sin(x) * y, (x, -3, 3), (y, 0, 2), PlotLabel -> "wave", PlotLegends -> True, Axes -> False, Gpu -> 100, Azimuth -> 200, ScalingFunctions -> ("Linear", "Linear", "Log"))';
+    'Plot3D(Sin(x) * y, (x, -3, 3), (y, 0, 2), PlotLabel -> "wave", PlotLegends -> True, Axes -> False, Gpu -> 100, ViewPoint -> (0, -1, 0), ScalingFunctions -> ("Linear", "Linear", "Log"))';
   expect(graphics3dOfText(text)?.settings).toEqual({
     value: "sin(x) * y",
     "x-domain": "-3,3",
@@ -527,7 +531,8 @@ test("Wolfram's options lower to the settings the figure reads", () => {
     "color-legend": "true",
     axes: "false",
     gpu: "100",
-    azimuth: "200",
+    azimuth: "180",
+    elevation: "0",
     "x-scale": "linear",
     "y-scale": "linear",
     "z-scale": "log",

@@ -10,6 +10,8 @@ import {
 } from "./graphics-3d-lowering.ts";
 import { DEFAULT_PHASE_GRADIENT, type Gradient, sampleGradient } from "./palettes.ts";
 import { gradientOf } from "./plot-color.ts";
+import { minMax } from "./extent.ts";
+import type { ColorAt } from "./point-function.ts";
 
 // Wolfram's `ComplexPlot3D`: |f(z)| as a surface over the complex plane, each face
 // colored by arg f(z) -- the same hue wheel `notatio-complex-plot` paints, lifted into
@@ -40,6 +42,9 @@ export interface ComplexSurface {
   readonly heights: number[][];
   /** `hues[j][i]` is arg f(z) / 2π, in [0, 1) -- NaN where f is not finite. */
   readonly hues: number[][];
+  /** `res[j][i]` and `ims[j][i]` are f(z) itself, which `ColorFunction` reads. */
+  readonly res: number[][];
+  readonly ims: number[][];
   readonly xs: number[];
   readonly ys: number[];
 }
@@ -83,9 +88,13 @@ export function complexSurfaceOf(
   const nx = xs.length;
   const heights: number[][] = [];
   const hues: number[][] = [];
+  const res: number[][] = [];
+  const ims: number[][] = [];
   for (let j = 0; j < ys.length; j++) {
     const hRow: number[] = [];
     const cRow: number[] = [];
+    const reRow: number[] = [];
+    const imRow: number[] = [];
     for (let i = 0; i < nx; i++) {
       const k = j * nx + i;
       const w: Complex = values instanceof Float32Array ? [values[k * 2], values[k * 2 + 1]] : values[k];
@@ -94,11 +103,15 @@ export function complexSurfaceOf(
       // ceiling around it rather than tearing a hole.
       hRow.push(Number.isNaN(r) ? Number.NaN : Math.min(r, cap));
       cRow.push(hueOf(w));
+      reRow.push(w[0]);
+      imRow.push(w[1]);
     }
     heights.push(hRow);
     hues.push(cRow);
+    res.push(reRow);
+    ims.push(imRow);
   }
-  return { heights, hues, xs: [...xs], ys: [...ys] };
+  return { heights, hues, res, ims, xs: [...xs], ys: [...ys] };
 }
 
 /** `surface` thinned to at most `cap` samples a side, from the samples it holds: the painter's grid for a finer one off the GPU. */
@@ -107,6 +120,8 @@ export function thinSurface(surface: ComplexSurface, cap: number = MAX_SURFACE_S
   return {
     heights: thinGrid(surface.heights, rows, cols),
     hues: thinGrid(surface.hues, rows, cols),
+    res: thinGrid(surface.res, rows, cols),
+    ims: thinGrid(surface.ims, rows, cols),
     xs: cols.map((i) => surface.xs[i]!),
     ys: rows.map((j) => surface.ys[j]!),
   };
@@ -161,19 +176,89 @@ export function faceHue(corners: readonly number[]): number {
 export const complexSurfaceOptionsOf = (settings: Graphics3dSettings): Graphics3dOptions =>
   Object.fromEntries(Object.entries(graphics3dOptionsOf(settings)).filter(([, value]) => value !== undefined));
 
+/** The arguments of a `ComplexPlot3D`'s `ColorFunction`, in Wolfram's order: `z` and `f(z)` each as Re, Im, Abs and Arg. */
+const polar = (re: number, im: number): number[] => [re, im, Math.hypot(re, im), Math.atan2(im, re)];
+
+/**
+ * A `ColorFunction` as the colors of a surface's faces, each at the mean of its corners' `z` and `f(z)`. Its arguments
+ * are scaled to 0..1 over the figure, as they are in Wolfram: each of `z`'s over the rectangle and each of `f(z)`'s over the
+ * samples, the arguments over the turn. A face with no value for `f` is left to the arg's hue.
+ */
+export function complexFaceColors(
+  colorFunction: ColorAt,
+  surface: ComplexSurface,
+  gradient: Gradient,
+): (i: number, j: number) => string | undefined {
+  const { xs, ys, res, ims } = surface;
+  const [x0, x1, y0, y1] = [xs[0]!, xs[xs.length - 1]!, ys[0]!, ys[ys.length - 1]!];
+  // |z| is least at the rectangle's point nearest the origin and greatest at its farthest corner.
+  const reach = (lo: number, hi: number): number => (lo <= 0 && hi >= 0 ? 0 : Math.min(Math.abs(lo), Math.abs(hi)));
+  const sizes = res.flatMap((row, j) => row.map((re, i) => Math.hypot(re, ims[j]![i]!))).filter(Number.isFinite);
+  const spans: readonly (readonly [number, number])[] = [
+    [x0, x1],
+    [y0, y1],
+    [
+      Math.hypot(reach(x0, x1), reach(y0, y1)),
+      Math.hypot(Math.max(Math.abs(x0), Math.abs(x1)), Math.max(Math.abs(y0), Math.abs(y1))),
+    ],
+    [-Math.PI, Math.PI],
+    extentOf(res.flat()),
+    extentOf(ims.flat()),
+    extentOf(sizes),
+    [-Math.PI, Math.PI],
+  ];
+  const unit = (v: number, [lo, hi]: readonly [number, number]): number => (hi > lo ? (v - lo) / (hi - lo) : 0.5);
+  return (i, j) => {
+    const corners = [
+      [i, j],
+      [i + 1, j],
+      [i + 1, j + 1],
+      [i, j + 1],
+    ] as const;
+    const mean = (at: (a: number, b: number) => number): number => corners.reduce((n, [a, b]) => n + at(a, b), 0) / 4;
+    const [re, im] = [mean((a, b) => res[b]![a]!), mean((a, b) => ims[b]![a]!)];
+    if (!Number.isFinite(re) || !Number.isFinite(im)) return undefined;
+    const raw = [
+      ...polar(
+        mean((a) => xs[a]!),
+        mean((_, b) => ys[b]!),
+      ),
+      ...polar(re, im),
+    ];
+    const chosen = colorFunction(
+      raw.map((v, k) => unit(v, spans[k]!)),
+      raw,
+    );
+    if (typeof chosen === "string") return chosen;
+    return chosen !== undefined && Number.isFinite(chosen)
+      ? sampleGradient(gradient, Math.max(0, Math.min(1, chosen)))
+      : undefined;
+  };
+}
+
+/** The finite extent of `values`, `[0, 1]` for none. */
+function extentOf(values: readonly number[]): readonly [number, number] {
+  const finite = values.filter(Number.isFinite);
+  return finite.length === 0 ? [0, 1] : minMax(finite);
+}
+
 /**
  * The surface as a `Graphics3DBox`: the heights of a lone surface, each face colored by the circular mean
- * of its corners' hues. The grid is sampled on the CPU here, and on the web by `<graphics-3d-box>`, on the GPU where it can.
+ * of its corners' hues, or by `colorFunction`. The grid is sampled on the CPU here, and on the web by `<graphics-3d-box>`,
+ * on the GPU where it can.
  */
-export function complexSurfaceBox(surface: ComplexSurface, opts: Graphics3dOptions = {}): Box {
+export function complexSurfaceBox(surface: ComplexSurface, opts: Graphics3dOptions = {}, colorFunction?: ColorAt): Box {
   const { heights, hues, xs, ys } = surface;
   const gradient = gradientOf(opts, DEFAULT_PHASE_GRADIENT);
   const unit = (t: number): [number, number] =>
     Number.isFinite(t) ? [Math.cos(2 * Math.PI * t), Math.sin(2 * Math.PI * t)] : [0, 0];
+  const chosen = colorFunction && complexFaceColors(colorFunction, surface, gradient);
   return surfaceBox([heights], xs, ys, {
     ...opts,
     elevation: opts.elevation ?? 25,
     faceColor: (i, j) => {
+      const picked = chosen?.(i, j);
+      if (picked !== undefined) return picked;
       const corners = [hues[j]![i]!, hues[j]![i + 1]!, hues[j + 1]![i + 1]!, hues[j + 1]![i]!].map(unit);
       const x = corners.reduce((n, c) => n + c[0], 0);
       const y = corners.reduce((n, c) => n + c[1], 0);

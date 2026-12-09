@@ -8,6 +8,7 @@ import {
   UNBOUNDED_IVL,
   type Ivl,
 } from "./optimize-core.ts";
+import { quadraticOptimum } from "./quadratic-optimum.ts";
 
 // Minimize, Maximize, MinValue, MaxValue -- Wolfram's exact global optimizers, over the
 // scope `optimize-core.ts` documents (its header has the full list; the short version:
@@ -61,6 +62,20 @@ function parseProblem(ce: ComputeEngine, firstArg: Expression, x: string): { exp
   return ivl === undefined ? undefined : { expr: ops[0]!, ivl };
 }
 
+/** An unconstrained quadratic in several variables with a definite Hessian: the optimum is the stationary point. */
+function multivariateQuadratic(
+  ce: ComputeEngine,
+  firstArg: Expression,
+  varsArg: Expression,
+  direction: "min" | "max",
+): Solved | undefined {
+  if (varsArg.operator !== "List") return undefined;
+  const names = operandsOf(varsArg).map((v) => symbolNameOf(v));
+  if (names.some((n) => n === undefined)) return undefined;
+  const found = quadraticOptimum(ce, firstArg, names as string[], direction);
+  return found === undefined ? undefined : { value: found.value, point: ce.function("List", found.point) };
+}
+
 interface Solved {
   readonly value: Expression;
   readonly point: Expression | undefined;
@@ -84,7 +99,7 @@ function solve(
   needPoint: boolean,
 ): Solved | undefined {
   const x = targetVar(varsArg);
-  if (x === undefined) return undefined;
+  if (x === undefined) return multivariateQuadratic(ce, firstArg, varsArg, direction);
   const problem = parseProblem(ce, firstArg, x);
   if (problem === undefined) return undefined;
   const { expr, ivl } = problem;
@@ -119,13 +134,13 @@ function declareMinMax(ce: ComputeEngine, name: string, direction: "min" | "max"
       const [firstArg, varsArg] = ops;
       if (firstArg === undefined || varsArg === undefined) return undefined;
       const x = targetVar(varsArg);
-      if (x === undefined) return undefined;
       const solved = solve(ce, firstArg, varsArg, direction, true);
       if (solved === undefined || solved.point === undefined) return undefined;
-      return ce.function("List", [
-        solved.value,
-        ce.function("List", [ce.function("Rule", [ce.symbol(x), solved.point])]),
-      ]);
+      const rules =
+        x !== undefined
+          ? [ce.function("Rule", [ce.symbol(x), solved.point])]
+          : operandsOf(varsArg).map((v, i) => ce.function("Rule", [v, operandsOf(solved.point!)[i]!]));
+      return ce.function("List", [solved.value, ce.function("List", rules)]);
     },
   });
 }

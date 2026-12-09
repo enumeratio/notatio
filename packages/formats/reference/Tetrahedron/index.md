@@ -2,7 +2,7 @@
 name: Tetrahedron
 domain: Graphics
 signature: Tetrahedron([p1, p2, p3, p4])
-summary: "Wolfram's Tetrahedron, held inert: the solid on four points."
+summary: The solid on four points.
 names:
   wolframIdentity: true
 seeAlso:
@@ -10,7 +10,7 @@ seeAlso:
   - Prism
 signatures:
   - call: Tetrahedron([p1, p2, p3, p4])
-    description: "Wolfram's Tetrahedron, held inert: the solid on four points."
+    description: The solid on four points.
     library: enumeratio-formats
     type: (any*) -> any
 ---

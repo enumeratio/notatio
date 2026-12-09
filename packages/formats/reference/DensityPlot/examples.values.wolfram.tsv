@@ -10,3 +10,5 @@ color-bar-pinned-scale	DensityPlot[Plus[Power[x, 2], Power[y, 2]], List[x, -3, 3
 region-function	DensityPlot[Times[Sin[x], Cos[y]], List[x, -3, 3], List[y, -3, 3], Rule[RegionFunction, Less[Plus[Power[x, 2], Power[y, 2]], 4]]]
 pinned-comparison	DensityPlot[Times[Sin[x], Cos[y]], List[x, Minus[Pi], Pi], List[y, Minus[Pi], Pi], Rule[ColorFunction, "Turbo"], Rule[PlotRange, List[-1, 1]], Rule[PlotLegends, True]]
 plot-points	DensityPlot[Sin[Plus[Power[x, 2], Power[y, 2]]], List[x, -3, 3], List[y, -3, 3], Rule[PlotPoints, 200]]
+color-function-value	DensityPlot[Times[Sin[x], Cos[y]], List[x, Minus[Pi], Pi], List[y, Minus[Pi], Pi], Rule[ColorFunction, Hue[z]]]
+color-function-function	DensityPlot[Times[Sin[x], Cos[y]], List[x, Minus[Pi], Pi], List[y, Minus[Pi], Pi], Rule[ColorFunction, Function[c, GrayLevel[c]]]]

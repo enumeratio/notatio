@@ -2,6 +2,7 @@ import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
 import {
   type EvalOptions,
   isFiniteNum,
+  isRealInt,
   numberResult,
   underflows,
   wantsNumber,
@@ -17,6 +18,8 @@ import {
   logGamma,
 } from "@notatio/ce-patches";
 import { invGammaUnderflows } from "./hypergeometric.ts";
+import { tricomiUBig } from "./hypergeometric-u-big.ts";
+import { exactTricomiU } from "./hypergeometric-u-exact.ts";
 
 // HypergeometricUStar(a, b, z) — Fungrim's regularized Tricomi confluent
 // hypergeometric function, U*(a, b, z) = z^a U(a, b, z) (fungrim:c8fcc7 is exactly
@@ -28,31 +31,40 @@ import { invGammaUnderflows } from "./hypergeometric.ts";
 //   U(a,b,z) = Γ(1−b)/Γ(a−b+1) · M(a,b,z) + Γ(b−1)/Γ(a) · z^{1−b} · M(a−b+1,2−b,z)
 //
 // M(a,b,z) = Σ_{m≥0} (a)_m/(b)_m · zᵐ/m! is entire and computed directly by its term
-// ratio; the connection formula's two Γ(1−b), Γ(b−1) factors blow up at integer b,
-// which is the formula's only real limitation (b integer needs a separate log-case
-// limit) — declining there rather than returning a formula that divides by a pole.
+// ratio. The two Γ(1−b), Γ(b−1) factors blow up at integer b, and the two terms cancel near
+// one and at a large z; those arguments go to hypergeometric-u-big.ts (DLMF 13.2.9 at an
+// integer b, the connection formula with guard digits elsewhere).
 //
 // z^{1−b} and the closing z^a both take the principal branch (`cpow`), matching the
 // convention Fungrim's own guards use (`part-cmp z re gt 0` on most of the identities
 // that cite this head).
 
 const MAX_TERMS = 400;
-const NEAR_INT_EPS = 1e-8;
 /** Rounding noise per unit of term magnitude, with room for the Γ factors' own error. */
 const UNIT_ROUNDOFF = 4e-15;
 /**
- * Worst relative error `tricomiU` answers with. The connection formula's two terms are each
- * ~e^z/|b − n| against a U of order z^(−a), so near an integer b or at a large z they cancel
- * to nothing (measured against mpmath: relative error 1e-6 at b = 1.001, z = 8); past this
- * bound the kernel declines. The bound tracks the measured error closely: over a grid of 546
- * points (a, b, z real) every answered point was within 5e-12.
+ * Largest relative error an argument near a pole of Γ may put into the answer: an argument at distance
+ * δ from a non-positive integer carries ~ε(1+|x|) of rounding, which Γ (or 1/Γ, or the M denominator)
+ * amplifies by 1/δ. The term-magnitude noise bound cannot see it
+ * (a − b + 1 = 1e-12 computed from a = −2, b = −0.999999999999 is good to 4 digits).
  */
-const MAX_RELATIVE_ERROR = 1e-11;
+const MAX_POLE_CONDITION = 2e-15;
+/** One double rounding per multiplication of the term recurrence. */
+const STEP_ROUNDOFF = 2.3e-16;
+/**
+ * Worst relative rounding noise the double connection formula answers with. Its two terms are each
+ * ~e^z/|b − n| against a U of order z^(−a), so near an integer b or at a large z they cancel
+ * (measured against mpmath: relative error 1e-6 at b = 1.001, z = 8); past this bound the
+ * arguments go to the BigDecimal kernel.
+ */
+const MAX_RELATIVE_ERROR = 1e-14;
 
 interface Summed {
   readonly value: Cx;
   /** Σ|term|, the magnitude the roundoff scales with (cancellation in an alternating series). */
   readonly magnitude: number;
+  /** Σ (m+1)|term m|: the weight of the roundings the running product accumulates. */
+  readonly accumulated: number;
 }
 
 /** M(a,b,z), Kummer's confluent hypergeometric ₁F₁ — entire, by direct series. */
@@ -60,6 +72,7 @@ function kummerM(a: Cx, b: Cx, z: Cx): Summed {
   let term = cx(1, 0);
   let sum = cx(1, 0);
   let magnitude = 1;
+  let accumulated = 0;
   for (let m = 0; m < MAX_TERMS; m++) {
     // t_{m+1} = t_m · (a+m)(z) / ((b+m)(m+1))
     const num = mul(add(a, cx(m)), z);
@@ -67,9 +80,11 @@ function kummerM(a: Cx, b: Cx, z: Cx): Summed {
     term = div(mul(term, num), den);
     sum = add(sum, term);
     magnitude += Math.hypot(term.re, term.im);
-    if (Math.hypot(term.re, term.im) < 1e-17 * (1 + Math.hypot(sum.re, sum.im))) break;
+    accumulated += (m + 1) * Math.hypot(term.re, term.im); // term m carries ~m roundings of the running product
+    if (Math.hypot(term.re, term.im) < 1e-17 * (1 + Math.hypot(sum.re, sum.im)))
+      return { value: sum, magnitude, accumulated };
   }
-  return { value: sum, magnitude };
+  return { value: sum, magnitude: Infinity, accumulated: Infinity }; // not converged in `MAX_TERMS`: the caller declines
 }
 
 const cGamma = (z: Cx): Cx => cexp(logGamma(z));
@@ -87,23 +102,46 @@ const invGamma = (z: Cx): Cx => (isNonPositiveInt(z) ? cx(0) : cexp(scale(logGam
 
 const norm = (z: Cx): number => Math.hypot(z.re, z.im);
 
-/** U(a,b,z), Tricomi's confluent hypergeometric — undefined at (near-)integer b, or where the
- * two terms cancel past `MAX_RELATIVE_ERROR`. A real U (real a, b and z > 0) has no imaginary part. */
+/** How much a rounded argument is amplified at a Γ pole: ε(1+|x|)/δ, δ the distance to the nearest
+ * non-positive integer (zero at one exactly — an exact zero of 1/Γ — and for Re x > 0, where there is none). */
+function poleCondition(x: Cx): number {
+  if (x.re > 0 || isNonPositiveInt(x)) return 0;
+  const delta = Math.hypot(x.re - Math.round(x.re), x.im);
+  return (2.2e-16 * (1 + norm(x))) / delta;
+}
+
+/** U(a,b,z), Tricomi's confluent hypergeometric — undefined only where the BigDecimal kernel declines too.
+ * A real U (real a, b and z > 0) has no imaginary part. */
 function tricomiU(a: Cx, b: Cx, z: Cx): Cx | undefined {
-  if (b.im === 0 && Math.abs(b.re - Math.round(b.re)) < NEAR_INT_EPS) return undefined;
+  const r = tricomiUDouble(a, b, z) ?? tricomiUBig(a, b, z);
+  if (r === undefined) return undefined;
+  const real = a.im === 0 && b.im === 0 && z.im === 0 && z.re > 0;
+  return real ? cx(r.re, 0) : r;
+}
+
+/** The double connection formula, or `undefined` at an integer b, a 1/Γ that underflows, or where
+ * the two terms cancel past `MAX_RELATIVE_ERROR`. */
+function tricomiUDouble(a: Cx, b: Cx, z: Cx): Cx | undefined {
+  if (b.im === 0 && Number.isInteger(b.re)) return undefined;
   const aMinusB1 = add(sub(a, b), cx(1)); // a − b + 1, the second M's first argument
   // A 1/Γ that underflows drops its term from the sum, and the noise bound below cannot see it.
   if (invGammaUnderflows(a) || invGammaUnderflows(aMinusB1)) return undefined;
-  const coeff1 = mul(cGamma(sub(cx(1), b)), invGamma(aMinusB1));
+  const oneMinusB = sub(cx(1), b);
+  const twoMinusB = sub(cx(2), b);
+  const bMinusOne = sub(b, cx(1));
+  if ([a, b, oneMinusB, twoMinusB, bMinusOne, aMinusB1].some((x) => poleCondition(x) > MAX_POLE_CONDITION))
+    return undefined;
+  const coeff1 = mul(cGamma(oneMinusB), invGamma(aMinusB1));
   const m1 = kummerM(a, b, z);
   const zTo1MinusB = cpow(z, sub(cx(1), b));
-  const m2 = kummerM(aMinusB1, sub(cx(2), b), z); // M(a-b+1, 2-b, z)
-  const coeff2 = mul(mul(cGamma(sub(b, cx(1))), invGamma(a)), zTo1MinusB);
+  const m2 = kummerM(aMinusB1, twoMinusB, z); // M(a-b+1, 2-b, z)
+  const coeff2 = mul(mul(cGamma(bMinusOne), invGamma(a)), zTo1MinusB);
   const value = add(mul(coeff1, m1.value), mul(coeff2, m2.value));
-  const noise = UNIT_ROUNDOFF * (norm(coeff1) * m1.magnitude + norm(coeff2) * m2.magnitude);
+  const noise =
+    UNIT_ROUNDOFF * (norm(coeff1) * m1.magnitude + norm(coeff2) * m2.magnitude) +
+    STEP_ROUNDOFF * (norm(coeff1) * m1.accumulated + norm(coeff2) * m2.accumulated);
   if (!(noise <= MAX_RELATIVE_ERROR * norm(value))) return undefined;
-  const real = a.im === 0 && b.im === 0 && z.im === 0 && z.re > 0;
-  return real ? cx(value.re, 0) : value;
+  return value;
 }
 
 /** U*(a,b,z) = z^a U(a,b,z), Fungrim's `HypergeometricUStar`. */
@@ -150,7 +188,17 @@ export function declareHypergeometricU(ce: ComputeEngine): void {
       if (a === undefined || b === undefined || z === undefined) return undefined;
       if (!isFiniteNum(a) || !isFiniteNum(b) || !isFiniteNum(z)) return undefined;
       if (z.re === 0 && z.im === 0) return undefined; // pole/branch point
-      if (!wantsNumber(ops, options)) return undefined;
+      if (!wantsNumber(ops, options)) {
+        // Exact integers where U is a finite sum answer exactly (Wolfram's U(1, 2, 3) = 1/3).
+        if (![a, b, z].every((x) => isRealInt(x) && Number.isSafeInteger(x.re))) return undefined;
+        const exact = exactTricomiU(BigInt(a.re), BigInt(b.re), BigInt(z.re));
+        if (exact === undefined) return undefined;
+        const [num, den] = exact;
+        const int = (v: bigint): unknown => (Number.isSafeInteger(Number(v)) ? Number(v) : { num: v.toString() });
+        return ce.box(
+          (den === 1n ? int(num) : ["Rational", int(num), int(den)]) as Parameters<ComputeEngine["box"]>[0],
+        );
+      }
       const r = tricomiU(toCx(a), toCx(b), toCx(z));
       if (r === undefined) return undefined;
       return numberResult(ce, r);

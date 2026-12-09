@@ -7,7 +7,7 @@ signatures:
   - call: KroneckerSymbol(a, n)
     description: the Kronecker symbol $\left(\frac{a}{n}\right)$.
     library: enumeratio-modular
-    type: (integer, integer) -> integer
+    type: (broadcastable<integer>, broadcastable<integer>) -> integer
 seeAlso:
   - JacobiSymbol
   - LegendreSymbol

@@ -39,12 +39,14 @@ export const DIRECTIVE_NAMES: readonly string[] = [
 /**
  * The words a plot's options are set to and the wrappers they take: where a fill or a legend goes
  * (`Filling -> Bottom`, `Placed(names, Below)`), the two words nearly every option takes
- * (`Automatic`, `None`), and `Callout` around a curve. Wolfram's own in an
- * argument position, as the directive names are.
+ * (`Automatic`, `None`), the extent words (`Mesh -> Full`, `PlotRange -> All`), and `Callout`
+ * around a curve. Wolfram's own in an argument position, as the directive names are.
  */
 export const PLOT_WORDS: readonly string[] = [
   "Automatic",
   "None",
+  "All",
+  "Full",
   "Axis",
   "Top",
   "Bottom",

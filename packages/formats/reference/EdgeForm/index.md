@@ -2,7 +2,7 @@
 name: EdgeForm
 domain: Graphics
 signature: EdgeForm(directive)
-summary: "Wolfram's EdgeForm, held inert: the outline of a filled primitive is drawn as the directive says. A filled primitive has no outline without one."
+summary: The outline of a filled primitive is drawn as the directive says. A filled primitive has no outline without one.
 names:
   wolframIdentity: true
 seeAlso:
@@ -10,7 +10,7 @@ seeAlso:
   - Directive
 signatures:
   - call: EdgeForm(directive)
-    description: "Wolfram's EdgeForm, held inert: the outline of a filled primitive is drawn as the directive says. A filled primitive has no outline without one."
+    description: The outline of a filled primitive is drawn as the directive says. A filled primitive has no outline without one.
     library: enumeratio-formats
     type: (any*) -> any
 ---

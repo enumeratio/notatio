@@ -43,7 +43,6 @@ graphics-box.inline-figure .graphics-box-layers { background: none !important; }
 
 /* Plots are block figures sized to a max width; the viewBox drives the ratio. */
 graphics-box[data-plot] { display: block; flex: 0 1 auto; width: min(100%, var(--notatio-plot-width, 520px)); line-height: 0; position: relative; }
-graphics-box[data-plot]:has(svg[aria-label="polar plot"]) { width: min(100%, calc(var(--notatio-plot-width, 520px) * 260 / 340)); }
 graphics-box[data-plot] .graphics-box-plot { display: block; max-width: 100%; position: relative; }
 /* A region plot drawn per pixel: its canvas fills the plot area, under the frame the SVG draws. */
 graphics-box[data-plot] canvas.graphics-box-field { position: absolute; pointer-events: none; }

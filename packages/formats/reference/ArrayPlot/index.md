@@ -2,7 +2,7 @@
 name: ArrayPlot
 domain: Graphics
 signature: ArrayPlot(...)
-summary: Wolfram's own ArrayPlot, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: A matrix drawn as a grid of colored cells, one per entry; it takes a rectangular array of numbers.
 names:
   wolframIdentity: true
 options:
@@ -12,7 +12,7 @@ options:
   - ColorRules
 signatures:
   - call: ArrayPlot(...)
-    description: Wolfram's own ArrayPlot, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: A matrix drawn as a grid of colored cells, one per entry; it takes a rectangular array of numbers.
     library: enumeratio-formats
     type: (any*) -> any
 ---

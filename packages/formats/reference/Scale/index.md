@@ -2,7 +2,7 @@
 name: Scale
 domain: Graphics
 signature: Scale(primitives, s, (x, y))
-summary: "Wolfram's Scale, held inert: the primitives scaled by s, or by (sx, sy), about the point, or the origin when it is left out."
+summary: The primitives scaled by s, or by (sx, sy), about the point, or the origin when it is left out.
 names:
   wolframIdentity: true
 seeAlso:
@@ -10,7 +10,7 @@ seeAlso:
   - Translate
 signatures:
   - call: Scale(primitives, s, (x, y))
-    description: "Wolfram's Scale, held inert: the primitives scaled by s, or by (sx, sy), about the point, or the origin when it is left out."
+    description: The primitives scaled by s, or by (sx, sy), about the point, or the origin when it is left out.
     library: enumeratio-formats
     type: (any*) -> any
 ---

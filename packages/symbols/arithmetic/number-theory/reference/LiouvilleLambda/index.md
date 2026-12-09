@@ -7,7 +7,7 @@ signatures:
   - call: LiouvilleLambda(n)
     description: $(-1)^{\Omega(n)}$
     library: enumeratio-number-theory
-    type: (integer) -> integer
+    type: (broadcastable<integer>) -> integer
 seeAlso:
   - MoebiusMu
   - PrimeOmega

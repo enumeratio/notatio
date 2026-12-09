@@ -2,7 +2,7 @@
 name: ParametricPlot
 domain: Graphics
 signature: ParametricPlot(...)
-summary: Wolfram's own ParametricPlot, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: A curve (x(t), y(t)) drawn as t runs over a range; it takes the plot options.
 names:
   wolframIdentity: true
 options:
@@ -22,7 +22,7 @@ options:
   - Ticks
 signatures:
   - call: ParametricPlot(...)
-    description: Wolfram's own ParametricPlot, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: A curve (x(t), y(t)) drawn as t runs over a range; it takes the plot options.
     library: enumeratio-formats
     type: (any*) -> any
 ---

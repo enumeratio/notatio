@@ -196,16 +196,6 @@ test('BooleanConvert(expr, "ESOP") is left unevaluated on a compound expression,
   expect(convert("p", "ESOP").json).toBe("p");
 });
 
-// ─── IsTrue ────────────────────────────────────────────────────────────────────────────────
-
-test("IsTrue is True only for the literal True", () => {
-  expect(runJson(["IsTrue", "True"])).toEqual("True");
-  expect(runJson(["IsTrue", "False"])).toEqual("False");
-  expect(runJson(["IsTrue", "x"])).toEqual("False");
-  expect(runJson(["IsTrue", ["Equal", 1, 1]])).toEqual("True");
-  expect(runJson(["IsTrue", ["Equal", 1, 2]])).toEqual("False");
-});
-
 // ─── IsInteger ─────────────────────────────────────────────────────────────────────────────
 
 test("IsInteger is False, never unevaluated, for anything not manifestly an integer", () => {

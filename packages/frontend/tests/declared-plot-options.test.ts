@@ -16,6 +16,8 @@ import { optionIssuesOf } from "../src/symbols.ts";
 interface Probe {
   readonly call: string;
   readonly options: Readonly<Record<string, string>>;
+  /** A call that stands in for `call` where an option is measured: the one `call` already sets it, or its default draws nothing. */
+  readonly alone?: Readonly<Record<string, string>>;
 }
 
 /** What the frame's options of every curve head are set to. */
@@ -35,23 +37,77 @@ const FRAME = {
   Ticks: "None",
 };
 
+/** What the polar heads read of the frame, besides the polar grid. */
+const POLAR_FRAME = {
+  AspectRatio: "0.5",
+  Axes: "False",
+  AxesOrigin: "(1, 1)",
+  Frame: "True",
+  GridLines: "True",
+  PlotLabel: '"title"',
+  PlotRange: "(-0.5, 0.5)",
+  PlotRangePadding: "0.5",
+  PlotStyle: "Red",
+  PolarAxes: "True",
+  PolarGridLines: "Automatic",
+  Ticks: "None",
+};
+
 const NAMED = { Filling: "Top", FillingStyle: "Red", PlotLabels: '["a", "b"]', PlotLegends: '["a", "b"]' };
 
 /** An option that only shows beside another: what both calls of its probe are given. */
-const BESIDE: Readonly<Record<string, string>> = { FillingStyle: "Filling -> Axis" };
+const BESIDE: Readonly<Record<string, string>> = {
+  ColorFunctionScaling: "ColorFunction -> Hue(x)",
+  FillingStyle: "Filling -> Axis",
+  MeshFunctions: "Mesh -> 3",
+  MeshStyle: "Mesh -> All",
+  PlotMarkers: "Joined -> True",
+  MeshShading: "Mesh -> 3",
+  ClippingStyle: "PlotRange -> (0.1, 0.4)",
+};
+
+/** What every figure in space reads of its view and chrome. */
+const VIEW = { AxesLabel: '("x", "y", "z")', Boxed: "False", Lighting: "None", ViewPoint: "Top" };
 
 const LIST_OPTIONS = { ...FRAME, ...NAMED, ScalingFunctions: '"Log"' };
 
 /** What the three parametric surface heads read: the grid (`Gpu -> n` is a denser one), the lines, the color and the box. */
 const SURFACE = {
+  ...VIEW,
   Axes: "False",
   BoxRatios: "(1, 1, 3)",
+  ClippingStyle: "Automatic",
   ColorFunction: '"Magma"',
+  ColorFunctionScaling: "False",
+  Exclusions: "[x == 0.7]",
   Gpu: "20",
   Mesh: "None",
+  MeshFunctions: "[z]",
+  MeshShading: "[Red, Blue]",
+  MeshStyle: "Red",
   PlotLabel: '"title"',
   PlotPoints: "(5, 6)",
+  PlotRange: "(0.1, 0.4)",
   PlotStyle: "Red",
+  RegionFunction: "z > 0.3",
+};
+
+/** What the height fields read: a surface of a function, and of data (here scattered points, binned onto a grid). */
+const HEIGHT_FIELD = {
+  ...VIEW,
+  Axes: "False",
+  BoxRatios: "(1, 1, 3)",
+  ClippingStyle: "Automatic",
+  ColorFunction: '"Magma"',
+  Filling: "Bottom",
+  FillingStyle: "Red",
+  MeshShading: "[Red, Blue]",
+  MeshStyle: "Red",
+  PlotLabel: '"title"',
+  PlotLegends: "True",
+  PlotRange: "(0.2, 0.6)",
+  PlotStyle: "Red",
+  ScalingFunctions: '"Log"',
 };
 
 const CHART_LABELS = '["a", "b", "c"]';
@@ -75,7 +131,7 @@ const PROBES: Readonly<Record<string, Probe>> = {
   },
   PolarPlot: {
     call: "PolarPlot(1 + Sin(t), (t, 0, 6))",
-    options: { Axes: "False", Filled: "True", PlotLabel: '"title"', PlotPoints: "10", PlotStyle: "Red" },
+    options: { ...POLAR_FRAME, Filled: "True", MaxRecursion: "0", PlotPoints: "10" },
   },
   VectorPlot: {
     call: "VectorPlot((x, -y), (x, -2, 2), (y, -2, 2))",
@@ -106,7 +162,7 @@ const PROBES: Readonly<Record<string, Probe>> = {
   ListLinePlot: { call: "ListLinePlot([1, 3, 2, 5])", options: LIST_OPTIONS },
   ListPolarPlot: {
     call: "ListPolarPlot([[0, 1], [1, 2], [2, 1]])",
-    options: { Axes: "False", Closed: "True", PlotLabel: '"title"', PlotMarkers: "None", PlotStyle: "Red" },
+    options: { ...POLAR_FRAME, Closed: "True", Joined: "True", PlotMarkers: "Automatic" },
   },
   BarChart: {
     call: "BarChart([1, 3, 2])",
@@ -136,12 +192,36 @@ const PROBES: Readonly<Record<string, Probe>> = {
     call: "Chart([1, 3, 2])",
     options: { ChartLabels: CHART_LABELS, ColorFunction: '"Magma"', PlotLabel: '"title"' },
   },
+  Plot3D: {
+    call: "Plot3D(x*y, (x, 0.1, 1), (y, 0.1, 1))",
+    options: {
+      ...HEIGHT_FIELD,
+      ColorFunctionScaling: "False",
+      Exclusions: "[x == 0.5]",
+      Gpu: "20",
+      Mesh: "None",
+      MeshFunctions: "[z]",
+      PlotPoints: "(5, 6)",
+      RegionFunction: "z > 0.3",
+    },
+  },
+  ListPlot3D: {
+    // Scattered points are binned onto `PlotPoints` cells a side, so the call sets a count that leaves faces.
+    call: "ListPlot3D([[0, 0, 1], [1, 0, 2], [2, 0, 1], [0, 1, 2], [1, 1, 4], [2, 1, 2], [0, 2, 1], [1, 2, 2], [2, 2, 1], [0.4, 0.4, 1.5], [1.6, 1.4, 3]], PlotPoints -> 3)",
+    options: { ...HEIGHT_FIELD, ColorFunctionScaling: "False", Mesh: "Full", MeshFunctions: "[z]", PlotPoints: "3" },
+    // At the default of 12 cells a side, eleven points leave no face.
+    alone: {
+      PlotPoints:
+        "ListPlot3D([[0, 0, 1], [1, 0, 2], [2, 0, 1], [0, 1, 2], [1, 1, 4], [2, 1, 2], [0, 2, 1], [1, 2, 2], [2, 2, 1], [0.4, 0.4, 1.5], [1.6, 1.4, 3]])",
+    },
+  },
   ParametricPlot3D: { call: "ParametricPlot3D((Cos(u), Sin(u), v), (u, 0, 1), (v, 0, 1))", options: SURFACE },
   RevolutionPlot3D: { call: "RevolutionPlot3D(t^2, (t, 0, 1))", options: SURFACE },
   SphericalPlot3D: { call: "SphericalPlot3D(1, (t, 0, Pi), (p, 0, 2*Pi))", options: SURFACE },
   ListPointPlot3D: {
     call: "ListPointPlot3D([[1, 1, 1], [2, 2, 2], [3, 1, 2]])",
     options: {
+      ...VIEW,
       Axes: "False",
       ColorFunction: '"Magma"',
       PlotLabel: '"title"',
@@ -171,7 +251,7 @@ test.each(Object.keys(PROBES))("%s: every declared option has a probe, and every
 
 test.each(
   Object.entries(PROBES).flatMap(([head, probe]) =>
-    Object.entries(probe.options).map(([o, v]) => [head, o, v, probe.call] as const),
+    Object.entries(probe.options).map(([o, v]) => [head, o, v, probe.alone?.[o] ?? probe.call] as const),
   ),
 )("%s: %s changes the box or is reported", (head, option, value, call) => {
   const base = BESIDE[option] === undefined ? call : `${call.slice(0, -1)}, ${BESIDE[option]})`;
@@ -220,4 +300,17 @@ test.each(RETIRED)("%s: %s is no option any more, and is reported", (head, optio
   const set = lowered(callWith(call, option, value));
   expect(set.issues.some((issue) => issue.startsWith(`${option} ->`))).toBe(true);
   expect(set.box).toBe(lowered(call).box);
+});
+
+test("Reverse is retired: it is reported, with the Wolfram spelling that replaces it", () => {
+  for (const call of [
+    "Plot(Sin(x), (x, 0, 1), Reverse -> True)",
+    "DensityPlot(x * y, (x, 0, 1), (y, 0, 1), Reverse -> True)",
+    "ArrayPlot([[1, 2], [3, 4]], Reverse -> True)",
+  ]) {
+    const { box, issues } = lowered(call);
+    expect(issues, call).toHaveLength(1);
+    expect(issues[0], call).toContain('ColorData(["Name", "Reverse"])');
+    expect(box, call).toEqual(lowered(call.replace(", Reverse -> True", "")).box);
+  }
 });

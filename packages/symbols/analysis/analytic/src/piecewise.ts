@@ -36,7 +36,7 @@ function evaluatePiecewise(ce: ComputeEngine, ops: readonly Expression[]): Expre
     if (clause.operator !== "List") return undefined;
     const [value, cond] = operandsOf(clause);
     if (!value || !cond) return undefined;
-    const truth = ce.verify(cond);
+    const truth = ce.verify(cond).value;
     if (truth === false) continue; // eliminated — never reached
     if (truth === true && kept.length === 0) return value.evaluate(); // definitely first
     kept.push(pair(ce, value, cond)); // undecided, or certain but behind an undecided one

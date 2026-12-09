@@ -7,7 +7,7 @@ signatures:
   - call: IsMersennePrimeExponent(p)
     description: True if p is prime and 2^p - 1 passes Lucas-Lehmer, False if p is not prime or fails it
     library: enumeratio-combinatorics
-    type: (integer) -> boolean
+    type: (broadcastable<integer>) -> boolean
 seeAlso:
   - MersennePrimeExponent
   - IsPrime

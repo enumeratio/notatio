@@ -327,7 +327,8 @@ export function sceneOfFrame(frame: Graphics3dFrame): Scene {
     const own = strings(o.VertexColors);
     // A color run along a gradient is a thin mark in a value of it, which the page keeps legible.
     const keep = o[COLOR_SCALE] === true ? onPage : (css: string): string => css;
-    const colorOf = (k: number): number => paletteIndex(mesh ? MESH_LINE_INK : keep(own[k] || INK));
+    const colorOf = (k: number): number =>
+      paletteIndex(mesh ? (typeof o.Color === "string" ? o.Color : MESH_LINE_INK) : keep(own[k] || INK));
     const first = segmentColors.length / 2;
     let sum: Triple = [0, 0, 0];
     let count = 0;

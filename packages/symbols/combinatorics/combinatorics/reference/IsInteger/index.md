@@ -7,7 +7,7 @@ signatures:
   - call: IsInteger(x)
     description: True if x is an integer, False otherwise
     library: enumeratio-combinatorics
-    type: (any) -> boolean
+    type: (broadcastable<any>) -> boolean
 seeAlso:
   - IsPrime
   - IsTrue

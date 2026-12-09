@@ -211,8 +211,7 @@ export function declareBacklog(ce: Engine): void {
 
   ce.declare("IsCoprime", {
     description: SUMMARIES.IsCoprime,
-    signature: "(number+) -> boolean",
-    broadcastable: true,
+    signature: "(broadcastable<number>+) -> boolean",
     evaluate: (ops: readonly Expr[]) => {
       if (ops.length < 2) return undefined;
       for (let i = 0; i < ops.length; i++) {
@@ -227,8 +226,7 @@ export function declareBacklog(ce: Engine): void {
 
   ce.declare("IsPrimePower", {
     description: SUMMARIES.IsPrimePower,
-    signature: "(integer) -> boolean",
-    broadcastable: true,
+    signature: "(broadcastable<integer>) -> boolean",
     evaluate: (ops: readonly Expr[]) => {
       const n = bigIntegerAt(ops[0]);
       if (n === undefined) return undefined;
@@ -241,8 +239,7 @@ export function declareBacklog(ce: Engine): void {
 
   ce.declare("LiouvilleLambda", {
     description: SUMMARIES.LiouvilleLambda,
-    signature: "(integer) -> integer",
-    broadcastable: true,
+    signature: "(broadcastable<integer>) -> integer",
     evaluate: (ops: readonly Expr[]) => {
       const n = bigIntegerAt(ops[0]);
       if (n === undefined || n === 0n) return undefined;
@@ -255,8 +252,7 @@ export function declareBacklog(ce: Engine): void {
 
   ce.declare("MangoldtLambda", {
     description: SUMMARIES.MangoldtLambda,
-    signature: "(integer) -> number",
-    broadcastable: true,
+    signature: "(broadcastable<integer>) -> number",
     // `N(MangoldtLambda(9))` doesn't re-derive a double from this handler's own evaluated
     // `Ln(3)` on its own -- compute-engine's generic N() calls a custom operator's
     // `evaluate` once with `numericApproximation: true` and takes whatever comes back as
@@ -278,8 +274,7 @@ export function declareBacklog(ce: Engine): void {
 
   ce.declare("MersennePrimeExponent", {
     description: SUMMARIES.MersennePrimeExponent,
-    signature: "(integer) -> integer",
-    broadcastable: true,
+    signature: "(broadcastable<integer>) -> integer",
     evaluate: (ops: readonly Expr[]) => {
       const n = bigIntegerAt(ops[0]);
       if (n === undefined || n < 1n || n > BigInt(MERSENNE_EXPONENTS.length)) return undefined;
@@ -289,8 +284,7 @@ export function declareBacklog(ce: Engine): void {
 
   ce.declare("PerfectNumber", {
     description: SUMMARIES.PerfectNumber,
-    signature: "(integer) -> integer",
-    broadcastable: true,
+    signature: "(broadcastable<integer>) -> integer",
     evaluate: (ops: readonly Expr[]) => {
       const n = bigIntegerAt(ops[0]);
       if (n === undefined || n < 1n || n > BigInt(MERSENNE_EXPONENTS.length)) return undefined;
@@ -323,8 +317,7 @@ export function declareBacklog(ce: Engine): void {
 
   ce.declare("RamanujanTau", {
     description: SUMMARIES.RamanujanTau,
-    signature: "(integer) -> integer",
-    broadcastable: true,
+    signature: "(broadcastable<integer>) -> integer",
     evaluate: (ops: readonly Expr[]) => {
       const n = bigIntegerAt(ops[0]);
       if (n === undefined) return undefined;

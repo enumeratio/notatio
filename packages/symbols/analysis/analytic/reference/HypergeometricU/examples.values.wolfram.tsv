@@ -1,14 +1,31 @@
-id	in	out	tex.in	tex.out	verdict
-a-generic-point-checked-against-mpmath-s-hyperu	HypergeometricU[1, 2.5, 3]	0.38234066249038373	U(1,2.5,3)	0.382341	
-a-0-5-b-1-5-at-2	HypergeometricU[0.5, 1.5, 2]	0.7071067811865476	U(0.5,1.5,2)	0.707107	
-a-complex-argument	N[HypergeometricU[1, 2.5, Complex[0.5, 0.5]]]	1.1187557119467137 - 1.7171115370895236*I	N[U(1,2.5,0.5\, +0.5 i)]	1.11876\, -1.71711 i	
-complex-a-at-1-5	N[HypergeometricU[Complex[1, 0.5], 2.5, 1.5]]	0.8629494293536286 - 0.33701732173686794*I	N[U(1+0.5 i,2.5,1.5)]	0.862949\, -0.337017 i	
-b-negative-1-5-at-0-8	HypergeometricU[2, -1.5, 0.8]	0.05832383825616377	U(2,-1.5,0.8)	0.0583238	
-a-tiny-value-keeps-its-imaginary-part	HypergeometricU[31, 1.5, Complex[1*^-8, 1*^-8]]	5.183913145348554*^-29 - 2.150288086456326*^-29*I	U\left(31,1.5,\frac{1}{100000000}+\frac{i}{100000000}\right)	\text{5.183913145348554$\grave{ }$*${}^{\wedge}$-29}-\text{2.150288086456326$\grave{ }$*${}^{\wedge}$-29} i	
-b-next-to-an-integer-is-real-and-checked	N[HypergeometricU[Rational[1, 3], 1.001, 2]]	0.7610286058670256	N\left[U\left(\frac{1}{3},1.001,2\right)\right]	0.761029	
-n-1-over-2-times-hypergeometricu-3-over-2-1-over	N[Plus[Times[Rational[1, 2], HypergeometricU[Rational[3, 2], Rational[1, 2], Rational[1, 2]]], Minus[HypergeometricU[Rational[1, 2], Rational[1, 2], Rational[1, 2]]], HypergeometricU[Rational[-1, 2], Rational[1, 2], Rational[1, 2]]]]	-2.7755575615628914*^-17	N\left[\frac{1}{2} U\left(\frac{3}{2},\frac{1}{2},\frac{1}{2}\right)-U\left(\frac{1}{2},\frac{1}{2},\frac{1}{2}\right)+U\left(-\frac{1}{2},\frac{1}{2},\frac{1}{2}\right)\right]	-\text{2.7755575615628914$\grave{ }$*${}^{\wedge}$-17}	
-n-1-over-2-times-hypergeometricu-1-over-2-3-over	N[Plus[Times[Rational[1, 2], HypergeometricU[Rational[1, 2], Rational[3, 2], Rational[1, 2]]], Minus[HypergeometricU[Rational[1, 2], Rational[-1, 2], Rational[1, 2]]]]]	-1.1102230246251565*^-16	N\left[\frac{1}{2} U\left(\frac{1}{2},\frac{3}{2},\frac{1}{2}\right)-U\left(\frac{1}{2},-\frac{1}{2},\frac{1}{2}\right)\right]	-\text{1.1102230246251565$\grave{ }$*${}^{\wedge}$-16}	
-n-neg-5-over-2-times-hypergeometricu-1-over-2-1	N[Plus[Times[Rational[-5, 2], HypergeometricU[Rational[1, 2], Rational[1, 2], 2]], Times[Rational[1, 2], HypergeometricU[Rational[3, 2], Rational[1, 2], 2]], HypergeometricU[Rational[-1, 2], Rational[1, 2], 2]]]	2.636779683484747*^-16	N\left[-\frac{5}{2} U\left(\frac{1}{2},\frac{1}{2},2\right)+\frac{1}{2} U\left(\frac{3}{2},\frac{1}{2},2\right)+U\left(-\frac{1}{2},\frac{1}{2},2\right)\right]	\text{2.636779683484747$\grave{ }$*${}^{\wedge}$-16}	
-n-2-times-hypergeometricu-1-over-2-3-over-2-2	N[Plus[Times[2, HypergeometricU[Rational[1, 2], Rational[3, 2], 2]], Times[Rational[-3, 2], HypergeometricU[Rational[1, 2], Rational[1, 2], 2]], Minus[HypergeometricU[Rational[1, 2], Rational[-1, 2], 2]]]]	3.3306690738754696*^-16	N\left[2 U\left(\frac{1}{2},\frac{3}{2},2\right)-\frac{3}{2} U\left(\frac{1}{2},\frac{1}{2},2\right)-U\left(\frac{1}{2},-\frac{1}{2},2\right)\right]	\text{3.3306690738754696$\grave{ }$*${}^{\wedge}$-16}	
-integer-b-stays-symbolic-the-connection-formula	HypergeometricU[1, 2, 3]	1/3	U(1,2,3)	\frac{1}{3}	disagree
-b-too-near-an-integer-stays-symbolic	N[HypergeometricU[Rational[1, 3], 1.00001, 2]]	0.7609375795182407	N\left[U\left(\frac{1}{3},1.00001,2\right)\right]	0.760938	disagree
+id	in	out	tex.in	tex.out
+a-generic-point-checked-against-mpmath-s-hyperu	HypergeometricU[1, 2.5, 3]	0.38234066249038373	U(1,2.5,3)	0.382341
+a-0-5-b-1-5-at-2	HypergeometricU[0.5, 1.5, 2]	0.7071067811865476	U(0.5,1.5,2)	0.707107
+a-complex-argument	N[HypergeometricU[1, 2.5, Complex[0.5, 0.5]]]	1.1187557119467137 - 1.7171115370895236*I	N[U(1,2.5,0.5\, +0.5 i)]	1.11876\, -1.71711 i
+complex-a-at-1-5	N[HypergeometricU[Complex[1, 0.5], 2.5, 1.5]]	0.8629494293536286 - 0.33701732173686794*I	N[U(1+0.5 i,2.5,1.5)]	0.862949\, -0.337017 i
+b-negative-1-5-at-0-8	HypergeometricU[2, -1.5, 0.8]	0.05832383825616377	U(2,-1.5,0.8)	0.0583238
+a-tiny-value-keeps-its-imaginary-part	HypergeometricU[31, 1.5, Complex[1*^-8, 1*^-8]]	5.183913145348554*^-29 - 2.150288086456326*^-29*I	U\left(31,1.5,\frac{1}{100000000}+\frac{i}{100000000}\right)	\text{5.183913145348554$\grave{ }$*${}^{\wedge}$-29}-\text{2.150288086456326$\grave{ }$*${}^{\wedge}$-29} i
+integer-b-1-log-series	N[HypergeometricU[1, 1, 3]]	0.2620837402553185	N[U(1,1,3)]	0.262084
+integer-b-1-half-order-a	N[HypergeometricU[0.5, 1, 2]]	0.6456941483820346	N[U(0.5,1,2)]	0.645694
+integer-b-3	N[HypergeometricU[2.5, 3, 1.7]]	0.1769900465520514	N[U(2.5,3,1.7)]	0.17699
+b-0-by-the-kummer-transformation	N[HypergeometricU[1, 0, 2]]	0.27734276622355475	N[U(1,0,2)]	0.277343
+b-minus-1-and-a-non-integer-a	N[HypergeometricU[1, -1, 0.5]]	0.36536382906046627	N[U(1,-1,0.5)]	0.365364
+integer-b-complex-z	N[HypergeometricU[0.5, 1, Complex[2, 3]]]	0.4561415880257746 - 0.21900518389420015*I	N[U(0.5,1,2+3 i)]	0.456142\, -0.219005 i
+integer-b-negative-z	N[HypergeometricU[0.5, 2, -3]]	-0.004002111224994868 - 0.5197481605271799*I	N[U(0.5,2,-3)]	-0.00400211-0.519748 i
+non-positive-integer-a-at-integer-b	N[HypergeometricU[-3, 2, 1.5]]	6.375000000000002	N[U(-3,2,1.5)]	6.375
+b-1-plus-1e-11	N[HypergeometricU[0.3, 1.00000000001, 2]]	0.7847421298204948	N[U(0.3,1.,2)]	0.784742
+b-1-plus-one-ulp	N[HypergeometricU[0.3, 1.0000000000000002, 2]]	0.7847421298204948	N[U(0.3,1.,2)]	0.784742
+b-1-minus-half-an-ulp	N[HypergeometricU[0.3, 0.9999999999999999, 2]]	0.7847421298204948	N[U(0.3,1.,2)]	0.784742
+b-near-minus-1-at-z-30	N[HypergeometricU[0.3, -0.999999999999, 30]]	0.3527104486261442	N[U(0.3,-1.,30)]	0.35271
+b-near-3-large-z	N[HypergeometricU[2.5, 3.000001, 100]]	9.878164042037835*^-6	N[U(2.5,3.,100)]	\text{9.878164042037835$\grave{ }$*${}^{\wedge}$-6}
+b-near-integer-complex-z	N[HypergeometricU[Complex[1, 0.5], 1.00001, Complex[2, -1]]]	0.29192838908105334 - 0.08813262536475981*I	N[U(1+0.5 i,1.00001,2-i)]	0.291928\, -0.0881326 i
+large-z-with-a-generic-b	N[HypergeometricU[0.3, 2.5, 60]]	0.29454941309717547	N[U(0.3,2.5,60)]	0.294549
+exact-integer-b-with-a-below-b-is-rational	HypergeometricU[2, 3, 5]	1/25	U(2,3,5)	\frac{1}{25}
+exact-non-positive-integer-a-is-a-polynomial	HypergeometricU[-2, 1, 3]	-1	U(-2,1,3)	-1
+b-next-to-an-integer-is-real-and-checked	N[HypergeometricU[Rational[1, 3], 1.001, 2]]	0.7610286058670256	N\left[U\left(\frac{1}{3},1.001,2\right)\right]	0.761029
+n-1-over-2-times-hypergeometricu-3-over-2-1-over	N[Plus[Times[Rational[1, 2], HypergeometricU[Rational[3, 2], Rational[1, 2], Rational[1, 2]]], Minus[HypergeometricU[Rational[1, 2], Rational[1, 2], Rational[1, 2]]], HypergeometricU[Rational[-1, 2], Rational[1, 2], Rational[1, 2]]]]	-2.7755575615628914*^-17	N\left[\frac{1}{2} U\left(\frac{3}{2},\frac{1}{2},\frac{1}{2}\right)-U\left(\frac{1}{2},\frac{1}{2},\frac{1}{2}\right)+U\left(-\frac{1}{2},\frac{1}{2},\frac{1}{2}\right)\right]	-\text{2.7755575615628914$\grave{ }$*${}^{\wedge}$-17}
+n-1-over-2-times-hypergeometricu-1-over-2-3-over	N[Plus[Times[Rational[1, 2], HypergeometricU[Rational[1, 2], Rational[3, 2], Rational[1, 2]]], Minus[HypergeometricU[Rational[1, 2], Rational[-1, 2], Rational[1, 2]]]]]	-1.1102230246251565*^-16	N\left[\frac{1}{2} U\left(\frac{1}{2},\frac{3}{2},\frac{1}{2}\right)-U\left(\frac{1}{2},-\frac{1}{2},\frac{1}{2}\right)\right]	-\text{1.1102230246251565$\grave{ }$*${}^{\wedge}$-16}
+n-neg-5-over-2-times-hypergeometricu-1-over-2-1	N[Plus[Times[Rational[-5, 2], HypergeometricU[Rational[1, 2], Rational[1, 2], 2]], Times[Rational[1, 2], HypergeometricU[Rational[3, 2], Rational[1, 2], 2]], HypergeometricU[Rational[-1, 2], Rational[1, 2], 2]]]	2.636779683484747*^-16	N\left[-\frac{5}{2} U\left(\frac{1}{2},\frac{1}{2},2\right)+\frac{1}{2} U\left(\frac{3}{2},\frac{1}{2},2\right)+U\left(-\frac{1}{2},\frac{1}{2},2\right)\right]	\text{2.636779683484747$\grave{ }$*${}^{\wedge}$-16}
+n-2-times-hypergeometricu-1-over-2-3-over-2-2	N[Plus[Times[2, HypergeometricU[Rational[1, 2], Rational[3, 2], 2]], Times[Rational[-3, 2], HypergeometricU[Rational[1, 2], Rational[1, 2], 2]], Minus[HypergeometricU[Rational[1, 2], Rational[-1, 2], 2]]]]	3.3306690738754696*^-16	N\left[2 U\left(\frac{1}{2},\frac{3}{2},2\right)-\frac{3}{2} U\left(\frac{1}{2},\frac{1}{2},2\right)-U\left(\frac{1}{2},-\frac{1}{2},2\right)\right]	\text{3.3306690738754696$\grave{ }$*${}^{\wedge}$-16}
+integer-b-stays-symbolic-the-connection-formula	HypergeometricU[1, 2, 3]	1/3	U(1,2,3)	\frac{1}{3}
+b-too-near-an-integer-stays-symbolic	N[HypergeometricU[Rational[1, 3], 1.00001, 2]]	0.7609375795182407	N\left[U\left(\frac{1}{3},1.00001,2\right)\right]	0.760938

@@ -6,6 +6,7 @@
 // last a real in [-10, 10]. Pure: no DOM, no engine required.
 
 import type { ComputeEngine } from "@cortex-js/compute-engine";
+import { boundByOption } from "@notatio/formats/graphics-options";
 import type { ControlType } from "./manipulate.ts";
 import type { Domain } from "./variables.ts";
 
@@ -126,7 +127,18 @@ const PLOT_HEADS = new Set([
   "ComplexPlot",
   "ComplexPlot3D",
 ]);
-const ITERATOR_HEADS = new Set([...PLOT_HEADS, "Sum", "Product", "Integrate", "Table", "Limit", "Manipulate"]);
+const ITERATOR_HEADS = new Set([
+  ...PLOT_HEADS,
+  "ParametricPlot3D",
+  "SphericalPlot3D",
+  "RevolutionPlot3D",
+  "Sum",
+  "Product",
+  "Integrate",
+  "Table",
+  "Limit",
+  "Manipulate",
+]);
 const FUNCTION_HEADS = new Set(["Function", "Lambda"]);
 /** The variables a plot reads when its range does not name them. */
 const PLOT_VARIABLES = ["x", "y", "t", "z"];
@@ -174,6 +186,13 @@ export function freeSymbols(json: Json): string[] {
         const items = tuple?.[0] === "Tuple" ? tuple.slice(1) : undefined;
         const s = items && items.length >= (PLOT_HEADS.has(head) ? 3 : 2) ? symbolOf(items[0]) : undefined;
         if (s !== undefined) bound.add(s);
+      }
+    // A function-valued option binds its head's coordinate names (`ColorFunction -> Hue(z)`).
+    if (head !== undefined)
+      for (const op of operands) {
+        const rule = partsOf(op);
+        const option = rule?.[0] === "Rule" ? symbolOf(rule[1] as Json) : undefined;
+        if (option !== undefined) for (const name of boundByOption(head, option)) bound.add(name);
       }
     for (const op of operands) walk(op);
   };
@@ -339,7 +358,7 @@ export const letterType = (name: string): string | undefined => LETTER_TYPES[nam
 function assumedType(engine: NonNullable<InferContext["engine"]>, name: string, type: string): string {
   if (engine.verify === undefined || (type !== "integer" && type !== "real")) return type;
   const verify = engine.verify.bind(engine);
-  const holds = (head: string): boolean => verify(engine.box([head, name, 0])) === true;
+  const holds = (head: string): boolean => verify(engine.box([head, name, 0])).value === true;
   const sign = holds("Greater")
     ? "positive"
     : holds("GreaterEqual")
@@ -613,6 +632,16 @@ function unionMembers(type: string): string[] {
 /** `type` without the parentheses that wrap all of it, as a parameter's `(complex | infinity)?` leaves them. */
 function unwrapped(type: string): string {
   const t = type.trim();
+  // `broadcastable<T>` maps over a collection of `T`; a control draws the scalar.
+  if (t.startsWith("broadcastable<") && t.endsWith(">")) {
+    let angle = 0;
+    let closesAtEnd = true;
+    for (let i = "broadcastable".length; i < t.length - 1 && closesAtEnd; i++) {
+      if (t[i] === "<") angle++;
+      else if (t[i] === ">" && --angle === 0) closesAtEnd = false;
+    }
+    if (closesAtEnd) return unwrapped(t.slice("broadcastable<".length, -1));
+  }
   if (!t.startsWith("(") || !t.endsWith(")")) return t;
   let depth = 0;
   for (let i = 0; i < t.length - 1; i++) {

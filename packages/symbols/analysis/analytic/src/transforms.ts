@@ -108,9 +108,17 @@ function negAbsCoeff(ce: ComputeEngine, expr: Expression, name: string): Express
 
 /** `-a·t²`: the exponent shape of the Gaussian `Exp(-a t²)`. Returns `a`, or undefined. */
 function negSquareCoeff(ce: ComputeEngine, expr: Expression, name: string): Expression | undefined {
+  const isSq = (o: Expression) => o.operator === "Power" && isSym(opAt(o, 0), name) && opAt(o, 1).re === 2;
+  if (expr.operator === "Multiply") {
+    // the canonical form of -k t²: a product holding t² and the coefficient -k; the caller checks k > 0
+    const ops = operandsOf(expr);
+    const sq = ops.filter(isSq);
+    const rest = ops.filter((o) => !isSq(o));
+    if (sq.length !== 1 || rest.length === 0 || rest.some((o) => hasVar(o, name))) return undefined;
+    return ce.function("Negate", [productOf(ce, rest)]).evaluate();
+  }
   if (expr.operator !== "Negate") return undefined;
   const inner = opAt(expr, 0);
-  const isSq = (o: Expression) => o.operator === "Power" && isSym(opAt(o, 0), name) && opAt(o, 1).re === 2;
   if (isSq(inner)) return ce.One;
   if (inner.operator !== "Multiply") return undefined;
   const ops = operandsOf(inner);
@@ -372,6 +380,96 @@ function shiftFactor(
   return undefined;
 }
 
+/** The most `t^n` factors the moment theorem differentiates through (each step is a symbolic derivative). */
+const MOMENT_CAP = 8;
+
+/** `n` when `f` is `t^n` (or `t`) for a whole number 1 ≤ n ≤ MOMENT_CAP. */
+function momentOrder(f: Expression, tName: string): number | undefined {
+  if (isSym(f, tName)) return 1;
+  if (f.operator !== "Power" || !isSym(opAt(f, 0), tName)) return undefined;
+  const n = opAt(f, 1);
+  return n.im === 0 && Number.isInteger(n.re) && n.re >= 1 && n.re <= MOMENT_CAP ? n.re : undefined;
+}
+
+const productOf = (ce: ComputeEngine, factors: readonly Expression[]): Expression =>
+  factors.length === 0 ? ce.One : factors.length === 1 ? factors[0] : ce.function("Multiply", [...factors]);
+
+/** `n` derivatives of `G` in `x`, or undefined when one stays a `D` or errors. */
+function derivativeOrder(ce: ComputeEngine, G: Expression, x: Expression, n: number): Expression | undefined {
+  let out = G;
+  for (let i = 0; i < n; i++) {
+    out = ce.function("D", [out, x]).evaluate();
+    if (out.operator === "D" || JSON.stringify(out.json).includes('"Error"')) return undefined;
+  }
+  return out;
+}
+
+/**
+ * The moment theorem: a factor `t^n` is a derivative of the transform of the rest.
+ *   Laplace  L{t^n f}(s) = (-1)^n d^n/ds^n L{f}(s)
+ *   Fourier  F{t^n f}(w) = (-i)^n d^n/dw^n F{f}(w), kernel e^{iwt} (DLMF 1.14, the e^{iwt} convention)
+ * The rest must itself transform; otherwise it declines.
+ */
+function momentTheorem(
+  ce: ComputeEngine,
+  factors: readonly Expression[],
+  s: Expression,
+  tName: string,
+  kernel: Kernel,
+  transform: (e: Expression) => Expression | undefined,
+): Expression | undefined {
+  const i = factors.findIndex((f) => momentOrder(f, tName) !== undefined);
+  if (i === -1 || factors.length < 2) return undefined;
+  const n = momentOrder(factors[i], tName) as number;
+  const G = transform(
+    productOf(
+      ce,
+      factors.filter((_, j) => j !== i),
+    ),
+  );
+  if (G === undefined) return undefined;
+  const d = derivativeOrder(ce, G, s, n);
+  if (d === undefined) return undefined;
+  const sign = kernel === "laplace" ? ce.NegativeOne : ce.function("Negate", [ce.I]);
+  return ce.function("Multiply", [ce.function("Power", [sign, n]), d]).evaluate();
+}
+
+/**
+ * The modulation theorem for Fourier (kernel e^{iwt}): F{f cos(at)}(w) = (G(w+a) + G(w-a))/2 and
+ * F{f sin(at)}(w) = -i (G(w+a) - G(w-a))/2, with G = F{f}. A factor `cos(at)` or `sin(at)` with a free of t.
+ */
+function modulation(
+  ce: ComputeEngine,
+  factors: readonly Expression[],
+  w: Expression,
+  tName: string,
+  transform: (e: Expression) => Expression | undefined,
+): Expression | undefined {
+  const wName = symbolNameOf(w);
+  if (wName === undefined) return undefined;
+  const i = factors.findIndex((f) => {
+    if (f.operator !== "Cos" && f.operator !== "Sin") return false;
+    const a = pureLinearCoeff(ce, opAt(f, 0), tName);
+    return a !== undefined && !hasVar(a, tName);
+  });
+  if (i === -1 || factors.length < 2) return undefined;
+  const trig = factors[i];
+  const a = pureLinearCoeff(ce, opAt(trig, 0), tName) as Expression;
+  const G = transform(
+    productOf(
+      ce,
+      factors.filter((_, j) => j !== i),
+    ),
+  );
+  if (G === undefined) return undefined;
+  const at = (plus: boolean) => G.subs({ [wName]: ce.function("Add", [w, plus ? a : ce.function("Negate", [a])]) });
+  const diff =
+    trig.operator === "Cos"
+      ? ce.function("Add", [at(true), at(false)])
+      : ce.function("Multiply", [ce.function("Negate", [ce.I]), ce.function("Subtract", [at(true), at(false)])]);
+  return ce.function("Divide", [diff, 2]).evaluate();
+}
+
 const isConstOf = (name: string) => (o: Expression) => !hasVar(o, name);
 
 /** `g` when `expr` is `g/t`, in whichever shape it took (`Divide[g, t]`, or a `1/t` or `t^-1` factor). */
@@ -513,22 +611,64 @@ function matchLaplaceSeparable(
   ts: readonly Expression[],
   ss: readonly Expression[],
 ): Expression | undefined {
+  return matchSeparable(ce, f, ts, ss, matchLaplace);
+}
+
+/** The most terms a sum factor is expanded into when it couples variables. */
+const EXPAND_CAP = 16;
+
+/**
+ * The factors of `f` for separation by variable: a product's factors, `e^{a+b}` as `e^a e^b` and an
+ * integer power of a product as the product of the powers (both hold for every complex operand).
+ */
+function separableFactors(ce: ComputeEngine, f: Expression): Expression[] {
+  return productFactors(ce, f).flatMap((factor) => {
+    if (factor.operator === "Power" && isE(opAt(factor, 0)) && opAt(factor, 1).operator === "Add") {
+      return operandsOf(opAt(factor, 1)).map((term) => ce.function("Power", [opAt(factor, 0), term]));
+    }
+    const n = factor.operator === "Power" ? opAt(factor, 1) : undefined;
+    if (n !== undefined && n.im === 0 && Number.isInteger(n.re) && opAt(factor, 0).operator === "Multiply") {
+      return operandsOf(opAt(factor, 0)).flatMap((o) => separableFactors(ce, ce.function("Power", [o, n])));
+    }
+    return [factor];
+  });
+}
+
+/**
+ * The multivariate transform of a separable `f` by `match`, one variable at a time. A sum factor that
+ * couples variables is expanded over its terms (at most EXPAND_CAP).
+ */
+function matchSeparable(
+  ce: ComputeEngine,
+  f: Expression,
+  ts: readonly Expression[],
+  ss: readonly Expression[],
+  match: (ce: ComputeEngine, e: Expression, t: Expression, s: Expression) => Expression | undefined,
+): Expression | undefined {
   if (f.operator === "Add") {
-    const parts = operandsOf(f).map((o) => matchLaplaceSeparable(ce, o, ts, ss));
+    const parts = operandsOf(f).map((o) => matchSeparable(ce, o, ts, ss, match));
     return parts.some((p) => p === undefined) ? undefined : ce.function("Add", parts as Expression[]).evaluate();
   }
   const names = ts.map((t) => symbolNameOf(t));
   if (names.some((n) => n === undefined)) return undefined;
+  const dependentOn = (factor: Expression) => names.flatMap((n, i) => (hasVar(factor, n as string) ? [i] : []));
+  const factors = separableFactors(ce, f);
+  const coupled = factors.findIndex((fa) => fa.operator === "Add" && dependentOn(fa).length > 1);
+  if (coupled !== -1) {
+    const terms = operandsOf(factors[coupled]);
+    if (terms.length > EXPAND_CAP) return undefined;
+    const others = factors.filter((_, j) => j !== coupled);
+    const parts = terms.map((term) => matchSeparable(ce, productOf(ce, [term, ...others]), ts, ss, match));
+    return parts.some((p) => p === undefined) ? undefined : ce.function("Add", parts as Expression[]).evaluate();
+  }
   const groups: Expression[][] = names.map(() => []);
   const constants: Expression[] = [];
-  for (const factor of productFactors(ce, f)) {
-    const dependent = names.flatMap((n, i) => (hasVar(factor, n as string) ? [i] : []));
+  for (const factor of factors) {
+    const dependent = dependentOn(factor);
     if (dependent.length > 1) return undefined;
     (dependent.length === 0 ? constants : groups[dependent[0] as number]!).push(factor);
   }
-  const images = groups.map((g, i) =>
-    matchLaplace(ce, g.length === 0 ? ce.One : ce.function("Multiply", g), ts[i]!, ss[i]!),
-  );
+  const images = groups.map((g, i) => match(ce, productOf(ce, g), ts[i]!, ss[i]!));
   return images.some((x) => x === undefined)
     ? undefined
     : ce.function("Multiply", [...constants, ...(images as Expression[])]).evaluate();
@@ -579,11 +719,15 @@ export function matchLaplace(
     const rest = ops.filter((o) => hasVar(o, tName));
     const core =
       rest.length === 1
-        ? (atomicLaplace(ce, rest[0], s, tName) ?? shiftFactor(ce, rest, s, tName, "laplace", recur))
+        ? (atomicLaplace(ce, rest[0], s, tName) ??
+          shiftFactor(ce, rest, s, tName, "laplace", recur) ??
+          // a sum or a negation under a constant factor: linearity
+          (rest[0].operator === "Add" || rest[0].operator === "Negate" ? recur(rest[0]) : undefined))
         : (laplaceLog(ce, rest, s, tName) ??
           cosineOfSqrtOverSqrt(ce, rest, s, tName) ??
           chebyshevOverSqrt(ce, rest, s, tName) ??
-          shiftFactor(ce, rest, s, tName, "laplace", recur));
+          shiftFactor(ce, rest, s, tName, "laplace", recur) ??
+          momentTheorem(ce, rest, s, tName, "laplace", recur));
     if (core === undefined) return undefined;
     return consts.length === 0 ? core : ce.function("Multiply", [...consts, core]).evaluate();
   };
@@ -598,6 +742,16 @@ export function matchLaplace(
 }
 
 // --- Fourier -------------------------------------------------------------------
+
+/** `c` when `expr` is `t² + c` with c free of t. */
+function squarePlusConstant(ce: ComputeEngine, expr: Expression, name: string): Expression | undefined {
+  const ops = operandsOf(expr);
+  const isSq = (o: Expression) => o.operator === "Power" && isSym(opAt(o, 0), name) && opAt(o, 1).re === 2;
+  const squares = ops.filter(isSq);
+  const rest = ops.filter((o) => !isSq(o));
+  if (squares.length !== 1 || rest.length === 0 || rest.some((o) => hasVar(o, name))) return undefined;
+  return rest.length === 1 ? rest[0] : ce.function("Add", rest).evaluate();
+}
 
 function atomicFourier(ce: ComputeEngine, expr: Expression, w: Expression, tName: string): Expression | undefined {
   if (expr.operator === "DiracDelta" && operandsOf(expr).length === 1) {
@@ -621,6 +775,18 @@ function atomicFourier(ce: ComputeEngine, expr: Expression, w: Expression, tName
       return ce.function("Multiply", [pref, ce.function("Add", [plus, minus])]).evaluate();
     }
     return ce.function("Multiply", [ce.I, pref, ce.function("Add", [plus, ce.function("Negate", [minus])])]).evaluate();
+  }
+  const { base, exp: pow } = powerParts(ce, expr);
+  if (base.operator === "Add" && pow.re === -1 && pow.im === 0) {
+    // 1/(t² + c), c > 0: F = √(π/2) e^{-√c|w|}/√c, the Lorentzian paired with e^{-a|t|}
+    const c = squarePlusConstant(ce, base, tName);
+    if (c !== undefined && c.isPositive === true) {
+      const a = ce.function("Sqrt", [c]);
+      const decay = ce.function("Exp", [
+        ce.function("Negate", [ce.function("Multiply", [a, ce.function("Abs", [w])])]),
+      ]);
+      return ce.function("Divide", [ce.function("Multiply", [sqrtPiOver2(ce), decay]), a]).evaluate();
+    }
   }
   if (expr.operator === "Power" && isE(opAt(expr, 0))) {
     const exponent = opAt(expr, 1);
@@ -665,21 +831,28 @@ export function matchFourier(
     return inner === undefined ? undefined : ce.function("Negate", [inner]).evaluate();
   }
   const recur = (g: Expression) => matchFourier(ce, g, t, w);
-  if (expr.operator === "Multiply") {
-    const ops = operandsOf(expr);
+  const ofFactors = (ops: readonly Expression[]) => {
     const consts = ops.filter((o) => !hasVar(o, tName));
     const rest = ops.filter((o) => hasVar(o, tName));
     const core =
       rest.length === 1
-        ? (atomicFourier(ce, rest[0], w, tName) ?? shiftFactor(ce, rest, w, tName, "fourier", recur))
-        : shiftFactor(ce, rest, w, tName, "fourier", recur);
+        ? (atomicFourier(ce, rest[0], w, tName) ??
+          shiftFactor(ce, rest, w, tName, "fourier", recur) ??
+          (rest[0].operator === "Add" || rest[0].operator === "Negate" ? recur(rest[0]) : undefined))
+        : (shiftFactor(ce, rest, w, tName, "fourier", recur) ??
+          modulation(ce, rest, w, tName, recur) ??
+          momentTheorem(ce, rest, w, tName, "fourier", recur));
     if (core === undefined) return undefined;
     return consts.length === 0 ? core : ce.function("Multiply", [...consts, core]).evaluate();
-  }
+  };
+  if (expr.operator === "Multiply") return ofFactors(operandsOf(expr));
   if (expr.operator === "Power" && isE(opAt(expr, 0))) {
     return atomicFourier(ce, expr, w, tName) ?? shiftFactor(ce, [expr], w, tName, "fourier", recur);
   }
-  return atomicFourier(ce, expr, w, tName);
+  // A quotient the table has no entry for as a whole is its factors, numerator and reciprocal denominators
+  return (
+    atomicFourier(ce, expr, w, tName) ?? (expr.operator === "Divide" ? ofFactors(productFactors(ce, expr)) : undefined)
+  );
 }
 
 // --- Inverses: a small dictionary of common images, not a general residue calculus. ----
@@ -1298,7 +1471,34 @@ function matchInverseFourier(
   if (!hasVar(expr, wName)) {
     return ce.function("Multiply", [expr, sqrt2pi(ce), ce.function("DiracDelta", [t])]).evaluate();
   }
-  return undefined;
+  // The inverse kernel is e^{-iwt}: the forward transform evaluated at -t (DLMF 1.14.1 with the sign flipped).
+  const tName = symbolNameOf(t);
+  if (tName === undefined || hasVar(expr, tName)) return undefined;
+  const image = matchFourier(ce, expr, w, t);
+  return image === undefined ? undefined : evenAbs(ce, image.subs({ [tName]: ce.function("Negate", [t]) }).evaluate());
+}
+
+/** `|-x|` as `|x|` and `sgn(-x)` as `-sgn(x)`, which the engine leaves apart after a substitution of -t. */
+function evenAbs(ce: ComputeEngine, expr: Expression): Expression {
+  const walk = (j: unknown): unknown => {
+    if (!Array.isArray(j)) return j;
+    const mapped = j.map(walk);
+    const inner = mapped[1];
+    if (!Array.isArray(inner) || inner[0] !== "Negate") return mapped;
+    if (mapped[0] === "Abs") return ["Abs", inner[1]];
+    return mapped[0] === "Sign" ? ["Negate", ["Sign", inner[1]]] : mapped;
+  };
+  return ce.box(walk(expr.json) as never).evaluate();
+}
+
+/** A list of variables on both sides of the same length, or undefined. */
+function variableLists(
+  a: Expression,
+  b: Expression,
+): { as: readonly Expression[]; bs: readonly Expression[] } | undefined {
+  if (a.operator !== "List" || b.operator !== "List") return undefined;
+  const [as, bs] = [operandsOf(a), operandsOf(b)];
+  return as.length === bs.length && as.length > 0 ? { as, bs } : undefined;
 }
 
 export function declareTransforms(ce: ComputeEngine): void {
@@ -1328,6 +1528,10 @@ export function declareTransforms(ce: ComputeEngine): void {
     evaluate: (ops: readonly Expression[]) => {
       const [f, t, w] = ops;
       if (f === undefined || t === undefined || w === undefined || ops.length > 3) return undefined;
+      if (t.operator === "List" || w.operator === "List") {
+        const v = variableLists(t, w);
+        return v === undefined ? undefined : matchSeparable(ce, f, v.as, v.bs, matchFourier);
+      }
       return matchFourier(ce, f, t, w);
     },
   });
@@ -1336,6 +1540,10 @@ export function declareTransforms(ce: ComputeEngine): void {
     evaluate: (ops: readonly Expression[]) => {
       const [F, w, t] = ops;
       if (F === undefined || w === undefined || t === undefined || ops.length > 3) return undefined;
+      if (w.operator === "List" || t.operator === "List") {
+        const v = variableLists(w, t);
+        return v === undefined ? undefined : matchSeparable(ce, F, v.as, v.bs, matchInverseFourier);
+      }
       return matchInverseFourier(ce, F, w, t);
     },
   });

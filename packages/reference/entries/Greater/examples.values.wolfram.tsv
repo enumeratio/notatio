@@ -7,4 +7,4 @@ neg-2-minus-0-pow-0-lt-1	Less[Plus[-2, Times[-1, Power[0, 0]]], 1]	Indeterminate
 1-minus-256-times-10-pow-neg-16-lt-1	Less[Plus[1, Times[-256, Power[10, -16]]], 1]	True	1-\frac{256}{10^{16}}<1	\text{True}	
 pi-pow-exponentiale-lt-exponentiale-pow-pi	Less[Power[Pi, E], Power[E, Pi]]	True	\pi ^e<e^{\pi }	\text{True}	
 refine-sqrt-x-pow-2-x-gt-0	Refine[Sqrt[Power[x, 2]], Greater[x, 0]]	x	\text{Refine}\left[\sqrt{x^2},x>0\right]	x	
-integrate-boole-1-lt-x-pow-2-plus-y-pow-2-lt-2	Integrate[Times[Boole[Less[1, Plus[Power[x, 2], Power[y, 2]], 2]], Power[x, 2]], List[x, -Infinity, Infinity], List[y, -Infinity, Infinity]]	(3*Pi)/4	\int _{-\infty }^{\infty }\int _{-\infty }^{\infty }\text{Boole}\left[1<x^2+y^2<2\right] x^2dydx	\frac{3 \pi }{4}	disagree
+integrate-boole-1-lt-x-pow-2-plus-y-pow-2-lt-2	Integrate[Times[Boole[Less[1, Plus[Power[x, 2], Power[y, 2]], 2]], Power[x, 2]], List[x, -Infinity, Infinity], List[y, -Infinity, Infinity]]	(3*Pi)/4	\int _{-\infty }^{\infty }\int _{-\infty }^{\infty }\text{Boole}\left[1<x^2+y^2<2\right] x^2dydx	\frac{3 \pi }{4}	

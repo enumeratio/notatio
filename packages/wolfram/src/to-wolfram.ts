@@ -188,6 +188,12 @@ const SPECIAL: Record<string, (args: MathJson[]) => string> = {
   // A named slot, `Slot("age")`, is Wolfram's `#age`: the same Slot head, so the transpiler vouches
   // for it instead of leaving the emitter to treat it as an unknown name (and context it).
   Slot: (a) => `Slot[${a.map((x) => toWolfram(x)).join(", ")}]`,
+  // `ColorData(spec, t)` places `t` on a gradient: Wolfram has no two-argument form, it writes
+  // `ColorData[spec][t]`.
+  ColorData: (a) =>
+    a.length === 2
+      ? `ColorData[${toWolfram(a[0])}][${toWolfram(a[1])}]`
+      : `ColorData[${a.map((x) => toWolfram(x)).join(", ")}]`,
   // Derivative(f, n): compute-engine's own order (function first, order second) — same
   // as Wolfram's `Derivative[n][f]`, just swapped; a partial `Derivative(f, 0, 1)` is
   // `Derivative[0, 1][f]`.

@@ -7,7 +7,7 @@ signatures:
   - call: RealSign(x)
     description: -1, 0 or 1, according to the sign of the real number x.
     library: "@notatio/analytic"
-    type: (number) -> number
+    type: (broadcastable<number>) -> number
 names:
   wolframIdentity: true
 ---

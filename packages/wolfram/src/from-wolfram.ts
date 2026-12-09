@@ -212,7 +212,11 @@ function parseSymbolOrCall(): MathJson {
       pos++;
       const more = parseArgs("]");
       expect("]");
-      applied = ["Apply", applied, ...more];
+      // `ColorData[spec][t]` is ours as `ColorData(spec, t)`.
+      applied =
+        Array.isArray(applied) && applied[0] === "ColorData" && applied.length === 2 && more.length === 1
+          ? ["ColorData", applied[1]!, more[0]!]
+          : ["Apply", applied, ...more];
     }
     return applied;
   }
@@ -284,11 +288,6 @@ function applyNamed(name: string, args: MathJson[]): MathJson | undefined {
     // `Insert[list, x, n]` puts the element before the position.
     case "Insert":
       return args.length === 3 ? ["Insert", args[0]!, args[2]!, args[1]!] : undefined;
-    // `UnsameQ` is every pair distinct.
-    case "UnsameQ": {
-      const pairs = args.flatMap((a, i) => args.slice(i + 1).map((b) => ["Not", ["Same", a, b]] as MathJson));
-      return pairs.length === 1 ? pairs[0] : pairs.length > 1 ? ["And", ...pairs] : "True";
-    }
     // Wolfram's equation and inequality `Reduce`; ours is the fold.
     case "Reduce":
       return ["ReduceConditions", ...args];

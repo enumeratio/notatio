@@ -7,6 +7,7 @@ floor-2p4	floor(2.4)	2.0
 floor-2p6	floor(2.6)	2.0	
 floor-2p7	floor(2.7)	2.0	
 floor-add-x-1-a-free-variable-is-untouched			
+simplify-floor-add-x-1-moves-the-integer-out			
 stays-symbolic			
 exact-radicals-are-decided-numerically	floor(sqrt(50))	7.0	
 a-negative-radicand-inside-floor	floor(sqrt(-1))	(0.0 + 1.0j)	

@@ -2,7 +2,7 @@
 name: ListLinePlot
 domain: Graphics
 signature: ListLinePlot(...)
-summary: Wolfram's own ListLinePlot, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: A list of values, or of (x, y) points, joined by a line; several lists draw as several lines.
 names:
   wolframIdentity: true
 options:
@@ -26,7 +26,7 @@ options:
   - Ticks
 signatures:
   - call: ListLinePlot(...)
-    description: Wolfram's own ListLinePlot, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: A list of values, or of (x, y) points, joined by a line; several lists draw as several lines.
     library: enumeratio-formats
     type: (any*) -> any
 ---

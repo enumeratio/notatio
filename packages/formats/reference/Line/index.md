@@ -2,12 +2,12 @@
 name: Line
 domain: Graphics
 signature: Line(...)
-summary: Wolfram's own Line, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: A polyline through a list of points, or several of them for a list of paths.
 names:
   wolframIdentity: true
 signatures:
   - call: Line(...)
-    description: Wolfram's own Line, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: A polyline through a list of points, or several of them for a list of paths.
     library: enumeratio-formats
     type: (any*) -> any
 ---

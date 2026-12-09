@@ -7,19 +7,12 @@
 import type { ComputeEngine } from "@cortex-js/compute-engine";
 import { type Box, type BoxNode, graphics3dOf, graphicsOf, makeBoxes, notationOf } from "@notatio/boxes";
 import type { BoxShape, MathJSON } from "@notatio/entry";
-import {
-  graphics3dOptionsOf,
-  gridAxis,
-  gridSide,
-  PARAMETRIC_3D_HEADS,
-  sampleGrids,
-  surfaceDomains,
-} from "../src/graphics-3d-lowering.ts";
-import { surfaceBox } from "../src/graphics-3d-box.ts";
+import { SURFACE_PLAN_HEADS } from "../src/graphics-3d-lowering.ts";
 import { unsampledGraphics3d } from "../src/graphics-3d-draw.ts";
 import { optionsOf } from "@notatio/formats";
-import { fieldSourcesOf, regionFunctionOf } from "../src/field-margin.ts";
+import { fieldSourcesOf, regionMarginOf } from "../src/field-margin.ts";
 import { plainJson } from "../src/graphics-rules.ts";
+import type { NameAt } from "../src/point-function.ts";
 import { type CompiledItem, compilePlot, engineRuntime, systemHelpersOf } from "../src/plot-compile.ts";
 import {
   FIELD_PLOT_HEADS,
@@ -31,6 +24,7 @@ import {
   vectorOptionsOf,
 } from "../src/plot-lowering.ts";
 import { PLOT_NOTATION } from "../src/plot-notation.ts";
+import { listBoxOfSettings } from "../src/graphics-3d-lowering.ts";
 import * as analytic from "@notatio/analytic";
 import {
   analyticScopeOf,
@@ -38,7 +32,11 @@ import {
   figurePlanOf,
   loadCompiled,
   lonePlotOf,
+  argumentNames,
+  COLOR_KIND,
+  functionOptionsOf,
   type PlotRuntime,
+  type PointFunctions,
   polarBoxOfCurves,
   polarCurvesOf,
   surfacePlanOf,
@@ -99,26 +97,11 @@ const SAMPLED: ReadonlySet<string> = new Set([
   ...FIELD_PLOT_HEADS,
 ]);
 
-/** A surface, sampled over its domain on the grid the page uses: the box a page draws once its kernel has answered. */
-function sampledSurface(ce: ComputeEngine, held: readonly unknown[]): Box {
-  const settings = graphics3dSettingsOf(held as never)!;
-  const { compiled, free, items } = samplers(ce, held[1]);
-  const [vx, vy] = [
-    settings["xvar"] || free[0] || "x",
-    settings["yvar"] || free.find((u) => u !== (settings["xvar"] || free[0])) || "y",
-  ];
-  const [[xlo, xhi], [ylo, yhi]] = surfaceDomains(settings);
-  const side = gridSide(settings);
-  const [xs, ys] = [gridAxis(xlo, xhi, side), gridAxis(ylo, yhi, side)];
-  const grids = sampleGrids(compiled.length, xs, ys, (k, x, y) => items[k]!({ [vx]: x, [vy]: y }));
-  return surfaceBox(grids, xs, ys, graphics3dOptionsOf(settings));
-}
-
 /**
- * A parametric surface or space curve, drawn by the surface plan every host shares (`surfacePlanOf`): the
- * components compiled by `ce` and sampled on the CPU, as the page does without `Gpu`.
+ * A height field, parametric surface or space curve, drawn by the surface plan every host shares (`surfacePlanOf`):
+ * the expressions compiled by `ce` and sampled on the CPU, as the page does without `Gpu`.
  */
-export function sampledParametric(ce: ComputeEngine, held: readonly unknown[]): Box {
+export function sampledSurface(ce: ComputeEngine, held: readonly unknown[]): Box {
   const settings = graphics3dSettingsOf(held as never)!;
   const plan = surfacePlanOf(String(held[0]), settings);
   const loaded = plan.sources.map((text) =>
@@ -149,7 +132,36 @@ function sampledComplexSurface(ce: ComputeEngine, held: readonly unknown[]): Box
     samples: Number(settings["samples"]) || 40,
     maxHeight: Number(settings["max-height"]) || undefined,
   });
-  return complexSurfaceBox(surface, complexSurfaceOptionsOf(settings));
+  return complexSurfaceBox(
+    surface,
+    complexSurfaceOptionsOf(settings),
+    pointFunctionsOf(ce, "ComplexPlot3D", settings).colorFunction,
+  );
+}
+
+/** A list's grid, with its `ColorFunction` and `MeshFunctions` compiled as the page compiles them. */
+function sampledList(ce: ComputeEngine, held: readonly unknown[]): Box {
+  const settings = graphics3dSettingsOf(held as never)!;
+  const box = listBoxOfSettings(settings, pointFunctionsOf(ce, "ListPlot3D", settings));
+  if (box === undefined) throw new Error("not a grid or points");
+  return box;
+}
+
+/** `head`'s function-valued options in `settings`, each compiled by `ce` and read at a point's arguments. */
+function pointFunctionsOf(
+  ce: ComputeEngine,
+  head: string,
+  settings: Record<string, string>,
+  kinds?: ReadonlySet<string>,
+  names?: readonly NameAt[],
+): PointFunctions {
+  const plan = functionOptionsOf(settings, kinds);
+  const loaded = plan.sources.map((text) =>
+    loadCompiled(compilePlot(ce, parseExpression(text, { ce }).json, CURVE_SPEC), runtimeOf(ce)),
+  );
+  const read = plan.read(loaded, names ?? argumentNames(head));
+  if ("unbound" in read) throw new Error(`no value for ${read.unbound.join(", ")}`);
+  return read;
 }
 
 /** A plot of an expression, sampled over its domain: the box a page draws once its kernel has answered. */
@@ -174,8 +186,9 @@ function sampled(ce: ComputeEngine, held: readonly unknown[]): Box {
       );
     // The `RegionFunction` as written, read as the page's settings read it: its margin, compiled.
     const written = optionsOf(held as never).options["RegionFunction"];
-    const region = written === undefined ? undefined : regionFunctionOf(written);
+    const region = written === undefined ? undefined : regionMarginOf(head, written);
     const inside = region && gridOf(samplers(ce, region.margin).items[0]!, regionFunctionVars(settings, vx, vy));
+    const { colorFunction } = pointFunctionsOf(ce, head, settings, COLOR_KIND, [["z", 0]]);
     return fieldBoxOfGrids(
       head,
       settings,
@@ -183,6 +196,7 @@ function sampled(ce: ComputeEngine, held: readonly unknown[]): Box {
       xs,
       ys,
       inside,
+      colorFunction,
     );
   }
   if (held[0] === "VectorPlot" || held[0] === "StreamPlot") {
@@ -268,8 +282,8 @@ export function boxOfExample(ce: ComputeEngine, expr: MathJSON): Box {
   if (held !== undefined && SAMPLED.has(String(held[0]))) return sampled(ce, held);
   const surface = unsampledGraphics3d(box) as readonly unknown[] | undefined;
   if (surface !== undefined && surface[0] === "ComplexPlot3D") return sampledComplexSurface(ce, surface);
-  if (surface !== undefined && PARAMETRIC_3D_HEADS.includes(String(surface[0]))) return sampledParametric(ce, surface);
-  return surface !== undefined && surface[0] === "Plot3D" ? sampledSurface(ce, surface) : box;
+  if (surface !== undefined && surface[0] === "ListPlot3D") return sampledList(ce, surface);
+  return surface !== undefined && SURFACE_PLAN_HEADS.includes(String(surface[0])) ? sampledSurface(ce, surface) : box;
 }
 
 const isNode = (box: unknown): box is BoxNode => Array.isArray(box) && typeof box[0] === "string";

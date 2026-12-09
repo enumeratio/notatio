@@ -2,7 +2,7 @@
 name: BarChart
 domain: Graphics
 signature: BarChart(...)
-summary: Wolfram's own BarChart, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: A bar for each value in a list, or a group of bars for each list in a list of lists.
 names:
   wolframIdentity: true
 options:
@@ -12,7 +12,7 @@ options:
   - PlotLabel
 signatures:
   - call: BarChart(...)
-    description: Wolfram's own BarChart, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: A bar for each value in a list, or a group of bars for each list in a list of lists.
     library: enumeratio-formats
     type: (any*) -> any
 ---

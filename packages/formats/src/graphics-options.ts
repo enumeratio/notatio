@@ -40,3 +40,50 @@ export function declaredOptions(head: string): ReadonlySet<string> {
   if (set === undefined) sets.set(head, (set = new Set(names)));
   return set;
 }
+
+/** The options whose value is a function of a point of the figure (`ColorFunction -> Hue(z)`). */
+export const FUNCTION_OPTIONS: ReadonlySet<string> = new Set(["ColorFunction", "MeshFunctions", "RegionFunction"]);
+
+/** What a head's function-valued options are written over (the wiki's Speculative-Plotting, §10.8). */
+export interface FunctionNames {
+  /** Names the call leaves free that an expression may use; the call's own variables shadow them. */
+  readonly coordinates: readonly string[];
+  /** A `Function`'s parameters bind to these by position, in Wolfram's order. */
+  readonly args: readonly string[];
+}
+
+const FIELD: FunctionNames = { coordinates: ["z"], args: ["x", "y", "z"] };
+const HEIGHT: FunctionNames = { coordinates: ["z"], args: ["x", "y", "z"] };
+const NAMES: Readonly<Record<string, FunctionNames>> = {
+  Plot: { coordinates: ["y"], args: ["x", "y"] },
+  Plot3D: HEIGHT,
+  ListPlot3D: HEIGHT,
+  // `z` and `f(z)` as Re, Im, Abs, Arg: the point's `(x, y, r, θ)` and the value's `(u, v, ρ, φ)`.
+  ComplexPlot3D: {
+    coordinates: ["x", "y", "r", "θ", "u", "v", "ρ", "φ"],
+    args: ["x", "y", "r", "θ", "u", "v", "ρ", "φ"],
+  },
+  ParametricPlot3D: { coordinates: ["x", "y", "z"], args: ["x", "y", "z", "u", "v"] },
+  SphericalPlot3D: { coordinates: ["x", "y", "z", "r"], args: ["x", "y", "z", "θ", "φ", "r"] },
+  RevolutionPlot3D: { coordinates: ["x", "y", "z", "r"], args: ["x", "y", "z", "t", "θ", "r"] },
+  ContourPlot: FIELD,
+  DensityPlot: FIELD,
+  RegionPlot: FIELD,
+};
+
+/** What a field plot's `ColorFunction` is a function of: the value alone, scaled to 0..1 over the plot's values. */
+const VALUE: FunctionNames = { coordinates: ["z"], args: ["z"] };
+/** The options whose names are not their head's (`head.Option`): a field plot colors by value, and cuts by `(x, y, z)`. */
+const OPTION_NAMES: Readonly<Record<string, FunctionNames>> = {
+  "ContourPlot.ColorFunction": VALUE,
+  "DensityPlot.ColorFunction": VALUE,
+};
+
+/** The names `head`'s function-valued options are over, `option`'s where it has names of its own; undefined for a head that reads none. */
+export const functionNamesOf = (head: string, option?: string): FunctionNames | undefined =>
+  OPTION_NAMES[`${head}.${option}`] ?? NAMES[head];
+
+/** The names an option's value binds on `head`, so they are no wildcard and no control: its coordinates. */
+export function boundByOption(head: string, option: string): readonly string[] {
+  return FUNCTION_OPTIONS.has(option) ? (functionNamesOf(head, option)?.coordinates ?? []) : [];
+}

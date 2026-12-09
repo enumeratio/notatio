@@ -1,7 +1,7 @@
 // A `Graphics3DBox` drawn: the web's (and any SVG consumer's) half of the contract. The primitives
 // are placed in a unit cube from `PlotRange` (through `ScalingFunctions`), projected orthographically
 // from an azimuth and an elevation, and painted back to front on their depth (the painter's
-// algorithm): a polygon on its mean depth, a bar on its base, a curve in arcs. Colors arrive resolved
+// algorithm): a polygon on its mean depth (reordered against the faces it overlaps, `paintOrder`), a bar on its base, a curve in arcs. Colors arrive resolved
 // in the box (`FaceColors`, `VertexColors`, `PointColors`), so nothing here knows a gradient. Pure: the
 // same box and view give byte-identical SVG, in Node and in the browser.
 
@@ -24,8 +24,9 @@ import {
 } from "./graphics-3d-frame.ts";
 import { minMax } from "./extent.ts";
 import { COLOR_SCALE, onPage } from "./plot-color.ts";
-import { faceBrightness, shaded } from "./graphics-3d-lighting.ts";
+import { faceBrightness, lightingSchemeOf, shaded } from "./graphics-3d-lighting.ts";
 import { ringNormal } from "./graphics-3d-scene.ts";
+import { type Facet, paintOrder } from "./graphics-3d-order.ts";
 
 export { graphics3dHome, type Graphics3dView };
 
@@ -64,21 +65,26 @@ export function unsampledGraphics3d(box: Box): unknown {
 interface Drawable {
   readonly depth: number;
   readonly svg: string;
+  /** A face's shape on the page: it is ordered against the faces it overlaps, not on its mean depth alone. */
+  readonly facet?: Facet;
 }
 
 const byDepth = (items: Drawable[]): string =>
-  items
-    .toSorted((p, q) => p.depth - q.depth)
+  paintOrder(items)
     .map((d) => d.svg)
     .join("");
 
 const mean = (values: readonly number[]): number => values.reduce((sum, v) => sum + v, 0) / values.length;
+
+/** How far an `AxesLabel` caption stands from its axis, in viewBox units. */
+const CAPTION_OFFSET = 18;
 
 /** The axes: the floor outline and the three edges that rise from its farthest corner, labeled at their free ends. */
 function axesSvg(
   at: Cam,
   flags: readonly [boolean, boolean, boolean],
   range: readonly [readonly [number, number], ...(readonly [number, number])[]],
+  o: Options,
 ): { readonly edges: string; readonly labels: string } {
   const corners: [number, number][] = [
     [0, 0],
@@ -87,7 +93,7 @@ function axesSvg(
     [0, 1],
   ];
   const [bx, by] = corners.reduce((far, c) => (at(c[0], c[1], 0)[2] < at(far[0], far[1], 0)[2] ? c : far));
-  const o = at(bx, by, 0);
+  const origin = at(bx, by, 0);
   const line = (a: Projected, b: Projected): string =>
     `<line x1="${n2(a[0])}" y1="${n2(a[1])}" x2="${n2(b[0])}" y2="${n2(b[1])}" stroke="${EDGE}" stroke-width="1" opacity="0.5"/>`;
   const tick = (p: Projected, anchor: string, text: string): string =>
@@ -97,16 +103,35 @@ function axesSvg(
   const floor = corners.map(([x, y]) => at(x, y, 0)).map((p) => `${n2(p[0])},${n2(p[1])}`);
   const xEnd = range[0]![bx === 0 ? 1 : 0]!;
   const yEnd = range[1]![by === 0 ? 1 : 0]!;
+  // `AxesLabel`: each caption sits beside its axis' middle, pushed out from the box.
+  const captions = strings(o.AxesLabel);
+  const center = at(0.5, 0.5, 0.5);
+  const caption = (to: Projected, k: number): string => {
+    const text = captions[k];
+    if (!text) return "";
+    const [mx, my] = [(origin[0] + to[0]) / 2, (origin[1] + to[1]) / 2];
+    const [dx, dy] = [mx - center[0], my - center[1]];
+    const reach = CAPTION_OFFSET / (Math.hypot(dx, dy) || 1);
+    return `<text x="${n2(mx + dx * reach)}" y="${n2(my + dy * reach)}" text-anchor="middle" font-size="10" font-family="ui-sans-serif, system-ui, sans-serif" fill="${FG}" opacity="0.8">${esc(text)}</text>`;
+  };
+  const xTo = at(1 - bx, by, 0);
+  const yTo = at(bx, 1 - by, 0);
+  const zTo = at(bx, by, 1);
   return {
     edges:
-      `<polygon points="${floor.join(" ")}" fill="none" stroke="${EDGE}" stroke-width="1" opacity="0.35"/>` +
-      line(o, at(1 - bx, by, 0)) +
-      line(o, at(bx, 1 - by, 0)) +
-      line(o, at(bx, by, 1)),
+      (o.Boxed === false
+        ? ""
+        : `<polygon points="${floor.join(" ")}" fill="none" stroke="${EDGE}" stroke-width="1" opacity="0.35"/>`) +
+      line(origin, xTo) +
+      line(origin, yTo) +
+      line(origin, zTo),
     labels:
-      tick(at(1 - bx, by, 0), "middle", flags[0] ? label(xEnd) : "") +
-      tick(at(bx, 1 - by, 0), "middle", flags[1] ? label(yEnd) : "") +
-      tick(at(bx, by, 1), "end", flags[2] ? label(range[2]![1]!) : ""),
+      tick(xTo, "middle", flags[0] ? label(xEnd) : "") +
+      tick(yTo, "middle", flags[1] ? label(yEnd) : "") +
+      tick(zTo, "end", flags[2] ? label(range[2]![1]!) : "") +
+      caption(xTo, 0) +
+      caption(yTo, 1) +
+      caption(zTo, 2),
   };
 }
 
@@ -168,7 +193,11 @@ function polygons(
     const look = wire
       ? `fill="none" stroke="${base}" stroke-width="0.7" stroke-linejoin="round" opacity="0.8"`
       : `fill="${fill}"${typeof o.Opacity === "number" ? ` fill-opacity="${o.Opacity}"` : ""} stroke="${strokeOf(o, seam ? fill : EDGE)}" stroke-width="${n2(width)}"${typeof o.EdgeOpacity === "number" ? ` stroke-opacity="${o.EdgeOpacity}"` : ""} stroke-linejoin="round"`;
-    out.push({ depth: mean(pts.map((p) => p[2])), svg: `<polygon points="${points}" ${look}/>` });
+    out.push({
+      depth: mean(pts.map((p) => p[2])),
+      svg: `<polygon points="${points}" ${look}/>`,
+      facet: { triangles: pts.slice(2).map((p, i) => [pts[0]!, pts[i + 1]!, p] as const) },
+    });
   });
 }
 
@@ -178,7 +207,7 @@ function faceLight(frame: Graphics3dFrame, ring: readonly (Triple | undefined)[]
   if (units.some((u) => u === undefined)) return 1;
   const { sides } = frame;
   const drawn = (units as Triple[]).map((u): Triple => [u[0] * sides[0], u[1] * sides[1], u[2] * sides[2]]);
-  return faceBrightness(ringNormal(drawn), frame.rotation);
+  return faceBrightness(ringNormal(drawn), frame.rotation, lightingSchemeOf(frame.options.Lighting));
 }
 
 function cuboidFaces(
@@ -211,7 +240,8 @@ function cuboidFaces(
     [0, 1, 0],
     [-1, 0, 0],
   ];
-  const lit = (n: Triple): string => shaded(ink, faceBrightness(n, frame.rotation));
+  const lit = (n: Triple): string =>
+    shaded(ink, faceBrightness(n, frame.rotation, lightingSchemeOf(frame.options.Lighting)));
   const face = (ps: readonly Projected[], fill: string, d: number): Drawable => ({
     depth: d,
     svg: `<polygon points="${poly(ps)}" fill="${fill}" stroke="${EDGE}" stroke-width="0.5" stroke-linejoin="round"/>`,
@@ -235,6 +265,7 @@ function lines(
   entry: Entry,
   at: (p: Triple) => Projected | undefined,
   known: readonly (Projected | undefined)[] | undefined,
+  bias: number,
   out: Drawable[],
 ): void {
   const o = optionsOfBox(entry.node);
@@ -243,7 +274,7 @@ function lines(
   const pts = projected.filter((p): p is Projected => p !== undefined);
   if (pts.length < 2) return;
   if (o.Role === "Mesh") {
-    meshSegments(o, pts, out);
+    meshSegments(o, pts, bias, out);
     return;
   }
   const colors = strings(o.VertexColors);
@@ -279,15 +310,23 @@ function lines(
  */
 export const MESH_DEPTH_BIAS = 0.02;
 
-/** A mesh line on a surface, one segment at a time: each sorts among the faces on its own depth, nudged by `MESH_DEPTH_BIAS`. */
-function meshSegments(o: Options, pts: readonly Projected[], out: Drawable[]): void {
+/**
+ * How many cells' depth extent a mesh line is nudged by, at least `MESH_DEPTH_BIAS`: a line lies on its face, and the
+ * face sorts on its corners' mean depth, which differs from the line's by up to the face's own depth extent. A coarse
+ * grid (a 3 by 4 `ListPlot3D` with `Mesh -> Full`) has faces far larger than the fixed nudge, and seen from above every
+ * face's depth is nearly the same, so the line has to win a near tie rather than a gap.
+ */
+export const MESH_BIAS_CELLS = 1.5;
+
+/** A mesh line on a surface, one segment at a time: each sorts among the faces on its own depth, nudged by `bias`. */
+function meshSegments(o: Options, pts: readonly Projected[], bias: number, out: Drawable[]): void {
   const width = typeof o.Thickness === "number" ? o.Thickness : 0.7;
   const opacity = ` stroke-opacity="${n2(typeof o.Opacity === "number" ? o.Opacity : MESH_LINE_OPACITY)}"`;
   for (let k = 0; k + 1 < pts.length; k++) {
     const [a, b] = [pts[k]!, pts[k + 1]!];
     out.push({
-      depth: (a[2] + b[2]) / 2 + MESH_DEPTH_BIAS,
-      svg: `<path d="M${a[0].toFixed(2)} ${a[1].toFixed(2)}L${b[0].toFixed(2)} ${b[1].toFixed(2)}" stroke="${MESH_LINE_INK}" stroke-width="${n2(width)}"${opacity} stroke-linecap="round" fill="none"/>`,
+      depth: (a[2] + b[2]) / 2 + bias,
+      svg: `<path d="M${a[0].toFixed(2)} ${a[1].toFixed(2)}L${b[0].toFixed(2)} ${b[1].toFixed(2)}" stroke="${typeof o.Color === "string" ? o.Color : MESH_LINE_INK}" stroke-width="${n2(width)}"${opacity} stroke-linecap="round" fill="none"/>`,
     });
   }
 }
@@ -401,6 +440,19 @@ export function graphics3dSvg(box: Box, view: Graphics3dView = {}): string {
     return found;
   };
 
+  // The nudge a mesh line gets scales with the faces it lies on: the mean depth extent of a face of this figure.
+  const extents: number[] = [];
+  for (const entry of entries) {
+    const rings: unknown = entry.node[0] === "Polygon3DBox" ? optionsOfBox(entry.node).Indices : undefined;
+    const known = entry.vertices && projectedVertices(entry.vertices);
+    if (known === undefined || !Array.isArray(rings)) continue;
+    for (const ring of rings) {
+      const depths = (numbers(ring) ?? []).flatMap((i) => (known[i] === undefined ? [] : [known[i]![2]]));
+      if (depths.length > 0) extents.push(Math.max(...depths) - Math.min(...depths));
+    }
+  }
+  const meshBias = Math.max(MESH_DEPTH_BIAS, MESH_BIAS_CELLS * (extents.length > 0 ? mean(extents) : 0));
+
   const layers: Record<"under" | "main" | "over", Drawable[]> = { under: [], main: [], over: [] };
   let labels = "";
   for (const entry of entries) {
@@ -415,7 +467,7 @@ export function graphics3dSvg(box: Box, view: Graphics3dView = {}): string {
         cuboidFaces(entry, frame, at, layer);
         break;
       case "Line3DBox":
-        lines(entry, at, known, layer);
+        lines(entry, at, known, meshBias, layer);
         break;
       case "Point3DBox":
         dots(entry, at, layer);
@@ -428,14 +480,14 @@ export function graphics3dSvg(box: Box, view: Graphics3dView = {}): string {
   }
 
   const flags = axisFlags(o);
-  const axes = flags.some(Boolean) ? axesSvg(cam, flags, frame.range) : { edges: "", labels: "" };
+  const axes = flags.some(Boolean) ? axesSvg(cam, flags, frame.range, o) : { edges: "", labels: "" };
   const body =
     axes.edges +
-    axes.labels +
     labels +
     byDepth(layers.under) +
     byDepth(layers.main) +
     layers.over.map((d) => d.svg).join("") +
+    axes.labels +
     legendSvg(frame.width, o.PlotLegends) +
     titleSvg(frame) +
     hoverSvg(frame, view.hover);
@@ -460,7 +512,7 @@ export interface Graphics3dChrome {
 export function graphics3dChromeOf(frame: Graphics3dFrame, hover?: readonly [number, number]): Graphics3dChrome {
   const { options: o } = frame;
   const flags = axisFlags(o);
-  const axes = flags.some(Boolean) ? axesSvg(frame.cam, flags, frame.range) : { edges: "", labels: "" };
+  const axes = flags.some(Boolean) ? axesSvg(frame.cam, flags, frame.range, o) : { edges: "", labels: "" };
   let labels = "";
   for (const entry of frame.entries) if (entry.node[0] === "InsetBox") labels += insetSvg(entry, frame.at);
   const viewBox = `viewBox="0 0 ${frame.width} ${frame.fullHeight}"`;

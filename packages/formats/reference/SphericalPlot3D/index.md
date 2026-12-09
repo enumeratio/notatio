@@ -7,13 +7,25 @@ names:
   wolframIdentity: true
 options:
   - Axes
+  - AxesLabel
   - BoxRatios
+  - Boxed
+  - ClippingStyle
   - ColorFunction
+  - ColorFunctionScaling
+  - Exclusions
   - Gpu
+  - Lighting
   - Mesh
+  - MeshFunctions
+  - MeshShading
+  - MeshStyle
   - PlotLabel
   - PlotPoints
+  - PlotRange
   - PlotStyle
+  - RegionFunction
+  - ViewPoint
 signatures:
   - call: SphericalPlot3D(...)
     description: A radius given by the polar and azimuthal angles, as a surface.

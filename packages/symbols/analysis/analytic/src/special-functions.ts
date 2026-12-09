@@ -136,8 +136,7 @@ export function declareSpecialFunctions(ce: ComputeEngine): void {
   });
 
   ce.declare("Csgn", {
-    signature: "(number) -> number",
-    broadcastable: true,
+    signature: "(broadcastable<number>) -> number",
     evaluate: (ops) => (ops[0] === undefined ? undefined : evaluateCsgn(ce, ops[0])),
   });
 

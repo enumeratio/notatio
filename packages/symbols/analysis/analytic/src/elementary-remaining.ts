@@ -1,4 +1,4 @@
-import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
+import { isNumber, type Expression, type ComputeEngine } from "@cortex-js/compute-engine";
 import { bigRationalAt, operandsOf, widenSignatureKeepingNative, wrapOperator } from "@notatio/engine";
 import type { EvalOptions } from "@notatio/ce-patches";
 
@@ -241,12 +241,25 @@ function declareTrigToExpInverses(ce: ComputeEngine): void {
           ce.function("Ln", [ce.function("Add", [ce.function("Multiply", [ce.function("Complex", [0, 1]), x]), 1])]),
         ]),
       ]),
-    // arcoth(x) = (1/2)*ln((x+1)/(x-1))
-    Arcoth: (x) =>
-      ce.function("Multiply", [
+    // arcoth(x) = (ln(1 + 1/x) - ln(1 - 1/x))/2 (DLMF 4.37.24): two logarithms, not the log of the
+    // quotient, so the cut [-1, 1] takes the head's sign (x = 1/2 gives -iπ/2, not +iπ/2)
+    Arcoth: (x) => {
+      // A real |x| > 1 is off the cut, where the two logarithms combine to ln((x+1)/(x-1))/2.
+      if (isNumber(x) && x.im === 0 && Math.abs(x.re) > 1) {
+        return ce.function("Multiply", [
+          ce.number([1, 2]),
+          ce.function("Ln", [ce.function("Divide", [ce.function("Add", [x, 1]), ce.function("Add", [x, -1])])]),
+        ]);
+      }
+      const reciprocal = ce.function("Divide", [1, x]);
+      return ce.function("Multiply", [
         ce.number([1, 2]),
-        ce.function("Ln", [ce.function("Divide", [ce.function("Add", [x, 1]), ce.function("Add", [x, -1])])]),
-      ]),
+        ce.function("Subtract", [
+          ce.function("Ln", [ce.function("Add", [1, reciprocal])]),
+          ce.function("Ln", [ce.function("Subtract", [1, reciprocal])]),
+        ]),
+      ]);
+    },
     // arsinh(x) = ln(x + sqrt(x^2 + 1))
     Arsinh: (x) =>
       ce.function("Ln", [ce.function("Add", [x, sqrt(ce, ce.function("Add", [ce.function("Power", [x, 2]), 1]))])]),

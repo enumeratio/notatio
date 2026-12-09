@@ -1,6 +1,7 @@
 import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
 import { operandsOf, symbolNameOf } from "@notatio/engine";
 import { specialFunctionRange } from "./function-range.ts";
+import { symbolicFrequencyPeriod, trigSumPeriod } from "./trig-period.ts";
 
 // The Wolfram `Function*` property family (FunctionDomain, FunctionRange,
 // FunctionMonotonicity, FunctionConvexity, FunctionSign, FunctionInjective,
@@ -107,7 +108,7 @@ function constantValue(expr: Expression): number | undefined {
  * polynomial (an unsupported head, a non-integer or negative exponent, a
  * denominator that itself depends on `x`, or a degree above `MAX_DEGREE`).
  */
-function polyOf(expr: Expression, x: string, depth = 0): number[] | undefined {
+export function polyOf(expr: Expression, x: string, depth = 0): number[] | undefined {
   if (depth > 64) return undefined;
   if (!containsVar(expr, x)) {
     const c = constantValue(expr);
@@ -469,6 +470,39 @@ export function domainOf(
 
 // ---- range --------------------------------------------------------------------------
 
+/**
+ * Range of `k / (A x² + B x + C)` over its real domain, from the denominator's range:
+ * with A > 0 (else negate k and the denominator) it is [v, ∞) minus 0, v = (4AC − B²)/(4A), so
+ *   D = B² − 4AC > 0 (v < 0):  k > 0 gives y ≤ k/v or y > 0;  k < 0 gives y < 0 or y ≥ k/v;
+ *   D = 0:                     y has the sign of k;
+ *   D < 0 (v > 0):             k > 0 gives 0 < y ≤ k/v;  k < 0 gives k/v ≤ y < 0.
+ * The coefficients must be rational so D and k/v are exact integers over integers.
+ */
+function reciprocalQuadraticRange(
+  ce: ComputeEngine,
+  k: number,
+  den: readonly number[],
+  y: string,
+): Expression | undefined {
+  const scaled = integerCoefficients([k, ...trim(den)]);
+  if (scaled === undefined || scaled.length !== 4) return undefined;
+  let [K, C, B, A] = scaled as [number, number, number, number];
+  if (A < 0) [K, C, B, A] = [-K, -C, -B, -A];
+  const D = B * B - 4 * A * C;
+  if (Math.abs(D) > Number.MAX_SAFE_INTEGER || Math.abs(4 * A * K) > Number.MAX_SAFE_INTEGER) return undefined;
+  if (D === 0) return ce.function("Less", K > 0 ? [0, y] : [y, 0]);
+  // k / v = 4 A K / (4 A C − B²) = −4 A K / D
+  const g = ce.function("Divide", [-4 * A * K, D]).evaluate();
+  if (D > 0) {
+    return K > 0
+      ? ce.function("Or", [ce.function("LessEqual", [y, g]), ce.function("Less", [0, y])])
+      : ce.function("Or", [ce.function("Less", [y, 0]), ce.function("LessEqual", [g, y])]);
+  }
+  return K > 0
+    ? ce.function("And", [ce.function("Less", [0, y]), ce.function("LessEqual", [y, g])])
+    : ce.function("And", [ce.function("LessEqual", [g, y]), ce.function("Less", [y, 0])]);
+}
+
 export function rangeOf(ce: ComputeEngine, rec: Recognized, y: string): Expression | undefined {
   switch (rec.tag) {
     case "poly": {
@@ -487,7 +521,7 @@ export function rangeOf(ce: ComputeEngine, rec: Recognized, y: string): Expressi
       const k = rec.num[0]!;
       if (k === 0) return undefined;
       if (degreeOf(rec.den) === 1) return ce.function("Or", [ce.function("Less", [y, 0]), ce.function("Less", [0, y])]);
-      return undefined; // a quadratic denominator's range needs its vertex value too
+      return degreeOf(rec.den) === 2 ? reciprocalQuadraticRange(ce, k, rec.den, y) : undefined;
     }
     case "sqrt": {
       const d = degreeOf(rec.radicand);
@@ -571,6 +605,15 @@ function polySignTrend(coeffs: readonly number[]): Trend | undefined {
   if (d < 0) return 0;
   if (d >= 1 && integerCoefficients(t) === undefined) return undefined;
   if (d % 2 === 1) return "indeterminate";
+  // An even polynomial whose terms all share a sign (x⁴ + 3x²) keeps it: every power is ≥ 0.
+  const nonzero = t.filter((c) => c !== 0);
+  if (
+    d > 2 &&
+    t.every((c, i) => i % 2 === 0 || c === 0) &&
+    (nonzero.every((c) => c > 0) || nonzero.every((c) => c < 0))
+  ) {
+    return t[d]! > 0 ? 1 : -1;
+  }
   const shape = provenShape(t);
   if (shape === undefined) return undefined;
   if (shape.sign === "pos" || shape.sign === "nonneg") return 1;
@@ -1122,7 +1165,21 @@ export function declareFunctionProperties(ce: ComputeEngine): void {
       return meromorphicClass(expr, x) === undefined ? undefined : ce.symbol("True");
     },
   });
-  declareUnary(ce, "FunctionPeriod", (ce_, rec) => periodOf(ce_, rec));
+  ce.declare("FunctionPeriod", {
+    signature: "(expression, symbol) -> expression",
+    lazy: true,
+    evaluate: (ops: readonly Expression[]) => {
+      const [expr, xExpr] = ops;
+      const x = xExpr === undefined ? undefined : symbolNameOf(xExpr);
+      if (expr === undefined || x === undefined) return undefined;
+      const rec = recognize(expr, x);
+      if (rec !== undefined && !(rec.tag === "poly" && degreeOf(rec.coeffs) < 1)) {
+        // Sin/Cos of a·x alone keep their 2π/|a|; sums and products take the lcm route below
+        return periodOf(ce, rec);
+      }
+      return trigSumPeriod(ce, expr, x) ?? symbolicFrequencyPeriod(ce, expr, x);
+    },
+  });
 
   ce.declare("FunctionContinuous", {
     signature: "(expression, symbol, expression?) -> expression",

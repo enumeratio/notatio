@@ -24,7 +24,7 @@ of spirals. <code>LorenzCurve(n)</code> integrates n steps and evaluates to the 
 </template>
 <ClientOnly>
 <graphics-3d-box
-  value='Graphics3D(Line(LorenzCurve(7000)), Azimuth -> 0, Elevation -> 2, Zoom -> 1.15, Caption -> "30 seconds of flow, in the x–z plane")'
+  value='Graphics3D(Line(LorenzCurve(7000)), ViewPoint -> (0, 0.999, 0.035), Zoom -> 1.15, Caption -> "30 seconds of flow, in the x–z plane")'
 />
 </ClientOnly>
 </Story>

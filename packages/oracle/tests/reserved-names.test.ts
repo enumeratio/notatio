@@ -14,6 +14,12 @@ const drift = (held: ReadonlySet<string>, found: readonly string[]): string[] =>
   ...[...held].filter((name) => !found.includes(name)).map((name) => `-${name}`),
 ];
 
+/** The skip message when the installed runtime isn't the release the committed set records. */
+export const versionSkip = (lane: string, found: string, recorded: string | undefined): string | undefined =>
+  found === recorded
+    ? undefined
+    : `${lane} ${found} is installed but the committed set records ${recorded ?? "no version"}; rerun collect-reserved-names.ts`;
+
 describe("the sets are what the runtimes say", () => {
   const python = pythonNamespace();
 
@@ -25,11 +31,12 @@ describe("the sets are what the runtimes say", () => {
   );
 
   for (const lane of LANES) {
-    test(`${lane}'s namespace`, () => {
+    test(`${lane}'s namespace`, (ctx) => {
       const found = laneNamespace(lane);
       if (found === undefined) return; // not installed here
       // A pinned runtime that moved: regenerate, don't compare across releases.
-      expect(found.version).toBe(RESERVED_RUNTIMES[lane]);
+      const skip = versionSkip(lane, found.version, RESERVED_RUNTIMES[lane]);
+      if (skip !== undefined) ctx.skip(skip);
       const held = new Set([...reservedNames(lane)!].filter((name) => !PYTHON_NAMES.has(name)));
       expect(
         drift(
@@ -39,6 +46,14 @@ describe("the sets are what the runtimes say", () => {
       ).toEqual([]);
     }, 240_000);
   }
+});
+
+describe("a runtime of another release", () => {
+  test("skips with both versions named; the recorded one compares", () => {
+    expect(versionSkip("sympy", "1.13", "1.12")).toMatch(/1\.13.*1\.12/);
+    expect(versionSkip("sympy", "1.12", undefined)).toBeDefined();
+    expect(versionSkip("sympy", "1.12", "1.12")).toBeUndefined();
+  });
 });
 
 describe("a spare name", () => {

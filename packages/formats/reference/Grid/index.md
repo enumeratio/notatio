@@ -2,12 +2,12 @@
 name: Grid
 domain: Graphics
 signature: Grid(...)
-summary: Wolfram's own Grid, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+summary: A list of rows laid out as a table.
 names:
   wolframIdentity: true
 signatures:
   - call: Grid(...)
-    description: Wolfram's own Grid, held inert -- the expression is what a worksheet or REPL draws, not something this library computes (see @notatio/formats/src/graphics.ts).
+    description: A list of rows laid out as a table.
     library: enumeratio-formats
     type: (any*) -> any
 ---

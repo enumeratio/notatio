@@ -2,7 +2,7 @@
 name: GeometricTransformation
 domain: Graphics
 signature: GeometricTransformation(g, m)
-summary: "Wolfram's GeometricTransformation, held inert: the primitives g with every point sent through the matrix m, or through [m, v]: the matrix, then a shift."
+summary: "The primitives g with every point sent through the matrix m, or through [m, v]: the matrix, then a shift."
 names:
   wolframIdentity: true
 seeAlso:
@@ -11,7 +11,7 @@ seeAlso:
   - Scale
 signatures:
   - call: GeometricTransformation(g, m)
-    description: "Wolfram's GeometricTransformation, held inert: the primitives g with every point sent through the matrix m, or through [m, v]: the matrix, then a shift."
+    description: "The primitives g with every point sent through the matrix m, or through [m, v]: the matrix, then a shift."
     library: enumeratio-formats
     type: (any*) -> any
 ---

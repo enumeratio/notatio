@@ -17,7 +17,7 @@ attributes:
   - HoldAll
 ---
 
-- Maps compute-engine's own operator flags to the closest genuine Wolfram attribute name, and no further: $associative \to Flat$, $lazy \to HoldAll$, $broadcastable \to Listable$, $commutative \to Orderless$.
+- Maps compute-engine's own operator flags to the closest genuine Wolfram attribute name, and no further: $associative \to Flat$, $lazy \to HoldAll$, $mapsEveryOperand \to Listable$, $commutative \to Orderless$.
 - Compute-engine's `idempotent` and `involution` flags are deliberately excluded: real algebraic properties it tracks for pattern matching, but not Wolfram `Attributes` names — Wolfram has no such entries, so reporting them would claim a fact that doesn't exist.
 - `HoldAll` for `lazy` is an approximation: compute-engine's `lazy` means "operands arrive unevaluated", the effect of Wolfram's `HoldAll` without distinguishing it from `HoldFirst`/`HoldRest`/`HoldAllComplete`.
 - `Protected` is reported for every head we declare — compute-engine's own and every package's — and for no symbol of your own. Nothing sets or clears it: [[SetAttributes]] and [[ClearAttributes]] refuse on a protected head.

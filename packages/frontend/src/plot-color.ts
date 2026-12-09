@@ -24,6 +24,22 @@ export interface ColorOptions {
 
 export const DEFAULT_DISCRETE = "tableau10";
 
+/**
+ * A color at a position `t` in [0, 1] of the plot's values, `value` itself: `place`'s, or what `colorFunction` makes
+ * of them (a color, or a number placed on the gradient, clamped to 0..1; none where it has no value).
+ */
+export function colorAtValue(
+  place: (t: number) => string,
+  colorFunction?: (scaled: readonly number[], raw: readonly number[]) => string | number | undefined,
+): (t: number, value: number) => string {
+  if (colorFunction === undefined) return place;
+  return (t, value) => {
+    const chosen = colorFunction([t], [value]);
+    if (typeof chosen === "string") return chosen;
+    return place(chosen !== undefined && Number.isFinite(chosen) ? Math.max(0, Math.min(1, chosen)) : t);
+  };
+}
+
 /** The gradient a name picks, ignoring case; `fallback` for an empty or unknown name. */
 export function gradientName(name: string | undefined, fallback: string = DEFAULT_GRADIENT): string {
   const wanted = name?.trim().toLowerCase();

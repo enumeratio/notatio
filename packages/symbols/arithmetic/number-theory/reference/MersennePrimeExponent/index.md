@@ -7,7 +7,7 @@ signatures:
   - call: MersennePrimeExponent(n)
     description: the $n$th known Mersenne prime's exponent
     library: enumeratio-number-theory
-    type: (integer) -> integer
+    type: (broadcastable<integer>) -> integer
 seeAlso:
   - PerfectNumber
   - IsPrime
