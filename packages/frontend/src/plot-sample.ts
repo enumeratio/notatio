@@ -30,7 +30,7 @@ import { heightFaceColors } from "./height-color.ts";
 import { functionNamesOf } from "@notatio/formats/graphics-options";
 import { type ColorAt, type NameAt, colorOfHead, pointFunctionOf } from "./point-function.ts";
 import { meshSettingOf, parametricSurfaceBox, type SurfaceGrids, type SurfaceOptions } from "./parametric-surface.ts";
-import { type PolarPoint, samplePolar } from "./polarplot.ts";
+import { type PolarPoint, samplePolarAdaptive } from "./polarplot.ts";
 import { sampleSpaceCurve } from "./space-curve.ts";
 import { type Exclusions, type PlotWindow, plotSeriesIn } from "./plot.ts";
 import type { Primitive } from "./primitives.ts";
@@ -235,8 +235,11 @@ export function curvesOf(
 export interface PolarCurves {
   readonly radii: readonly ((theta: number) => number)[];
   readonly range: readonly [number, number];
-  /** Samples a curve takes over the whole range. */
+  /** Samples a curve starts with over the whole range (`PlotPoints`). */
   readonly count: number;
+  /** `MaxRecursion`, and whether the samples are halved where the curve bends at all. */
+  readonly maxRecursion?: number;
+  readonly adaptive: boolean;
 }
 
 /**
@@ -262,15 +265,19 @@ export function polarCurvesOf(
     }),
     range: spanOf(settings["trange"]) ?? [0, 2 * Math.PI],
     count: polarSampleCount(settings),
+    adaptive: settings["adaptive"] !== "false",
+    ...(settings["max-recursion"] !== undefined &&
+      Number.isInteger(Number(settings["max-recursion"])) && { maxRecursion: Number(settings["max-recursion"]) }),
   };
 }
 
+/** A polar plot's curves sampled over the whole range, as `Plot` samples its own. */
+export const polarSamplesOf = ({ radii, range, count, adaptive, maxRecursion }: PolarCurves): PolarPoint[][] =>
+  radii.map((radius) => samplePolarAdaptive(radius, range[0], range[1], count, { adaptive, maxRecursion }));
+
 /** A polar plot of an expression as a `GraphicsBox`, every curve sampled over the whole range. */
-export const polarBoxOfCurves = (settings: PlotSettings, { radii, range, count }: PolarCurves): Box =>
-  polarBoxOfSettings(
-    settings,
-    radii.map((radius): PolarPoint[] => samplePolar(radius, range[0], range[1], count)),
-  );
+export const polarBoxOfCurves = (settings: PlotSettings, curves: PolarCurves): Box =>
+  polarBoxOfSettings(settings, polarSamplesOf(curves));
 
 /** How a figure is looked at: the wildcards' values, a zoomed window, and what reads its marks. */
 export interface FigureView {

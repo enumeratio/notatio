@@ -12,7 +12,7 @@ import { declaredEngine } from "../../reference/scripts/engines.ts";
 import { boxOfExample } from "../scripts/example-boxes.ts";
 import { plainJson } from "../src/graphics-rules.ts";
 import { optionIssuesOf } from "../src/symbols.ts";
-import { polarPlotBox, samplePolar } from "../src/polarplot.ts";
+import { polarPlotBox, samplePolar, samplePolarAdaptive } from "../src/polarplot.ts";
 
 const cardioid = samplePolar((t) => 1 + Math.cos(t), 0, 2 * Math.PI, 240);
 const box = (settings: Record<string, string> = {}, extra = {}): BoxNode =>
@@ -202,4 +202,29 @@ test("a zoomed view's window is the plot's window", () => {
     [1.5, 2],
     [-0.2, 0.2],
   ]);
+});
+
+test("a polar curve is refined where it bends, as Plot's is, and PlotPoints sets the start", () => {
+  const rose = (t: number): number => Math.cos(4 * t);
+  const coarse = samplePolar(rose, 0, 2 * Math.PI, 20);
+  const refined = samplePolarAdaptive(rose, 0, 2 * Math.PI, 20);
+  expect(refined.length).toBeGreaterThan(coarse.length);
+  expect(samplePolarAdaptive(rose, 0, 2 * Math.PI, 20, { maxRecursion: 0 })).toEqual(coarse);
+  expect(samplePolarAdaptive(rose, 0, 2 * Math.PI, 20, { adaptive: false })).toEqual(coarse);
+  // A circle bends evenly and needs no more than the start.
+  expect(samplePolarAdaptive(() => 1, 0, 2 * Math.PI, 200).length).toBeLessThanOrEqual(400);
+});
+
+test("a list of points is padded as ListPlot's window is, so a dot at the edge is whole", () => {
+  const points = [
+    { theta: 0, r: 1 },
+    { theta: Math.PI / 2, r: 2 },
+    { theta: Math.PI, r: 3 },
+  ];
+  const [[x0, x1]] = optionsOfBox(polarBoxOfSettings({}, [points], { listed: true }) as BoxNode)
+    .PlotRange as number[][];
+  expect(x0).toBeLessThan(-3);
+  expect(x1).toBeGreaterThan(1);
+  const [[c0]] = optionsOfBox(polarBoxOfSettings({}, [points]) as BoxNode).PlotRange as number[][];
+  expect(c0).toBeCloseTo(-3, 6);
 });

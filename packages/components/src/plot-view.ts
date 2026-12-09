@@ -55,7 +55,7 @@ import {
   renderChart,
   renderDiagram,
   renderPlot,
-  samplePolar,
+  polarSamplesOf,
   samplePolarIn,
   spanOf,
   vectorBoxOfData,
@@ -529,7 +529,7 @@ export class PlotView {
       if ("unbound" in curves || "failed" in curves) return this.#say(curves);
       radii = curves.radii;
       range = curves.range;
-      whole = radii.map((radius) => samplePolar(radius, range[0], range[1], curves.count));
+      whole = polarSamplesOf(curves);
     }
     const listed = head === "ListPolarPlot" ? { listed: true } : {};
     this.#field = true;

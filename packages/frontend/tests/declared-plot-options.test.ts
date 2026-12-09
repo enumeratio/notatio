@@ -131,7 +131,7 @@ const PROBES: Readonly<Record<string, Probe>> = {
   },
   PolarPlot: {
     call: "PolarPlot(1 + Sin(t), (t, 0, 6))",
-    options: { ...POLAR_FRAME, Filled: "True", PlotPoints: "10" },
+    options: { ...POLAR_FRAME, Filled: "True", MaxRecursion: "0", PlotPoints: "10" },
   },
   VectorPlot: {
     call: "VectorPlot((x, -y), (x, -2, 2), (y, -2, 2))",

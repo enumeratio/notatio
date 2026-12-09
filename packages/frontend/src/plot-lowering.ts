@@ -596,10 +596,17 @@ const polarGridListOf = (text: string | undefined): PolarGridSpec | undefined =>
 export function polarOptionsOf(
   settings: PlotSettings,
   window?: { readonly x: readonly [number, number]; readonly y?: readonly [number, number] },
+  listed = false,
 ): PolarPlotOptions {
   const polarAxes = on(settings["polar-axes"]);
+  // A curve's window is its own extent; a list of points is padded as `ListPlot`'s is, so a dot at the edge is whole.
   // `PolarAxes -> True` stands in for the Cartesian axes (the kernel's `Axes -> False`) unless `Axes` is given.
-  const own = { aspect: "auto", "range-padding": "0", ...(polarAxes && { axes: "false" }), ...settings };
+  const own = {
+    aspect: "auto",
+    ...(!listed && { "range-padding": "0" }),
+    ...(polarAxes && { axes: "false" }),
+    ...settings,
+  };
   const [angles, radii] = [
     polarGridListOf(settings["polar-grid-angles"]),
     polarGridListOf(settings["polar-grid-radii"]),
@@ -641,7 +648,7 @@ export function polarBoxOfSettings(
     ),
   ];
   const { window, ...rest } = extra;
-  return polarPlotBox(curves, { ...polarOptionsOf(settings, window), ...rest, notes });
+  return polarPlotBox(curves, { ...polarOptionsOf(settings, window, rest.listed), ...rest, notes });
 }
 
 /** Whether a `GraphicsBox` is a plot still to be sampled, and the expression it holds. */

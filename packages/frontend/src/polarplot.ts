@@ -9,7 +9,7 @@ import { type Box, type BoxNode, graphics, optionsOfBox } from "@notatio/boxes";
 import type { GraphicsLook } from "./directives.ts";
 import { label, type PlotOptions, type PlotPoint, type PlotSeries, plotBox } from "./plot-box.ts";
 import { categoryColors, plotPalette } from "./plot-color.ts";
-import { budgeted, runsThrough, samplesFor } from "./plot.ts";
+import { adaptiveParam, budgeted, MAX_RECURSION, runsThrough, samplesFor } from "./plot.ts";
 import type { Point, Primitive } from "./primitives.ts";
 
 const AXIS = "var(--notatio-border, var(--vp-c-divider, currentColor))";
@@ -33,14 +33,49 @@ export function samplePolar(f: (theta: number) => number, t0: number, t1: number
   const count = Math.max(2, Math.round(n));
   return Array.from({ length: count }, (_, i) => {
     const theta = t0 + ((t1 - t0) * i) / (count - 1);
-    let r: number;
-    try {
-      r = f(theta);
-    } catch {
-      r = Number.NaN;
-    }
-    return { theta, r: typeof r === "number" ? r : Number.NaN };
+    return { theta, r: radiusAt(f, theta) };
   });
+}
+
+/** `f(theta)`, NaN where it throws or is not a number. */
+function radiusAt(f: (theta: number) => number, theta: number): number {
+  try {
+    const r = f(theta);
+    return typeof r === "number" ? r : Number.NaN;
+  } catch {
+    return Number.NaN;
+  }
+}
+
+/**
+ * `samplePolar` as `Plot` samples: `count` even angles, then halved (to `maxRecursion` times, `Plot`'s
+ * default when left out) wherever the curve bends in the plane; `adaptive` off is the even samples alone.
+ */
+export function samplePolarAdaptive(
+  f: (theta: number) => number,
+  t0: number,
+  t1: number,
+  count: number,
+  { adaptive = true, maxRecursion }: { adaptive?: boolean; maxRecursion?: number } = {},
+): PolarPoint[] {
+  if (!adaptive) return samplePolar(f, t0, t1, count);
+  // `adaptiveParam` calls `f` once per angle, so the radii seen are the points it returns.
+  const radii = new Map<number, number>();
+  adaptiveParam(
+    (theta) => {
+      const r = radiusAt(f, theta);
+      radii.set(theta, r);
+      const c = polarToCartesian(theta, r);
+      return [c.x, c.y];
+    },
+    t0,
+    t1,
+    {
+      init: Math.max(2, Math.round(count)),
+      ...(maxRecursion !== undefined && { maxDepth: Math.min(MAX_RECURSION, maxRecursion) }),
+    },
+  );
+  return [...radii].toSorted((a, b) => a[0] - b[0]).map(([theta, r]) => ({ theta, r }));
 }
 
 /** The square of the plane a zoomed polar plot samples over. */

@@ -1188,7 +1188,7 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     head: "PolarPlot",
     tag: "graphics-box",
     attributes: (ops) => oneVariable(ops, { value: "expr", variable: "tvar", range: "trange" }),
-    options: { ...CURVE_OPTIONS, ...POLAR_GRID_OPTIONS, Filled: "filled", PlotPoints: "n" },
+    options: { ...CURVE_OPTIONS, ...POLAR_GRID_OPTIONS, Filled: "filled", MaxRecursion: maxRecursion, PlotPoints: "n" },
     closed: true,
   },
   {
