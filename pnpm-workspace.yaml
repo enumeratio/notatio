@@ -38,4 +38,4 @@ allowBuilds:
   "@parcel/watcher": false
   esbuild: false
 minimumReleaseAgeExclude:
-  - "@cortex-js/compute-engine@0.213.0 || 0.215.0"
+  - "@cortex-js/compute-engine@0.215.0 || 0.216.0"
