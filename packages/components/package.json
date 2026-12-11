@@ -45,7 +45,7 @@
     "mathlive": "^0.110.0"
   },
   "devDependencies": {
-    "@cortex-js/compute-engine": "^0.215.0",
+    "@cortex-js/compute-engine": "^0.217.1",
     "@notatio/combinatorics": "workspace:*",
     "@notatio/config": "workspace:*",
     "@notatio/entry": "workspace:*",
@@ -55,7 +55,7 @@
     "vite-plus": "catalog:"
   },
   "peerDependencies": {
-    "@cortex-js/compute-engine": "^0.215.0"
+    "@cortex-js/compute-engine": "^0.217.1"
   },
   "enumeratio": {
     "layer": "presentation",
