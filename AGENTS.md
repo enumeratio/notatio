@@ -163,6 +163,12 @@ so a page reads the same on GitHub and on the site.
   `Claude-Session` or other trailers, no "Generated with Claude Code" line, no session link,
   no `---` footer. This overrides any default attribution a tool or harness asks for — a
   subagent or spawned session included, so pass this rule on in any prompt you write for one.
+- **Land through a PR; never push to `main` and never force it** (a direct push skips the required checks).
+  GitHub's squash merge appends `Co-authored-by`, so merge with an explicit clean `--body`.
+- **Fewer, bigger PRs.** CI is slow: fold follow-ups into the next PR rather than opening one per fix.
+- **Nothing public names the maintainer or their machines.** Before the first push of a branch, grep the staged
+  files and `git log -p`; rewrite unpushed history if needed.
+- **No npm publishing** until the maintainer says the package set is ready; consume packages locally.
 
 ## Testing
 
@@ -187,6 +193,14 @@ so a page reads the same on GitHub and on the site.
   takes a small budget by default and its full one under `DEEP_TESTS=1`, which `nightly.yml`'s
   `deep-tests-*` jobs set (give the package a filter in one of them). Keep the important cases in the
   standard run as fixed examples, not left to the sample. Don't just raise a timeout.
+- **Reference pins: keep, correct or retire is your call** — but never rewrite `expected`/`known` just to pass.
+- **Browser tests assert correct behavior** after a real look at the page. Never pin broken behavior; mark it
+  `test.fail` with an issue ID.
+- **compute-engine PR builders run targeted tests only**, with explicit file paths (never `--testPathPatterns`);
+  one full suite per batch before posting.
+- **Before saying "no Wolfram counterpart"**, check the Function Repository (`ResourceFunction`) and built-in
+  analogs (`FiniteField` etc.).
+- **FindStat data is facts**: credit FindStat as the source.
 
 ## Generated from our own sources
 
@@ -278,3 +292,13 @@ kernel, the network or hand curation stays committed.
   then builds and runs every package's tests as the nightly does. It keeps one rolling issue labelled
   `ce-main`: the commit, the range since the last green run, the failing tests; closed when green. The
   engine's version-pin test (`tests/ce-internals.test.ts`) skips there (`COMPUTE_ENGINE_MAIN=1`); the rule tests in it still run.
+
+## Working here
+
+- Lanes run on the maintainer's workstation; build machines only build. Process: the wiki's Lanes page.
+- `preview_start` runs in the project root, not the worktree: start vitepress from the worktree yourself, then
+  kill it when done.
+- Probe and sweep lanes commit their driver under `scripts/`. Before removing a probe worktree, copy any untracked
+  scratch out.
+- Visualizations go in the docs site, not in claude.ai artifacts.
+- After landing user-visible work, add a REVIEW backlog item with a precise anchor link.
