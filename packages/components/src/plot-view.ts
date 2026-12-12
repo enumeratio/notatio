@@ -337,6 +337,7 @@ export class PlotView {
     this.#shader = undefined;
     this.#resized?.disconnect();
     this.#resized = undefined;
+    this.host.removeAttribute("data-drawn");
   }
 
   /** Forget how to resample: the plot is no longer one the reader can zoom. */
@@ -780,7 +781,8 @@ export class PlotView {
         shader.params.map((name) => Number(this.host.bindings?.[name])),
         { ...shader.paints, width: shader.paints.width * scale },
       );
-    // A lost context: the box draws the plot from here on.
+    if (drawn) this.host.toggleAttribute("data-drawn", true);
+    // A lost context: the box draws the plot from here on, and sets `data-drawn` as it does.
     if (!drawn && this.#shader === shader) {
       this.#shader = undefined;
       this.#redo?.(this.#window);
@@ -806,16 +808,19 @@ export class PlotView {
     this.#svg = rendered.svg;
     this.#xAt = rendered.xAt;
     this.#frame = rendered.frame;
-    this.#finish();
+    // A shader's plot has drawn only once `#paint` has copied its canvas.
+    this.#finish(this.#shader === undefined);
     if (this.#shader === undefined) return;
     this.#canvas ??= Object.assign(document.createElement("canvas"), { className: "graphics-box-field" });
     // Once the element has rendered the frame the canvas is laid over.
     void Promise.resolve(this.host.updateComplete).then(() => this.#paint());
   }
 
-  #finish(): void {
-    // What the build drew for this plot gives way (`data-rendered`).
+  #finish(drawn = true): void {
+    // What the build drew for this plot gives way (`data-rendered`); `data-drawn` follows once its pixels are
+    // there, which a WebGL plot's canvas copy makes later than the SVG.
     this.host.toggleAttribute("data-rendered", true);
+    if (drawn) this.host.toggleAttribute("data-drawn", true);
     this.host.requestUpdate();
     // Overlays reposition on the new geometry.
     this.host.dispatchEvent(new CustomEvent("graphics-box-render"));
