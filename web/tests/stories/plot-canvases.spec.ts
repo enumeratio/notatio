@@ -30,7 +30,7 @@ async function stage(page: Page, values: string[]): Promise<Locator> {
   // A cold dev server may reload the page once while it optimizes the plot's modules, which drops the cards: write them again.
   await expect(async () => {
     await page.evaluate(write, values);
-    await expect(cards.locator("graphics-box[data-rendered]")).toHaveCount(values.length, { timeout: 30_000 });
+    await expect(cards.locator("graphics-box[data-drawn]")).toHaveCount(values.length, { timeout: 30_000 });
   }).toPass();
   return cards;
 }
