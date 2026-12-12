@@ -329,6 +329,13 @@ test("a scatter draws one marker per point, exactly projected", () => {
   ]);
 });
 
+test("points colored by the gradient keep contrast with the page; a fixed color is drawn as given", () => {
+  const fills = (svg: string): string[] => [...svg.matchAll(/<circle[^>]* fill="([^"]+)"/g)].map(([, f]) => f!);
+  const pts = [P(0, 0, 0), P(1, 1, 1)];
+  expect(fills(scatter(pts, { axes: false }, flat))).toEqual(["#440154", "#fde725"].map(onPage));
+  expect(fills(scatter(pts, { axes: false, color: "#ff8800" }, flat))).toEqual(["#ff8800", "#ff8800"]);
+});
+
 test("depth cueing shrinks and fades the farthest marker", () => {
   const radii = (s: string): number[] => [...s.matchAll(/ r="([\d.]+)"/g)].map(([, r]) => Number(r));
   const s = scatter([P(0, 0, 0), P(0, 1, 0)], { axes: false, size: 4 }, flat);

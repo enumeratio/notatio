@@ -502,7 +502,12 @@ export interface BarOptions extends Graphics3dOptions {
    * Where the columns and rows sit in data coordinates (evenly spaced): each bar is centred on its place and
    * the frame's x and y axes are data axes, in place of unit cells with category labels.
    */
-  places?: { readonly xs: readonly number[]; readonly ys: readonly number[] };
+  places?: {
+    readonly xs: readonly number[];
+    readonly ys: readonly number[];
+    /** The spacing of the x and y places where they are not 1 and a side has one place only to say it by. */
+    readonly steps?: readonly [number, number];
+  };
 }
 
 /**
@@ -525,13 +530,17 @@ export function barChart3dBox(matrix: Grid, o: BarOptions = {}): Box {
   const gradient = gradientOf(o);
   const gap = Math.max(0, Math.min(0.9, o.gap ?? 0.2));
   const { places } = o;
-  const pitch = (axis: readonly number[] | undefined): number =>
-    axis !== undefined && axis.length > 1 ? axis[1]! - axis[0]! : 1;
+  const pitch = (axis: readonly number[] | undefined, step: number | undefined): number =>
+    axis !== undefined && axis.length > 1 ? axis[1]! - axis[0]! : (step ?? 1);
   // Cell `k` of a side spans [at(k), at(k + 1)]: the unit square's share, or centred on its place.
-  const side = (axis: readonly number[] | undefined, count: number): ((k: number) => number) =>
-    axis === undefined ? (k) => k / count : (k) => axis[0]! + (k - 0.5) * pitch(axis);
-  const atX = side(places?.xs, nx);
-  const atY = side(places?.ys, ny);
+  const side = (
+    axis: readonly number[] | undefined,
+    step: number | undefined,
+    count: number,
+  ): ((k: number) => number) =>
+    axis === undefined ? (k) => k / count : (k) => axis[0]! + (k - 0.5) * pitch(axis, step);
+  const atX = side(places?.xs, places?.steps?.[0], nx);
+  const atY = side(places?.ys, places?.steps?.[1], ny);
   const frameOf = (at: (k: number) => number, count: number): Range => [at(0), at(count)];
   const inset0 = gap / 2;
   // Bars stand on z = 0 where the data straddles it, and hang below it when negative.
