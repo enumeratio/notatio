@@ -91,6 +91,7 @@ compile-exact	DesarrangementTableauCount@IntegerPartition	05390e83a574d812abacaf
 compile-exact	DescentWordFiberSize@Permutation	8eddffbde9a4ef860880056f	cfec607b0ace64fa5fc3c46b	agrees	5.56
 compile-exact	DescentWordPreimageCount@BinaryWord	f1e0bff19f2e929d1d3ff7c4	971c338a5d9eda7d3d931d2b	agrees	1.55
 compile-exact	DiagonalHookLengthProduct@IntegerPartition	46e2fb130d275b2732687285	e0d56630c9c4ee9c4ca1372e	agrees	1.13
+compile-exact	DiagramPosetLinearExtensionCount@IntegerPartition	aaa7381ad857cb219145c892	48c757dc81f9eefd9b2dac5e	agrees	2.38
 compile-exact	DownStepHeightProduct@DyckPath	5b6de70c702956edb1f8b350	531d277e99fd2bdda06a65f3	agrees	0.49
 compile-exact	DualImmaculateMonomialColumnSum@IntegerComposition	ecda6ca4a77ee05e8647d93c	c68d326f84e17bed50ff38c1	agrees	66.7
 compile-exact	ElementarySymmetricFunctionAtOne@IntegerPartition	1de89a0ca6dc2c7c1e12148a	a61d4b87142d387c50be3f65	agrees	0.84
@@ -109,6 +110,7 @@ compile-exact	MaximalRookPlacementCount@IntegerPartition	6400666e1c417d9abfbcacc
 compile-exact	MinimalStarTranspositionFactorizationCount@Permutation	3f1fdf957dc286a634e046bf	e205f55574676d0918c9c4da	agrees	4.09
 compile-exact	MonotoneHurwitzNumber@IntegerPartition	efd62d1753b0acd69303ebc6	decea4f74b60babb64e67a1e	agrees	2.04
 compile-exact	MultinomialOfParts@IntegerPartition	57a586c8028d501cbf40081f	68863e3ef39d889196091cc4	agrees	0.49
+compile-exact	MultipartitionCount@IntegerPartition	cda88f8efd6687855135d6ea	93e1eb549ebf5f5cd9a94048	agrees	7.14
 compile-exact	MultiplicityFactorialProduct@IntegerPartition	51c4744bd82c7dff5dcccc8d	a95e8838b6a8311da09c6df4	agrees	0.81
 compile-exact	NecklaceCount@IntegerPartition	4630a60f83510aee4e263f63	bd75075cfca7cfe0d920493c	agrees	2.07
 compile-exact	NorthStepOrderingCount@DyckPath	87fb685fd4f8527c8dc547c7	c4da479cb7be13b4b6ac15a5	agrees	1.31
@@ -154,7 +156,7 @@ compile-families	AlternatingPermutations	6ab1f66a1d61b831290d7c69	554888c332b3b6
 compile-families	AlternatingSignMatrices	1c325246592b92017d75bc63	0e6b9f3b85097037fad38b60	agrees	1.92
 compile-families	Arrangements	7163f5023c9663f3daea6af2	3eb759bcdfa7d36f67eec0e0	agrees	0.53
 compile-families	Arrangements (BigInt)	56dc414835332ffd8e6812f0	3eb759bcdfa7d36f67eec0e0	agrees	1.21
-compile-families	AscentSequences	940a13605d06dd3a3c6a5647	a945cfe29c800dde37ec3ca2	agrees	0.73
+compile-families	AscentSequences	bf6ae10e5fab6ea7175af7f6	a945cfe29c800dde37ec3ca2	agrees	0.58
 compile-families	BallotSequences	f2edf95abacab787e1d989b0	0284f098977b781a0a2830d5	agrees	0.47
 compile-families	BallotSequences (BigInt)	b97be5417bd1066020b252d4	0284f098977b781a0a2830d5	agrees	3.14
 compile-families	BellNumbers	cd0886ab9a0407941cbcd2dd	656a9a86c56bb99b614ea590	agrees	4.36
@@ -795,8 +797,10 @@ compile-lattice-paths	WeaklyAboveDyckPathCount@DyckPath	96ba218418da8068fa5fdc63
 compile-lattice-paths	WeaklyAboveLatticePathCount@DyckPath	e498a82f4794e1ad167a3b29	e08780b6b35f266a180454bf	agrees	2.34
 compile-lattice-paths	WeaklyBelowDyckPathCount@DyckPath	a62dc6c91b3d66b72ab9ab11	dd2981ff03b04baa11d2f0b9	agrees	1.46
 compile-maps	AlternatingComplement@binary_word	503a97f1294b0b55c0eb9101	aba2d967a86b25e80fe5ca6e	agrees	0.23
+compile-maps	AlternatingSignMatrix@dyck_path	294108bfb2c5b5be170d9c31	4102380fe35984b36e657850	agrees	1.45
 compile-maps	AlternatingSignMatrix@permutation	780661aefd3a5b12f9ab5b4d	acdbab77738d5f4ab77529f1	agrees	1.56
 compile-maps	ArcRepresentation@set_partition	4c0dc689c436228dfc383d20	822d545f10b0862a39a5c40e	agrees	3.6
+compile-maps	AssociatedStandardTableau@set_partition	a05f529f78b285786a2aab52	b2c96e57d4f03ac50a543bc1	agrees	1.31
 compile-maps	Avoiding132Permutation@binary_tree (flat)	a178dcebfc9e4d1730e0392d	0848b68fb84daa2dfee926ef	agrees	0.36
 compile-maps	Avoiding312Permutation@binary_tree (flat)	7aeac3c4365ae1f4cc3be19b	f1757838f2f0580894106c54	agrees	0.34
 compile-maps	Avoiding312Permutation@dyck_path	9a3da022d14d2e2bd80eb1a1	76a1d43f253a7c029266292c	agrees	2.12
@@ -816,9 +820,12 @@ compile-maps	BlockSizePartition@set_partition	69999f950b73367d8c3d7ba3	b6839a792
 compile-maps	BouncePath@dyck_path	7380546c452f7897e12a645a	857c8b45babc6cb129aadbf9	agrees	2.08
 compile-maps	BulgarianSolitaire@integer_partition	f4119343515095face34ad34	eb8ca49098a025ad150d9138	agrees	0.49
 compile-maps	CactusEvacuation@permutation	18e1cdbbdfab099bdc7e79af	2df11f8f1cd08ba0b6e83dff	agrees	125.42
+compile-maps	CallanSwitch@set_partition	ef462c1ac787b01fa602b878	6ae5e021c03e0c81fb1a63ee	agrees	1.38
 compile-maps	CanonicalGraph@labeled_graph	195439b811e702d421744fb6	0c69ee70a7aa1ffab1d9b151	agrees	50.43
 compile-maps	CanonicalPoset@poset	72e32ad6649079ab4a45d2ed	6bfe4c2a5f7305c53dbb02ab	agrees	24.83
 compile-maps	CarPermutation@parking_function	50e13772731dea074d98ee70	5cf500772b4f062faf1cb8f6	agrees	0.37
+compile-maps	Catabolism@semistandard_tableau	fa3950e236a4d272f68db572	c3a844833085081bca334381	agrees	4.88
+compile-maps	Catabolism@standard_tableau	1b2e90f51a98251c40711317	d4ec9eb009c52e0c91eab2e4	agrees	3.01
 compile-maps	Catalanization@permutation	af9a939688b1c414424e9a45	9cff556d671a3ec7567981d5	agrees	1.15
 compile-maps	CliqueSizePartition@labeled_graph	b984d0f4071d40c9dd0380bf	89a4b328968f8ae6e7b12903	agrees	9.82
 compile-maps	ClockwiseRotation@alternating_sign_matrix	89fbe591030ff950d0a6fbf2	39355e201ba48d6fa264a72e	agrees	0.39
@@ -845,6 +852,8 @@ compile-maps	CounterclockwiseTriangulationRotation@dyck_path	013b3bb2516ff3cc0cb
 compile-maps	CutOutPartition@dyck_path	359996b0a1e229595787b2a1	8774fca79089a77f3e185035	agrees	0.84
 compile-maps	CutWord@composition	f5b523f7499e51870d2ece5f	02ce4ca17ab8533f16507aed	agrees	0.22
 compile-maps	CycleAsOneLineNotation@permutation	ad0321f2b1da31f4e05124b5	02317f115aa56ab35d90f587	agrees	5.95
+compile-maps	CycleDecomposition@permutation	df846ace009cbaca4e496ec9	a0bf9b61d8e600915c59aa3d	agrees	1.62
+compile-maps	CyclePartition@permutation	854552e9a4ad60e1154ba6a8	3daccc8aea4a56cd7180a7b9	agrees	1.37
 compile-maps	CycleType@permutation	ef4aab2a9c723e3be9abf6de	9970605a2dbec411c05d2a29	agrees	6.3
 compile-maps	CyclicShift@binary_word	70ecc02770c850099826d9ea	437c80a4bfcecb86279c92b4	agrees	0.21
 compile-maps	CyclicShift@composition	78946a5e50355070e6265145	d816a3df96deb643e68f10b3	agrees	0.1
@@ -866,6 +875,7 @@ compile-maps	DescentWord@permutation	a3d83d229a140b38279ab37c	a4ee65125ce95cb996
 compile-maps	DexComposition@permutation	e2ecb033e5174dd6c616993b	d6f518d3f177fcbd9d358183	agrees	2.09
 compile-maps	DiagonalHeightDyckPath@alternating_sign_matrix	57d1642dea9507a98b02d98e	fad913b72c2c32c7c88abe35	agrees	1.09
 compile-maps	DominatingPartition@skew_partition	b7c6e5520206a6918eaad0cb	c896afd2796843ae60c4f651	agrees	0.69
+compile-maps	DualMajorIndexToIntertwining@set_partition	054359600ee0d2e362ef486e	7f2f97e14b193987051741ea	agrees	2.3
 compile-maps	DyckPath@alternating_sign_matrix	81f5a4abe4b14567e4fbc581	e477cd68756bdd37870d543b	agrees	3.07
 compile-maps	DyckPath@ordered_tree (flat)	86100fb7d7678ab1cd563120	86108f1eb150e6465b2626fb	agrees	0.62
 compile-maps	DyckPath@perfect_matching	fb06a005fae08248baae9eef	a68895db33085eecdbc32494	agrees	0.41
@@ -882,6 +892,8 @@ compile-maps	FoataInversionsToMajor@permutation	1d3263b2ae910c60e8bccffa	ef214c6
 compile-maps	FoataMajorToInversions@binary_word	41dfb68d45c8ace13f95506f	3d97a5ebb4b20abff936fdf7	agrees	2.83
 compile-maps	FoataMajorToInversions@composition	f548936ee4590e89f081c1be	667b42eb57b9884acc6879d1	agrees	0.85
 compile-maps	FoataMajorToInversions@permutation	21d1be5d691e2b46d851d011	730eacba4d1cd1999cc3c86c	agrees	11.92
+compile-maps	GelfandTsetlinPattern@semistandard_tableau	157589561cf7c5fe92c74d3b	5446b3500ee608020a6b2e9c	agrees	0.51
+compile-maps	GelfandTsetlinPattern@standard_tableau	e63e925f7d1b8ea9b0548adf	c1b5cdb296726207ce7cc9d4	agrees	0.35
 compile-maps	GlaisherFranklin@integer_partition	da9a6b9e6ad3c5ebc609babe	0e55a8d364a7773455d2625e	agrees	2.45
 compile-maps	GrayNext@binary_word	d10ff01ec5d8f8451b93d219	6f2dfc27e88e25f8dc8d2f89	agrees	0.58
 compile-maps	GrayPrevious@binary_word	c344dc01bd2b295267c8781b	4cdfb5471f5b63e50a7bb0e7	agrees	0.5
@@ -892,6 +904,7 @@ compile-maps	IncreasingRotation@set_partition	53e59031196ff391c630c9c2	0c04ec127
 compile-maps	InitialTableau@integer_partition	9c1534ec54ac22d8e4045914	c82511d06facde88c1336c32	agrees	1.19
 compile-maps	IntegerComposition@binary_word	aab0942bfcef46982f96561b	c245b19743e2b7cc65fc5c99	agrees	0.37
 compile-maps	IntegerPartition@plane_partition	d07487e61dcffdfbd24f536a	710e4d744a325d8deb4ca956	agrees	0.08
+compile-maps	IntertwiningToDualMajorIndex@set_partition	60caf3441507d6843857a5d6	dc90045111ad27cbd55cf385	agrees	2.42
 compile-maps	Inverse@permutation	c4445794a763443c9c8a5663	2591d5f55a04cb78bbf7d8ed	agrees	0.24
 compile-maps	Inverse@signed_permutation	f16bf205eaa722ee2f1904ab	425839a27064a5efd764cb06	agrees	0.25
 compile-maps	InverseAfterComplementAfterReverse@permutation (composition)	b15628fcff2571d286277135	067e1fa0191bd3a8ad50494d	agrees	0.82
@@ -909,6 +922,7 @@ compile-maps	InverseKrewerasComplement@dyck_path	3a3ec9d43359d0e3c556f128	46a2c2
 compile-maps	InverseKrewerasComplement@permutation	aea47c42059829edfb0efb32	fb646a57460fa5c888f53f57	agrees	0.73
 compile-maps	InverseKrewerasComplement@signed_permutation	2595f90d5c84b6562c683f7a	78270eaac1e305482aa0573f	agrees	0.31
 compile-maps	InversePromotion@dyck_path	c5243a72af895d6ae5363c63	003333a59d856925c1a231f8	agrees	4.08
+compile-maps	InverseRotation@perfect_matching	fac3dd41264ed59bd4231225	4c07ccd1e0802108646994f6	agrees	0.25
 compile-maps	InverseTableauPromotion@standard_tableau	448eedb64f8210b97776f768	892cccc6109d77ab2b0b395f	agrees	2.8
 compile-maps	InverseWachsWhite@set_partition	a27e53a244c9774e47eb2c52	80b6d006c6e40f4520b8a894	agrees	4.92
 compile-maps	KasraouiZeng@perfect_matching	b0350fa249039c1436cd4313	933bb765111965fa494d2db1	agrees	2.88
@@ -938,6 +952,7 @@ compile-maps	NegativeCycleType@signed_permutation	39914de4e27b7627d1b71a47	a1f18
 compile-maps	NegativesToFlagNegatives@signed_permutation	d27be3a972b43db8b8bd672e	6b95bd4db11540ebcc392116	agrees	2.32
 compile-maps	NonDecreasingParkingFunction@parking_function	b5560990ca48406ed9fe1a66	9e2c85948a3352d6f3545cac	agrees	0.41
 compile-maps	NonNestingExceedencePermutation@perfect_matching	b1d11c7a40f71b72421c0a35	f92a1d319757f13d0f984dcb	agrees	0.54
+compile-maps	NoncrossingPartition@dyck_path	9905f1b473d107b8f57dc241	8f77469a7283e06a203b7a2a	agrees	1.43
 compile-maps	NoncrossingPermutation@dyck_path	b194f6d756b691442272c9b7	af772684c04be84d36de7472	agrees	20.06
 compile-maps	OddPartsWord@integer_partition	4cafa67e5ca237c712a74b93	71a3f96802cbccab6c410a37	agrees	0.22
 compile-maps	OnesToLeading@parking_function	9f12c0cb244c48f2a3a9cbc7	b3a720cc430c657286214a2b	agrees	3.36
@@ -951,6 +966,8 @@ compile-maps	PeakComposition@standard_tableau	6268a6ef67483f0a93d9a37f	da8ef76e2
 compile-maps	PeakSet@permutation	38d8a01f28510ee3aaf1541c	41434260a785d296322c3d09	agrees	0.02
 compile-maps	PeaksToValleys@dyck_path	81ea27b342c03a6ee747402a	e8b224ace7f7cf42a9c731a3	agrees	3.03
 compile-maps	Peeling@dyck_path	515da324113aa3a251d32cc9	35487ed814e0129be132a68f	agrees	3.35
+compile-maps	PerfectMatching@alternating_sign_matrix	c6af9087a4f360fa997ee40b	e94c3cf18643d4ec91253766	agrees	3.93
+compile-maps	PerfectMatching@dyck_path	7bde0cde2f46e000ead61807	8e480f013bbf93517108ec3d	agrees	0.39
 compile-maps	Permutation@cycle_decomposition	b98b0074e722109dec776300	6bcff49ac9151da4d0bc8488	agrees	2.5
 compile-maps	Permutation@perfect_matching	b712a6119410381886995a53	4a4b0ca89faa54ab03547637	agrees	0.28
 compile-maps	Permutation@subexcedant_seq	0c8c013902d52d11866eb1e6	49c6cdc2250d593540392644	agrees	0.52
@@ -969,6 +986,7 @@ compile-maps	Restriction@permutation	3019ab2c4826871d8b268943	d81f74877868ed6c09
 compile-maps	Reverse@binary_word	32b1fc518cda6fbbab6cb28a	eb2aec9822c7576311f04b62	agrees	0.28
 compile-maps	Reverse@composition	1025d57ec921e036bc1148c8	b20a1e2d8f48e0398c5981e1	agrees	0.09
 compile-maps	Reverse@parking_function	4633702aa99cc7988b86c2fc	95f09c53fa74d76bab80aee4	agrees	0.09
+compile-maps	Reverse@perfect_matching	64daf8e0fba334706b9c3e39	7b0a6c115715fe432bc040c5	agrees	0.24
 compile-maps	Reverse@permutation	9fb0748972e032e7d5df1f78	70d472e32d31ac63038fcc56	agrees	0.34
 compile-maps	Reverse@set_composition	44737ffb0e9229370733dc95	ca2afb8cc24d0d1a475d1eb6	agrees	0.08
 compile-maps	Reverse@signed_permutation	2911761639b21aa6bcf27a81	fff81383beff1b7d32af10c1	agrees	0.13
@@ -980,19 +998,26 @@ compile-maps	RightRotation@binary_tree (flat)	5bb9234ff9f795a0854da5f1	de50f0a8a
 compile-maps	Ringel@dyck_path	60e0cb4c859391d0a19d86f4	242a7f3fddca5c1dcfc4df2b	agrees	23.6
 compile-maps	RiseComposition@dyck_path	7297ca0098673a34540bfc30	1a4caa3a714f411ea9552bcc	agrees	1.78
 compile-maps	Rotation@ordered_tree (flat)	84829e27a75acac53353fb7d	838331c3beaf6ea693727f39	agrees	0.31
+compile-maps	Rotation@perfect_matching	2a371d1adce118c784921ad5	36c22cf6d58a0bffb976bea3	agrees	0.23
 compile-maps	RowDescentsToColumnDescents@standard_tableau	63b773bdd3e8ab876d4d7b01	625833d85c95e554e7ff8b8a	agrees	28.57
 compile-maps	RowLengths@skew_partition	5f02f99b5cb444e6bdba4c6c	5927e4208051c59a3d4e22a3	agrees	0.14
 compile-maps	RowSetPartition@standard_tableau	f3105756ae5dab58314ef5ee	cf87ebe68e0702c3d0ab7585	agrees	0.13
 compile-maps	Rowmotion@binary_word	6f3c66b099a10f65e92e96c5	697d47a3d5fb67014456e177	agrees	0.87
 compile-maps	Rowmotion@signed_permutation	3bd44b3adfdf464f0c96a025	577b07d35c983afd0ca0d97c	agrees	3.82
+compile-maps	RskInsertion@parking_function	7bc1d2f777832726b5077bfb	8a234e8e6930e99fdaef5e5b	agrees	1.81
 compile-maps	RskInsertion@permutation	4cd47c9e713ccef387931fcc	328ce242f1102e32a46d449b	agrees	19.56
 compile-maps	RskRecording@permutation	2af95615a7b5f37c3271c4c3	69c3ada446b1ce9646cc03f7	agrees	45.23
 compile-maps	RskShape@permutation	d1d78c8d93a454ca87507e4e	e6ad0e30dff148c9d3ef00f3	agrees	23.09
 compile-maps	RunComposition@binary_word	b948194c5a12a7ad88727417	d7e868d1911d2445f5502a59	agrees	0.39
 compile-maps	RunSort@binary_word	365453c0881b8b9218521212	3113eb2e0e2b2ef28cc486c5	agrees	1.34
 compile-maps	RunSort@permutation	5d896f97dc2a80c0af8c33c3	bfc75e1e1e549305b116e7b2	agrees	3.95
+compile-maps	SemistandardTableau@alternating_sign_matrix	5bb56f55a5e0922a1454bd47	8e20d39821362a35ac045470	agrees	2.48
+compile-maps	SemistandardTableau@gelfand_tsetlin_pattern	615b4b175164f73c7132188e	03bdc9bc4bb042d641fafa57	agrees	0.15
 compile-maps	SemistandardTableauShape@semistandard_tableau	3710f51630cf694b3e431fe6	581a41dc93c3b8b13f14a172	agrees	0.17
+compile-maps	SetComposition@parking_function	5d162dab0597557f81e03d6c	efdeb8eb4c1940177a7f89a7	agrees	0.09
+compile-maps	SetComposition@surjection	edb222aef5ff59a3c68f4aac	1cf6e99ae349ae6e41a1394e	agrees	0.26
 compile-maps	SetPartition@perfect_matching	e02b122605ae97bca067bc24	e3aa35d85ec4d67955d65115	agrees	0.01
+compile-maps	SetPartition@restricted_growth_string	7d901f2c5b8e821c62f4fa1c	a36f12c606a431d80e601237	agrees	0.07
 compile-maps	SignWord@signed_permutation	85274bab9c929df0d26f2763	f80643aee246549d78c00305	agrees	0.11
 compile-maps	SignedPermutation@permutation	1c952112d37357bbdb838788	ed88d1e6a5fcf03babb1c480	agrees	0.02
 compile-maps	SimionSchmidt@permutation	55cc1e5704884346a9620f60	e476c78fd0df68f44ee719b0	agrees	3.27
@@ -1005,7 +1030,9 @@ compile-maps	SubexcedantSeq@permutation	023324e8dc6f427e895cb429	b8afbba8d439e1e
 compile-maps	SupportDyckPath@parking_function	c857548d30015c8fe71ad162	aac9eacd4988f5398529910c	agrees	0.34
 compile-maps	Surjection@set_composition	da8624890084cfce681a3780	9f43f4998a085e9fcbe01f16	agrees	0.12
 compile-maps	SwapReturnsAndLastDescent@dyck_path	951d9ecd2034ed04da1b67e2	dfc664afd7aac4286ad58dd9	agrees	2.47
+compile-maps	SymmetricAlternatingSignMatrix@dyck_path	172694dafbacb6d526ef513c	176a5ad5f83a812933fb3f22	agrees	1.46
 compile-maps	TableauDescentWord@standard_tableau	dbf9f4bcc22bbf5deb0e02b0	a9eb48aff8db01c9a9f6bbe0	agrees	0.45
+compile-maps	TableauPromotion@standard_tableau	d289e32aa787035dbdfdc90b	742a7b893a1569c74017fe83	agrees	1.37
 compile-maps	TableauShape@standard_tableau	5be90dbd09011fd50d0fe55d	60c783e60d869d455b0b544b	agrees	0.12
 compile-maps	TableauWeight@semistandard_tableau	9678d7b3645172d59f078bff	34b3cf8df4fbf3b67c8ccb7c	agrees	2.12
 compile-maps	Tanimoto@permutation	b2cd81a2b86e19c581087952	6b69a683df008ad88d4aee56	agrees	0.3
@@ -1018,14 +1045,19 @@ compile-maps	TransposeAlternatingSignMatrix@alternating_sign_matrix	3511fe3df5d3
 compile-maps	TransposeComposition@composition (composition)	f6af583cf1514fa3ac5abaa8	d6fc0135b5de94c0aa4f9b9e	agrees	0.8
 compile-maps	TransposePartition@core_partition	c00516733d050fb89f79718d	e4b958c537fb034cb6a817f6	agrees	0.06
 compile-maps	TransposePartition@integer_partition	0fd33974f5256da3f8c61ba8	5a37441b0af07fa0f1dc6516	agrees	0.4
+compile-maps	TransposePlanePartition@plane_partition	ba2de34a45984325150b6df4	09745afed7bb5c4ec9f3488c	agrees	0.07
 compile-maps	TransposeSkewPartition@skew_partition	eeda92878b4ac4dc5f5b009b	94d65846347cc61f84e02bbb	agrees	0.24
+compile-maps	TransposeTableau@standard_tableau	8b62d6f3f013253aca63ccd4	60b0b0653ad548255af98eb3	agrees	0.21
 compile-maps	Twist@binary_word	d4727fbe6dbf7e7d25d2a5a6	b9311688b42671f5f9eaf964	agrees	0.22
 compile-maps	TwoConjugate@integer_partition	02b1b18ca5005f8056abc1e2	d1e476ce202e37e1af6c596b	agrees	42.18
+compile-maps	TwoRowTableau@dyck_path	5c43950de39d5a64b9253fce	715b557494311c354aa58a8d	agrees	0.35
 compile-maps	UnderlyingPermutation@signed_permutation	0ad71b1b1eecd930b137d38d	8232c852a76e21f2e16d0848	agrees	0.12
 compile-maps	UnderlyingSetPartition@set_composition	8a1160257e9ca78853de27c0	bb401f87c7a55a09cf53476f	agrees	0.4
 compile-maps	ValleyComposition@standard_tableau	5531caf925a78ea118d28e8e	372c4820206295dba1d678f3	agrees	0.62
 compile-maps	ValleysToPeaks@binary_word	9ec842d8a5dba438bc63f8d1	ca1f68527aacde76fb8e9c4e	agrees	0.3
+compile-maps	WachsWhite@set_partition	6c651d9fcd8ac765620d32c9	09603023a101abdf4e6b4112	agrees	1.81
 compile-maps	WachsWhiteRho@set_partition	6aea3bea834c4ff569f1cf55	01d3b89f8c31bf5ee0f63955	agrees	19.01
+compile-maps	WeakExceedancePartition@permutation	d421e25abe7c9ddb0c434df4	c749a86be36eac763bde71cd	agrees	1.13
 compile-maps	WeakOrderRowmotion@permutation	c187f2a9af9595b101481c98	0e8a8a1bac80e6e456574a7d	agrees	16.77
 compile-maps	Yip@set_partition	a59e9f67d5db8ca0e2c342dd	1675f0a4e30e1fa973c83af4	agrees	6.4
 compile-maps	ZerosToFlagZeros@binary_word	38dd0ee2d4344c1dad10f325	aead117fb1b59b678e8d42ae	agrees	1.13
