@@ -10,7 +10,7 @@ signatures:
   - call: CarlsonRC(...)
     description: Wolfram's own CarlsonRC, mapped through for the transpiler and the oracle but not yet written up here.
     library: enumeratio-analytic
-    type: (number, number) -> number
+    type: (broadcastable<number>, broadcastable<number>) -> number
 bindings:
   - origin: mapped
     form: mpmath

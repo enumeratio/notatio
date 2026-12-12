@@ -7,7 +7,7 @@ signatures:
   - call: Hypergeometric2F1Regularized(a, b, c, z)
     description: ${}_2F_1(a,b,c;z) / \Gamma(c)$.
     library: "@notatio/analytic"
-    type: (number, number, number, number) -> number
+    type: (broadcastable<number>, broadcastable<number>, broadcastable<number>, broadcastable<number>) -> number
 primitive: numeric
 bindings:
   - origin: native

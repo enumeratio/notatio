@@ -7,7 +7,7 @@ signatures:
   - call: InverseGammaRegularized(a, s)
     description: solves $s = Q(a, z)$ for $z$.
     library: "@notatio/analytic"
-    type: (number, number) -> number
+    type: (broadcastable<number>, broadcastable<number>) -> number
 primitive: kernel
 bindings:
   - origin: native

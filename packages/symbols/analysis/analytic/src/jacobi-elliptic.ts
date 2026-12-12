@@ -317,7 +317,7 @@ function phaseNoiseExceeds(v: number, K: number, mc: number): boolean {
  * actually wanted. */
 function declarePQ(ce: ComputeEngine, head: string, p: PQLetter, q: PQLetter): void {
   ce.declare(head, {
-    signature: "(number, number) -> number",
+    signature: "(broadcastable<number>, broadcastable<number>) -> number",
     evaluate: (ops: readonly Expression[], options: EvalOptions) => {
       const [u, m] = ops;
       if (u === undefined || m === undefined) return undefined;
@@ -366,7 +366,7 @@ function declarePQ(ce: ComputeEngine, head: string, p: PQLetter, q: PQLetter): v
  * directly), so they aren't special-cased separately here. */
 function declareJacobiAmplitude(ce: ComputeEngine): void {
   ce.declare("JacobiAmplitude", {
-    signature: "(number, number) -> number",
+    signature: "(broadcastable<number>, broadcastable<number>) -> number",
     evaluate: (ops: readonly Expression[], options: EvalOptions) => {
       const [u, m] = ops;
       if (u === undefined || m === undefined) return undefined;

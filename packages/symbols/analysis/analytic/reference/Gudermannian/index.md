@@ -7,7 +7,7 @@ signatures:
   - call: Gudermannian(x)
     description: the Gudermannian function of x.
     library: "@notatio/analytic"
-    type: (number) -> number
+    type: (broadcastable<number>) -> number
 names:
   wolframIdentity: true
 bindings:

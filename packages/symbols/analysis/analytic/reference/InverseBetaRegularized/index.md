@@ -7,7 +7,7 @@ signatures:
   - call: InverseBetaRegularized(s, a, b)
     description: solves $s = I_x(a, b)$ for $x$.
     library: "@notatio/analytic"
-    type: (number, number, number) -> number
+    type: (broadcastable<number>, broadcastable<number>, broadcastable<number>) -> number
 primitive: kernel
 bindings:
   - origin: native

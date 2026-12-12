@@ -7,7 +7,7 @@ signatures:
   - call: StringLength(s)
     description: the number of Unicode code points in s
     library: enumeratio-combinatorics
-    type: (string) -> integer
+    type: (broadcastable<string>) -> integer
 seeAlso:
   - StringTake
   - ToCharacterCode
