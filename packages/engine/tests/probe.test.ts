@@ -30,7 +30,7 @@ test("nativeEvaluate captures the current handler, for a replacement to fall bac
 test("nativeCanonical captures a head's canonical handler", () => {
   const ce = bareEngine();
   expect(nativeCanonical(ce, "UniformDistribution")).toBeTypeOf("function");
-  expect(nativeCanonical(ce, "GCD")).toBeUndefined();
+  expect(nativeCanonical(ce, "Round")).toBeUndefined();
   expect(nativeCanonical(ce, "NoSuchHead")).toBeUndefined();
   expect(nativeCanonical(ce, "Pi")).toBeUndefined();
 });

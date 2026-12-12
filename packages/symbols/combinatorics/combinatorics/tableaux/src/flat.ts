@@ -478,54 +478,58 @@ export const promotion = (table: string): MathJSON =>
 export const inversePromotion = (table: string): MathJSON =>
   compact(
     table,
-    lets(
-      [
-        // One row past the last, so the row below can be read: it has no cells.
-        ["fl_below", ["Join", "fl_lens", ["List", 0]], "list<integer>"],
+    when(
+      equal("fl_n", 0),
+      ["List"],
+      lets(
         [
-          "fl_end",
-          walk(
-            ["Join", "fl_ent", ["List", 1, 1]],
-            lets(
-              [
+          // One row past the last, so the row below can be read: it has no cells.
+          ["fl_below", ["Join", "fl_lens", ["List", 0]], "list<integer>"],
+          [
+            "fl_end",
+            walk(
+              ["Join", "fl_ent", ["List", 1, 1]],
+              lets(
                 [
-                  "fl_right",
-                  when(less("fl_col", at("fl_row", "fl_lens")), at(add("fl_idx", 1), "fl_s"), add("fl_n", 1)),
-                  "integer",
+                  [
+                    "fl_right",
+                    when(less("fl_col", at("fl_row", "fl_lens")), at(add("fl_idx", 1), "fl_s"), add("fl_n", 1)),
+                    "integer",
+                  ],
+                  [
+                    "fl_down",
+                    when(
+                      ["GreaterEqual", at(add("fl_row", 1), "fl_below"), "fl_col"],
+                      at(add(at(add("fl_row", 1), "fl_offs"), "fl_col"), "fl_s"),
+                      add("fl_n", 1),
+                    ),
+                    "integer",
+                  ],
                 ],
-                [
-                  "fl_down",
-                  when(
-                    ["GreaterEqual", at(add("fl_row", 1), "fl_below"), "fl_col"],
-                    at(add(at(add("fl_row", 1), "fl_offs"), "fl_col"), "fl_s"),
-                    add("fl_n", 1),
-                  ),
-                  "integer",
-                ],
-              ],
-              when(
-                ["And", greater("fl_right", "fl_n"), greater("fl_down", "fl_n")],
-                "fl_s",
                 when(
-                  less("fl_right", "fl_down"),
-                  holeMoved("fl_right", "fl_row", add("fl_col", 1)),
-                  holeMoved("fl_down", add("fl_row", 1), "fl_col"),
+                  ["And", greater("fl_right", "fl_n"), greater("fl_down", "fl_n")],
+                  "fl_s",
+                  when(
+                    less("fl_right", "fl_down"),
+                    holeMoved("fl_right", "fl_row", add("fl_col", 1)),
+                    holeMoved("fl_down", add("fl_row", 1), "fl_col"),
+                  ),
                 ),
               ),
             ),
-          ),
-          "list<integer>",
+            "list<integer>",
+          ],
         ],
-      ],
-      rowsFrom(
-        forEach(
-          upTo("fl_n"),
-          when(
-            equal("fl_k", add(at(at(add("fl_n", 1), "fl_end"), "fl_offs"), at(add("fl_n", 2), "fl_end"))),
-            "fl_n",
-            sub(at("fl_k", "fl_end"), 1),
+        rowsFrom(
+          forEach(
+            upTo("fl_n"),
+            when(
+              equal("fl_k", add(at(at(add("fl_n", 1), "fl_end"), "fl_offs"), at(add("fl_n", 2), "fl_end"))),
+              "fl_n",
+              sub(at("fl_k", "fl_end"), 1),
+            ),
+            "fl_k",
           ),
-          "fl_k",
         ),
       ),
     ),
