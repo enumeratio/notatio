@@ -7,7 +7,7 @@ signatures:
   - call: RiemannSiegelTheta(t)
     description: the Riemann–Siegel theta function $\vartheta(t)$.
     library: "@notatio/analytic"
-    type: (number) -> number
+    type: (broadcastable<number>) -> number
 primitive: numeric
 bindings:
   - origin: native

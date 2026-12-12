@@ -32,6 +32,8 @@ function poleSeries(
   const summands = terms.map(([exponent, coefficient]) => {
     const c = ce.box(coefficient as never);
     if (exponent === 0) return c;
+    if (exponent === 1) return ce.function("Multiply", [c, x]);
+    if (exponent === -1) return ce.function("Divide", [c, x]);
     return ce.function("Multiply", [c, ce.function("Power", [x, ce.number(exponent)])]);
   });
   return ce.function("Add", [...summands, ce.function("BigO", [ce.function("Power", [x, ce.number(n + 1)])])]);
@@ -41,14 +43,20 @@ export function declareSeriesJacobi(ce: Engine): void {
   const native = ce.lookupDefinition("Series");
   if (native === undefined || !("operator" in native)) return;
   const before = native.operator.evaluate;
+  // Native simplifies each Taylor term, which leaves am′ = dn(0, m) unevaluated: a broadcastable head with a
+  // symbolic m is not evaluated there.
+  const taylor = (ops: readonly Expr[], options: EvalOptions): Expr | undefined => {
+    const result = before?.(ops, options);
+    return ops[0]?.operator === "JacobiAmplitude" ? result?.evaluate() : result;
+  };
   extendHead(ce, "Series", {
     evaluate: (ops: readonly Expr[], options: EvalOptions) => {
       const [f, x, x0, order] = ops;
       const head = f?.operator;
       if (head === undefined || !HEADS.has(head) || x === undefined || x0 === undefined) {
-        return before?.(ops, options);
+        return taylor(ops, options);
       }
-      if (options.numericApproximation) return before?.(ops, options);
+      if (options.numericApproximation) return taylor(ops, options);
       const variable = symbolNameOf(x);
       const [u, m, ...extra] = operandsOf(f);
       if (JACOBI_POLE_HEADS.includes(head) && variable !== undefined && u !== undefined && m !== undefined) {
@@ -63,9 +71,9 @@ export function declareSeriesJacobi(ce: Engine): void {
         symbolNameOf(m) === variable &&
         !u.symbols.includes(variable) &&
         isExactZero(x0.N());
-      if (!claimed) return before?.(ops, options);
+      if (!claimed) return taylor(ops, options);
       const n = order === undefined ? DEFAULT_ORDER : Math.floor(order.N().re);
-      if (!(n >= 0) || n > MAX_ORDER) return before?.(ops, options);
+      if (!(n >= 0) || n > MAX_ORDER) return taylor(ops, options);
 
       // A numeric u that zeroes cos or sin makes the quotient heads poles at m = 0: not a power series.
       const vanishes = (denominator: Json): boolean => {
@@ -73,7 +81,7 @@ export function declareSeriesJacobi(ce: Engine): void {
         return u.unknowns.length === 0 && Math.abs(value.re) < 1e-12 && Math.abs(value.im) < 1e-12;
       };
       const coefficients = jacobiMCoefficients(head, n, u.json as Json, vanishes, bigRationalAt(u));
-      if (coefficients === undefined) return before?.(ops, options);
+      if (coefficients === undefined) return taylor(ops, options);
       const terms = coefficients.flatMap((coefficient, k): Expr[] => {
         if (coefficient === 0) return [];
         const c = ce.box(coefficient as never);

@@ -7,7 +7,7 @@ signatures:
   - call: HeavisideTheta(x)
     description: 0 if x < 0, 1 if x > 0, and unevaluated (stays symbolic) at x = 0.
     library: "@notatio/analytic"
-    type: (real, real*) -> number
+    type: (broadcastable<real>, broadcastable<real>*) -> number
   - call: HeavisideTheta(x1, x2, …)
     description: the product of the individual steps -- 0 as soon as any argument is negative, unevaluated if none is negative but at least one is exactly 0.
     library: "@notatio/analytic"

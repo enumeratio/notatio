@@ -7,7 +7,7 @@ signatures:
   - call: ExpIntegralE(n, z)
     description: $E_n(z)$, for any order $n$ (real, complex, or non-integer).
     library: "@notatio/analytic"
-    type: (number, number) -> number
+    type: (broadcastable<number>, broadcastable<number>) -> number
 primitive: kernel
 bindings:
   - origin: native

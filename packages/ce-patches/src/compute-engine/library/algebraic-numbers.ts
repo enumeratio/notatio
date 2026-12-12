@@ -488,7 +488,7 @@ const ofNumber =
 export const algebraicNumbersLibrary: LibraryRecord = {
   AlgebraicIntegerQ: {
     description: "Whether a is an algebraic integer: a root of a monic polynomial over ℤ.",
-    signature: "(number) -> boolean",
+    signature: "(broadcastable<number>) -> boolean",
     operands: held(1),
     evaluate: ofNumber("AlgebraicIntegerQ", (r) => (isIntegral(r.field.f, r.x) ? "True" : "False")),
   },

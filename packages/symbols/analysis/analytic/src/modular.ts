@@ -160,7 +160,7 @@ function modularLambda(ce: ComputeEngine, tau0: Cx): Cx {
 function declareKleinInvariantJ(ce: ComputeEngine): void {
   if (ce.lookupDefinition("KleinInvariantJ") !== undefined) return;
   ce.declare("KleinInvariantJ", {
-    signature: "(number) -> number",
+    signature: "(broadcastable<number>) -> number",
     evaluate: (ops: readonly Expression[], options: EvalOptions) => {
       const [tau] = ops;
       if (tau === undefined || !isFiniteNum(tau)) return undefined;

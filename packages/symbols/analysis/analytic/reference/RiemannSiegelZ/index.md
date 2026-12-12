@@ -7,7 +7,7 @@ signatures:
   - call: RiemannSiegelZ(t)
     description: the Riemann–Siegel Z-function.
     library: "@notatio/analytic"
-    type: (number) -> number
+    type: (broadcastable<number>) -> number
 primitive: numeric
 bindings:
   - origin: native

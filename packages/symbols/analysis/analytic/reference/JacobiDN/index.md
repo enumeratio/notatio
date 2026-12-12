@@ -7,7 +7,7 @@ signatures:
   - call: JacobiDN(u, m)
     description: the Jacobi elliptic delta amplitude, argument u, parameter m.
     library: "@notatio/analytic"
-    type: (number, number) -> number
+    type: (broadcastable<number>, broadcastable<number>) -> number
 seeAlso:
   - JacobiSN
   - JacobiCN

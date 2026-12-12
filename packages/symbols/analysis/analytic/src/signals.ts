@@ -653,7 +653,7 @@ export function declareSignals(ce: ComputeEngine): void {
   // (θ(b, b, a) = θ(a, b)): θ(x1, ..., xn) is the product of θ(xi), and θ(x)^2 = θ(x).
   // `canonical` runs at box time on every route; `evaluate` is attached after it (see q-series.ts).
   ce.declare("HeavisideTheta", {
-    signature: "(real, real*) -> number",
+    signature: "(broadcastable<real>, broadcastable<real>*) -> number",
     canonical: (ops: readonly Expression[]) => {
       if (ops.length === 0) return null;
       const args = ops.map((op) => op.canonical);
@@ -683,7 +683,7 @@ export function declareSignals(ce: ComputeEngine): void {
     evaluate: (ops: readonly Expression[], options: EvalOptions) => evaluateTent(ce, ops, options),
   });
   ce.declare("Ramp", {
-    signature: "(real) -> number",
+    signature: "(broadcastable<real>) -> number",
     evaluate: (ops: readonly Expression[]) => evaluateRamp(ce, ops),
   });
   ce.declare("SawtoothWave", {
@@ -711,7 +711,7 @@ export function declareSignals(ce: ComputeEngine): void {
     },
   });
   ce.declare("DiracDelta", {
-    signature: "(real, real*) -> number",
+    signature: "(broadcastable<real>, broadcastable<real>*) -> number",
     evaluate: (ops: readonly Expression[]) => evaluateDiracDelta(ce, ops),
   });
   ce.declare("DiscreteDelta", {

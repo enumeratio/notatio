@@ -530,14 +530,14 @@ export function declareCarlson(ce: ComputeEngine): void {
   if (ce.lookupDefinition("CarlsonRF") !== undefined) return; // never redeclare a native head
 
   ce.declare("CarlsonRF", {
-    signature: "(number, number, number) -> number",
+    signature: "(broadcastable<number>, broadcastable<number>, broadcastable<number>) -> number",
     evaluate: (ops, options) =>
       equalArguments(ce, ops, options, [-1, 2]) ??
       evaluate3(ce, ops, carlsonRF, options, ([x, y, z], d) => carlsonRFBig(x!, y!, z!, d), undefined, true),
   });
 
   ce.declare("CarlsonRC", {
-    signature: "(number, number) -> number",
+    signature: "(broadcastable<number>, broadcastable<number>) -> number",
     evaluate: (ops, options) => {
       const [x, y] = ops;
       if (x === undefined || y === undefined) return undefined;
@@ -554,14 +554,14 @@ export function declareCarlson(ce: ComputeEngine): void {
   });
 
   ce.declare("CarlsonRD", {
-    signature: "(number, number, number) -> number",
+    signature: "(broadcastable<number>, broadcastable<number>, broadcastable<number>) -> number",
     evaluate: (ops, options) =>
       equalArguments(ce, ops, options, [-3, 2]) ??
       evaluate3(ce, ops, carlsonRD, options, ([x, y, z], d) => carlsonRDBig(x!, y!, z!, d), undefined, true),
   });
 
   ce.declare("CarlsonRJ", {
-    signature: "(number, number, number, number) -> number",
+    signature: "(broadcastable<number>, broadcastable<number>, broadcastable<number>, broadcastable<number>) -> number",
     evaluate: (ops, options) => {
       const [x, y, z, p] = ops;
       if (x === undefined || y === undefined || z === undefined || p === undefined) return undefined;
@@ -581,7 +581,7 @@ export function declareCarlson(ce: ComputeEngine): void {
   });
 
   ce.declare("CarlsonRG", {
-    signature: "(number, number, number) -> number",
+    signature: "(broadcastable<number>, broadcastable<number>, broadcastable<number>) -> number",
     evaluate: (ops, options) =>
       equalArguments(ce, ops, options, [1, 2]) ??
       evaluate3(ce, ops, carlsonRG, options, ([x, y, z], d) => carlsonRGBig(x!, y!, z!, d), carlsonRGDeclines),

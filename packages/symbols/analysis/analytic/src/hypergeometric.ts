@@ -488,7 +488,7 @@ const nodeCount = (json: unknown): number =>
 export function declareHypergeometric(ce: ComputeEngine): void {
   // Hypergeometric0F1(b, z) = 0F1(b; z), entire in z; pole at b a non-positive integer.
   ce.declare("Hypergeometric0F1", {
-    signature: "(number, number) -> number",
+    signature: "(broadcastable<number>, broadcastable<number>) -> number",
     evaluate: (ops: readonly Expression[], options: EvalOptions) => {
       // ₀F₁(b; 0) = 1 for any b that isn't a pole (a symbolic b included).
       const [b0, z0] = ops;
@@ -509,7 +509,7 @@ export function declareHypergeometric(ce: ComputeEngine): void {
 
   // Hypergeometric0F1Regularized(b, z) = 0F1(b; z) / Γ(b), entire in both b and z.
   ce.declare("Hypergeometric0F1Regularized", {
-    signature: "(number, number) -> number",
+    signature: "(broadcastable<number>, broadcastable<number>) -> number",
     evaluate: (ops: readonly Expression[], options: EvalOptions) => {
       const cs = operandsOf(ops);
       if (cs !== undefined && !wantsNumber(ops, options)) return regularizedBessel(ce, ops);
@@ -526,7 +526,7 @@ export function declareHypergeometric(ce: ComputeEngine): void {
 
   // Hypergeometric1F1Regularized(a, b, z) = 1F1(a, b; z) / Γ(b), entire in b and z.
   ce.declare("Hypergeometric1F1Regularized", {
-    signature: "(number, number, number) -> number",
+    signature: "(broadcastable<number>, broadcastable<number>, broadcastable<number>) -> number",
     evaluate: (ops: readonly Expression[], options: EvalOptions) => {
       const cs = operandsOf(ops);
       if (cs !== undefined && !wantsNumber(ops, options))
@@ -550,7 +550,7 @@ export function declareHypergeometric(ce: ComputeEngine): void {
   // Hypergeometric2F1Regularized(a, b, c, z) = 2F1(a, b, c; z) / Γ(c) (fungrim:fe6e74);
   // the series converges only for |z| < 1 (p = q + 1); outside the disc it is continued by `regularizedContinued`.
   ce.declare("Hypergeometric2F1Regularized", {
-    signature: "(number, number, number, number) -> number",
+    signature: "(broadcastable<number>, broadcastable<number>, broadcastable<number>, broadcastable<number>) -> number",
     evaluate: (ops: readonly Expression[], options: EvalOptions) => {
       // 2F1(a, b; b; z) = (1 − z)⁻ᵃ, so the regularized form is (1 − z)⁻ᵃ / Γ(b): exact for exact
       // operands, and past |z| = 1 where the series gives out. Off the cut [1, ∞) of (1 − z)⁻ᵃ,

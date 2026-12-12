@@ -7,7 +7,7 @@ signatures:
   - call: Ramp(x)
     description: max(x, 0).
     library: "@notatio/analytic"
-    type: (real) -> number
+    type: (broadcastable<real>) -> number
 names:
   wolframIdentity: true
 ---

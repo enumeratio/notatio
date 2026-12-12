@@ -7,7 +7,7 @@ signatures:
   - call: QBinomial(n, k, q)
     description: the Gaussian binomial coefficient $\binom{n}{k}_q$.
     library: "@notatio/analytic"
-    type: (complex, complex, complex) -> number
+    type: (broadcastable<complex>, broadcastable<complex>, broadcastable<complex>) -> number
 primitive: kernel
 bindings:
   - origin: native

@@ -115,7 +115,7 @@ const isValidOrder = (a: Expression): a is Expression & { re: 1 | 2 | 3 | 4 } =>
 
 function declareOne(ce: ComputeEngine, head: string, derivative: boolean): void {
   ce.declare(head, {
-    signature: "(number, number, number) -> number",
+    signature: "(broadcastable<number>, broadcastable<number>, broadcastable<number>) -> number",
     evaluate: (ops: readonly Expression[], options: EvalOptions) => {
       const [a, u, q] = ops;
       if (a === undefined || u === undefined || q === undefined) return undefined;

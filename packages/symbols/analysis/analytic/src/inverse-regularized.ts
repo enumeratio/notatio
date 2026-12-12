@@ -336,7 +336,7 @@ function inverseGammaRegularizedBig(a: BigDecimal, s: BigDecimal, z0: number, di
 
 export function declareInverseGammaRegularized(ce: ComputeEngine): void {
   ce.declare("InverseGammaRegularized", {
-    signature: "(number, number) -> number",
+    signature: "(broadcastable<number>, broadcastable<number>) -> number",
     evaluate: (ops: readonly Expression[], options: EvalOptions) => {
       const [a, s] = ops;
       if (a === undefined || s === undefined) return undefined;
@@ -384,7 +384,7 @@ export function declareInverseGammaRegularized(ce: ComputeEngine): void {
 
 export function declareInverseBetaRegularized(ce: ComputeEngine): void {
   ce.declare("InverseBetaRegularized", {
-    signature: "(number, number, number) -> number",
+    signature: "(broadcastable<number>, broadcastable<number>, broadcastable<number>) -> number",
     evaluate: (ops: readonly Expression[], options: EvalOptions) => {
       const [s, a, b] = ops;
       if (s === undefined || a === undefined || b === undefined) return undefined;

@@ -182,7 +182,7 @@ export function declareHypergeometricUStar(ce: ComputeEngine): void {
 // would reintroduce the branch-cut/pole bookkeeping `tricomiU` already does correctly).
 export function declareHypergeometricU(ce: ComputeEngine): void {
   ce.declare("HypergeometricU", {
-    signature: "(number, number, number) -> number",
+    signature: "(broadcastable<number>, broadcastable<number>, broadcastable<number>) -> number",
     evaluate: (ops: readonly Expression[], options: EvalOptions) => {
       const [a, b, z] = ops;
       if (a === undefined || b === undefined || z === undefined) return undefined;

@@ -7,7 +7,7 @@ signatures:
   - call: JacobiNC(u, m)
     description: the Jacobi elliptic function nc, argument u, parameter m.
     library: "@notatio/analytic"
-    type: (number, number) -> number
+    type: (broadcastable<number>, broadcastable<number>) -> number
 seeAlso:
   - JacobiCN
   - JacobiCD
