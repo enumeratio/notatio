@@ -7,7 +7,7 @@ import { expect, test } from "vite-plus/test";
 import { declareCombinatorics } from "../src/index.ts";
 import { ALL_STATISTICS } from "../src/statistics/all.ts";
 import { COMPILED, compiledStatistic } from "../src/statistics/compiled.ts";
-import { integerOf } from "../src/statistics/generate-exact.ts";
+import { bigintForm, integerOf } from "../src/statistics/generate-exact.ts";
 import { signatureOf } from "../src/statistics/types.ts";
 import { readSnapshot } from "../scripts/verdict-snapshot.ts";
 
@@ -42,6 +42,15 @@ const definitionOf = (head: string, carrier: string) =>
   ALL_STATISTICS.find((d) => d.head === head && d.on === carrier)!;
 const exactDefinitions = ALL_STATISTICS.filter((d) => d.exact === true);
 
+test("bigintForm rewrites a plain quotient once and leaves a floored one alone", () => {
+  const floored = ["Divide", ["Subtract", "n", ["Mod", "n", "m"]], "m"];
+  expect(bigintForm(["Divide", "n", "m"])).toEqual(floored);
+  expect(bigintForm(floored)).toEqual(floored);
+  const sum = ["Add", "a", "b"];
+  const flooredSum = ["Divide", ["Subtract", sum, ["Mod", sum, "m"]], "m"];
+  expect(bigintForm(flooredSum)).toEqual(flooredSum);
+});
+
 test("exact counts exist", () => {
   expect(exactDefinitions.length).toBeGreaterThan(0);
 });
@@ -52,7 +61,8 @@ test("exact counts exist", () => {
  *  (`Power(-1, j)`, `Power(3, l − m)`: 30), a Cartan type as the input (a tuple of a string and an integer: 10), a list of rows
  *  given to an `Apply` parameter (11), a quotient whose numerator canonicalization has folded into a sum, so that the form
  *  `(a − Mod(a, b)) / b` is no longer read (5), and a list of lists of run-time length (2); a plain quotient is lowered by
- *  `bigintForm` (`generate-exact.ts`). */
+ *  `bigintForm` (`generate-exact.ts`), which leaves one already spelled `(a − Mod(a, b)) / b` as it is; the counts that
+ *  spell it so (`quotientOf`) and remain here are declined for other shapes in their bodies. */
 const INTERPRETED: string[] = [
   "BinaryTreeCountWithNoTwinLeavesOfOneColor@IntegerPartition",
   "BorderCount@BinaryWord",
