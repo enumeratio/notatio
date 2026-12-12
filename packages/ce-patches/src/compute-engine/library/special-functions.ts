@@ -536,6 +536,6 @@ export function evaluateZetaAtNonpositiveShift(ce: ComputeEngine): void {
     (native) => (ops, options) =>
       (!options.numericApproximation ? zetaAtNonpositiveShift(ce, ops[0]!, ops[1]!) : undefined) ??
       native?.(ops, options),
-    { arity: 2, compile: { upTo: 1 } },
+    { arity: 2, compile: { upTo: 1 }, calculus: "inherit" },
   );
 }

@@ -37,6 +37,13 @@ export interface HeadPatch {
   canonical?: OperatorDefinition["canonical"];
   /** How the head compiles, for a patch that replaces `evaluate` or `canonical`: see `CompileStance`. */
   compile?: CompileStance;
+  /**
+   * For a patch that replaces `evaluate` on a library head: `"inherit"` goes through `ce.declare(..., { extend: true })`
+   * and keeps the library's `D`, `Series` and `Integrate`, where the default sets `evaluate` on the definition. Falls
+   * back to that where compute-engine refuses. Not for the core arithmetic heads: through `extend`, `Power` and
+   * its kin lose their canonical form (`Power(x, 2)` boxes as `Apply(Module, Power)`).
+   */
+  calculus?: "inherit";
 }
 
 /** What every package's stance for one head on one engine adds up to. */
@@ -120,6 +127,25 @@ export const isExtension = (definition: unknown): boolean =>
   typeof definition === "object" && definition !== null && extensions.has(definition);
 
 /**
+ * Replace `evaluate` (with `fields`) through `ce.declare(..., { extend: true })`, keeping the library's
+ * `D`, `Series`, `Integrate` (`calculus: 'inherit'`) and lowering (`compile: 'inherit'`, which the head's
+ * stance then narrows). Returns false, with nothing installed, where compute-engine refuses: a head that
+ * extends no library definition, or whose `derivative`, `canonical`, `lazy` or mapping an earlier
+ * package replaced. The caller then sets `evaluate` on the definition.
+ */
+function extendKeepingCalculus(ce: ComputeEngine, name: string, operator: object, fields: object): boolean {
+  const mapping = mappingOf(operator);
+  try {
+    ce.declare(name, { ...fields, compile: "inherit", calculus: "inherit" } as never, { extend: true } as never);
+  } catch {
+    return false;
+  }
+  extensions.add(ce.lookupDefinition(name) as object);
+  restoreMapping((ce.lookupDefinition(name) as { operator?: object } | undefined)?.operator, mapping);
+  return true;
+}
+
+/**
  * Patch a head the engine already defines, keeping every field the patch doesn't name: a
  * thin layer over `ce.declare(name, patch, { extend: true })`, which builds a new definition
  * from the visible one rather than redeclaring the head. Returns false when the engine has no
@@ -139,12 +165,18 @@ export const isExtension = (definition: unknown): boolean =>
  * see `CompileStance`).
  */
 export function extendHead(ce: ComputeEngine, name: string, patch: HeadPatch & { signature?: string }): boolean {
+  const first = ce.lookupDefinition(name);
+  if (first === undefined || !("operator" in first)) return false;
+  const { addSignature, evaluate, compile, calculus, ...rest } = patch;
+  if (addSignature !== undefined && !addHeadOverload(ce, name, addSignature)) return false;
   const definition = ce.lookupDefinition(name);
   if (definition === undefined || !("operator" in definition)) return false;
-  const { addSignature, evaluate, compile, ...rest } = patch;
-  if (evaluate !== undefined) (definition.operator as { evaluate?: unknown }).evaluate = evaluate;
-  if (addSignature !== undefined && !addHeadOverload(ce, name, addSignature)) return false;
-  if (Object.keys(rest).length > 0) {
+  const kept =
+    evaluate !== undefined &&
+    calculus === "inherit" &&
+    extendKeepingCalculus(ce, name, definition.operator, { ...rest, evaluate });
+  if (!kept && evaluate !== undefined) (definition.operator as { evaluate?: unknown }).evaluate = evaluate;
+  if (!kept && Object.keys(rest).length > 0) {
     const mapping = mappingOf(definition.operator);
     try {
       ce.declare(name, rest as never, { extend: true } as never);

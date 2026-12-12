@@ -220,6 +220,8 @@ export type Arity = number | { readonly min: number; readonly max?: number };
 export interface WrapOptions {
   readonly arity?: Arity;
   readonly compile?: CompileStance;
+  /** `"inherit"`: attach through `extend`, keeping the library's `D`, `Series` and `Integrate` (`HeadPatch.calculus`). */
+  readonly calculus?: "inherit";
 }
 
 const fitsArity = (arity: Arity | undefined, n: number): boolean =>
@@ -266,7 +268,9 @@ export function wrapOperator(
   build: (native: NativeEvaluate) => EvaluateHandler,
   stated?: Arity | WrapOptions,
 ): void {
-  const { arity, compile } = isWrapOptions(stated) ? stated : { arity: stated, compile: undefined };
+  const { arity, compile, calculus } = isWrapOptions(stated)
+    ? stated
+    : { arity: stated, compile: undefined, calculus: undefined };
   const definition = ce.lookupDefinition(probe[0]);
   const operator = definition !== undefined && "operator" in definition ? definition.operator : undefined;
   if (operator === undefined) return;
@@ -276,6 +280,7 @@ export function wrapOperator(
   const foldsOperands = lazy && EVALUATES_OPERANDS.has(probe[0]);
   extendHead(ce, probe[0], {
     compile,
+    calculus,
     evaluate: (ops: readonly Expression[], options: EvaluateOptions) => {
       if (!fitsArity(arity, ops.length)) return native?.(ops, options);
       const values = lazy ? ops.map((op) => (options.numericApproximation ? op.N() : op.evaluate())) : ops;
