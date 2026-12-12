@@ -386,18 +386,37 @@ function latticeStep(values: readonly number[]): number | undefined {
   return Math.abs(niceWidth(step) - step) < LATTICE_SLACK * step ? step : undefined;
 }
 
+/** Fewer values than this are too few for Wand's pilot estimate: the default takes Scott's width, as `HistogramList` does. */
+const WAND_MIN_COUNT = 10;
+
+/** Scott's normal-reference width, 3.49 s n^(-1/3), for spread `s`. */
+const scottWidth = (values: readonly number[]): number | undefined => {
+  const n = values.length;
+  const mean = values.reduce((a, b) => a + b, 0) / n;
+  const sd = Math.sqrt(values.reduce((a, v) => a + (v - mean) ** 2, 0) / (n - 1));
+  return sd > 0 ? (3.49 * sd) / Math.cbrt(n) : undefined;
+};
+
 /**
  * Where `Histogram3D`'s default puts a variable's edges, as `HistogramList` does: Wand's width rounded to a
- * nice one, or one lattice step where the values sit on a lattice and Wand's width is under
- * `LATTICE_CENTRED_RATIO` of them: that bin is centred on each value, so integer data bin on the half-integers.
+ * nice one (Scott's below `WAND_MIN_COUNT` values or where Wand's estimate fails), or one lattice step where the
+ * values sit on a lattice and Wand's width is under `LATTICE_CENTRED_RATIO` of them: that bin is centred on each
+ * value, so integer data bin on the half-integers. All values equal take one bin of a nice width at the value:
+ * from the value up when it is not positive, else from the multiple of the width at or below it.
  */
 export function automaticBinEdges(values: readonly number[]): number[] {
-  const wand = wandWidth(values);
-  if (wand === undefined) return binEdges(values, 1);
-  const step = latticeStep(values);
-  const centred = step !== undefined && wand < LATTICE_CENTRED_RATIO * step;
-  const width = centred ? step : niceWidth(wand);
   const [lo, hi] = minMax(values);
+  if (lo === hi) {
+    const width = lo > 0 ? niceWidth(lo) : 1;
+    const first = lo > 0 ? Math.floor(lo / width) * width : lo;
+    return [first, first + width].map((e) => Number(e.toPrecision(12)));
+  }
+  const wand = values.length < WAND_MIN_COUNT ? undefined : wandWidth(values);
+  const spread = wand ?? scottWidth(values);
+  if (spread === undefined) return binEdges(values, 1);
+  const step = latticeStep(values);
+  const centred = step !== undefined && spread < LATTICE_CENTRED_RATIO * step;
+  const width = centred ? step : niceWidth(spread);
   const first = centred ? lo - width / 2 : Math.floor(lo / width) * width;
   const bins = Math.floor((hi - first) / width + LATTICE_SLACK) + 1;
   return Array.from({ length: bins + 1 }, (_, k) => Number((first + k * width).toPrecision(12)));
@@ -443,7 +462,13 @@ export function histogramBoxOfSettings(settings: Graphics3dSettings): Box | unde
       : scale === "PDF"
         ? counts.map((row, j) => row.map((c, i) => c / pairs.length / area(i, j)))
         : counts;
-  return barChart3dBox(heights, { ...graphics3dOptionsOf(settings), gap: 0 });
+  // The bars stand on data axes, each centred on its bin.
+  const centres = (edges: readonly number[]): number[] => edges.slice(1).map((e, k) => (edges[k]! + e) / 2);
+  return barChart3dBox(heights, {
+    ...graphics3dOptionsOf(settings),
+    gap: 0,
+    places: { xs: centres(xs), ys: centres(ys), steps: [xs[1]! - xs[0]!, ys[1]! - ys[0]!] },
+  });
 }
 
 /** `ListPlot3D`: a height grid (or scattered triples, binned onto one) as a mesh, its `ColorFunction` and `MeshFunctions` as `functions` read them. */
