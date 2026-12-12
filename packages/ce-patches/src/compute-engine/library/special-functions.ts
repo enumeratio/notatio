@@ -529,6 +529,8 @@ export const setZetaKernel = (kernel: ZetaKernel): void => {
 /** Exact Zeta(s, −n) (`zetaAtNonpositiveShift`), which native leaves unevaluated; a numeric request still reaches the native kernel. */
 export function evaluateZetaAtNonpositiveShift(ce: ComputeEngine): void {
   // compile builtin up to 1 operand: this changes only the two-operand Zeta(s, a); Zeta(s) keeps the lowering.
+  // No `calculus: "inherit"`: Series of Zeta(x) at 0 then stays held, where the in-place evaluate gives the
+  // Apply(Derivative(Zeta, k), 0) terms (reference: fullsimplify-normal-series-zeta-x-x-0-2).
   wrapOperator(
     ce,
     ["Zeta"],
@@ -536,6 +538,6 @@ export function evaluateZetaAtNonpositiveShift(ce: ComputeEngine): void {
     (native) => (ops, options) =>
       (!options.numericApproximation ? zetaAtNonpositiveShift(ce, ops[0]!, ops[1]!) : undefined) ??
       native?.(ops, options),
-    { arity: 2, compile: { upTo: 1 }, calculus: "inherit" },
+    { arity: 2, compile: { upTo: 1 } },
   );
 }
