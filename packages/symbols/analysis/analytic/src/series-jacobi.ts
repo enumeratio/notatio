@@ -83,7 +83,10 @@ export function declareSeriesJacobi(ce: Engine): void {
   const taylor = (ops: readonly Expr[], options: EvalOptions): Expr | undefined => {
     const [f, x, x0, order] = ops;
     const head = f?.operator;
-    if (head === undefined || !HEADS.has(head)) return before?.(ops, options);
+    const raw = before?.(ops, options);
+    if (head === undefined || !HEADS.has(head)) return raw;
+    // No Jacobi call left standing: another library's declarations already reduced it, so keep native's series.
+    if (raw === undefined || !JSON.stringify(raw.json).includes('"Jacobi')) return raw;
     const variable = x === undefined ? undefined : symbolNameOf(x);
     if (
       variable === undefined ||
