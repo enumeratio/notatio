@@ -1,14 +1,14 @@
-id	section	role	expr	expected	known	source	caption
-a-polynomial-is-defined-everywhere			[FunctionDomain, [Power, x, 2], x]	True	True	Wolfram 15.0.0, hand cross-checked	A polynomial is defined everywhere
-division-by-zero-excludes-the-origin			[FunctionDomain, [Divide, 1, x], x]	[Or, [Less, x, 0], [Less, 0, x]]	[Or, [Less, x, 0], [Less, 0, x]]	Wolfram 15.0.0, hand cross-checked	Division by zero excludes the origin
-sqrt-of-a-bounded-quadratic		test	[FunctionDomain, [Sqrt, [Add, [Negate, [Power, x, 2]], 4]], x]	[LessEqual, -2, x, 2]	[LessEqual, -2, x, 2]	Wolfram 15.0.0, hand cross-checked	
-a-monomial-with-negative-integer-exponent		test	[FunctionDomain, [Power, x, -3], x]	[Or, [Less, x, 0], [Less, 0, x]]	[Or, [Less, x, 0], [Less, 0, x]]	Wolfram 15.0.0, hand cross-checked	
-a-multivariate-polynomial-is-defined-everywhere		test	[FunctionDomain, [Multiply, x, y], x]	True	True	Wolfram 15.0.0, hand cross-checked	
-sqrt-of-a-negative-square-is-real-only-at-zero		test	[FunctionDomain, [Sqrt, [Negate, [Power, x, 2]]], x]	[Equal, x, 0]			
-sqrt-of-a-shifted-negative-square-at-one-point		test	[FunctionDomain, [Sqrt, [Negate, [Power, [Subtract, x, 1], 2]]], x]	[Equal, x, 1]			
-irrational-roots-stay-exact		test	[FunctionDomain, [Sqrt, [Add, [Power, x, 2], -2]], x]	[Or, [LessEqual, x, [Negate, [Sqrt, 2]]], [LessEqual, [Sqrt, 2], x]]			
-rational-roots-stay-exact		test	[FunctionDomain, [Divide, 1, [Subtract, [Multiply, 2, x], 1]], x]	[Or, [Less, x, [Rational, 1, 2]], [Less, [Rational, 1, 2], x]]			
-a-rational-function-with-two-real-poles	Scope		[FunctionDomain, [Divide, 1, [Add, [Power, x, 2], -1]], x]	[Or, [Less, x, -1], [Less, -1, x, 1], [Less, 1, x]]	[Or, [Less, x, -1], [Less, -1, x, 1], [Less, 1, x]]	Wolfram 15.0.0, hand cross-checked	A rational function with two real poles
-an-even-root-needs-a-nonnegative-radicand	Scope		[FunctionDomain, [Sqrt, [Add, [Power, x, 2], -1]], x]	[Or, [LessEqual, x, -1], [LessEqual, 1, x]]	[Or, [LessEqual, x, -1], [LessEqual, 1, x]]	Wolfram 15.0.0, hand cross-checked	An even root needs a nonnegative radicand
-a-natural-log-needs-a-positive-argument	Scope		[FunctionDomain, [Ln, [Subtract, 2, x]], x]	[Less, x, 2]	[Less, x, 2]	Wolfram 15.0.0, hand cross-checked	A natural log needs a positive argument
-tangent-excludes-the-odd-multiples-of-pi-over-2	Possible issues		[FunctionDomain, [Tan, x], x]	[NotElement, [Add, [Divide, x, Pi], [Rational, 1, 2]], Integers]	[NotElement, [Add, [Divide, x, Pi], [Rational, 1, 2]], Integers]	Wolfram 15.0.0, hand cross-checked	Tan is undefined where x = pi/2 + k pi, so its domain is the x for which 1/2 + x/pi is not an integer
+id	section	role	expr	expected	known	source	caption	wolfram.kind	wolfram.note
+a-polynomial-is-defined-everywhere			[FunctionDomain, [Power, x, 2], x]	True	True	Wolfram 15.0.0, hand cross-checked	A polynomial is defined everywhere		
+division-by-zero-excludes-the-origin			[FunctionDomain, [Divide, 1, x], x]	[Or, [Less, x, 0], [Less, 0, x]]	[Or, [Less, x, 0], [Less, 0, x]]	Wolfram 15.0.0, hand cross-checked	Division by zero excludes the origin		
+sqrt-of-a-bounded-quadratic		test	[FunctionDomain, [Sqrt, [Add, [Negate, [Power, x, 2]], 4]], x]	[LessEqual, -2, x, 2]	[LessEqual, -2, x, 2]	Wolfram 15.0.0, hand cross-checked			
+a-monomial-with-negative-integer-exponent		test	[FunctionDomain, [Power, x, -3], x]	[Or, [Less, x, 0], [Less, 0, x]]	[Or, [Less, x, 0], [Less, 0, x]]	Wolfram 15.0.0, hand cross-checked			
+a-multivariate-polynomial-is-defined-everywhere		test	[FunctionDomain, [Multiply, x, y], x]	True	True	Wolfram 15.0.0, hand cross-checked			
+sqrt-of-a-negative-square-is-real-only-at-zero		test	[FunctionDomain, [Sqrt, [Negate, [Power, x, 2]]], x]	[Equal, x, 0]					
+sqrt-of-a-shifted-negative-square-at-one-point		test	[FunctionDomain, [Sqrt, [Negate, [Power, [Subtract, x, 1], 2]]], x]	[Equal, x, 1]					
+irrational-roots-stay-exact		test	[FunctionDomain, [Sqrt, [Add, [Power, x, 2], -2]], x]	[Or, [LessEqual, x, [Negate, [Sqrt, 2]]], [LessEqual, [Sqrt, 2], x]]					
+rational-roots-stay-exact		test	[FunctionDomain, [Divide, 1, [Subtract, [Multiply, 2, x], 1]], x]	[Or, [Less, x, [Rational, 1, 2]], [Less, [Rational, 1, 2], x]]					
+a-rational-function-with-two-real-poles	Scope		[FunctionDomain, [Divide, 1, [Add, [Power, x, 2], -1]], x]	[Or, [Less, x, -1], [Less, -1, x, 1], [Less, 1, x]]	[Or, [Less, x, -1], [Less, -1, x, 1], [Less, 1, x]]	Wolfram 15.0.0, hand cross-checked	A rational function with two real poles		
+an-even-root-needs-a-nonnegative-radicand	Scope		[FunctionDomain, [Sqrt, [Add, [Power, x, 2], -1]], x]	[Or, [LessEqual, x, -1], [LessEqual, 1, x]]	[Or, [LessEqual, x, -1], [LessEqual, 1, x]]	Wolfram 15.0.0, hand cross-checked	An even root needs a nonnegative radicand		
+a-natural-log-needs-a-positive-argument	Scope		[FunctionDomain, [Ln, [Subtract, 2, x]], x]	[Less, x, 2]	[Less, x, 2]	Wolfram 15.0.0, hand cross-checked	A natural log needs a positive argument		
+tangent-excludes-the-odd-multiples-of-pi-over-2	Possible issues		[FunctionDomain, [Tan, x], x]	[NotElement, [Add, [Divide, x, Pi], [Rational, 1, 2]], Integers]	[NotElement, [Add, [Divide, x, Pi], [Rational, 1, 2]], Integers]	Wolfram 15.0.0, hand cross-checked	Tan is undefined where x = pi/2 + k pi, so its domain is the x for which 1/2 + x/pi is not an integer	shape	Same condition: ours writes x/Pi + 1/2, Wolfram 1/2 + x/Pi (a different arrangement of the sum); the comparison does not reorder the argument of NotElement.

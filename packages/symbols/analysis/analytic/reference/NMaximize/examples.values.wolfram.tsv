@@ -1,4 +1,4 @@
 id	in	out	tex.in	tex.out	verdict
 two-trig-terms-on-a-bounded-interval	NMaximize[List[Plus[Sin[x], Cos[Times[2, x]]], And[GreaterEqual[x, 0], LessEqual[x, 6]]], x]	{1.125, {x -> 0.25268025516236814}}	\text{NMaximize}[\{\sin (x)+\cos (2 x),x\geq 0\land x\leq 6\},x]	\{1.125,\{x\to 0.25268\}\}	disagree
 a-quadratic-without-an-interval-is-answered	NMaximize[Minus[Power[x, 2]], x]	{0., {x -> 0.}}	\text{NMaximize}\left[-x^2,x\right]	\{0.,\{x\to 0.\}\}	
-an-unbounded-objective-stays-unevaluated	NMaximize[x, x]				
+an-unbounded-objective-is-infinite	NMaximize[x, x]	{Infinity, {x -> Indeterminate}}	\text{NMaximize}[x,x]	\{\infty ,\{x\to \text{Indeterminate}\}\}	

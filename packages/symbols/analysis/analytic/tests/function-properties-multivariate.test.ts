@@ -105,7 +105,11 @@ const cases: readonly [string, Json, Json][] = [
     ["NMinimize", ["List", ["Add", x2, ["Multiply", -4, "x"], 3], ["GreaterEqual", x2, 9]], "x"],
     ["List", 0, ["List", ["Rule", "x", 3]]],
   ],
-  ["NMinimize of an unbounded objective declines", ["NMinimize", "x", "x"], ["NMinimize", "x", "x"]],
+  [
+    "NMinimize of an unbounded objective is infinite at an Indeterminate point",
+    ["NMinimize", "x", "x"],
+    ["List", "NegativeInfinity", ["List", ["Rule", "x", "NaN"]]],
+  ],
 ];
 
 test.each(cases)("%s", (_name, call, expected) => {
