@@ -115,7 +115,7 @@ test.describe("special functions", () => {
     // Phi(z, s, a) over s in [2, 5], a in [0.35, 3]. At z = 0 the sheet is a^-s, whose maximum on
     // the box is at s = 5, a = 0.35: 0.35^-5 = 190.397, the top z label.
     const manipulate = page.locator("notatio-manipulate").first();
-    const labels = manipulate.locator("svg[aria-label='surface plot'] text");
+    const labels = manipulate.locator("svg.graphics-3d-box-over text");
     const slider = manipulate.locator("input[type=range]");
     await expect(slider).toHaveValue("0");
     await expect(labels.filter({ hasText: /^190\.4$/ }).first()).toBeVisible();
