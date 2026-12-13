@@ -55,3 +55,10 @@ test("a head with no lowering is declined without a warning", () => {
   expect(warn).not.toHaveBeenCalled();
   warn.mockRestore();
 });
+
+test("GLSL reads free names as real: Abs(x) compiles, and the other spellings hold", () => {
+  const glsl = (json: unknown) => codeForms(new ComputeEngine(), json as never).glsl;
+  expect(glsl(["Abs", "x"])).toBe("abs(x)");
+  expect(glsl(["Sin", "x"])).toBe("sin(x)");
+  expect(glsl(["Sqrt", ["Add", ["Power", "x", 2], ["Power", "y", 2]]])).toBe("sqrt(((x * x) + (y * y)))");
+});
