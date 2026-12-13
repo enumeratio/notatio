@@ -1,7 +1,9 @@
 // The kernel against the Epsil body past where the definition's guard (`DEFINITION_LIMIT`) lets a call run. The guard
 // is the map's, not the body's, so the body runs here without it. What makes the body slow is its first step, a fold that
-// builds the table of every permutation (a minute at 8 elements, quadratic in n!); the rest of it is cheap (3 s at 10).
-// So past 7 elements the body is compiled with that one step replaced by a table the test generates, and the rest (the
+// builds the table of every permutation. Even with that table generated, a call costs about (n!)^2: 0.2 s at 7 elements,
+// 12 s at 8, and a quarter of an hour at 9 by extrapolation, so the sizes the sample reaches stop at 8 (and the properties of canonical-reach.test.ts
+// vouch for 9 and 10).
+// Past 7 elements the body is compiled with that one step replaced by a table the test generates, and the rest (the
 // order, the natural labelings, their codes, the least, the covers read back) is the committed body unchanged. The
 // replacement is held honest three ways: the body with it agrees with the committed body through 5 elements, the Epsil
 // table is the same set of permutations as the generated one at 6 and 7, and the committed body, table included, runs
@@ -9,9 +11,9 @@
 //
 // The sample (standard: a few posets per size; deep: more, and larger):
 //   - 6, 7: the committed body whole, on strided ranks of `Posets(n)`;
-//   - 7 to 9: strided ranks of `Posets(n)` (ranks run in ascending canonical code, so a stride spreads over the codes),
+//   - 7, 8: strided ranks of `Posets(n)` (ranks run in ascending canonical code, so a stride spreads over the codes),
 //     each given as a random natural relabeling so the kernel does the work, never as its own canonical form;
-//   - every size 6 to 10: the hard cases (antichain, chain, wide with few relations, disjoint chains, complete
+//   - every size 6 to 8: the hard cases (antichain, chain, wide with few relations, disjoint chains, complete
 //     bipartite, a crown) and seeded random posets at four densities.
 import { compileTyped } from "@notatio/engine/compiled";
 import { bareEngine } from "@notatio/engine/testing";
@@ -98,32 +100,21 @@ test("the Epsil permutation table is the generated one's set of permutations, at
   }
 });
 
-for (const n of DEEP ? [6, 7, 8, 9] : [6, 7, 8]) {
+for (const n of [6, 7, 8]) {
   test(`${n} elements: the kernel gives the body's answers on the hard cases and seeded random posets`, () => {
     const next = stream(7000 + n);
-    // The standard run keeps the antichain (the most automorphisms), the chain and one random poset.
-    const cases = DEEP ? [...hardCases(n), ...randoms(n, 40)] : [...hardCases(n).slice(0, 2), ...randoms(n, 1)];
+    // The standard run keeps the antichain (the most automorphisms), the chain and one random poset; a deep one takes more
+    // of them through 7 elements, where a call is cheap.
+    const cases =
+      DEEP && n <= 7 ? [...hardCases(n), ...randoms(n, 40)] : [...hardCases(n).slice(0, 2), ...randoms(n, 1)];
     for (const p of cases) agree(relabeled(p, next));
   });
 }
 
 if (DEEP) {
-  test("10 elements: the kernel gives the body's answers on seeded random posets", () => {
-    const next = stream(7010);
-    for (const p of randoms(10, 4)) agree(relabeled(p, next));
-  });
-
-  // Each hard case at 10 elements on its own: the body takes seconds there, and CI is slower.
-  hardCases(10).forEach((p, i) =>
-    test(`10 elements, hard case ${i}: the kernel gives the body's answers`, () => {
-      agree(relabeled(p, stream(8000 + i)));
-    }),
-  );
-
   for (const [n, count] of [
-    [7, 700],
-    [8, 400],
-    [9, 60],
+    [7, 300],
+    [8, 6],
   ] as const)
     test(`${n} elements: the kernel gives the body's answers on ${count} strided ranks of Posets(${n}) (relabeled)`, () => {
       for (const p of strided(n, count)) agree(p);

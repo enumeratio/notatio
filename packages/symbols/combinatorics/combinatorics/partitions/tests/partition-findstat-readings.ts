@@ -1874,10 +1874,11 @@ export const PARTITION_READINGS: Record<string, (l: Partition) => number> = {
 
 /**
  * The largest size the nightly sweep over every partition tries a head to: the readings that walk every object, and the tables over
- * the vectors below the parts, stop where they take minutes.
+ * the vectors below the parts, stop where they take minutes. So do the exact counts the BigInt compiler declines (tests/statistics-exact.test.ts
+ * lists them): the interpreter runs them, orders of magnitude slower than the doubles' code they once had, and each size costs about twice the last.
  */
 export const DEEP_MAXIMUM_SIZE: Record<string, number> = {
-  SemistandardTableauWeightCountWithEntriesUpToLength: 11,
+  SemistandardTableauWeightCountWithEntriesUpToLength: 10,
   MultisetPartitionCount: 11,
   ColoredCycleMultisetCount: 12,
   ColoredRootedTreeCount: 7,
@@ -1898,4 +1899,7 @@ export const DEEP_MAXIMUM_SIZE: Record<string, number> = {
   ChompGrundyValue: 12,
   SquareRemovalGrundyValue: 12,
   DominoTilingCount: 12,
+  SingletonRefinementCount: 10,
+  StandardTableauCountWithMajorIndexCongruentToOneModuloSize: 10,
+  StandardTableauCountWithMajorIndexDivisibleBySize: 9,
 };
