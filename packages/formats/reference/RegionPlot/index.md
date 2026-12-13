@@ -9,6 +9,7 @@ options:
   - BoundaryStyle
   - ColorFunction
   - ColorMixing
+  - Exclusions
   - FrameLabel
   - PlotLabel
   - PlotPoints

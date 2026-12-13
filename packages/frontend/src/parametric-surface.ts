@@ -9,6 +9,7 @@ import { chrome, emptyBox, type Graphics3dOptions } from "./graphics-3d-box.ts";
 import { MESH_LINE_OPACITY } from "./graphics-3d-frame.ts";
 import { meshOfGrid, type Vertex3 } from "./mesh.ts";
 import { meshLines } from "./mesh-lines.ts";
+import { curveCrossesCell } from "./surface-exclusions.ts";
 import {
   bandPieces,
   type Banding,
@@ -250,13 +251,7 @@ export function parametricSurfaceBox(grids: SurfaceGrids, o: SurfaceOptions = {}
     const cell = mesh.cells[k]!;
     const [ci, cj] = [cell % (nu - 1), Math.floor(cell / (nu - 1))];
     if (o.cellExclusions?.[0]?.([us[ci]!, us[ci + 1]!], [vs[cj]!, vs[cj + 1]!])) return;
-    if (
-      crossed?.[nodes[0]!]?.some((_, e) => {
-        const at = nodes.map((n) => crossed[n]![e]!);
-        return at.every(Number.isFinite) && Math.min(...at) <= 0 && Math.max(...at) >= 0;
-      })
-    )
-      return;
+    if (crossed?.[nodes[0]!]?.some((_, e) => curveCrossesCell(nodes.map((n) => crossed[n]![e]!)))) return;
     const ring: Corner[] = face.map((v, c) => ({
       p: mesh.vertices[v]!,
       v: [...nodeValues[nodes[c]!]!, vertexMargins[v] ?? 0],
