@@ -88,9 +88,47 @@ test("the standard set answers, none of it declined: the kernel can read every o
   expect(answered.length).toBe(standard.length);
 });
 
+// compute-engine's own ζ at 100 digits on the grid next to 1, 0 and −2n (scripts/collect-zeta-near-integer-grid-mpmath.py):
+// analytic no longer routes a real s there to our kernel, so this holds the engine's answer to mpmath's. The standard
+// run takes every sixth row; the whole grid runs under DEEP_TESTS=1.
+interface GridRow {
+  s: string;
+  a: string;
+  value: string;
+}
+
+const grid = JSON.parse(
+  readFileSync(new URL("./zeta-near-integer-grid.mpmath.json", import.meta.url), "utf8"),
+) as GridRow[];
+
+function nativeGridError(row: GridRow, ce: ComputeEngine): number {
+  const call = row.a === "1" ? ["Zeta", { num: row.s }] : ["HurwitzZeta", { num: row.s }, { num: row.a }];
+  const answer = ce.box(call as never).N();
+  if (answer.operator === "Zeta" || answer.operator === "HurwitzZeta" || Number.isNaN(answer.re)) return Infinity;
+  const x = answer.bignumRe ?? new BigDecimal(String(answer.re));
+  return relative(x, new BigDecimal(row.value));
+}
+
+function checkGrid(subset: GridRow[]): void {
+  const ce = new ComputeEngine();
+  ce.precision = 100;
+  BigDecimal.precision = 120;
+  const worst = subset.filter((row) => !(nativeGridError(row, ce) < 1e-99));
+  expect(worst.map((row) => `${row.s}, ${row.a}`)).toEqual([]);
+}
+
+test("compute-engine's own ζ and HurwitzZeta at 100 digits next to 1, 0 and −2n agree with mpmath (a sample)", () => {
+  expect(grid.length).toBeGreaterThan(300);
+  checkGrid(grid.filter((_, index) => index % 6 === 0));
+});
+
+test.runIf(process.env.DEEP_TESTS === "1")("the whole 100-digit grid agrees with mpmath", () => {
+  checkGrid(grid);
+});
+
 // compute-engine 0.218 (#626, PR #627) keeps its digits next to an integer and the pole at bignum precision, and
 // still reads a decimal at machine precision as its double: ζ(−2 − 1e-16) is 0 there, so the machine-precision
-// decline in analytic (`doubleLosesDistance`) stays, and the bignum routing is a second kernel that agrees.
+// decline in analytic (`doubleLosesDistance`) stays; at bignum digits a real s there is the engine's own.
 test("compute-engine's own ζ at 30 digits agrees with mpmath next to −2 and the pole; at machine precision it reads the double", () => {
   const ce = new ComputeEngine();
   ce.precision = 30;
