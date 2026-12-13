@@ -1,3 +1,4 @@
+// unstable: the Expression and ComputeEngine types, which the nucleus facade doesn't re-export
 import type { Expression, ComputeEngine } from "@notatio/engine/unstable";
 import { operandsOf } from "@notatio/engine";
 import { optimizeRecognized, parseFeasibleSet, recognize } from "./optimize-core.ts";
