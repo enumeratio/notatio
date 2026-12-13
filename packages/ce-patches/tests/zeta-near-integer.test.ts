@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { BigDecimal } from "@cortex-js/compute-engine";
+import { BigDecimal, ComputeEngine } from "@cortex-js/compute-engine";
 import { expect, test } from "vite-plus/test";
 import { bigCx, hurwitzZetaBig } from "../src/index.ts";
 import { plan } from "../src/compute-engine/numerics/hurwitz-zeta-big.ts";
@@ -86,4 +86,26 @@ test("the standard set answers, none of it declined: the kernel can read every o
   BigDecimal.precision = 30;
   const answered = standard.filter((row) => hurwitzZetaBig(big(row.s), big(row.a), 30) !== undefined);
   expect(answered.length).toBe(standard.length);
+});
+
+// compute-engine 0.218 (#626, PR #627) keeps its digits next to an integer and the pole at bignum precision, and
+// still reads a decimal at machine precision as its double: ζ(−2 − 1e-16) is 0 there, so the machine-precision
+// decline in analytic (`doubleLosesDistance`) stays, and the bignum routing is a second kernel that agrees.
+test("compute-engine's own ζ at 30 digits agrees with mpmath next to −2 and the pole; at machine precision it reads the double", () => {
+  const ce = new ComputeEngine();
+  ce.precision = 30;
+  const value = (s: string) =>
+    ce
+      .box(["Zeta", { num: s }])
+      .N()
+      .toString();
+  expect(value("-2.0000000000000001")).toBe("3.04484570583932674920757210999e-18");
+  expect(value("1.000000000000000000000000000001")).toBe("1e+30");
+  ce.precision = "machine";
+  expect(
+    ce
+      .box(["Zeta", { num: "-2.0000000000000001" }])
+      .N()
+      .toString(),
+  ).toBe("0");
 });

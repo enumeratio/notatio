@@ -103,6 +103,13 @@ test("InputForm: a negated PositiveInfinity is NegativeInfinity", () => {
   expect(reparse("NegativeInfinity")).toEqual(ce.box(["Negate", "PositiveInfinity"]).json);
 });
 
+// The digit grouping is the caller's: `3_811` by default, `3811` for a host that wants none.
+test("InputForm: numberFormat is passed through to the Epsil serializer", () => {
+  expect(toInputForm(3811 as never)).toBe("3_811");
+  expect(toInputForm(3811 as never, { numberFormat: { digitGroup: 0 } })).toBe("3811");
+  expect(toInputForm(["Add", "x", 12345] as never, { numberFormat: { digitGroup: 0 } })).toBe("x + 12345");
+});
+
 // `%` and `/` bind like `*`, so a product nested in a product keeps its parentheses:
 // `a * (x % 2 * b)`, never `a * x % 2 * b`.
 test("InputForm: a product nested in a product stays grouped", () => {
