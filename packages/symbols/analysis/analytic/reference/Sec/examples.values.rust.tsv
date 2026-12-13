@@ -35,7 +35,7 @@ pythagorean-identity-1-tan-2-x-sec-2-x	equal((n(1) + power(tan((x(std::f64::cons
 sec-1-over-10-times-pi	(n(1) / cos((rational(n(1), n(10)) * x(std::f64::consts::PI))))	1.0514622242382672	
 sec-3-over-10-times-pi	(n(1) / cos((rational(n(3), n(10)) * x(std::f64::consts::PI))))	1.7013016167040798	
 n-2-minus-sec-1-over-2-pow-2-times-sec-1	nf(((n(2) + (-(power((n(1) / cos(rational(n(1), n(2)))), n(2))))) * (n(1) / cos(n(1)))))	1.2984464104095252	
-n-2-times-sec-1-times-sec-1-over-2-pow-2-plus	nf(((n(2) * (n(1) / cos(n(1))) * power((n(1) / cos(rational(n(1), n(2)))), n(2))) + (((n(-2) * power((n(1) / cos(rational(n(1), n(2)))), n(2))) + power((n(1) / cos(rational(n(1), n(2)))), n(4))) * power((n(1) / cos(n(1))), n(2))) + (-(power((n(1) / cos(rational(n(1), n(2)))), n(4))))))	-6.661338147750939e-16	disagree
+n-2-times-sec-1-times-sec-1-over-2-pow-2-plus	nf(((n(2) * (n(1) / cos(n(1))) * power((n(1) / cos(rational(n(1), n(2)))), n(2))) + (((n(-2) * power((n(1) / cos(rational(n(1), n(2)))), n(2))) + power((n(1) / cos(rational(n(1), n(2)))), n(4))) * power((n(1) / cos(n(1))), n(2))) + (-(power((n(1) / cos(rational(n(1), n(2)))), n(4))))))	-6.661338147750939e-16	
 n-sec-1-over-2-plus-1-over-2-times-pi-pow-2	nf(power((n(1) / cos((rational(n(1), n(2)) + (rational(n(1), n(2)) * x(std::f64::consts::PI))))), n(2)))	4.350685299340045	
 n-2-minus-sec-2-pow-2-times-sec-4	nf(((n(2) + (-(power((n(1) / cos(n(2))), n(2))))) * (n(1) / cos(n(4)))))	5.7743992040419165	
 a-pole-cos-pi-2-0	(n(1) / cos((x(std::f64::consts::PI) / n(2))))	1.633123935319537e16	inconclusive

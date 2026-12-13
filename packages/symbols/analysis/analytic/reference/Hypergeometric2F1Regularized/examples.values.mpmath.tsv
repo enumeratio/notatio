@@ -18,4 +18,4 @@ matrixfunction-function
 hypergeometric2f1regularized-1-1-1-0	enumeratio_hyperreg([1, 1], [1], 0)	1.0	
 hypergeometric2f1regularized-1-over-2-1-1-over-2			
 stays-finite-at-a-nonpositive-integer-lower	(enumeratio_hyperreg([1, 1], [-1], 0.3))	0.524781341107871656305382174814	
-z-ge-1-stays-symbolic-no-continuation-past-the	enumeratio_hyperreg([1, 1], [2], 1.5)	(0.462098120373296872944821414305 - 2.09439510239319549230842892219j)	disagree
+z-ge-1-stays-symbolic-no-continuation-past-the	enumeratio_hyperreg([1, 1], [2], 1.5)	(0.462098120373296872944821414305 - 2.09439510239319549230842892219j)	

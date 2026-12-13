@@ -14,7 +14,7 @@ chebyshevu-10-x
 series-chebyshevu-5-x-x-0-5			
 u-of-a-negative-order-at-a-rational	enumeratio_chebyshev_u(-7, (1 // 2))	DomainError with -7: Index must be non-negative	error
 at-an-exact-zero	enumeratio_chebyshev_u(5, enumeratio_decimal("-0.5"))	0.0	
-a-small-imaginary-part-is-kept	enumeratio_chebyshev_u(6, enumeratio_complex(enumeratio_decimal("2.5"), enumeratio_decimal("1e-15")))		
+a-small-imaginary-part-is-kept	enumeratio_chebyshev_u(6, enumeratio_complex(enumeratio_decimal("2.5"), enumeratio_decimal("1e-15")))	complex argument	error
 at-a-rational	enumeratio_chebyshev_u(3, (1 // 2))	-1.0	
 at-a-complex-argument	enumeratio_chebyshev_u(4, enumeratio_complex(2, 3))	complex argument	error
 a-symbolic-order-stays-unevaluated			
@@ -27,7 +27,7 @@ chebyshevu-2-neg-x-eq-chebyshevu-2-x
 matrixfunction-function-chebyshevu-2-1-1-list			
 at-1	enumeratio_chebyshev_u(5, 1)	6.0	
 at-minus-1	enumeratio_chebyshev_u(5, -1)	-6.0	
-recurrence	(enumeratio_chebyshev_u(4, (1 // 3)) - (((2 // 3) * enumeratio_chebyshev_u(3, (1 // 3))) - enumeratio_chebyshev_u(2, (1 // 3))))	-1.943137924896250040711929169130089903501100081998163311630333280787933155711546e-77	
+recurrence	(enumeratio_chebyshev_u(4, (1 // 3)) - (((2 // 3) * enumeratio_chebyshev_u(3, (1 // 3))) - enumeratio_chebyshev_u(2, (1 // 3))))	-1.943137924896250040711929169130089903501100081998163311630333280787933155711546e-77	disagree
 order-minus-1			
 negative-order			
 chebyshevu-0-1	enumeratio_chebyshev_u(0, 1)	1.0	
