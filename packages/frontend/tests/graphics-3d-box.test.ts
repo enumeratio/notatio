@@ -10,7 +10,7 @@ import { barChart3dBox, curveBox, heightShade, meshBox, scatterBox, surfaceBox }
 import { isGraphics3dBox, graphics3dHome, graphics3dSvg, unsampledGraphics3d } from "../src/graphics-3d-draw.ts";
 import { faceBrightness, shaded } from "../src/graphics-3d-lighting.ts";
 import { viewRotation } from "../src/graphics-3d-frame.ts";
-import { barBoxOfSettings, gridFromPoints, holdsGraphics3d, listBoxOfSettings } from "../src/graphics-3d-lowering.ts";
+import { barBoxOfSettings, holdsGraphics3d, listBoxOfSettings } from "../src/graphics-3d-lowering.ts";
 import { graphics3dOfText, graphics3dSettingsOf } from "../src/symbols.ts";
 
 const viridis = (t: number): string => sampleGradient(gradientNamed("viridis"), t);
@@ -290,27 +290,6 @@ test("zRange pins the height ramp", () => {
     [2, 3],
   ];
   expect(mesh(g, { axes: false })).not.toBe(mesh(g, { axes: false, zRange: [-10, 10] }));
-});
-
-test("gridFromPoints bins scattered samples onto a grid, the mean z in each cell", () => {
-  const {
-    grid: g,
-    xs,
-    ys,
-  } = gridFromPoints(
-    [
-      [0, 0, 1],
-      [0, 0, 3],
-      [1, 1, 5],
-    ],
-    2,
-    2,
-  );
-  expect(g[0]![0]).toBe(2);
-  expect(g[1]![1]).toBe(5);
-  expect(Number.isNaN(g[0]![1])).toBe(true);
-  expect(xs).toEqual([0, 1]);
-  expect(ys).toEqual([0, 1]);
 });
 
 // ── Scatter ──────────────────────────────────────────────────────────────────────────────

@@ -1826,7 +1826,6 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
       ...HEIGHT_FIELD_OPTIONS,
       ColorFunction: surfaceColorFunction,
       ColorFunctionScaling: colorScalingOption,
-      PlotPoints: plotPoints3Option,
       Mesh: meshOption(true),
       MeshFunctions: surfaceMeshFunctions,
     },
