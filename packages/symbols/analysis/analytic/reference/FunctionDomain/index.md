@@ -7,7 +7,7 @@ signatures:
   - call: FunctionDomain(f, x)
     description: the domain of f as a function of the real variable x, expressed as an inequality or a disjunction of inequalities.
     library: "@notatio/analytic"
-    type: (expression, symbol | list<symbol>) -> expression
+    type: (expression, list<symbol> | symbol) -> expression
 names:
   wolframIdentity: true
 attributes:

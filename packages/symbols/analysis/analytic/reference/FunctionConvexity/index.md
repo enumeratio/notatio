@@ -7,7 +7,7 @@ signatures:
   - call: FunctionConvexity(f, x)
     description: the convexity of f in the real variable x over the whole real line, from the sign of its second derivative.
     library: "@notatio/analytic"
-    type: (expression, symbol | list<symbol>) -> expression
+    type: (expression, list<symbol> | symbol) -> expression
 names:
   wolframIdentity: true
 attributes:
