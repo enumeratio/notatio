@@ -1814,6 +1814,8 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
       Axes: GRAPHICS_3D_OPTIONS.Axes,
       ColorFunction: surfaceColorFunction,
       ColorFunctionScaling: colorScalingOption,
+      Filling: surfaceFilling,
+      FillingStyle: written("filling-style"),
     },
   },
   {
