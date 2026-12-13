@@ -1,11 +1,13 @@
 import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
 import { operandsOf, symbolNameOf } from "@notatio/engine";
 import { parseInterval, type Ivl } from "./optimize-core.ts";
+import { solveOptimum } from "./optimize.ts";
 
 // NMinimize/NMaximize -- numeric univariate optimization on a BOUNDED interval given as an
-// explicit constraint (Wolfram's `{f, cons}` form; there is no bare `NMinimize(f, x)` here
-// -- an unconstrained numeric search needs a starting box this file has no principled way
-// to invent, so it declines rather than guess one). Multivariate declines outright.
+// explicit constraint (Wolfram's `{f, cons}` form). Without one (`NMinimize(f, x)`, or a side
+// left unbounded) a numeric search has no starting box to invent, so `Minimize`/`Maximize`'s
+// exact answer is read as numbers when it has an attained optimum, and the call otherwise
+// declines. Multivariate declines outright.
 //
 // Method: sample `f` densely across the interval (`SAMPLES` points, endpoints included),
 // then refine the best sample with a golden-section search bracketed by its two
@@ -129,9 +131,25 @@ function numericExtreme(
   return direction === "min" ? { value, point } : { value: -value, point };
 }
 
+/** Without a bounded interval to sample, the exact optimizer (`Minimize`/`Maximize`) answers when it can, and its
+ * value and point are read as doubles. An unbounded objective (`x` on the whole line) has no point, and a
+ * non-attained infimum (`Exp(x)`) none either; both decline. */
+function exactExtreme(
+  ce: ComputeEngine,
+  firstArg: Expression,
+  varsArg: Expression,
+  direction: "min" | "max",
+): { value: number; point: number } | undefined {
+  const solved = solveOptimum(ce, firstArg, varsArg, direction, true);
+  if (solved === undefined || solved.point === undefined) return undefined;
+  const [value, point] = [solved.value.N(), solved.point.N()];
+  const real = (e: Expression): boolean => e.im === 0 && Number.isFinite(e.re);
+  return real(value) && real(point) ? { value: value.re, point: point.re } : undefined;
+}
+
 function declareOne(ce: ComputeEngine, name: string, direction: "min" | "max"): void {
   ce.declare(name, {
-    signature: "(tuple<expression, expression>, symbol | list<symbol>) -> expression",
+    signature: "(expression, symbol | list<symbol>) -> expression",
     lazy: true,
     evaluate: (ops: readonly Expression[]) => {
       const [firstArg, varsArg] = ops;
@@ -139,8 +157,10 @@ function declareOne(ce: ComputeEngine, name: string, direction: "min" | "max"): 
       const x = targetVar(varsArg);
       if (x === undefined) return undefined;
       const problem = parseBoundedProblem(ce, firstArg, x);
-      if (problem === undefined) return undefined;
-      const result = numericExtreme(ce, problem.expr, x, problem.ivl, direction);
+      const result =
+        problem === undefined
+          ? exactExtreme(ce, firstArg, varsArg, direction)
+          : numericExtreme(ce, problem.expr, x, problem.ivl, direction);
       if (result === undefined) return undefined;
       return ce.function("List", [
         ce.number(result.value),

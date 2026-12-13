@@ -32,14 +32,20 @@ test("two trig terms on a bounded interval (wolframscript value: 1.125)", () => 
   closeTo(value!.re, 1.125);
 });
 
-test("declines without a bounded constraint", () => {
-  const expr = ["NMinimize", ["Power", "x", 2], "x"];
-  expect(evalJson(expr)).toEqual(expr);
+test("answers from the exact optimizer without a bounded constraint", () => {
+  expect(evalJson(["NMinimize", ["Power", "x", 2], "x"])).toEqual(["List", 0, ["List", ["Rule", "x", 0]]]);
 });
 
-test("declines an unbounded-side constraint", () => {
+test("answers from the exact optimizer on an unbounded-side constraint", () => {
   const expr = ["NMaximize", ["List", ["Negate", ["Power", "x", 2]], ["GreaterEqual", "x", 0]], "x"];
-  expect(evalJson(expr)).toEqual(expr);
+  expect(evalJson(expr)).toEqual(["List", 0, ["List", ["Rule", "x", 0]]]);
+});
+
+test("declines an objective with no finite optimum", () => {
+  const unbounded = ["NMinimize", "x", "x"];
+  expect(evalJson(unbounded)).toEqual(unbounded);
+  const infimum = ["NMinimize", ["Exp", "x"], "x"];
+  expect(evalJson(infimum)).toEqual(infimum);
 });
 
 test("declines more than one variable", () => {
