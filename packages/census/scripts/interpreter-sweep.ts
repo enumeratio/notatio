@@ -273,6 +273,42 @@ export async function measureRow(slot: WorkerSlot, key: string, subject: unknown
   return { key, subject, declared, bare, compiled };
 }
 
+/** `row` with each interpreted side as fast as either measurement saw it: noise only ever adds time. */
+export function fasterOf(row: RowResult, again: Pick<RowResult, "declared" | "bare">): RowResult {
+  const faster = (a: Outcome, b: Outcome): Outcome => (finished(a) && finished(b) && b.ms < a.ms ? b : a);
+  return { ...row, declared: faster(row.declared, again.declared), bare: faster(row.bare, again.bare) };
+}
+
+/**
+ * Measures the interpreted sides of the `count` rows that add most time to the declared total (declared over bare)
+ * again, `runs` more times, and keeps each side's fastest. A runner stall inflates a few rows; a real slowdown
+ * survives the repeat. The rest stay as measured.
+ */
+export async function remeasureWorst(
+  slots: readonly WorkerSlot[],
+  results: readonly RowResult[],
+  capMs: number,
+  { count = 60, runs = 2 } = {},
+): Promise<RowResult[]> {
+  const excess = (row: RowResult): number =>
+    finished(row.declared) && finished(row.bare) ? row.declared.ms - row.bare.ms : 0;
+  const worst = new Set(results.toSorted((a, b) => excess(b) - excess(a)).slice(0, count));
+  const settled = new Map<RowResult, RowResult>();
+  await overSlots(slots, [...worst], async (row, slot) => {
+    let best = row;
+    for (let i = 0; i < runs; i++) {
+      const declared = await slot.run(
+        { key: row.key, subject: row.subject, side: "declared", mode: "interpret" },
+        capMs,
+      );
+      const bare = await slot.run({ key: row.key, subject: row.subject, side: "bare", mode: "interpret" }, capMs);
+      best = fasterOf(best, { declared, bare });
+    }
+    settled.set(row, best);
+  });
+  return results.map((row) => settled.get(row) ?? row);
+}
+
 /** Whether a call ran to an end of its own: it answered, declined or errored. */
 export const finished = (o: Outcome): boolean => o.kind !== "timeout" && o.kind !== "died" && o.kind !== "skipped";
 /** `measureRow` in this process, with no worker and no cap: for a few cheap rows. */
