@@ -22,6 +22,7 @@ signatures:
     type: ((parking_function) -> integer) & ((permutation_inversion) -> integer) & ((subexcedant_seq) -> integer)
     overrides: enumeratio-analytic
     on:
+      - Finset
       - ParkingFunction
       - PermutationInversion
       - SubexcedantSeq
