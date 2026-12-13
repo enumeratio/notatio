@@ -25,6 +25,13 @@ signatures:
       - ParkingFunction
       - PermutationInversion
       - SubexcedantSeq
+  - call: Sum(finset)
+    description: the sum of the members of a [[Finset]], 0 for the empty one.
+    library: enumeratio-combinatorics
+    type: (any, tuple*) -> number
+    overrides: compute-engine
+    on:
+      - Finset
 names:
   wolframIdentity: true
 bindings:
