@@ -121,7 +121,16 @@ function solve(H: Frac[][], r: Frac[]): Frac[] | undefined {
 
 /** The determinant of the leading `k × k` block by fraction elimination (k ≤ MAX_VARS). */
 function minor(H: Frac[][], k: number): Frac {
-  const M = H.slice(0, k).map((row) => row.slice(0, k));
+  return principalMinor(
+    H,
+    Array.from({ length: k }, (_, i) => i),
+  );
+}
+
+/** The determinant of the principal submatrix of `H` on the indices `at`. */
+function principalMinor(H: Frac[][], at: readonly number[]): Frac {
+  const k = at.length;
+  const M = at.map((i) => at.map((j) => H[i]![j]!));
   let det: Frac = ONE;
   for (let c = 0; c < k; c++) {
     const p = M.findIndex((row, i) => i >= c && !isZero(row[c]!));
@@ -168,4 +177,42 @@ export function quadraticOptimum(
   for (let i = 0; i < n; i++) value = add(value, mul([1n, 2n], mul(neg(b[i]!), x[i]!)));
   if (direction === "max") value = neg(value);
   return { value: toExpr(ce, value), point: x.map((v) => toExpr(ce, v)) };
+}
+
+export type Curvature = "convex" | "concave" | "linear" | "indefinite";
+
+/** Every nonempty subset of `0..n-1` of the given size parity-free (n ≤ MAX_VARS keeps this at most 15). */
+function subsets(n: number): number[][] {
+  const out: number[][] = [];
+  for (let mask = 1; mask < 1 << n; mask++)
+    out.push(Array.from({ length: n }, (_, i) => i).filter((i) => mask & (1 << i)));
+  return out;
+}
+
+/**
+ * The curvature of a polynomial of total degree at most 2 over `vars` (every symbol of `expr` among them,
+ * rational coefficients): its Hessian H is constant, and f is convex iff H is positive semidefinite, which holds
+ * iff every principal minor is ≥ 0 (concave: the same for −H). A Hessian that is neither is indefinite, so f is
+ * neither convex nor concave. `undefined` for anything else (a higher degree, a free symbol, too many variables).
+ */
+export function quadraticCurvature(expr: Expr, vars: readonly string[]): Curvature | undefined {
+  const n = vars.length;
+  if (n < 1 || n > MAX_VARS || new Set(vars).size !== n) return undefined;
+  const poly = read(expr, vars);
+  if (poly === undefined) return undefined;
+  const at = (...idx: number[]): Frac => poly.get(key(n, idx)) ?? ZERO;
+  const H: Frac[][] = Array.from({ length: n }, (_, i) =>
+    Array.from({ length: n }, (_, j) => (i === j ? mul([2n, 1n], at(i, i)) : at(i, j))),
+  );
+  if (H.every((row) => row.every(isZero))) return "linear";
+  const semidefinite = (sign: 1n | -1n): boolean =>
+    subsets(n).every((s) => {
+      const m = principalMinor(
+        H.map((row) => row.map((v) => (sign === 1n ? v : neg(v)))),
+        s,
+      );
+      return m[0] >= 0n;
+    });
+  if (semidefinite(1n)) return "convex";
+  return semidefinite(-1n) ? "concave" : "indefinite";
 }

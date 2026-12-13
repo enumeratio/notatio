@@ -1,6 +1,7 @@
 import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
 import { operandsOf, symbolNameOf } from "@notatio/engine";
 import { specialFunctionRange } from "./function-range.ts";
+import { quadraticCurvature } from "./quadratic-optimum.ts";
 import { symbolicFrequencyPeriod, trigSumPeriod } from "./trig-period.ts";
 
 // The Wolfram `Function*` property family (FunctionDomain, FunctionRange,
@@ -1070,6 +1071,154 @@ function continuousOf(
   return ce.symbol(covered ? "True" : "False");
 }
 
+// ---- several variables, and Ramp ----------------------------------------------------------
+
+/** The variables a property call names: a bare symbol, or a `List` of symbols. */
+function variablesOf(arg: Expression | undefined): string[] | undefined {
+  if (arg === undefined) return undefined;
+  const bare = symbolNameOf(arg);
+  if (bare !== undefined) return [bare];
+  if (arg.operator !== "List") return undefined;
+  const names = operandsOf(arg).map((v) => symbolNameOf(v));
+  return names.length > 0 && names.every((n) => n !== undefined) ? (names as string[]) : undefined;
+}
+
+function containsAnySymbol(expr: Expression): boolean {
+  return symbolNameOf(expr) !== undefined || operandsOf(expr).some(containsAnySymbol);
+}
+
+/** Is `expr` a polynomial in all of its symbols (sums, products, nonnegative integer powers, a division by a
+ * nonzero number)? Such an expression is defined at every real point whatever its symbols are. */
+function isPolynomialExpr(expr: Expression, depth = 0): boolean {
+  if (depth > 64) return false;
+  const ops = operandsOf(expr);
+  if (symbolNameOf(expr) !== undefined) return true;
+  if (ops.length === 0) return isNumberLiteral(expr) && expr.im === 0 && Number.isFinite(expr.re);
+  const op = expr.operator;
+  if (op === "Add" || op === "Subtract" || op === "Negate" || op === "Multiply") {
+    return ops.every((o) => isPolynomialExpr(o, depth + 1));
+  }
+  if (op === "Power" && ops.length === 2) {
+    const n = ops[1]!;
+    return (
+      isNumberLiteral(n) && n.im === 0 && Number.isInteger(n.re) && n.re >= 0 && isPolynomialExpr(ops[0]!, depth + 1)
+    );
+  }
+  if (op === "Divide" && ops.length === 2) {
+    return isPolynomialExpr(ops[0]!, depth + 1) && !containsAnySymbol(ops[1]!) && (constantValue(ops[1]!) ?? 0) !== 0;
+  }
+  return false;
+}
+
+/** `Tan(arg)` is undefined where `arg = Pi/2 + k Pi`, so its domain is `1/2 + arg/Pi` not an integer, the form
+ * Wolfram writes. `arg` is read off the expression, so its coefficients stay exact. */
+function tanDomain(ce: ComputeEngine, expr: Expression): Expression {
+  const arg = operandsOf(expr)[0]!;
+  const shifted = ce.function("Add", [ce.function("Rational", [1, 2]), ce.function("Divide", [arg, ce.symbol("Pi")])]);
+  return ce.function("NotElement", [shifted, ce.symbol("Integers")]);
+}
+
+/** One term of a sum that is `c * Ramp(a x + b)`: `Ramp(x) = max(0, x)` is zero for `x <= 0` and `x` after. */
+interface RampTerm {
+  readonly c: number;
+  readonly a: number;
+  readonly b: number;
+}
+
+/** Cap on the terms of a `Ramp` sum read for monotonicity (each adds one breakpoint). */
+const MAX_RAMP_TERMS = 8;
+
+function rampTermOf(term: Expression, x: string): RampTerm | undefined {
+  const ops = operandsOf(term);
+  let c = 1;
+  let ramp: Expression | undefined;
+  if (term.operator === "Ramp") ramp = term;
+  else if (term.operator === "Negate" && ops.length === 1 && ops[0]!.operator === "Ramp") {
+    c = -1;
+    ramp = ops[0]!;
+  } else if (term.operator === "Multiply") {
+    const ramps = ops.filter((o) => o.operator === "Ramp");
+    if (ramps.length !== 1) return undefined;
+    ramp = ramps[0]!;
+    for (const o of ops) {
+      if (o === ramp) continue;
+      const v = containsVar(o, x) ? undefined : constantValue(o);
+      if (v === undefined) return undefined;
+      c *= v;
+    }
+  }
+  if (ramp === undefined || operandsOf(ramp).length !== 1) return undefined;
+  const arg = polyOf(operandsOf(ramp)[0]!, x);
+  return arg !== undefined && degreeOf(arg) === 1 ? { c, a: arg[1]!, b: arg[0]! } : undefined;
+}
+
+/** The summands of `expr` (through `Add`, `Subtract` and `Negate`, which a lazy head's operands leave as written),
+ * each with the sign it carries. */
+function signedTerms(expr: Expression, sign: 1 | -1 = 1, depth = 0): { term: Expression; sign: 1 | -1 }[] {
+  const ops = operandsOf(expr);
+  if (depth > 16) return [{ term: expr, sign }];
+  if (expr.operator === "Add") return ops.flatMap((o) => signedTerms(o, sign, depth + 1));
+  if (expr.operator === "Subtract" && ops.length === 2) {
+    return [...signedTerms(ops[0]!, sign, depth + 1), ...signedTerms(ops[1]!, -sign as 1 | -1, depth + 1)];
+  }
+  if (expr.operator === "Negate" && ops.length === 1) return signedTerms(ops[0]!, -sign as 1 | -1, depth + 1);
+  return [{ term: expr, sign }];
+}
+
+/**
+ * Monotonicity of `p(x) + sum c_i Ramp(a_i x + b_i)` with `p` of degree at most 1: the function is piecewise
+ * linear, with slope `p' + sum c_i a_i` over the `Ramp`s active on a piece (`a_i x + b_i > 0`). When every
+ * piece's slope has one sign the answer is `1` (nondecreasing, as Wolfram answers), `-1` or `0`; slopes of both
+ * signs prove it is not monotone (`"indeterminate"`). The slopes are read as exact integers over a common
+ * denominator, or the call declines. `undefined` when `expr` has no `Ramp` or is not of this shape.
+ */
+function rampMonotonicity(expr: Expression, x: string): Trend | undefined {
+  const ramps: RampTerm[] = [];
+  let linear: number[] = [0];
+  for (const { term, sign } of signedTerms(expr)) {
+    const r = rampTermOf(term, x);
+    if (r !== undefined) {
+      ramps.push({ ...r, c: sign * r.c });
+      continue;
+    }
+    const p = polyOf(term, x);
+    if (p === undefined || degreeOf(p) > 1) return undefined;
+    linear = addPoly(
+      linear,
+      p.map((c) => sign * c),
+    );
+  }
+  if (ramps.length === 0 || ramps.length > MAX_RAMP_TERMS) return undefined;
+  const scaled = integerCoefficients([linear[1] ?? 0, ...ramps.map((r) => r.c * r.a)]);
+  if (scaled === undefined) return undefined;
+  const [base, ...steps] = scaled as [number, ...number[]];
+  const sorted = [...new Set(ramps.map((r) => -r.b / r.a))].toSorted((p, q) => p - q);
+  const probes = [
+    sorted[0]! - 1,
+    ...sorted.slice(1).map((t, i) => (t + sorted[i]!) / 2),
+    sorted[sorted.length - 1]! + 1,
+  ];
+  let up = false;
+  let down = false;
+  for (const t of probes) {
+    let slope = base;
+    ramps.forEach((r, i) => {
+      if (r.a * t + r.b > 0) slope += steps[i]!;
+    });
+    if (slope > 0) up = true;
+    else if (slope < 0) down = true;
+  }
+  if (up && down) return "indeterminate";
+  return up ? 1 : down ? -1 : 0;
+}
+
+/** `FunctionConvexity` over several variables, for a polynomial of degree at most 2 (a constant Hessian). */
+function multivariateConvexity(expr: Expression, vars: readonly string[]): Trend | undefined {
+  const curvature = quadraticCurvature(expr, vars);
+  if (curvature === undefined) return undefined;
+  return curvature === "convex" ? 1 : curvature === "concave" ? -1 : curvature === "linear" ? 0 : "indeterminate";
+}
+
 // ---- declaration ----------------------------------------------------------------------
 
 // "indeterminate" is a proven failure (a cubic's sign changes, a parabola turns around, 1/x is
@@ -1098,8 +1247,26 @@ function declareUnary(
   });
 }
 
-export function declareFunctionProperties(ce: ComputeEngine): void {
-  declareUnary(ce, "FunctionDomain", (ce_, rec, x) => domainOf(ce_, rec, x)?.expr);
+/** The range of `{f, cons}` over `x` (`FunctionRange`'s restricted form); `undefined` leaves the call unevaluated. */
+export type RestrictedRange = (ce: ComputeEngine, problem: Expression, x: string, y: string) => Expression | undefined;
+
+export function declareFunctionProperties(ce: ComputeEngine, restrictedRange?: RestrictedRange): void {
+  ce.declare("FunctionDomain", {
+    signature: "(expression, symbol | list<symbol>) -> expression",
+    lazy: true,
+    evaluate: (ops: readonly Expression[]) => {
+      const [expr, varsArg] = ops;
+      const vars = variablesOf(varsArg);
+      if (expr === undefined || vars === undefined) return undefined;
+      // A polynomial in any number of symbols is defined everywhere.
+      if (isPolynomialExpr(expr)) return ce.symbol("True");
+      if (vars.length !== 1) return undefined;
+      const rec = recognize(expr, vars[0]!);
+      if (rec === undefined) return undefined;
+      if (rec.tag === "trig" && rec.fn === "Tan") return tanDomain(ce, expr);
+      return domainOf(ce, rec, vars[0]!)?.expr;
+    },
+  });
 
   ce.declare("FunctionRange", {
     signature: "(expression, symbol, symbol) -> expression",
@@ -1109,18 +1276,40 @@ export function declareFunctionProperties(ce: ComputeEngine): void {
       const x = xExpr === undefined ? undefined : symbolNameOf(xExpr);
       const y = yExpr === undefined ? undefined : symbolNameOf(yExpr);
       if (expr === undefined || x === undefined || y === undefined) return undefined;
+      if (expr.operator === "List") return restrictedRange?.(ce, expr, x, y);
       const rec = recognize(expr, x);
       return rec === undefined ? specialFunctionRange(ce, expr, x, y) : rangeOf(ce, rec, y);
     },
   });
 
-  declareUnary(ce, "FunctionMonotonicity", (ce_, rec) => {
-    const all = definedEverywhere(rec);
-    return all === undefined ? undefined : trendToExpr(ce_, monotonicityOf(rec, all));
+  ce.declare("FunctionMonotonicity", {
+    signature: "(expression, symbol) -> expression",
+    lazy: true,
+    evaluate: (ops: readonly Expression[]) => {
+      const [expr, xExpr] = ops;
+      const x = xExpr === undefined ? undefined : symbolNameOf(xExpr);
+      if (expr === undefined || x === undefined) return undefined;
+      const rec = recognize(expr, x);
+      if (rec === undefined) {
+        return hasForeignSymbol(expr, x) ? undefined : trendToExpr(ce, rampMonotonicity(expr, x));
+      }
+      const all = definedEverywhere(rec);
+      return all === undefined ? undefined : trendToExpr(ce, monotonicityOf(rec, all));
+    },
   });
-  declareUnary(ce, "FunctionConvexity", (ce_, rec) => {
-    const all = definedEverywhere(rec);
-    return all === undefined ? undefined : trendToExpr(ce_, convexityOf(rec, all));
+  ce.declare("FunctionConvexity", {
+    signature: "(expression, symbol | list<symbol>) -> expression",
+    lazy: true,
+    evaluate: (ops: readonly Expression[]) => {
+      const [expr, varsArg] = ops;
+      const vars = variablesOf(varsArg);
+      if (expr === undefined || vars === undefined) return undefined;
+      if (vars.length > 1) return trendToExpr(ce, multivariateConvexity(expr, vars));
+      const rec = recognize(expr, vars[0]!);
+      if (rec === undefined) return undefined;
+      const all = definedEverywhere(rec);
+      return all === undefined ? undefined : trendToExpr(ce, convexityOf(rec, all));
+    },
   });
   declareUnary(ce, "FunctionSign", (ce_, rec) => {
     const all = definedEverywhere(rec);

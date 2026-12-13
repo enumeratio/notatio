@@ -1,6 +1,6 @@
 import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
 import { operandsOf, symbolNameOf } from "@notatio/engine";
-import { containsVar, type Recognized, recognize, signShape } from "./function-properties.ts";
+import { containsVar, polyOf, type Recognized, recognize, signShape } from "./function-properties.ts";
 
 // Shared machinery behind Minimize/Maximize/MinValue/MaxValue/ArgMin/ArgMax: an exact
 // global optimizer for a real expression in ONE variable, over an interval that is either
@@ -133,6 +133,95 @@ export function parseInterval(ce: ComputeEngine, cons: Expression, x: string): I
     else ivl = { lo: ivl.lo, hi: combineHi(ivl.hi, end) };
   }
   return feasible(ivl) ? ivl : undefined;
+}
+
+// ---- a polynomial constraint, as the union of intervals it allows ------------------------
+
+/** Cap on the intervals a constraint may split the line into (a polynomial of degree d has at most d roots). */
+const MAX_PIECES = 16;
+
+/** `p(t)` by Horner's rule, ascending coefficients. */
+const evalPoly = (coeffs: readonly number[], t: number): number => coeffs.reduceRight((acc, c) => acc * t + c, 0);
+
+/**
+ * `lhs rel rhs` with `lhs - rhs` a polynomial in `x`, as the intervals where it holds. The polynomial's real
+ * roots (exact, `exactRealRootsOf`) cut the line into open pieces on each of which it has one sign, read at the
+ * piece's midpoint; a root satisfies the relation iff it is non-strict. Adjacent pieces and roots that satisfy it
+ * merge, so `x^2 >= 4` is `(-inf, -2] ∪ [2, inf)`. `undefined` declines (not a polynomial, roots not exact,
+ * a sign too close to zero to read).
+ */
+function polynomialAtomIntervals(ce: ComputeEngine, atom: Atom, x: string): Ivl[] | undefined {
+  const diff = ce.function("Subtract", [atom.lhs, atom.rhs]);
+  const coeffs = polyOf(diff, x);
+  if (coeffs === undefined || coeffs.length < 2) return undefined;
+  const roots = exactRealRootsOf(ce, diff, x);
+  if (roots === undefined) return undefined;
+  const points = roots
+    .map((r) => ({ expr: r, approx: r.N().re }))
+    .filter((p, i, all) => i === 0 || p.approx !== all[i - 1]!.approx);
+  const wantPositive = atom.rel === "Greater" || atom.rel === "GreaterEqual";
+  const closedRoot = atom.rel === "LessEqual" || atom.rel === "GreaterEqual";
+  const scale = Math.max(...coeffs.map(Math.abs));
+  // Items alternate piece, root, piece, ..., piece: `holds[i]` says whether item i satisfies the relation.
+  const holds: boolean[] = [];
+  for (let i = 0; i <= points.length; i++) {
+    const lo = i === 0 ? undefined : points[i - 1]!.approx;
+    const hi = i === points.length ? undefined : points[i]!.approx;
+    const probe = lo === undefined ? (hi ?? 0) - 1 : hi === undefined ? lo + 1 : (lo + hi) / 2;
+    const v = evalPoly(coeffs, probe);
+    if (!Number.isFinite(v) || Math.abs(v) <= 1e-9 * scale) return undefined;
+    holds.push(v > 0 === wantPositive);
+    if (i < points.length) holds.push(closedRoot);
+  }
+  const out: Ivl[] = [];
+  for (let i = 0; i < holds.length;) {
+    if (!holds[i]) {
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j + 1 < holds.length && holds[j + 1]) j++;
+    // Item k is a root when odd (index 2m+1 is points[m]), else a piece between points[(k/2)-1] and points[k/2].
+    const loEnd = (k: number): End =>
+      k % 2 === 1
+        ? { expr: points[(k - 1) / 2]!.expr, approx: points[(k - 1) / 2]!.approx, closed: true }
+        : k === 0
+          ? UNBOUNDED_LO
+          : { expr: points[k / 2 - 1]!.expr, approx: points[k / 2 - 1]!.approx, closed: false };
+    const hiEnd = (k: number): End =>
+      k % 2 === 1
+        ? { expr: points[(k - 1) / 2]!.expr, approx: points[(k - 1) / 2]!.approx, closed: true }
+        : k === holds.length - 1
+          ? UNBOUNDED_HI
+          : { expr: points[k / 2]!.expr, approx: points[k / 2]!.approx, closed: false };
+    out.push({ lo: loEnd(i), hi: hiEnd(j) });
+    i = j + 1;
+  }
+  return out;
+}
+
+/**
+ * `cons` as the union of the intervals of `x` it allows (ascending, disjoint), or `undefined` to decline. An `And`
+ * of atoms each of which is a simple bound (`parseInterval`) or a polynomial relation (`x^2 >= 4`,
+ * `x^3 - x < 2`) intersects them atom by atom. `[]` is an infeasible constraint.
+ */
+export function parseFeasibleSet(ce: ComputeEngine, cons: Expression, x: string): Ivl[] | undefined {
+  const simple = parseInterval(ce, cons, x);
+  if (simple !== undefined) return [simple];
+  const atoms = flattenAtoms(cons);
+  if (atoms === undefined || atoms.length === 0) return undefined;
+  let pieces: Ivl[] = [UNBOUNDED_IVL];
+  for (const atom of atoms) {
+    const one = parseInterval(ce, ce.function(atom.rel, [atom.lhs, atom.rhs]), x);
+    const allowed = one === undefined ? polynomialAtomIntervals(ce, atom, x) : [one];
+    if (allowed === undefined) return undefined;
+    pieces = pieces
+      .flatMap((p) => allowed.map((q) => intersectIvl(p, q)))
+      .filter(feasible)
+      .toSorted((p, q) => p.lo.approx - q.lo.approx);
+    if (pieces.length > MAX_PIECES) return undefined;
+  }
+  return pieces;
 }
 
 // ---- exact real solutions of an equation, via compute-engine's own Solve ---------------
