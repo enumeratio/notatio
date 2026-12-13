@@ -4,9 +4,9 @@ a-reciprocal-never-reaches-zero	FunctionRange[Divide[1, x], x, y]	y < 0 || y > 0
 sine-s-range-is-the-unit-interval	FunctionRange[Sin[x], x, y]	-1 <= y <= 1	\text{FunctionRange}[\sin (x),x,y]	-1\leq y\leq 1
 exp-s-range-is-the-positive-reals	FunctionRange[Exp[x], x, y]	y > 0	\text{FunctionRange}[\exp (x),x,y]	y>0
 functionrange-x-pow-2-minus-1-x-y	FunctionRange[Plus[Power[x, 2], -1], x, y]	y >= -1	\text{FunctionRange}\left[x^2-1,x,y\right]	y\geq -1
-a-range-restricted-to-a-ray	FunctionRange[List[Power[x, 2], Greater[x, 1]], x, y]			
-a-range-restricted-to-a-closed-interval	FunctionRange[List[Power[x, 2], And[GreaterEqual[x, -1], LessEqual[x, 2]]], x, y]			
-a-reciprocal-restricted-to-a-ray	FunctionRange[List[Divide[1, x], GreaterEqual[x, 1]], x, y]			
+a-range-restricted-to-a-ray	FunctionRange[List[Power[x, 2], Greater[x, 1]], x, y]	y > 1	\text{FunctionRange}\left[\left\{x^2,x>1\right\},x,y\right]	y>1
+a-range-restricted-to-a-closed-interval	FunctionRange[List[Power[x, 2], And[GreaterEqual[x, -1], LessEqual[x, 2]]], x, y]	Inequality[0, LessEqual, y, LessEqual, 4]	\text{FunctionRange}\left[\left\{x^2,x\geq -1\land x\leq 2\right\},x,y\right]	0\leq y\leq 4
+a-reciprocal-restricted-to-a-ray	FunctionRange[List[Divide[1, x], GreaterEqual[x, 1]], x, y]	Inequality[0, Less, y, LessEqual, 1]	\text{FunctionRange}\left[\left\{\frac{1}{x},x\geq 1\right\},x,y\right]	0<y\leq 1
 functionrange-x-pow-2-minus-4-x-y	FunctionRange[Plus[Power[x, 2], -4], x, y]	y >= -4	\text{FunctionRange}\left[x^2-4,x,y\right]	y\geq -4
 functionrange-tan-x-x-y	FunctionRange[Tan[x], x, y]	True	\text{FunctionRange}[\tan (x),x,y]	\text{True}
 a-quadratic-denominator-s-range	FunctionRange[Divide[1, Plus[Power[x, 2], -1]], x, y]	y <= -1 || y > 0	\text{FunctionRange}\left[\frac{1}{x^2-1},x,y\right]	y\leq -1\lor y>0
