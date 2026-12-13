@@ -26,6 +26,9 @@ import {
 import { type GraphicsLook } from "./directives.ts";
 import { minMax, type Triple } from "./extent.ts";
 import { heightFieldParts, heightFieldPrimitives } from "./height-field.ts";
+import { triangleFaceColors, triangleFieldParts } from "./triangle-field.ts";
+import { delaunay } from "./triangulation.ts";
+import type { ColorAt } from "./point-function.ts";
 import { type MeshSetting } from "./mesh-lines.ts";
 import type { Shading } from "./mesh-levels.ts";
 import type { LightingScheme } from "./graphics-3d-lighting.ts";
@@ -347,6 +350,92 @@ export function meshBox(grid: Grid, o: MeshOptions = {}): Box {
     mesh: o.mesh ?? "None",
     bounds: boundsOf(o.plotRange, range),
     ...flatsOf(o, range),
+  });
+  const options = chrome(o, range, "Fit", defaults, description);
+  if (o.colorLegend) {
+    const steps = Array.from({ length: KEY_STEPS }, (_, k) => heightShade(1 - k / KEY_STEPS, gradient));
+    options["PlotLegends"] = [steps, [label(zhi), label(zlo)]];
+  }
+  return graphics3d(
+    [
+      graphicsComplex3d(
+        parts.points,
+        heightFieldPrimitives(
+          parts,
+          {
+            ...(o.wireframe && { Wireframe: true }),
+            ...(look?.opacity !== undefined && { Opacity: look.opacity }),
+          },
+          o.meshStyles,
+          flatLooks(o),
+        ),
+      ),
+    ],
+    options,
+  );
+}
+
+/** What `ListPlot3D` of scattered triples is told beyond the grid's options. */
+export interface TriangleMeshOptions extends MeshOptions {
+  /** `ColorFunction`, read at each triangle's mean point. */
+  colorFunction?: ColorAt;
+}
+
+/**
+ * Scattered triples as a surface of the Delaunay triangles of their `(x, y)`, shaded by the mean height of a triangle's
+ * corners. Of triples that share a position the first stands. Fewer than three positions, or all on a line, draw nothing.
+ */
+export function triangleMeshBox(points: readonly Triple[], o: TriangleMeshOptions = {}): Box {
+  const description = "3-D surface plot";
+  const defaults = { azimuth: 30, elevation: 25 };
+  const seen = new Set<string>();
+  const vertices = points.filter((p) => {
+    const key = `${p[0]},${p[1]}`;
+    if (!p.every(Number.isFinite) || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const triangles = delaunay(vertices.map((p) => [p[0], p[1]] as const));
+  if (triangles.length === 0) return emptyBox(o, "Fit", defaults, description);
+  const heights = vertices.map((p) => p[2]);
+  const [zlo, zhi] =
+    typeof o.plotRange?.z === "object" || o.plotRange?.z === "Automatic"
+      ? zWindow(heights, o.plotRange.z, (z) => z)
+      : (o.zRange ?? extent(heights));
+  const sz = unitScale(zlo, zhi);
+  const gradient = gradientOf(o);
+  const range: readonly [Range, Range, Range] = [
+    o.plotRange?.x ?? extent(vertices.map((p) => p[0])),
+    o.plotRange?.y ?? extent(vertices.map((p) => p[1])),
+    [zlo, zhi],
+  ];
+  const look = o.plotStyle?.[0];
+  const colored =
+    o.colorFunction &&
+    triangleFaceColors(
+      o.colorFunction,
+      vertices,
+      triangles,
+      typeof o.plotRange?.z === "object" ? o.plotRange.z : undefined,
+      o,
+    );
+  const meshFunctions = o.meshFunctions;
+  const parts = triangleFieldParts({
+    points: vertices,
+    triangles,
+    faceColor: (t) => {
+      const chosen = colored?.(t);
+      if (chosen !== undefined) return chosen;
+      if (o.gradient === undefined && look?.color !== undefined) return look.color;
+      const mean = triangles[t]!.reduce((sum, c) => sum + sz(heights[c]!), 0) / 3;
+      return heightShade(Math.max(0, Math.min(1, mean)), gradient);
+    },
+    mesh: o.mesh ?? "None",
+    bounds: boundsOf(o.plotRange, range),
+    meshFunctions: meshFunctions && ((p) => meshFunctions([...p])),
+    meshShading: o.meshShading,
+    caps: o.clipping !== undefined,
+    fillTo: flatsOf(o, range).fillTo,
   });
   const options = chrome(o, range, "Fit", defaults, description);
   if (o.colorLegend) {

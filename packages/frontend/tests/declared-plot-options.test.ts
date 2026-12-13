@@ -92,7 +92,7 @@ const SURFACE = {
   RegionFunction: "z > 0.3",
 };
 
-/** What the height fields read: a surface of a function, and of data (here scattered points, binned onto a grid). */
+/** What the height fields read: a surface of a function, and of data (here scattered points, triangulated). */
 const HEIGHT_FIELD = {
   ...VIEW,
   Axes: "False",
@@ -206,14 +206,9 @@ const PROBES: Readonly<Record<string, Probe>> = {
     },
   },
   ListPlot3D: {
-    // Scattered points are binned onto `PlotPoints` cells a side, so the call sets a count that leaves faces.
-    call: "ListPlot3D([[0, 0, 1], [1, 0, 2], [2, 0, 1], [0, 1, 2], [1, 1, 4], [2, 1, 2], [0, 2, 1], [1, 2, 2], [2, 2, 1], [0.4, 0.4, 1.5], [1.6, 1.4, 3]], PlotPoints -> 3)",
-    options: { ...HEIGHT_FIELD, ColorFunctionScaling: "False", Mesh: "Full", MeshFunctions: "[z]", PlotPoints: "3" },
-    // At the default of 12 cells a side, eleven points leave no face.
-    alone: {
-      PlotPoints:
-        "ListPlot3D([[0, 0, 1], [1, 0, 2], [2, 0, 1], [0, 1, 2], [1, 1, 4], [2, 1, 2], [0, 2, 1], [1, 2, 2], [2, 2, 1], [0.4, 0.4, 1.5], [1.6, 1.4, 3]])",
-    },
+    // Scattered points join as Delaunay triangles; the corner points leave one that a `PlotRange` cuts.
+    call: "ListPlot3D([[0, 0, 1], [1, 0, 2], [2, 0, 1], [0, 1, 2], [1, 1, 4], [2, 1, 2], [0, 2, 1], [1, 2, 2], [2, 2, 1], [0.4, 0.4, 1.5], [1.6, 1.4, 3]])",
+    options: { ...HEIGHT_FIELD, ColorFunctionScaling: "False", Mesh: "Full", MeshFunctions: "[z]" },
   },
   ParametricPlot3D: { call: "ParametricPlot3D((Cos(u), Sin(u), v), (u, 0, 1), (v, 0, 1))", options: SURFACE },
   RevolutionPlot3D: { call: "RevolutionPlot3D(t^2, (t, 0, 1))", options: SURFACE },

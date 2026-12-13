@@ -164,7 +164,22 @@ test("Filling walls the surface's boundary down to the box's bottom, its top, th
   expect(byRole.Filling![0]!.Opacity).toBe(0.5);
 });
 
-test("Filling walls the edge of scattered data, where binned cells stand beside none", () => {
+test("ComplexPlot3D walls its boundary down to the zero plane, as the kernel's z range starts at 0", () => {
+  const plot = `ComplexPlot3D(1/(z^2 + 1), (z, -2 - 2*I, 2 + 2*I), Mesh -> None`;
+  expect(rolesOf(`${plot})`)).toEqual({ Surface: 1 });
+  expect(rolesOf(`${plot}, Filling -> None)`)).toEqual({ Surface: 1 });
+  const floor = (filling: string) =>
+    Math.min(...runs(`${plot}, Filling -> ${filling})`, "Filling").flatMap((ring) => ring.map((p) => p[2]!)));
+  expect(rolesOf(`${plot}, Filling -> Bottom)`)).toEqual({ Surface: 1, Filling: 1 });
+  expect(floor("Bottom")).toBe(0);
+  expect(floor("Axis")).toBe(0);
+  const top = Math.max(...runs(`${plot}, Filling -> Top)`, "Filling").flatMap((ring) => ring.map((p) => p[2]!)));
+  expect(top).toBeGreaterThan(1.8);
+  const { byRole } = parts(`${plot}, Filling -> Bottom, FillingStyle -> Directive(Orange, Opacity(0.5)))`);
+  expect(byRole.Filling![0]!.Opacity).toBe(0.5);
+});
+
+test("Filling walls the hull of scattered data, the edges one triangle stands on", () => {
   const scatter = `ListPlot3D([[0.134,0.847,0.247],[0.764,0.255,0.959],[0.495,0.449,0.717],[0.652,0.789,1.166],[0.094,0.028,0.097],[0.836,0.433,1.198],[0.762,0.002,0.764],[0.445,0.722,0.766],[0.229,0.945,0.445],[0.901,0.031,0.929],[0.025,0.541,0.039],[0.939,0.381,1.297],[0.217,0.422,0.309],[0.029,0.222,0.035],[0.438,0.496,0.655],[0.233,0.231,0.287],[0.219,0.46,0.32],[0.29,0.021,0.296],[0.838,0.556,1.304],[0.642,0.186,0.761],[0.993,0.86,1.847],[0.121,0.333,0.161],[0.721,0.711,1.234],[0.936,0.422,1.331],[0.83,0.67,1.386],[0.303,0.588,0.481],[0.882,0.846,1.628],[0.505,0.589,0.802],[0.035,0.243,0.044],[0.797,0.414,1.127],[0.173,0.549,0.268],[0.703,0.674,1.177],[0.375,0.439,0.54],[0.508,0.778,0.903],[0.521,0.393,0.726],[0.49,0.03,0.505],[0.043,0.703,0.073],[0.983,0.593,1.566],[0.394,0.17,0.461],[0.502,0.982,0.995],[0.771,0.54,1.187],[0.86,0.232,1.06],[0.514,0.952,1.003],[0.578,0.459,0.843],[0.269,0.548,0.416],[0.957,0.006,0.963],[0.784,0.82,1.427],[0.886,0.741,1.543],[0.809,0.519,1.229],[0.561,0.426,0.8],[0.056,0.87,0.105],[0.57,0.2,0.684],[0.505,0.485,0.75],[0.357,0.346,0.481],[0.538,0.623,0.873],[0.612,0.458,0.892],[0.028,0.23,0.034],[0.177,0.584,0.28],[0.861,0.798,1.548],[0.797,0.816,1.447]], Filling -> Bottom)`;
   const walls = runs(scatter, "Filling");
   expect(walls.length).toBeGreaterThan(4);
@@ -175,6 +190,28 @@ test("Filling walls the edge of scattered data, where binned cells stand beside 
     expect([c![0], c![1]]).toEqual([b![0], b![1]]);
     expect([d![0], d![1]]).toEqual([a![0], a![1]]);
   }
+});
+
+test("Filling walls a triangulated surface along its hull only: a square and its middle give four walls", () => {
+  const square = "ListPlot3D([[0, 0, 0], [1, 0, 1], [0, 1, 1], [1, 1, 3], [0.4, 0.6, 2]], Filling -> Axis)";
+  expect(runs(square, "Filling")).toHaveLength(4);
+  expect(rolesOf(square)).toEqual({ Surface: 1, Filling: 1 });
+});
+
+test("Mesh -> All on scattered data draws the triangles' edges, each once", () => {
+  // Four triangles on a square and its middle share eight edges.
+  expect(rolesOf("ListPlot3D([[0, 0, 0], [1, 0, 1], [0, 1, 1], [1, 1, 3], [0.4, 0.6, 2]], Mesh -> All)")).toMatchObject(
+    { Mesh: 8 },
+  );
+  expect(rolesOf("ListPlot3D([[0, 0, 0], [1, 0, 1], [0, 1, 1], [1, 1, 3], [0.4, 0.6, 2]])")).toEqual({ Surface: 1 });
+});
+
+test("a PlotRange cuts a triangulated surface and ClippingStyle caps the cut", () => {
+  const data = "[[0, 0, 0], [1, 0, 1], [0, 1, 1], [1, 1, 3], [0.4, 0.6, 2]]";
+  const { coordinates } = parts(`ListPlot3D(${data}, PlotRange -> (0.5, 2))`);
+  for (const [, , z] of coordinates) expect(z).toBeGreaterThanOrEqual(0.5 - 1e-9);
+  for (const [, , z] of coordinates) expect(z).toBeLessThanOrEqual(2 + 1e-9);
+  expect(rolesOf(`ListPlot3D(${data}, PlotRange -> (0.5, 2), ClippingStyle -> Automatic)`)).toHaveProperty("Cap");
 });
 
 test("Lighting -> None draws every face in its own color, and the neutral light shades them", () => {
