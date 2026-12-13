@@ -2,11 +2,7 @@
 // is a gap and not a wall. The function is compiled to compute-engine's `interval-js` target, which encloses its
 // values over a box of the domain, and each grid cell is one such box.
 
-import {
-  createIntervalRuntime,
-  type IntervalRuntime,
-  type StoredIntervalJavaScript,
-} from "@cortex-js/compute-engine/interval";
+import type { IntervalRuntime, StoredIntervalJavaScript } from "@cortex-js/compute-engine/interval";
 import type { CompiledItem } from "./plot-compile.ts";
 
 /** A cell's extent along one parameter. */
@@ -56,16 +52,17 @@ export function leavesOut(result: Enclosure): boolean {
 /**
  * One test for the cell of a surface from the `interval-js` code of each component the surface is (the one height
  * of a `Plot3D`, the three coordinates of a `ParametricPlot3D`): a cell is out when any leaves it out. `names` are
- * the two parameters; `fixed` gives the other free names a number. Undefined when there is nothing to test with, or
+ * the two parameters; `fixed` gives the other free names a number. `runtime` is `createIntervalRuntime()`, which
+ * the host loads on demand (a page loads no engine up front). Undefined when there is nothing to test with, or
  * the code does not load (another compute-engine's runtime).
  */
 export function cellTestOf(
+  runtime: IntervalRuntime | undefined,
   codes: readonly (StoredIntervalJavaScript | undefined)[],
   names: readonly [string, string],
   fixed: Readonly<Record<string, unknown>> = {},
 ): CellTest | undefined {
-  if (codes.length === 0 || codes.some((c) => c === undefined)) return undefined;
-  const runtime = createIntervalRuntime();
+  if (runtime === undefined || codes.length === 0 || codes.some((c) => c === undefined)) return undefined;
   let functions: ((...args: unknown[]) => Enclosure)[];
   try {
     functions = codes.map((code) => runtime.load(code!));

@@ -2,10 +2,12 @@
 // the cells it is unbounded or undefined over. A host compiles the interval code beside the plot's JavaScript
 // (`CompiledItem.interval`); `compiled` stands in for it here.
 
+import { createIntervalRuntime } from "@cortex-js/compute-engine/interval";
 import { compile } from "@cortex-js/compute-engine/compile";
 import { optionsOfBox } from "@notatio/boxes";
 import { expect, test } from "vite-plus/test";
 import { declaredEngine } from "../../reference/scripts/engines.ts";
+import { boxOfExample } from "../scripts/example-boxes.ts";
 import { compilePlot } from "../src/plot-compile.ts";
 import { CURVE_SPEC, loadCompiled, surfacePlanOf } from "../src/plot-sample.ts";
 import { leavesOut } from "../src/surface-exclusions.ts";
@@ -37,7 +39,7 @@ function loadedOf(plan: ReturnType<typeof surfacePlanOf>, withInterval: boolean)
 /** The faces of the surface a call draws. */
 function facesOf(text: string, withInterval = true): number {
   const plan = surfacePlanOf(text.slice(0, text.indexOf("(")), graphics3dOfText(text)!.settings);
-  const drawn = plan.draw(loadedOf(plan, withInterval));
+  const drawn = plan.draw(loadedOf(plan, withInterval), { intervalRuntime: createIntervalRuntime() });
   if (!("box" in drawn)) throw new Error(JSON.stringify(drawn));
   const [, , primitives] = (drawn.box as unknown as { [k: number]: unknown[][] })[1]![0] as unknown as [
     string,
@@ -106,4 +108,24 @@ test("Automatic is read, alone or among equations; anything else is still said",
   expect(issues("Automatic")).toEqual([]);
   expect(issues("[Automatic, x == 0.5]")).toEqual([]);
   expect(issues("Sin(x)")).not.toEqual([]);
+});
+
+/** The faces of the surface in the box the example path draws (`boxOfExample`: the compile a host does). */
+function exampleFaces(text: string): number {
+  const { json } = parseExpression(text, { ce });
+  const drawing = (boxOfExample(ce, json as never) as { [k: number]: unknown })[1] as unknown[];
+  const [, , primitives] = drawing[0] as [string, number[][], [string, unknown, string][]];
+  const surface = primitives.find(([, , role]) => role === "Surface")!;
+  return (optionsOfBox(surface[1] as never).Indices as number[][]).length;
+}
+
+test("the example path compiles the interval code: the cells over the axes and the poles drop", () => {
+  const faces = (body: string, option = "") => exampleFaces(`Plot3D(${body}, PlotPoints -> 26, Mesh -> None${option})`);
+  const hyperbola = "1/(x*y), (x, -2, 2), (y, -2, 2)";
+  // x = 0 and y = 0 fall inside the middle cells of a 26-node grid: a row and a column of cells.
+  expect(faces(hyperbola)).toBe(25 * 25);
+  expect(faces(hyperbola, ", Exclusions -> Automatic")).toBe(25 * 25 - 49);
+  const tangent = "Tan(x) + Tan(y), (x, -3, 3), (y, -3, 3)";
+  expect(faces(tangent, ", Exclusions -> Automatic")).toBeLessThan(faces(tangent));
+  expect(faces(tangent, ", Exclusions -> None")).toBe(faces(tangent));
 });

@@ -34,6 +34,7 @@ import { type PolarPoint, samplePolarAdaptive } from "./polarplot.ts";
 import { sampleSpaceCurve } from "./space-curve.ts";
 import { type Exclusions, type PlotWindow, plotSeriesIn } from "./plot.ts";
 import type { Primitive } from "./primitives.ts";
+import type { IntervalRuntime } from "@cortex-js/compute-engine/interval";
 import { cellTestOf, intervalOf } from "./surface-exclusions.ts";
 
 const log = debug("plot");
@@ -93,6 +94,9 @@ export const analyticScopeOf = (analytic: {
 
 /** How a host compiles a curve plot's body: every element of a list on its own, to JavaScript. */
 export const CURVE_SPEC: PlotCompileSpec = { target: "javascript", each: true };
+
+/** `CURVE_SPEC` with the `interval-js` code of each item too: a surface's components for `Exclusions -> Automatic`. */
+export const INTERVAL_SPEC: PlotCompileSpec = { ...CURVE_SPEC, interval: true };
 
 /** The domain a plot is sampled over when it gives none, and its samples when it gives no count. */
 export const DEFAULT_DOMAIN: readonly [number, number] = [-6.283185, 6.283185];
@@ -395,6 +399,8 @@ export interface SurfaceView {
   readonly bindings?: Readonly<Record<string, unknown>>;
   /** The three components over `us` by `vs`, from the GPU, in place of the CPU's samples. */
   readonly sampled?: SampledSurface;
+  /** `createIntervalRuntime()`, for `Exclusions -> Automatic` (`SurfacePlan.interval`); absent draws without it. */
+  readonly intervalRuntime?: IntervalRuntime;
 }
 
 /** What drawing a surface came to: its box, or why it has none. */
@@ -711,7 +717,7 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
       const bound = { ...scope, ...view.bindings };
       const cellTests = interval
         ? (height ? main.plot.items.map((item) => [item]) : [main.plot.items]).map((items) =>
-            cellTestOf(items.map(intervalOf), [u, v], bound),
+            cellTestOf(view.intervalRuntime, items.map(intervalOf), [u, v], bound),
           )
         : undefined;
       const sampled = view.sampled;

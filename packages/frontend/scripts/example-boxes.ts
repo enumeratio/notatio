@@ -4,6 +4,7 @@
 // its samples lower. `shapeOf` reads a box's shape (`BoxShape`, in `@notatio/entry`) for a test
 // to hold to what a record says. Pixels never come into it.
 
+import { createIntervalRuntime } from "@cortex-js/compute-engine/interval";
 import type { ComputeEngine } from "@cortex-js/compute-engine";
 import { type Box, type BoxNode, graphics3dOf, graphicsOf, makeBoxes, notationOf } from "@notatio/boxes";
 import type { BoxShape, MathJSON } from "@notatio/entry";
@@ -29,6 +30,7 @@ import * as analytic from "@notatio/analytic";
 import {
   analyticScopeOf,
   CURVE_SPEC,
+  INTERVAL_SPEC,
   figurePlanOf,
   loadCompiled,
   lonePlotOf,
@@ -104,10 +106,13 @@ const SAMPLED: ReadonlySet<string> = new Set([
 export function sampledSurface(ce: ComputeEngine, held: readonly unknown[]): Box {
   const settings = graphics3dSettingsOf(held as never)!;
   const plan = surfacePlanOf(String(held[0]), settings);
-  const loaded = plan.sources.map((text) =>
-    loadCompiled(compilePlot(ce, parseExpression(text, { ce }).json, CURVE_SPEC), runtimeOf(ce)),
+  const loaded = plan.sources.map((text, k) =>
+    loadCompiled(
+      compilePlot(ce, parseExpression(text, { ce }).json, k === 0 && plan.interval ? INTERVAL_SPEC : CURVE_SPEC),
+      runtimeOf(ce),
+    ),
   );
-  const drawn = plan.draw(loaded);
+  const drawn = plan.draw(loaded, { intervalRuntime: createIntervalRuntime() });
   if ("unbound" in drawn) throw new Error(`no value for ${drawn.unbound.join(", ")}`);
   if ("failed" in drawn) throw new Error(drawn.failed);
   if ("empty" in drawn) throw new Error(drawn.empty);

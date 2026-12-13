@@ -4,6 +4,7 @@
 
 import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
 import { compile } from "@cortex-js/compute-engine/compile";
+import type { StoredIntervalJavaScript } from "@cortex-js/compute-engine/interval";
 import { ce0204Decline, runtimeHelpers, selfContainedCode } from "@notatio/engine/compiled";
 import { withGLSL } from "@notatio/analytic/shader";
 import { strOf } from "./mathjson.ts";
@@ -27,6 +28,8 @@ export interface PlotCompileSpec {
    */
   readonly fields?: boolean;
   readonly params?: readonly string[];
+  /** `javascript`: also compile each item to `interval-js` (`CompiledItem.interval`), for `Exclusions -> Automatic`. */
+  readonly interval?: boolean;
 }
 
 /** One compiled curve, surface or component. */
@@ -49,6 +52,8 @@ export interface CompiledItem {
    * where a clause does. The sampler bisects on it to cut a curve at a jump between clauses.
    */
   readonly piece?: CompiledItem;
+  /** The item compiled to `interval-js`, when `PlotCompileSpec.interval` asks and the engine can. */
+  readonly interval?: StoredIntervalJavaScript;
 }
 
 export interface CompiledPlot {
@@ -214,6 +219,20 @@ function compileItem(
     if (code !== undefined) item.code = code;
   } catch {
     // not compilable: the page samples `json` itself
+  }
+  if (spec.interval === true) {
+    try {
+      const r = compile(e, { to: "interval-js", fallback: false }) as StoredIntervalJavaScript & { success?: boolean };
+      // Plain data only: the result also holds `run`, which cannot cross a kernel's message boundary.
+      if (r?.success) {
+        const { code, preamble, preambleOnce, preamblePerCall, runtimeVersion, calling } = r;
+        item.interval = JSON.parse(
+          JSON.stringify({ code, preamble, preambleOnce, preamblePerCall, runtimeVersion, calling }),
+        ) as StoredIntervalJavaScript;
+      }
+    } catch {
+      // no interval code: the surface is drawn without the option
+    }
   }
   const selector = withPiece ? clauseSelector(e.json) : undefined;
   if (selector !== undefined) item.piece = compileItem(e.engine.box(selector as never), spec, unknowns, false);

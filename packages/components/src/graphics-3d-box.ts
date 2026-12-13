@@ -321,10 +321,16 @@ export class Graphics3DBoxElement extends LitElement {
     if (!raw) return undefined;
     // The surface's components, then each function-valued option's.
     const [loaded, ...options] = await Promise.all(
-      plan.sources.map((text) => plotFunctions(text.trim(), { each: true })),
+      plan.sources.map((text, k) =>
+        plotFunctions(text.trim(), { each: true, ...(k === 0 && plan.interval && { interval: true }) }),
+      ),
     );
     if (loaded === undefined || generation !== this.#generation) return undefined;
     const bindings = this.bindings;
+    // The interval runtime comes on demand: a page loads no engine up front.
+    const intervalRuntime = plan.interval
+      ? await import("@cortex-js/compute-engine/interval").then((m) => m.createIntervalRuntime())
+      : undefined;
     let sampled: { us: number[]; vs: number[]; grids: number[][][] } | undefined;
     if (plan.gpu !== undefined) {
       const [u, v] = plan.variables(loaded);
@@ -346,7 +352,11 @@ export class Graphics3DBoxElement extends LitElement {
         sampled = { us, vs, grids: results };
     }
     this.#usedGpu = sampled !== undefined;
-    const drawn = plan.draw([loaded, ...options], { ...(bindings && { bindings }), ...(sampled && { sampled }) });
+    const drawn = plan.draw([loaded, ...options], {
+      ...(bindings && { bindings }),
+      ...(sampled && { sampled }),
+      ...(intervalRuntime && { intervalRuntime }),
+    });
     if ("unbound" in drawn) throw new Error(`no value for ${drawn.unbound.join(", ")}`);
     if ("failed" in drawn) throw new Error(drawn.failed);
     if ("empty" in drawn) throw new Error(drawn.empty);
@@ -359,7 +369,11 @@ export class Graphics3DBoxElement extends LitElement {
         grids: grids.map((grid) => thinGrid(grid, rows, cols)),
       };
       this.#coarse = () => {
-        const coarse = plan.draw([loaded, ...options], { ...(bindings && { bindings }), sampled: thin });
+        const coarse = plan.draw([loaded, ...options], {
+          ...(bindings && { bindings }),
+          sampled: thin,
+          ...(intervalRuntime && { intervalRuntime }),
+        });
         return "box" in coarse ? coarse.box : undefined;
       };
     }
