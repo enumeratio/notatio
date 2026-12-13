@@ -33,11 +33,8 @@ const unbounded = (v: { lo: number; hi: number }): boolean => !Number.isFinite(v
  * - An enclosure with an infinite end (`1/(x*y)` over a cell that ends at an axis is `partial`, `[4, ∞)`) reaches a
  *   pole at the cell's edge: out.
  * - `entire` says nothing (the code gave up, or the values are too wild to bound): kept, as before.
- * - With a `window` (the `PlotRange` of the height), a bounded enclosure that runs past both its ends is a wall, not a
- *   slope: `Tan(x) + Tan(y)` over a cell beside the point where both are unbounded takes values near +/- 100 with
- *   no pole inside the cell, and the face would stand across the whole box. Out.
  */
-export function leavesOut(result: Enclosure, window?: Span): boolean {
+export function leavesOut(result: Enclosure): boolean {
   if (typeof result === "string" || Array.isArray(result)) return false;
   if (!("kind" in result)) return unbounded(result);
   switch (result.kind) {
@@ -46,9 +43,7 @@ export function leavesOut(result: Enclosure, window?: Span): boolean {
       return true;
     case "partial":
     case "interval":
-      return (
-        unbounded(result.value) || (window !== undefined && result.value.lo < window[0] && result.value.hi > window[1])
-      );
+      return unbounded(result.value);
     default:
       return false;
   }
@@ -66,7 +61,6 @@ export function cellTestOf(
   codes: readonly (StoredIntervalJavaScript | undefined)[],
   names: readonly [string, string],
   fixed: Readonly<Record<string, unknown>> = {},
-  window?: Span,
 ): CellTest | undefined {
   if (runtime === undefined || codes.length === 0 || codes.some((c) => c === undefined)) return undefined;
   let functions: ((...args: unknown[]) => Enclosure)[];
@@ -82,6 +76,6 @@ export function cellTestOf(
       [names[0]]: { lo: Math.min(...u), hi: Math.max(...u) },
       [names[1]]: { lo: Math.min(...v), hi: Math.max(...v) },
     };
-    return functions.some((f) => leavesOut(f(vars), window));
+    return functions.some((f) => leavesOut(f(vars)));
   };
 }

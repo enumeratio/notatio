@@ -129,29 +129,3 @@ test("the example path compiles the interval code: the cells over the axes and t
   expect(faces(tangent, ", Exclusions -> Automatic")).toBeLessThan(faces(tangent));
   expect(faces(tangent, ", Exclusions -> None")).toBe(faces(tangent));
 });
-
-test("tan x + tan y within a PlotRange has no wall standing across the box", () => {
-  const text = (option: string) =>
-    `Plot3D(Tan(x) + Tan(y), (x, -3, 3), (y, -3, 3), PlotRange -> (-5, 5), Mesh -> None${option})`;
-  // The tallest face's rise, in z: a cell beside both poles is bounded, so only the window sees it.
-  const rise = (option: string): number => {
-    const { json } = parseExpression(text(option), { ce });
-    const drawing = (boxOfExample(ce, json as never) as { [k: number]: unknown })[1] as unknown[];
-    const [, coordinates, primitives] = drawing[0] as [string, number[][], [string, unknown, string][]];
-    const surface = primitives.find(([, , role]) => role === "Surface")!;
-    const faces = optionsOfBox(surface[1] as never).Indices as number[][];
-    return Math.max(
-      ...faces.map(
-        (f) => Math.max(...f.map((i) => coordinates[i]![2]!)) - Math.min(...f.map((i) => coordinates[i]![2]!)),
-      ),
-    );
-  };
-  expect(rise("")).toBe(10);
-  expect(rise(", Exclusions -> Automatic")).toBeLessThan(10);
-});
-
-test("an enclosure that runs past both ends of the window is a wall", () => {
-  expect(leavesOut({ kind: "interval", value: { lo: -100, hi: 100 } }, [-5, 5])).toBe(true);
-  expect(leavesOut({ kind: "interval", value: { lo: -100, hi: 3 } }, [-5, 5])).toBe(false);
-  expect(leavesOut({ kind: "interval", value: { lo: -100, hi: 100 } })).toBe(false);
-});

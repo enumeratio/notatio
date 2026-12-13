@@ -715,11 +715,9 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
       }
       // `Exclusions -> Automatic`: a test for each surface's cells, from the interval code the host compiled.
       const bound = { ...scope, ...view.bindings };
-      const zRange = view3.plotRange?.z;
-      const heightWindow = Array.isArray(zRange) ? (zRange as readonly [number, number]) : undefined;
       const cellTests = interval
         ? (height ? main.plot.items.map((item) => [item]) : [main.plot.items]).map((items) =>
-            cellTestOf(view.intervalRuntime, items.map(intervalOf), [u, v], bound, height ? heightWindow : undefined),
+            cellTestOf(view.intervalRuntime, items.map(intervalOf), [u, v], bound),
           )
         : undefined;
       const sampled = view.sampled;
