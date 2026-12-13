@@ -5,6 +5,7 @@ import {
   mayBeInteger,
   operandsOf,
   symbolNameOf,
+  threadOverLists,
   widenSignatureKeepingNative,
   wrapOperator,
   type Engine,
@@ -312,6 +313,7 @@ export function declareWidened(ce: Engine): void {
   // Wolfram's Mod[m, n, d]: the x ≡ m (mod n) with d ≤ x < d + n. The operand types stay
   // `number` so the Gaussian Mod (declare-gaussian.ts) still reaches its handler.
   widenSignatureKeepingNative(ce, "Mod", "(number, number, number?) -> number");
+  threadOverLists(ce, ["Mod"]); // widening ends the native mapping (0.218)
   // compile builtin up to 2 operands: an exact integer or rational operand native does not answer, or a list it threads over
   wrapOperator(
     ce,

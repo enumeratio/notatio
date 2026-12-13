@@ -885,24 +885,6 @@
       }
     ]
   },
-  "Complex": {
-    "axis": {
-      "name": "x",
-      "position": 1
-    },
-    "axisDomain": "real",
-    "window": [-10, 10],
-    "body": "Complex(real, x)",
-    "params": "{{real, 1}, -10, 10, 0.05, Slider}",
-    "views": [
-      {
-        "head": "Plot",
-        "variable": "x",
-        "window": "(x, -10, 10)",
-        "body": "Complex(real, x)"
-      }
-    ]
-  },
   "Coproduct": {
     "axis": {
       "name": "x",
@@ -3521,6 +3503,18 @@
     "views": [],
     "reason": "argument f of type function has no control"
   },
+  "LinearRegression": {
+    "axis": {
+      "name": "x",
+      "position": 2
+    },
+    "axisDomain": "real",
+    "window": [-10, 10],
+    "body": "LinearRegression(x)",
+    "params": "",
+    "views": [],
+    "reason": "argument xs of type collection<number> has no control"
+  },
   "LiouvilleLambda": {
     "axis": {
       "name": "n",
@@ -4301,6 +4295,18 @@
         "body": "PolyLog(s, x)"
       }
     ]
+  },
+  "PolynomialFit": {
+    "axis": {
+      "name": "x",
+      "position": 3
+    },
+    "axisDomain": "real",
+    "window": [-10, 10],
+    "body": "PolynomialFit(degree, x)",
+    "params": "{{degree, 1}, -10, 10, 1, Slider}",
+    "views": [],
+    "reason": "argument xs of type collection<number> has no control"
   },
   "PolynomialRoot": {
     "axis": {

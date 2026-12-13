@@ -9,7 +9,7 @@ signatures:
   - call: N(x, d)
     description: x to exactly d significant digits, the last one correctly rounded.
     library: "@notatio/analytic"
-    type: (any, (integer | list<number>)?) -> unknown
+    type: (any, (real | tuple<+oo | real<1..>, +oo | real>)?) -> unknown
     overrides: compute-engine
 seeAlso:
   - Round
