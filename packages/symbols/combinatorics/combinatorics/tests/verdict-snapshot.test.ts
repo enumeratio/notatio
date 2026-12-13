@@ -10,6 +10,10 @@ import { afterAll, describe, expect, it } from "vite-plus/test";
 import { checkers } from "../scripts/verdicts.ts";
 import { partOfRun, partsOf, type Row, readSnapshot, Snapshot, writeSnapshot } from "../scripts/verdict-snapshot.ts";
 
+// The deep job's part is for the sweep at the bottom only: the unit tests below read the whole snapshot.
+const deepPart = process.env.VERDICT_PART;
+delete process.env.VERDICT_PART;
+
 const dir = mkdtempSync(join(tmpdir(), "verdict-snapshot-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -201,8 +205,7 @@ describe("the committed snapshot", () => {
 // deep-crosschecks), each part re-checking its share of the rows; without one it is every row.
 describe.skipIf(!process.env.DEEP_TESTS)("the committed snapshot, deep", () => {
   it("holds on the current engine", { timeout: 115 * 60_000 }, () => {
-    const part = process.env.VERDICT_PART;
-    const run = spawnSync(process.execPath, [collect, "--all", "--check", ...(part ? ["--part", part] : [])], {
+    const run = spawnSync(process.execPath, [collect, "--all", "--check", ...(deepPart ? ["--part", deepPart] : [])], {
       encoding: "utf8",
       maxBuffer: 1 << 28,
       env: {
