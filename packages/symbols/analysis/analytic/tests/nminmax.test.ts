@@ -41,11 +41,22 @@ test("answers from the exact optimizer on an unbounded-side constraint", () => {
   expect(evalJson(expr)).toEqual(["List", 0, ["List", ["Rule", "x", 0]]]);
 });
 
-test("declines an objective with no finite optimum", () => {
-  const unbounded = ["NMinimize", "x", "x"];
-  expect(evalJson(unbounded)).toEqual(unbounded);
+test("an unbounded objective is infinite at an Indeterminate point, spelled NaN (wolframscript)", () => {
+  for (const [head, infinity] of [
+    ["NMinimize", "NegativeInfinity"],
+    ["NMaximize", "PositiveInfinity"],
+  ] as const) {
+    const expr = ce.box([head, "x", "x"] as never);
+    const expected = ["List", infinity, ["List", ["Rule", "x", "NaN"]]];
+    expect(expr.evaluate().json).toEqual(expected);
+    expect(expr.N().json).toEqual(expected);
+  }
+});
+
+test("declines a non-attained finite infimum", () => {
   const infimum = ["NMinimize", ["Exp", "x"], "x"];
   expect(evalJson(infimum)).toEqual(infimum);
+  expect(ce.box(infimum as never).N().json).toEqual(infimum);
 });
 
 test("declines more than one variable", () => {

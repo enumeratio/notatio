@@ -1,4 +1,4 @@
 id	in	out	tex.in	tex.out	verdict
 a-quartic-with-two-symmetric-minima	NMinimize[List[Subtract[Power[x, 4], Power[x, 2]], And[GreaterEqual[x, -2], LessEqual[x, 2]]], x]	{-0.25, {x -> -0.7071067810088905}}	\text{NMinimize}\left[\left\{x^4-x^2,x\geq -2\land x\leq 2\right\},x\right]	\{-0.25,\{x\to -0.707107\}\}	disagree
 a-quadratic-without-an-interval-is-answered	NMinimize[Power[x, 2], x]	{0., {x -> 0.}}	\text{NMinimize}\left[x^2,x\right]	\{0.,\{x\to 0.\}\}	
-an-unbounded-objective-stays-unevaluated	NMinimize[x, x]	{-Infinity, {x -> Indeterminate}}	\text{NMinimize}[x,x]	\{-\infty ,\{x\to \text{Indeterminate}\}\}	disagree
+an-unbounded-objective-is-infinite	NMinimize[x, x]	{-Infinity, {x -> Indeterminate}}	\text{NMinimize}[x,x]	\{-\infty ,\{x\to \text{Indeterminate}\}\}	

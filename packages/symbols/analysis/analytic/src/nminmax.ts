@@ -6,8 +6,8 @@ import { solveOptimum } from "./optimize.ts";
 // NMinimize/NMaximize -- numeric univariate optimization on a BOUNDED interval given as an
 // explicit constraint (Wolfram's `{f, cons}` form). Without one (`NMinimize(f, x)`, or a side
 // left unbounded) a numeric search has no starting box to invent, so `Minimize`/`Maximize`'s
-// exact answer is read as numbers when it has an attained optimum, and the call otherwise
-// declines. Multivariate declines outright.
+// exact answer is read as numbers when it has an attained optimum or is unbounded (an infinite
+// value at an `Indeterminate` point, as Wolfram answers), and the call otherwise declines. Multivariate declines outright.
 //
 // Method: sample `f` densely across the interval (`SAMPLES` points, endpoints included),
 // then refine the best sample with a golden-section search bracketed by its two
@@ -132,17 +132,20 @@ function numericExtreme(
 }
 
 /** Without a bounded interval to sample, the exact optimizer (`Minimize`/`Maximize`) answers when it can, and its
- * value and point are read as doubles. An unbounded objective (`x` on the whole line) has no point, and a
- * non-attained infimum (`Exp(x)`) none either; both decline. */
+ * value and point are read as doubles. An objective unbounded in the asked direction (`x` on the whole line) is
+ * answered as Wolfram does: an infinite value at an `Indeterminate` point. A non-attained finite infimum
+ * (`Exp(x)`) has no point and declines. */
 function exactExtreme(
   ce: ComputeEngine,
   firstArg: Expression,
   varsArg: Expression,
   direction: "min" | "max",
-): { value: number; point: number } | undefined {
+): { value: number; point: number | "Indeterminate" } | undefined {
   const solved = solveOptimum(ce, firstArg, varsArg, direction, true);
   if (solved === undefined || solved.point === undefined) return undefined;
   const [value, point] = [solved.value.N(), solved.point.N()];
+  const unbounded = direction === "min" ? -Infinity : Infinity;
+  if (value.im === 0 && value.re === unbounded) return { value: unbounded, point: "Indeterminate" };
   const real = (e: Expression): boolean => e.im === 0 && Number.isFinite(e.re);
   return real(value) && real(point) ? { value: value.re, point: point.re } : undefined;
 }
@@ -164,7 +167,12 @@ function declareOne(ce: ComputeEngine, name: string, direction: "min" | "max"): 
       if (result === undefined) return undefined;
       return ce.function("List", [
         ce.number(result.value),
-        ce.function("List", [ce.function("Rule", [ce.symbol(x), ce.number(result.point)])]),
+        ce.function("List", [
+          ce.function("Rule", [
+            ce.symbol(x),
+            result.point === "Indeterminate" ? ce.symbol("Indeterminate") : ce.number(result.point),
+          ]),
+        ]),
       ]);
     },
   });
