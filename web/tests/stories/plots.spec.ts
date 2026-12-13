@@ -205,12 +205,17 @@ for (const [url, shader] of [
 
 // --- ListPlot3D of scattered points (E#12) ---------------------------------------------------------
 
-test("scattered triples with N -> 3 are binned onto a 3 x 3 grid: 4 quads, axes 0 to 2 (E#12)", async ({ page }) => {
+test("scattered triples are triangulated: 12 Delaunay triangles, axes 0 to 2 (E#12)", async ({ page }) => {
   await page.goto("/reference/component/ListPlot3D#story/scattered-triples-surfaced");
   const box = page.locator('[id="story/scattered-triples-surfaced"] graphics-3d-box').first();
   await box.scrollIntoViewIfNeeded();
-  // Each cell of the 3 x 3 grid's mesh is a quad.
-  await expect.poll(() => drawnFaces(box), { timeout: 60_000 }).toBe(4);
+  // 11 points with 8 on the hull: 2n - 2 - h = 12 triangles. `drawnFaces` counts quads as two GPU triangles, so
+  // count the triangles themselves.
+  const triangles = async (): Promise<number> =>
+    (await box.getAttribute("data-backend")) === "webgl"
+      ? Number(await box.getAttribute("data-triangles"))
+      : Math.max(0, (await box.locator("svg polygon").count()) - 1);
+  await expect.poll(triangles, { timeout: 60_000 }).toBe(12);
   const labels = await box.locator("svg text").allTextContents();
   expect(labels).toContain("2");
   expect(labels).not.toContain("10");
