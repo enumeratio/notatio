@@ -35,9 +35,9 @@ nthprime-15	nth_prime(n(15))	47
 nthprime-16	nth_prime(n(16))	53	
 nthprime-17	nth_prime(n(17))	59	
 nthprime-18	nth_prime(n(18))	61	
-sin-pi-times-1-over-nthprime-2-times-1-plus	(power(sin((x(std::f64::consts::PI) * (n(1) / nth_prime(n(2))) * (n(1) + gamma(nth_prime(n(2)))))), n(2)) + power(sin((x(std::f64::consts::PI) * nth_prime(n(2)))), n(2)))	4.2891844608811835e-29	disagree
+sin-pi-times-1-over-nthprime-2-times-1-plus	(power(sin((x(std::f64::consts::PI) * (n(1) / nth_prime(n(2))) * (n(1) + gamma(nth_prime(n(2)))))), n(2)) + power(sin((x(std::f64::consts::PI) * nth_prime(n(2)))), n(2)))	4.2891844608811835e-29	
 1-over-neg-1-plus-exponentiale-pow-neg-2-times-i			
-sin-pi-times-1-over-nthprime-3-times-1-plus	(power(sin((x(std::f64::consts::PI) * (n(1) / nth_prime(n(3))) * (n(1) + gamma(nth_prime(n(3)))))), n(2)) + power(sin((x(std::f64::consts::PI) * nth_prime(n(3)))), n(2)))	4.962443284605206e-27	disagree
+sin-pi-times-1-over-nthprime-3-times-1-plus	(power(sin((x(std::f64::consts::PI) * (n(1) / nth_prime(n(3))) * (n(1) + gamma(nth_prime(n(3)))))), n(2)) + power(sin((x(std::f64::consts::PI) * nth_prime(n(3)))), n(2)))	4.962443284605206e-27	
 1-over-neg-1-plus-exponentiale-pow-neg-2-times-2			
 n-must-be-a-positive-integer-compute-engine	nth_prime(n(0))	panic: assertion failed: n > 0	error
 the-1000th-prime	nth_prime(n(1000))	7919	

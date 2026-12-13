@@ -75,7 +75,7 @@ the-same-through-fullsimplify
 sin-3-over-10-times-pi	sin((rational(n(3), n(10)) * x(std::f64::consts::PI)))	0.8090169943749475	
 integrate-sin-t-pow-2-t-0-positiveinfinity			
 integrate-sin-t-pow-2-t-0-1-over-2-times-pi			
-neg-2-times-neg-2-times-sin-1-over-2-pow-4-plus	((n(-2) * ((n(-2) * power(sin(rational(n(1), n(2))), n(4))) + (n(2) * power(sin(rational(n(1), n(2))), n(2)))) * power(sin(n(1)), n(2))) + power(sin(n(1)), n(4)))	0.0	disagree
+neg-2-times-neg-2-times-sin-1-over-2-pow-4-plus	((n(-2) * ((n(-2) * power(sin(rational(n(1), n(2))), n(4))) + (n(2) * power(sin(rational(n(1), n(2))), n(2)))) * power(sin(n(1)), n(2))) + power(sin(n(1)), n(4)))	0.0	
 n-i-times-sin-1-over-2-plus-cos-1-over-2-pow-2			
 integrate-sin-t-pow-3-t-0-1-over-2-times-pi			
 n-i-times-sin-1-over-2-plus-cos-1-over-2-pow-2-2			

@@ -4,7 +4,7 @@ exact-value-at-a-special-angle	enumeratio_ball(sin, enumeratio_div(const_pi(RR),
 sin-pi-over-4	enumeratio_ball(sin, enumeratio_div(const_pi(RR), 4))	0.707106781186547524400844362104849039284835937688474036588339868995366239231051	
 sin-pi-over-3	enumeratio_ball(sin, enumeratio_div(const_pi(RR), 3))	0.8660254037844386467637231707529361834714026269051903140279034897259665084543902	
 sin-pi-over-2	enumeratio_ball(sin, enumeratio_div(const_pi(RR), 2))	0.9999999999999999999999999999999999999999999999999999999999999999999999999999914	
-sin-pi	enumeratio_ball(sin, const_pi(RR))	1.096917440979352076707323515973394366191088238114113506040171645940952915410778e-77	
+sin-pi	enumeratio_ball(sin, const_pi(RR))	1.096917440979352076707323515973394366191088238114113506040171645940952915410778e-77	disagree
 degrees-d-converts-to-radians-so-sin-60-circ-is			
 a-machine-precision-argument-evaluates	enumeratio_ball(sin, enumeratio_decimal("1.2"))	0.9320390859672263496701344354948259954150705882087307353665978944502423415767821	
 a-huge-10-100-argument	(enumeratio_ball(sin, enumeratio_pow(10, 100)))	-0.3723761236612766882620866955531642957196678835674347023644153882967192240437525	
@@ -21,9 +21,9 @@ sin-pi-10-frac-sqrt-5-1-4	enumeratio_ball(sin, enumeratio_div(const_pi(RR), 10))
 sin-5-pi-12-frac-sqrt-6-sqrt-2-4	enumeratio_ball(sin, ((5 // 12) * const_pi(RR)))	0.9659258262890682867497431997288973676339048390084045504023430763104232139798459	
 sin-3-pi-8-frac-sqrt-2-sqrt-2-2	enumeratio_ball(sin, ((3 // 8) * const_pi(RR)))	0.9238795325112867561281831893967882868224166258636424861150977312805350075010968	
 large-rational-multiples-of-pi-are-reduced	enumeratio_ball(sin, ((100 // 3) * const_pi(RR)))	-0.8660254037844386467637231707529361834714026269051903140279034897259665084536129	
-any-integer-multiple-of-pi-is-a-zero-of-sine	enumeratio_ball(sin, (1000001 * const_pi(RR)))	2.716711403155463014475971209697074411259119787743908941918556908932977242444367e-71	
-sin-negate-pi-is-also-zero	enumeratio_ball(sin, (-(const_pi(RR))))	-1.096917440979352076707323515973394366191088238114113506040171645940952915410778e-77	
-sin-4-pi-is-zero	enumeratio_ball(sin, (4 * const_pi(RR)))	-4.387669763917408306969744354534343414579028434872214321258137283927637161133227e-77	
+any-integer-multiple-of-pi-is-a-zero-of-sine	enumeratio_ball(sin, (1000001 * const_pi(RR)))	2.716711403155463014475971209697074411259119787743908941918556908932977242444367e-71	disagree
+sin-negate-pi-is-also-zero	enumeratio_ball(sin, (-(const_pi(RR))))	-1.096917440979352076707323515973394366191088238114113506040171645940952915410778e-77	disagree
+sin-4-pi-is-zero	enumeratio_ball(sin, (4 * const_pi(RR)))	-4.387669763917408306969744354534343414579028434872214321258137283927637161133227e-77	disagree
 a-full-turn-shift-of-a-symbolic-argument-doesn-t			
 sin-i-pi-2-i-sinh-pi-2-exactly	enumeratio_ball(sin, (onei(CC) * enumeratio_div(const_pi(RR), 2)))	(0.0+2.301298902307294873463040023434427178178146516516382665972839803093566013803005j)	
 n-decimalizes-sin-i-pi-2-not-just-the-exact-form	(enumeratio_ball(sin, (onei(CC) * enumeratio_div(const_pi(RR), 2))))	(0.0+2.301298902307294873463040023434427178178146516516382665972839803093566013803005j)	
@@ -60,7 +60,7 @@ functiondiscontinuities-sin-x-x
 matrixfunction-function-sin-1-1-list-list-5-over			
 assuming-m-in-integers-refine-sin-pi-times-m			
 assuming-m-in-integers-fullsimplify-sin-pi-times			
-threads-element-wise-over-a-list	Any[enumeratio_ball(sin, 0), enumeratio_ball(sin, enumeratio_div(const_pi(RR), 2)), enumeratio_ball(sin, const_pi(RR))]	[0.0, 0.9999999999999999999999999999999999999999999999999999999999999999999999999999914, 1.096917440979352076707323515973394366191088238114113506040171645940952915410778e-77]	
+threads-element-wise-over-a-list	Any[enumeratio_ball(sin, 0), enumeratio_ball(sin, enumeratio_div(const_pi(RR), 2)), enumeratio_ball(sin, const_pi(RR))]	[0.0, 0.9999999999999999999999999999999999999999999999999999999999999999999999999999914, 1.096917440979352076707323515973394366191088238114113506040171645940952915410778e-77]	disagree
 degrees-d-converts-a-degree-measure-to-radians			
 pythagorean-identity-sin-2-x-cos-2-x-1-here-at-x	(enumeratio_pow(enumeratio_ball(sin, enumeratio_div(const_pi(RR), 6)), 2) + enumeratio_pow(enumeratio_ball(cos, enumeratio_div(const_pi(RR), 6)), 2))	0.9999999999999999999999999999999999999999999999999999999999999999999999999999827	
 odd-function-sin-x-sin-x	enumeratio_equal(enumeratio_ball(sin, (-(enumeratio_div(const_pi(RR), 6)))), (-(enumeratio_ball(sin, enumeratio_div(const_pi(RR), 6)))))	true	

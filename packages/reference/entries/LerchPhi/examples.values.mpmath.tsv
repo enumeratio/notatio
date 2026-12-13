@@ -261,7 +261,7 @@ n-lerchphi-1p5-2-plus-i-2	(lerchphi(1.5, mpc(2, 1), 2))	(-0.04744621797176854564
 n-lerchphi-1p5-2-plus-i-0p5	(lerchphi(1.5, mpc(2, 1), 0.5))	(3.38304838977882808399606598338 + 1.74798348435333795398915212916j)	
 n-lerchphi-1p5-2-plus-i-5-over-2	(lerchphi(1.5, mpc(2, 1), (mpf(5)/2)))	(-0.13623106961632306413219291604 - 0.242176661225908466259648622068j)	
 n-lerchphi-1p5-2-plus-i-neg-2p5	(lerchphi(1.5, mpc(2, 1), -2.5))	(188.054525807321666081868524233 + 129.950947308879212828101046121j)	
-n-lerchphi-neg-1p5e6-neg-15-5-over-2	(lerchphi(-1500000, -15, (mpf(5)/2)))	(0.0731134809924837251879994118229 + 0.0608790038264015225091838838916j)	inconclusive
+n-lerchphi-neg-1p5e6-neg-15-5-over-2	(lerchphi(-1500000, -15, (mpf(5)/2)))	ArithmeticError: Unconverged: precisions 30 and 50 differ before 25 digits	error
 n-lerchphi-neg-1p5-2-1	(lerchphi(-1.5, 2, 1))	0.764920440250380502719984422575	
 n-lerchphi-neg-1p5-2-2	(lerchphi(-1.5, 2, 2))	0.15671970649974633152001038495	
 n-lerchphi-neg-1p5-2-0p5	(lerchphi(-1.5, 2, 0.5))	3.54500455887493687800668168144	
@@ -374,22 +374,22 @@ lerch-continuation-declines-neg1p939-0p5i	(lerchphi(mpc(-1.939, 0.5), 2.976, 3.8
 lerch-continuation-declines-z-neg3-s3p118-a2p864	(lerchphi(-3, 3.118, 2.864))	0.0185704308192319756581843208801	
 lerch-continuation-declines-complex-s-z-neg4-1i	(lerchphi(mpc(-4, 1), mpc(3, 1), 2))	(0.0627068371983522364679028830952 - 0.0253920024666981243295079215185j)	
 lerch-continuation-declines-z-neg6-s2-a0p5	(lerchphi(-6, 2, 0.5))	2.95302526047750729477417839498	
-n-lerchphi-tiny-z-s-neg-12-5-over-2	(lerchphi(-1e-12, -12, (mpf(5)/2)))	(59605.825003210406944730402271 + 2.02291237315300883748921436297j)	inconclusive
+n-lerchphi-tiny-z-s-neg-12-5-over-2	(lerchphi(-1e-12, -12, (mpf(5)/2)))	ArithmeticError: Unconverged: precisions 30 and 50 differ before 25 digits	error
 lerch-phi-0-negative-base-principal-branch	(lerchphi(0, 2.976, -2.664))	(-0.0539976089936224916826730733253 - 0.00407905639770441509298355132863j)	
-n-lerchphi-tiny-z-complex-s-neg-1-neg-2i-2	(lerchphi(-1e-12, mpc(-1, -2), 2))	(0.366913952543709303741777865252 + 1.96605548407881929474155035021j)	disagree
-n-lerchphi-s-0-is-1-over-1-minus-z-at-900000i	(lerchphi(mpc(0, 900000), 0, -6.677))	(5117273664.0 - 5905580032.0j)	disagree
+n-lerchphi-tiny-z-complex-s-neg-1-neg-2i-2	(lerchphi(-1e-12, mpc(-1, -2), 2))	ArithmeticError: Unconverged: precisions 30 and 50 differ before 25 digits	error
+n-lerchphi-s-0-is-1-over-1-minus-z-at-900000i	(lerchphi(mpc(0, 900000), 0, -6.677))	ArithmeticError: Unconverged: precisions 30 and 50 differ before 25 digits	error
 n-lerchphi-past-the-unit-disk-imaginary-s-and-a	(lerchphi(mpc(1, 2), mpc(0, 1), mpc(0, -2)))	(-224.432514456845492260578640648 + 76.132401746566745688797638503j)	disagree
-n-lerchphi-tiny-negative-z-negative-integer-s	(lerchphi(-1e-12, -3, 2))	(8.00000001613234351056022152776 + 0.00000000322578036537494088486979692845j)	inconclusive
+n-lerchphi-tiny-negative-z-negative-integer-s	(lerchphi(-1e-12, -3, 2))	ArithmeticError: Unconverged: precisions 30 and 50 differ before 25 digits	error
 n-lerchphi-4-neg-1-neg-2-polynomial-s	(lerchphi(4, -1, -2))	ValueError: Lerch transcendent complex infinity	error
 lerchphi-neg-3-neg-2-1-over-2	lerchphi(-3, -2, (mpf(1)/2))	-0.03125	
 n-lerchphi-neg-2-neg-3-5-over-2	(lerchphi(-2, -3, (mpf(5)/2)))	1.6712962962962962962962962963	
 n-lerchphi-neg-9000-neg-1e-12-neg-3	(lerchphi(-9000, -1e-12, -3))	ValueError: Lerch transcendent complex infinity	error
 n-lerchphi-neg-900000-neg-1e-12-neg-3	(lerchphi(-900000, -1e-12, -3))	ValueError: Lerch transcendent complex infinity	error
 n-lerchphi-6-2-neg-1-over-2-on-the-branch-cut	(lerchphi(6, 2, (mpf(-1)/2)))	(24.0965553627918734614516042102 - 13.7881248176961221906505268094j)	
-n-lerchphi-neg-1e-12-3-2-a-tiny-argument	(lerchphi(mpc(-1e-12, 0), -3, 2))	(8.00000001613234351056022152776 + 0.00000000322578036537494088486979692845j)	inconclusive
-outside-the-unit-disk-with-a-large-s	lerchphi(mpc(-1.2, 0.7), 100, 3)	(2.14776291148734809222109227416e-48 - 6.26884281641275476118975856994e-50j)	disagree
-n-lerch-phi-1-minus-1e-20-1-1-d30	enumeratio_n(lambda: (lerchphi(mpf("0.99999999999999999999"), 1, 1)), 30)	46.0517018598809136808203461123	
-n-lerch-phi-0-2-plus-1e-20-neg-half-d30	enumeratio_n(lambda: (lerchphi(0, mpf("2.00000000000000000001"), (mpf(-1)/2))), 30)	(4.00000000000000000002772588722 - 1.25663706143591729539376769767e-19j)	
+n-lerchphi-neg-1e-12-3-2-a-tiny-argument	(lerchphi(mpc(-1e-12, 0), -3, 2))	ArithmeticError: Unconverged: precisions 30 and 50 differ before 25 digits	error
+outside-the-unit-disk-with-a-large-s	lerchphi(mpc(-1.2, 0.7), 100, 3)	ArithmeticError: Unconverged: precisions 30 and 50 differ before 25 digits	error
+n-lerch-phi-1-minus-1e-20-1-1-d30	enumeratio_n(lambda: (lerchphi(mpf("0.99999999999999999999"), 1, 1)), 30)	ArithmeticError: Unconverged: 50 and 70 digits differ before digit 35	error
+n-lerch-phi-0-2-plus-1e-20-neg-half-d30	enumeratio_n(lambda: (lerchphi(0, mpf("2.00000000000000000001"), (mpf(-1)/2))), 30)	(4.00000000000000000002772588722-1.25663706143591729539376769767e-19j)	
 n-lerch-phi-1-minus-1e-20-2-1-d30	enumeratio_n(lambda: (lerchphi(mpf("0.99999999999999999999"), 2, 1)), 30)	1.64493406684822643601834748872	
 n-lerch-phi-1-plus-1e-12-1-plus-i-quarter-d30	enumeratio_n(lambda: (lerchphi(mpf("1.000000000001"), mpc(1, 1), (mpf(1)/4))), 30)	(0.983301147857672679295619475151+2.89102534377361326028657645217j)	
 n-lerch-phi-1-minus-1e-30-3-quarter-d30	enumeratio_n(lambda: (lerchphi(mpf("0.999999999999999999999999999999"), 3, (mpf(1)/4))), 30)	64.6638699687684601666689835894	
