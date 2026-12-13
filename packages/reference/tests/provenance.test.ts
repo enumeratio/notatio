@@ -293,6 +293,8 @@ const OVERRIDDEN = [
   "HermiteH",
   "Histogram",
   "Hypergeometric1F1",
+  // compute-engine ships it since 0.218 (a convergent real series); ours answers first, its handler takes the rest.
+  "HypergeometricPFQ",
   // #340: HurwitzZeta/Zeta's own declarations landed in compute-engine 0.139, but only in
   // double precision -- the zeta-hurwitz patch still overrides both for the arbitrary-
   // precision N(x, d) path (see ce-patches/src/patches/zeta-hurwitz.ts), so
@@ -2752,7 +2754,6 @@ test("every head we invented is either novel or known to exist elsewhere", () =>
       "Hypergeometric0F1Regularized",
       "Hypergeometric1F1Regularized",
       "Hypergeometric2F1Regularized",
-      "HypergeometricPFQ",
       "HypergeometricU",
       "Image",
       "IncidenceMatrix",

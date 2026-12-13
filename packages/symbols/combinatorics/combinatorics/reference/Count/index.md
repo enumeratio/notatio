@@ -14,7 +14,7 @@ signatures:
   - call: Count(collection, value, level)
     description: matches counted down to `level` (levels 1 through `level`), or — with `level` written as $\{level\}$ — at that level only.
     library: enumeratio-combinatorics
-    type: "((any, any, any) -> integer) & ((xs: collection<any>, element: any?, levels: any?) -> infinity | integer)"
+    type: "((any, any, any) -> integer) & ((xs: collection<any>, element: any?, levels: (+oo | integer<1..> | list<+oo | integer<0..>^1> | list<+oo | integer<0..>^2>)?) -> infinity | integer)"
     overrides: compute-engine
 seeAlso:
   - Length

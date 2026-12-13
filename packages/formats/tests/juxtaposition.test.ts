@@ -6,16 +6,17 @@ import { importFrom } from "../src/index.ts";
 const ce = new ComputeEngine();
 
 // Epsil has no implicit product outside `$…$`: a pair of operands is an error at the second, never a dropped tail.
+// A number then a name reads as a quantity (`2 m`), so an unknown unit is the error there.
 test.each([
-  ["2 r + 1", 2],
-  ["x y", 2],
-  ["3 (x+1)", 2],
-  ["1 + 2 r", 6],
-])("%s is a parse error at the space, in source coordinates", (src, at) => {
+  ["2 r + 1", 2, "unknown-unit"],
+  ["x y", 2, "unexpected-symbol"],
+  ["3 (x+1)", 2, "unexpected-symbol"],
+  ["1 + 2 r", 6, "unknown-unit"],
+])("%s is a parse error at the space, in source coordinates", (src, at, code) => {
   const { diagnostics } = parseExpression(src);
-  expect(diagnostics[0]?.message).toMatch(/^unexpected-symbol/);
+  expect(diagnostics[0]?.message).toMatch(new RegExp(`^${code}`));
   expect(diagnostics[0]?.range?.[0]).toBe(at);
-  expect(() => importFrom(src, "Epsil", { ce })).toThrow(/unexpected-symbol/);
+  expect(() => importFrom(src, "Epsil", { ce })).toThrow(new RegExp(code));
 });
 
 test("an explicit product reads", () => {

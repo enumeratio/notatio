@@ -9,7 +9,7 @@ signatures:
   - call: HurwitzZeta(s, a)
     description: the same, threaded over a list and over an interval in a.
     library: enumeratio-analytic
-    type: (complex | infinity, complex | infinity, integer?) -> number
+    type: (broadcastable<complex | infinity>, broadcastable<complex | infinity>, integer?) -> number
     overrides: compute-engine
 bindings:
   - origin: reference

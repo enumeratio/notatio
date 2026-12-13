@@ -1,5 +1,5 @@
 import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
-import { operandsOf } from "@notatio/engine";
+import { operandsOf, widenSignatureKeepingNative, wrapOperator } from "@notatio/engine";
 import {
   type EvalOptions,
   isExactZero,
@@ -31,33 +31,43 @@ const listOf = (expr: Expression | undefined): readonly Expression[] =>
 const isZero = isExactZero;
 
 export function declareHypergeometricPFQ(ce: ComputeEngine): void {
-  ce.declare("HypergeometricPFQ", {
-    signature: "(list, list, number) -> number",
-    evaluate: (ops: readonly Expression[], options: EvalOptions) => {
-      const [upperExpr, lowerExpr, z] = ops;
-      if (upperExpr === undefined || lowerExpr === undefined || z === undefined) return undefined;
-      const upper = listOf(upperExpr);
-      const lower = listOf(lowerExpr);
+  const evaluate = (ops: readonly Expression[], options: EvalOptions): Expression | undefined => {
+    const [upperExpr, lowerExpr, z] = ops;
+    if (upperExpr === undefined || lowerExpr === undefined || z === undefined) return undefined;
+    const upper = listOf(upperExpr);
+    const lower = listOf(lowerExpr);
 
-      if (upper.length === 0 && lower.length === 0) {
-        const expr = ce.function("Power", ["ExponentialE", z]);
-        return wantsNumber(ops, options) ? expr.N() : expr.evaluate();
-      }
-      if (upper.length === 1 && lower.length === 0) {
-        const expr = ce.function("Power", [ce.function("Subtract", [ce.One, z]), ce.function("Negate", [upper[0]])]);
-        return wantsNumber(ops, options) ? expr.N() : expr.evaluate();
-      }
-      if (isZero(z)) return ce.One; // the series' own leading term — true for any lists
+    if (upper.length === 0 && lower.length === 0) {
+      const expr = ce.function("Power", ["ExponentialE", z]);
+      return wantsNumber(ops, options) ? expr.N() : expr.evaluate();
+    }
+    if (upper.length === 1 && lower.length === 0) {
+      const expr = ce.function("Power", [ce.function("Subtract", [ce.One, z]), ce.function("Negate", [upper[0]])]);
+      return wantsNumber(ops, options) ? expr.N() : expr.evaluate();
+    }
+    if (isZero(z)) return ce.One; // the series' own leading term — true for any lists
 
-      if (!wantsNumber(ops, options)) return undefined;
-      if (!isFiniteNum(z) || upper.some((o) => !isFiniteNum(o)) || lower.some((o) => !isFiniteNum(o))) return undefined;
-      const upperCx = upper.map((o) => cx(o.re, o.im));
-      const lowerCx = lower.map((o) => cx(o.re, o.im));
-      const zCx = cx(z.re, z.im);
-      if (upperCx.length > lowerCx.length + 1) return undefined; // divergent series in general
-      if (upperCx.length === lowerCx.length + 1 && mag(zCx) >= 1) return undefined; // outside the disc
-      const r = pfqSeries(upperCx, lowerCx, zCx);
-      return r === undefined ? undefined : numberResult(ce, r, vouchesWhenComplex([...upper, ...lower, z]));
-    },
-  });
+    if (!wantsNumber(ops, options)) return undefined;
+    if (!isFiniteNum(z) || upper.some((o) => !isFiniteNum(o)) || lower.some((o) => !isFiniteNum(o))) return undefined;
+    const upperCx = upper.map((o) => cx(o.re, o.im));
+    const lowerCx = lower.map((o) => cx(o.re, o.im));
+    const zCx = cx(z.re, z.im);
+    if (upperCx.length > lowerCx.length + 1) return undefined; // divergent series in general
+    if (upperCx.length === lowerCx.length + 1 && mag(zCx) >= 1) return undefined; // outside the disc
+    const r = pfqSeries(upperCx, lowerCx, zCx);
+    return r === undefined ? undefined : numberResult(ce, r, vouchesWhenComplex([...upper, ...lower, z]));
+  };
+  // compute-engine ships the head since 0.218 (a convergent real series): ours answers first, its handler takes the rest.
+  if (ce.lookupDefinition("HypergeometricPFQ") === undefined) {
+    ce.declare("HypergeometricPFQ", { signature: "(list, list, number) -> number", evaluate });
+    return;
+  }
+  widenSignatureKeepingNative(ce, "HypergeometricPFQ", "(list, list, number) -> number");
+  wrapOperator(
+    ce,
+    ["HypergeometricPFQ", ["List", 1], ["List", 2], 0.5],
+    () => true,
+    (native) => (ops, options) => evaluate(ops, options) ?? native?.(ops, options),
+    3,
+  );
 }
