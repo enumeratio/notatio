@@ -34,6 +34,8 @@ import { type PolarPoint, samplePolarAdaptive } from "./polarplot.ts";
 import { sampleSpaceCurve } from "./space-curve.ts";
 import { type Exclusions, type PlotWindow, plotSeriesIn } from "./plot.ts";
 import type { Primitive } from "./primitives.ts";
+import type { IntervalRuntime } from "@cortex-js/compute-engine/interval";
+import { cellTestOf, intervalOf } from "./surface-exclusions.ts";
 
 const log = debug("plot");
 
@@ -92,6 +94,9 @@ export const analyticScopeOf = (analytic: {
 
 /** How a host compiles a curve plot's body: every element of a list on its own, to JavaScript. */
 export const CURVE_SPEC: PlotCompileSpec = { target: "javascript", each: true };
+
+/** `CURVE_SPEC` with the `interval-js` code of each item too: a surface's components for `Exclusions -> Automatic`. */
+export const INTERVAL_SPEC: PlotCompileSpec = { ...CURVE_SPEC, interval: true };
 
 /** The domain a plot is sampled over when it gives none, and its samples when it gives no count. */
 export const DEFAULT_DOMAIN: readonly [number, number] = [-6.283185, 6.283185];
@@ -394,6 +399,8 @@ export interface SurfaceView {
   readonly bindings?: Readonly<Record<string, unknown>>;
   /** The three components over `us` by `vs`, from the GPU, in place of the CPU's samples. */
   readonly sampled?: SampledSurface;
+  /** `createIntervalRuntime()`, for `Exclusions -> Automatic` (`SurfacePlan.interval`); absent draws without it. */
+  readonly intervalRuntime?: IntervalRuntime;
 }
 
 /** What drawing a surface came to: its box, or why it has none. */
@@ -414,6 +421,12 @@ export interface SurfacePlan {
   readonly gpu: number | undefined;
   /** The grid's samples along `u` and `v`. */
   readonly points: readonly [number, number];
+  /**
+   * `Exclusions -> Automatic`: the host also compiles each item of the first source to `interval-js`, as
+   * `CompiledItem.interval`, and the cells the function is unbounded or undefined over are left out. Without that
+   * code the surface is drawn as it is without the option.
+   */
+  readonly interval: boolean;
   /** The parameters' domains. */
   readonly domains: readonly [readonly [number, number], readonly [number, number]];
   /** The parameters' names: the ones the settings name, else the free symbols of the compiled components. */
@@ -607,12 +620,14 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
     return [u, vName || free.find((n) => n !== u) || (height ? "y" : "v")];
   };
   const functions = functionOptionsOf(settings);
+  const interval = !curve && settings["exclusions-automatic"] === "true";
   const sources = [settings["value"] ?? "", ...functions.sources];
   return {
     head,
     sources,
     curve,
     gpu,
+    interval,
     points: [pu, pv],
     domains: [uDomain, vDomain],
     variables,
@@ -698,6 +713,13 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
               }),
             };
       }
+      // `Exclusions -> Automatic`: a test for each surface's cells, from the interval code the host compiled.
+      const bound = { ...scope, ...view.bindings };
+      const cellTests = interval
+        ? (height ? main.plot.items.map((item) => [item]) : [main.plot.items]).map((items) =>
+            cellTestOf(view.intervalRuntime, items.map(intervalOf), [u, v], bound),
+          )
+        : undefined;
       const sampled = view.sampled;
       const us = sampled?.us ?? gridAxis(uDomain[0], uDomain[1], pu);
       const vs = sampled?.vs ?? gridAxis(vDomain[0], vDomain[1], pv);
@@ -722,6 +744,7 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
             mesh: meshSettingOf(settings["mesh"]),
             ...(meshFunctions && { meshFunctions }),
             ...(exclusions && { exclusions }),
+            ...(cellTests && { cellExclusions: cellTests }),
             ...(faceColor && { faceColor }),
             ...(regionMargin && {
               regionMargin: (i: number, j: number) => regionMargin(heightArguments(grids[0]!, us, vs, i, j)),
@@ -734,6 +757,7 @@ export function surfacePlanOf(head: string, settings: Readonly<Record<string, st
         mesh: meshSettingOf(settings["mesh"]),
         ...(meshFunctions && { meshFunctions }),
         ...(exclusions && { exclusions }),
+        ...(cellTests && { cellExclusions: cellTests }),
         ...(ratios.length === 3 && ratios.every((n) => Number.isFinite(n) && n > 0)
           ? { boxRatios: ratios as unknown as [number, number, number] }
           : {}),

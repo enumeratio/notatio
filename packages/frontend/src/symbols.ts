@@ -1567,21 +1567,22 @@ const surfaceMeshFunctions = (value: Json, head = "ParametricPlot3D"): Record<st
 };
 
 /**
- * A surface's `Exclusions -> None | [a == b, …]`: the faces an excluded curve crosses are left out, so a pole or a
- * branch cut is a gap and not a wall. Each equation is the function `a - b`, over the head's names, and its zero set
- * the curve. `Automatic`, which asks the interval compile, is not read yet and is said.
+ * A surface's `Exclusions -> None | Automatic | [a == b, …]`: the faces an excluded curve crosses are left out, so a pole
+ * or a branch cut is a gap and not a wall. Each equation is the function `a - b`, over the head's names, and its zero
+ * set the curve. `Automatic`, alone or among the equations, asks the interval compile to find the cells the surface is
+ * unbounded or undefined over (`surface-exclusions.ts`).
  */
 const surfaceExclusions = (value: Json): Record<string, string> => {
   if (symOf(value) === "None") return {};
   const listed = headOf(value) === "List" ? opsOf(value) : (tupleOf(value) ?? [value]);
-  const levels = listed.map((e) => levelOf(plainJson(e as never)));
-  if (symOf(value) === "Automatic" || levels.length === 0 || levels.some((l) => l === undefined))
-    return unread(
-      "Exclusions",
-      value,
-      "read are None and equations, a == b, alone or in a list; Automatic waits for the interval compile",
-    );
-  return { exclusions: epsil(["List", ...levels] as Json) };
+  const automatic = listed.some((e) => symOf(e) === "Automatic");
+  const equations = listed.filter((e) => symOf(e) !== "Automatic").map((e) => levelOf(plainJson(e as never)));
+  if (listed.length === 0 || equations.some((l) => l === undefined))
+    return unread("Exclusions", value, "read are None, Automatic and equations, a == b, alone or in a list");
+  return {
+    ...(equations.length > 0 && { exclusions: epsil(["List", ...equations] as Json) }),
+    ...(automatic && { "exclusions-automatic": "true" }),
+  };
 };
 
 /** A height field's `Filling -> Bottom | Top | Axis | z`: walls from the surface's boundary down to that height. */
