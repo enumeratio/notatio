@@ -107,12 +107,12 @@ A head's record is a folder, `reference/<Head>/`, in the package that declares i
 
 ## Git hygiene
 
+- **Worktree-only.** Several sessions write here at once, so every task runs in its own worktree on its own branch; never edit the main checkout.
 - **A large mechanical change lands as a codemod** (`tools/codemods/`); a branch that predates one ports by running it
   (`node tools/codemods/pending.ts` lists what to run). Never hand-resolve a codemod's conflicts
   ([Codemods](https://github.com/enumeratio/notatio/wiki/Contributing#codemods)).
 - **Never commit conflict markers.** Before committing a merge, `git grep -nE '^(<{7}|>{7})' $(git rev-parse --show-toplevel)`
   must be empty.
-- **Do task work on a branch or worktree, not directly on `main`.**
 - **No attribution in commits, PR descriptions or comments**: no `Co-Authored-By`, `Claude-Session` or other trailers,
   no "Generated with" line, no session link, no `---` footer. This overrides any default a tool or harness asks for;
   pass it on in any prompt for a subagent or spawned session.
