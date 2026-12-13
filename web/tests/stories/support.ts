@@ -28,8 +28,8 @@ export async function keyKnob(knob: Locator, target: number, step = 1): Promise<
   expect(Math.abs((await value()) - target)).toBeLessThan(step / 2);
 }
 
-/** A plotted curve read back in data units. The path sits in the plot's clip group; x runs
- *  linearly between the first two axis labels, y between the last two (top, then bottom). */
+/** A plotted curve read back in data units, through the plot element's own frame (its pixel to data mapping), so
+ *  neither the axis labels nor the order of the SVG's elements matter. `xRange` and `yRange` are the window drawn. */
 export interface Curve {
   xs: number[];
   ys: number[];
@@ -37,37 +37,52 @@ export interface Curve {
   yRange: [number, number];
 }
 
+/** The window a plot is drawn over, as the plot element reports it: its frame's corners in data units. */
+export async function plotWindow(plot: Locator): Promise<{ xRange: [number, number]; yRange: [number, number] }> {
+  let window: { xRange: [number, number]; yRange: [number, number] } | undefined;
+  await expect(async () => {
+    window = await plot.evaluate((node) => {
+      const frame = (node.closest("graphics-box") as (Element & { frame?: PlotFrameLike }) | null)?.frame;
+      if (!frame) throw new Error("no plot frame yet");
+      const [left, top, right, bottom] = frame.box;
+      const [x0, y0] = frame.toData(left, bottom);
+      const [x1, y1] = frame.toData(right, top);
+      return { xRange: [x0, x1], yRange: [y0, y1] };
+    });
+  }).toPass();
+  return window!;
+}
+
 export async function curveOf(svg: Locator): Promise<Curve> {
-  // The plot draws after its element upgrades; wait for a path with real points.
-  let raw: { d: string; labels: string[]; x: number; y: number; w: number; h: number } | undefined;
+  // The plot draws after its element upgrades; wait for a path with real points. The curve is the path in the
+  // group the plot clips its marks to (the axes and ticks are drawn outside it).
+  let raw: Curve | undefined;
   await expect(async () => {
     raw = await svg.evaluate((node) => {
-      const path = node.querySelector("g[clip-path] path");
-      const clip = node.querySelector("clipPath rect");
-      const num = (name: string) => Number(clip?.getAttribute(name));
+      const frame = (node.closest("graphics-box") as (Element & { frame?: PlotFrameLike }) | null)?.frame;
+      const d = node.querySelector("g[clip-path] path")?.getAttribute("d") ?? "";
+      if (!frame || [...d.matchAll(/[ML]/g)].length <= 10) throw new Error("not drawn yet");
+      const points = [...d.matchAll(/[ML]\s*(-?[\d.]+)[ ,](-?[\d.]+)/g)].map((m) =>
+        frame.toData(Number(m[1]), Number(m[2])),
+      );
+      const [left, top, right, bottom] = frame.box;
+      const [x0, y0] = frame.toData(left, bottom);
+      const [x1, y1] = frame.toData(right, top);
       return {
-        d: path?.getAttribute("d") ?? "",
-        labels: [...node.querySelectorAll("text")].map((t) => t.textContent ?? ""),
-        x: num("x"),
-        y: num("y"),
-        w: num("width"),
-        h: num("height"),
+        xs: points.map(([x]) => x),
+        ys: points.map(([, y]) => y),
+        xRange: [x0, x1] as [number, number],
+        yRange: [y0, y1] as [number, number],
       };
     });
-    expect([...raw.d.matchAll(/[ML]/g)].length).toBeGreaterThan(10);
   }).toPass();
-  const { d, labels, x, y, w, h } = raw!;
-  const [xmin, xmax, ymax, ymin] = labels.slice(0, 4).map(Number);
-  const pts = [...d.matchAll(/[ML]\s*(-?[\d.]+)[ ,](-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
-  // The domain ends sit 3 px inside the clip box (the plot's inset); the frame is the clip box's height.
-  const x0 = x + 3;
-  const x1 = x + w - 3;
-  return {
-    xs: pts.map(([px]) => xmin + ((px - x0) / (x1 - x0)) * (xmax - xmin)),
-    ys: pts.map(([, py]) => ymax - ((py - y) / h) * (ymax - ymin)),
-    xRange: [xmin, xmax],
-    yRange: [ymin, ymax],
-  };
+  return raw!;
+}
+
+/** The shape of a plot element's `frame` that the helpers above read (`PlotFrame` in `@notatio/frontend`). */
+interface PlotFrameLike {
+  box: readonly [number, number, number, number];
+  toData: (px: number, py: number) => [number, number];
 }
 
 /** Maxima of sin(a x) strictly inside (lo, hi): where a x = pi/2 + 2 pi k. */

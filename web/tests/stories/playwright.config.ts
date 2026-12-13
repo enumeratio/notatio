@@ -13,8 +13,9 @@ const PORT = Number(process.env.STORIES_PORT ?? 5613);
 
 export default defineConfig({
   testDir: ".",
-  // gpu.spec.ts needs a headed browser and its own config (playwright.gpu.config.ts).
-  testIgnore: "gpu.spec.ts",
+  // These need a headed browser and have their own config (playwright.gpu.config.ts); plot-sheet-capture is a
+  // manual capture tool, not a check.
+  testIgnore: ["gpu.spec.ts", "plot-sheet-capture.spec.ts"],
   globalSetup: "./warm-up.ts",
   // The first story's page load pays for transforming the whole element + compute-engine tree
   // from source (cold Vite dev transform); later ones reuse that cache and are fast. Generous
