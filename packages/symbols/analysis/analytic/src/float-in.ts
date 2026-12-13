@@ -7,7 +7,6 @@ import {
   evaluateZeta,
   isExactInt,
   isExactReal,
-  nearButNotInteger,
   reSign,
   wantsBigDigits,
   wantsNumber,
@@ -161,46 +160,50 @@ function bigOrDouble(
 }
 
 /**
- * ζ(s) and ζ(s, a) at a complex s or a, or a real s next to an integer (compute-engine's own ζ loses
- * digits within 1e-30 of one and declines next to s = 1), on the bignum Euler–Maclaurin kernel
- * (hurwitz-zeta-big.ts), rounded once: to the double pair at machine precision, else to the
+ * ζ(s) and ζ(s, a) at a complex s or a, or an a below the double's range, on the bignum Euler–Maclaurin
+ * kernel (hurwitz-zeta-big.ts), rounded once: to the double pair at machine precision, else to the
  * engine's digits in each part. compute-engine's own complex kernel runs in doubles and
- * measured 6e-13 relative off mpmath at |Im s| = 400 (5e-14 at ζ(1/2 + 14i)).
+ * measured 6e-13 relative off mpmath at |Im s| = 400 (5e-14 at ζ(1/2 + 14i)), and drops the
+ * imaginary part of ζ(−2 − 1e-16 + 1e-20i).
+ *
+ * A real s next to an integer is compute-engine's own at bignum digits: it agrees with mpmath from
+ * 1e-3 to 1e-90 off 1, 0 and −2n at 100 digits (zeta-near-integer-grid.mpmath.json). Where the double
+ * would read the s as another number (`doubleLosesDistance`) a machine-precision call stays unevaluated.
  */
 export function declareComplexZeta(ce: Engine): void {
   const complex = (x: Expr | undefined): boolean =>
     x !== undefined && Number.isFinite(x.re) && Number.isFinite(x.im) && x.im !== 0;
-  // compile builtin: rounds a float operand's answer to a double, and leaves a NaN unevaluated: no number differs
-  wrapOperator(
-    ce,
+  // One helper for the three heads: `ours` runs the kernel, any other s that loses distance goes native at bignum digits.
+  const wrap = (
+    head: [string, number],
+    ours: (ops: readonly Expr[]) => boolean,
+    compute: (ops: readonly Expr[]) => Expr | undefined,
+  ): void =>
+    // compile builtin: rounds a float operand's answer to a double, and leaves a NaN unevaluated: no number differs
+    wrapOperator(
+      ce,
+      head,
+      (ops) => ours(ops) || doubleLosesDistance(ops[0]),
+      (native) => (ops, options) => {
+        if (!wantsNumber(ops, options)) return native?.(ops, options);
+        if (ours(ops)) return bigOrDouble(ce, ops, options, () => compute(ops));
+        return wantsBigDigits(ce, options, ops) ? native?.(ops, options) : undefined;
+      },
+      { arity: head[1], compile: "builtin" },
+    );
+  wrap(
     ["Zeta", 1],
-    (ops) => complex(ops[0]) || nearButNotInteger(ops[0]),
-    (native) => (ops, options) =>
-      !wantsNumber(ops, options)
-        ? native?.(ops, options)
-        : bigOrDouble(ce, ops, options, () => evaluateHurwitz(ce, [ops[0], ce.One], true)),
-    { arity: 1, compile: "builtin" },
+    (ops) => complex(ops[0]),
+    (ops) => evaluateHurwitz(ce, [ops[0], ce.One], true),
   );
-  // compile builtin: rounds a float operand's answer to a double, and leaves a NaN unevaluated: no number differs
-  wrapOperator(
-    ce,
+  wrap(
     ["HurwitzZeta", 2],
-    (ops) => complex(ops[0]) || complex(ops[1]) || nearButNotInteger(ops[0]) || belowDoubleShift(ops[1]),
-    (native) => (ops, options) =>
-      !wantsNumber(ops, options)
-        ? native?.(ops, options)
-        : bigOrDouble(ce, ops, options, () => evaluateHurwitz(ce, ops, true)),
-    { arity: 2, compile: "builtin" },
+    (ops) => complex(ops[0]) || complex(ops[1]) || belowDoubleShift(ops[1]),
+    (ops) => evaluateHurwitz(ce, ops, true),
   );
-  // compile builtin: rounds a float operand's answer to a double, and leaves a NaN unevaluated: no number differs
-  wrapOperator(
-    ce,
+  wrap(
     ["Zeta", 2],
-    (ops) => nearButNotInteger(ops[0]) || belowDoubleShift(ops[1]),
-    (native) => (ops, options) =>
-      !wantsNumber(ops, options)
-        ? native?.(ops, options)
-        : bigOrDouble(ce, ops, options, () => evaluateZeta(ce, ops, true)),
-    { arity: 2, compile: "builtin" },
+    (ops) => belowDoubleShift(ops[1]),
+    (ops) => evaluateZeta(ce, ops, true),
   );
 }

@@ -217,11 +217,9 @@ export function evaluateLerch(ce: ComputeEngine, ops: readonly Expression[], num
 // one-argument only.
 
 /**
- * How near an integer (and not at it) a real s must be for the kernel to answer in place of
- * compute-engine's own ζ. Measured at 30 and 50 digits against mpmath: compute-engine's Zeta(s) keeps its
- * digits from 1e-14 to 1e-20 off an integer and loses about five at 1e-30 (ζ(−1e-30) is 1.8e-25 off at
- * 30 digits), and its HurwitzZeta(s, a) for a ≠ 1 declines at 1 ± 1e-16, so 1e-6 covers every distance
- * that fails with room to spare.
+ * How near an integer (and not at it) a real s must be for the double kernel, which reads s as the nearest
+ * double, to decline past machine precision (ζ(−2 − 1e-16) would be the double kernel's ζ(−2)). The bignum
+ * kernel and compute-engine's own ζ read the s exactly.
  */
 const NEAR_INTEGER_S = 1e-6;
 
@@ -273,9 +271,8 @@ export function evaluateHurwitz(
   }
 
   // ζ(s, m) for a positive integer m: ζ(s) − Σ_{k=1}^{m-1} k^{-s}. Skipped for a concretely
-  // complex s, which ζ(s) can't evaluate numerically, and for an s next to an integer, which is the kernel's
-  // (`nearButNotInteger`) — those fall through to Euler–Maclaurin.
-  const complexS = (Number.isFinite(s.re) && Number.isFinite(s.im) && s.im !== 0) || nearButNotInteger(s);
+  // complex s, which ζ(s) can't evaluate numerically — that falls through to Euler–Maclaurin.
+  const complexS = Number.isFinite(s.re) && Number.isFinite(s.im) && s.im !== 0;
   if (!complexS && a.im === 0 && isExactInt(a) && a.re >= 1) {
     const m = a.re;
     const sJson = s.json as unknown as Json;
