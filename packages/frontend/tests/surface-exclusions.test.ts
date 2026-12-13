@@ -129,3 +129,9 @@ test("the example path compiles the interval code: the cells over the axes and t
   expect(faces(tangent, ", Exclusions -> Automatic")).toBeLessThan(faces(tangent));
   expect(faces(tangent, ", Exclusions -> None")).toBe(faces(tangent));
 });
+
+test("a steep but finite surface keeps every cell, whatever the PlotRange", () => {
+  const steep = (option: string) =>
+    exampleFaces(`Plot3D(100*x, (x, -1, 1), (y, -1, 1), PlotRange -> (-5, 5), PlotPoints -> 6, Mesh -> None${option})`);
+  expect(steep(", Exclusions -> Automatic")).toBe(steep(""));
+});
