@@ -12,7 +12,7 @@
 // `inputform.test.ts` corpus asserts that parsing the output back gives the same
 // canonical expression.
 
-import { type MathJsonExpression, serializeEpsil } from "@cortex-js/compute-engine/epsil";
+import { type EpsilNumberFormat, type MathJsonExpression, serializeEpsil } from "@cortex-js/compute-engine/epsil";
 
 /** Heads whose first argument is a body over a bound variable, not a lambda to keep. */
 const BINDERS = new Set(["Integrate", "Sum", "Product", "Limit"]);
@@ -178,10 +178,16 @@ export function normalizeInputForm(json: MathJsonExpression): MathJsonExpression
   return rewrite(json);
 }
 
+/** How numbers print: `{ digitGroup: 0 }` writes `3811` where the default groups it as `3_811`. */
+export type InputFormNumberFormat = EpsilNumberFormat;
+
 /** Print `json` as InputForm: Epsil you could type back in. */
-export function toInputForm(json: MathJsonExpression): string {
+export function toInputForm(json: MathJsonExpression, options: { numberFormat?: InputFormNumberFormat } = {}): string {
   // PascalCase heads and options track the AST (MathJSON); the parser takes either spelling.
-  return serializeEpsil(normalizeInputForm(json), { libraryNames: "mathjson" });
+  return serializeEpsil(normalizeInputForm(json), {
+    libraryNames: "mathjson",
+    ...(options.numberFormat === undefined ? {} : { numberFormat: options.numberFormat }),
+  });
 }
 
 /** `BINDERS` is exported for the tests, which assert the unwrapping round-trips. */
