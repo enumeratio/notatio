@@ -1,0 +1,109 @@
+// `Exclusions -> Automatic` on a surface: the function's `interval-js` enclosure over each grid cell leaves out
+// the cells it is unbounded or undefined over. A host compiles the interval code beside the plot's JavaScript
+// (`CompiledItem.interval`); `compiled` stands in for it here.
+
+import { compile } from "@cortex-js/compute-engine/compile";
+import { optionsOfBox } from "@notatio/boxes";
+import { expect, test } from "vite-plus/test";
+import { declaredEngine } from "../../reference/scripts/engines.ts";
+import { compilePlot } from "../src/plot-compile.ts";
+import { CURVE_SPEC, loadCompiled, surfacePlanOf } from "../src/plot-sample.ts";
+import { leavesOut } from "../src/surface-exclusions.ts";
+import { graphics3dOfText, optionIssuesOf } from "../src/symbols.ts";
+import { parseExpression } from "@notatio/formats/expression";
+import { plainJson } from "../src/graphics-rules.ts";
+
+const ce = declaredEngine();
+
+/** `plan`'s sources compiled as a host does: the plot's JavaScript, and the interval code of the first source's items. */
+function loadedOf(plan: ReturnType<typeof surfacePlanOf>, withInterval: boolean) {
+  return plan.sources.map((source, k) => {
+    const plot = compilePlot(ce, parseExpression(source, { ce }).json, CURVE_SPEC);
+    if (k > 0 || !withInterval) return loadCompiled(plot);
+    ce.pushScope();
+    try {
+      for (const name of plot.unknowns) ce.declare(name, "real");
+      const items = plot.items.map((item) => ({
+        ...item,
+        interval: compile(ce.box(item.json as never), { to: "interval-js", fallback: false }) as never,
+      }));
+      return loadCompiled({ ...plot, items });
+    } finally {
+      ce.popScope();
+    }
+  });
+}
+
+/** The faces of the surface a call draws. */
+function facesOf(text: string, withInterval = true): number {
+  const plan = surfacePlanOf(text.slice(0, text.indexOf("(")), graphics3dOfText(text)!.settings);
+  const drawn = plan.draw(loadedOf(plan, withInterval));
+  if (!("box" in drawn)) throw new Error(JSON.stringify(drawn));
+  const [, , primitives] = (drawn.box as unknown as { [k: number]: unknown[][] })[1]![0] as unknown as [
+    string,
+    unknown,
+    [string, unknown, string][],
+  ];
+  const surface = primitives.find(([, , role]) => role === "Surface")!;
+  return (optionsOfBox(surface[1] as never).Indices as number[][]).length;
+}
+
+const POLE = "Plot3D(1/x, (x, -1, 1), (y, 0, 1), PlotPoints -> (4, 3), Mesh -> None";
+
+test("a pole is a gap: the cells the enclosure is unbounded over are left out", () => {
+  expect(facesOf(`${POLE})`)).toBe(6);
+  // x = 0 is inside the middle cell, which the nodes' finite values hide.
+  expect(facesOf(`${POLE}, Exclusions -> Automatic)`)).toBe(4);
+  expect(facesOf(`${POLE}, Exclusions -> None)`)).toBe(6);
+});
+
+test("a pole inside a cell, not at a node, is found where the nodes see none", () => {
+  const tangent = "Plot3D(Tan(x) + Tan(y), (x, 0, 3), (y, 0, 1), PlotPoints -> (4, 3), Mesh -> None";
+  const [plain, found] = [facesOf(`${tangent})`), facesOf(`${tangent}, Exclusions -> Automatic)`)];
+  // Pi/2 lies in the cell [1, 2], whatever the nodes' values are.
+  expect(found).toBe(plain - 2);
+});
+
+test("explicit equations and Automatic combine", () => {
+  const grid = "Plot3D(1/x, (x, -1, 1), (y, 0, 1), PlotPoints -> (4, 4), Mesh -> None";
+  const faces = (exclusions: string) => facesOf(`${grid}, Exclusions -> ${exclusions})`);
+  // The pole takes the middle column, the curve y == 1/2 the middle row, and they share a cell.
+  expect([faces("None"), faces("Automatic"), faces("[y == 0.5]"), faces("[Automatic, y == 0.5]")]).toEqual([
+    9, 6, 6, 4,
+  ]);
+});
+
+test("a function with no interval code draws as it does without the option", () => {
+  expect(facesOf(`${POLE}, Exclusions -> Automatic)`, false)).toBe(6);
+});
+
+test("a domain edge is not a pole: Sqrt keeps the cells it has values over", () => {
+  const root = "Plot3D(Sqrt(x), (x, -1, 1), (y, 0, 1), PlotPoints -> (5, 3), Mesh -> None";
+  expect(facesOf(`${root}, Exclusions -> Automatic)`)).toBe(facesOf(`${root})`));
+});
+
+test("ParametricPlot3D leaves out the cells a component is unbounded over", () => {
+  const strip = "ParametricPlot3D((u, v, 1/u), (u, -1, 1), (v, 0, 1), PlotPoints -> (4, 3), Mesh -> None";
+  expect(facesOf(`${strip})`)).toBe(6);
+  expect(facesOf(`${strip}, Exclusions -> Automatic)`)).toBe(4);
+});
+
+test("what an enclosure says: poles, jumps and no value leave a cell out; bounded and clipped ones stay", () => {
+  expect(leavesOut({ kind: "singular" })).toBe(true);
+  expect(leavesOut({ kind: "singular", value: { lo: 0, hi: 1 } })).toBe(true);
+  expect(leavesOut({ kind: "empty" })).toBe(true);
+  expect(leavesOut({ kind: "partial", value: { lo: 4, hi: Infinity }, domainClipped: "hi" })).toBe(true);
+  expect(leavesOut({ kind: "partial", value: { lo: 0, hi: 2 }, domainClipped: "lo" })).toBe(false);
+  expect(leavesOut({ kind: "interval", value: { lo: -1, hi: 1 } })).toBe(false);
+  expect(leavesOut({ kind: "entire" })).toBe(false);
+});
+
+test("Automatic is read, alone or among equations; anything else is still said", () => {
+  const issues = (option: string) => {
+    const { json } = parseExpression(`${POLE}, Exclusions -> ${option})`, { ce });
+    return optionIssuesOf(plainJson(json as never) as never).filter((i) => i.startsWith("Exclusions ->"));
+  };
+  expect(issues("Automatic")).toEqual([]);
+  expect(issues("[Automatic, x == 0.5]")).toEqual([]);
+  expect(issues("Sin(x)")).not.toEqual([]);
+});

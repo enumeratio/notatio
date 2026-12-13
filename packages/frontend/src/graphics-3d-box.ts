@@ -38,6 +38,7 @@ import { type Gradient, sampleGradient } from "./palettes.ts";
 import { categoryColors, COLOR_SCALE, type ColorOptions, gradientOf, plotPalette, rampColor } from "./plot-color.ts";
 import { label, NOTE_LINE, noteLines } from "./plot-box.ts";
 import { scale } from "./scales.ts";
+import type { CellTest } from "./surface-exclusions.ts";
 
 const BG = "var(--notatio-bg, var(--vp-c-bg, #ffffff))";
 const n2 = (x: number): string => String(Math.round(x * 100) / 100);
@@ -88,6 +89,11 @@ export interface Graphics3dOptions extends ColorOptions {
   meshShading?: Shading;
   /** `Exclusions`: each excluded curve's function at a point's arguments (as `meshFunctions`'); a face the curve crosses is left out. */
   exclusions?: (raw: readonly number[]) => readonly number[];
+  /**
+   * `Exclusions -> Automatic`: for each surface, whether the cell spanning two parameter intervals is left out;
+   * undefined for a surface with no test.
+   */
+  cellExclusions?: readonly (CellTest | undefined)[];
   /** `ClippingStyle`: the look of the cap drawn where a face was cut at the `PlotRange`; absent draws none. */
   clipping?: GraphicsLook;
   /** `Lighting`: the named scheme the faces are lit by; absent is the neutral light. */
@@ -251,6 +257,7 @@ export function surfaceBox(
       bounds,
       margin: o.regionMargin,
       ...flatsOf(o, range),
+      cellOut: o.cellExclusions?.[s] && cellOutOf(o.cellExclusions[s]!, xs, ys),
     });
     const opacity = look?.opacity ?? (grids.length > 1 ? 0.85 : undefined);
     return graphicsComplex3d(
@@ -282,6 +289,12 @@ function flatsOf(o: Graphics3dOptions, range: readonly [Range, Range, Range]) {
     fillTo: level,
   };
 }
+
+/** `test` as a height field's `cellOut`: the cell at node `(i, j)` spans the grid's `xs` and `ys` to its next node. */
+const cellOutOf =
+  (test: CellTest, xs: readonly number[], ys: readonly number[]) =>
+  (i: number, j: number): boolean =>
+    test([xs[i]!, xs[i + 1]!], [ys[j]!, ys[j + 1]!]);
 
 /** The looks of a height field's caps and walls. */
 const flatLooks = (o: Graphics3dOptions) => ({ cap: o.clipping, filling: o.fillingStyle });

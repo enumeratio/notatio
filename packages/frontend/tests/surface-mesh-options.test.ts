@@ -128,11 +128,6 @@ test("Exclusions leaves out the faces an excluded curve crosses", () => {
   expect(faces(`${pole}, Exclusions -> None)`)).toBe(6);
 });
 
-test("Exclusions -> Automatic is said until the interval compile reads it", () => {
-  const { json } = parseExpression(`${UNIT}, Exclusions -> Automatic)`, { ce });
-  expect(optionIssuesOf(plainJson(json as never) as never).join()).toContain("Exclusions -> Automatic");
-});
-
 test("ClippingStyle stands a flat cap on the wall a face was cut at", () => {
   const cut = `${UNIT}, PlotRange -> (0, 0.5), Mesh -> None`;
   expect(rolesOf(`${cut})`)).toEqual({ Surface: 1 });

@@ -247,6 +247,9 @@ export function parametricSurfaceBox(grids: SurfaceGrids, o: SurfaceOptions = {}
   const capFaces: number[][] = [];
   mesh.faces.forEach((face, k) => {
     const nodes = faceNodes(k);
+    const cell = mesh.cells[k]!;
+    const [ci, cj] = [cell % (nu - 1), Math.floor(cell / (nu - 1))];
+    if (o.cellExclusions?.[0]?.([us[ci]!, us[ci + 1]!], [vs[cj]!, vs[cj + 1]!])) return;
     if (
       crossed?.[nodes[0]!]?.some((_, e) => {
         const at = nodes.map((n) => crossed[n]![e]!);

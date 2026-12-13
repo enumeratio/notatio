@@ -53,6 +53,8 @@ export interface HeightField {
   readonly meshShading?: Shading | undefined;
   /** `Exclusions`: each excluded curve's function at a node's point; a cell the curve crosses is left out. */
   readonly exclusions?: ((p: Vertex3) => readonly number[]) | undefined;
+  /** `Exclusions -> Automatic`: whether the cell whose first corner is node `(i, j)` is left out. */
+  readonly cellOut?: ((i: number, j: number) => boolean) | undefined;
   /** `ClippingStyle`: draw a flat cap where a face was cut at the `PlotRange`. */
   readonly caps?: boolean | undefined;
   /** `Filling`: the height of the plane the surface's boundary is walled down to. */
@@ -118,7 +120,7 @@ export function heightFieldParts(field: HeightField): HeightFieldParts {
   for (let j = 0; j < ny - 1; j++)
     for (let i = 0; i < nx - 1; i++) {
       const corners = [j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i];
-      if (corners.some((n) => !finite(grid[n]!))) continue;
+      if (corners.some((n) => !finite(grid[n]!)) || field.cellOut?.(i, j)) continue;
       // A cell an excluded curve crosses has its corners on both sides of it, or on it.
       if (
         crossed?.[corners[0]!]?.some((_, e) => {
