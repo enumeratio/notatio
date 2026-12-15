@@ -1372,15 +1372,11 @@ const rookCoverage: MathJSON = forEach(
 const coloringProfile: MathJSON = forEach(upTo(longerSide), subtract(at(add("i", 1), "m"), at("i", "m")));
 
 /** The digit of `value` at part i in the mixed radix whose digit i runs 0 .. part i; reads the bound place values `pl` and radices `rd`. */
-const radixDigit = (value: MathJSON, i: MathJSON): MathJSON =>
-  // The quotient is of a bound integer, not a sum: compute-engine 0.208's bigint mode takes `Divide(a, b)` as an integer
-  // division only while `a` is a symbol, and declines the pre-written `(a - Mod(a, b)) / b` of a sum.
-  bind(
-    "rq",
-    subtract(value, ["Mod", value, at(i, "pl")]),
-    ["Mod", ["Divide", "rq", at(i, "pl")], at(i, "rd")],
-    "integer",
-  );
+const radixDigit = (value: MathJSON, i: MathJSON): MathJSON => [
+  "Mod",
+  ["Divide", subtract(value, ["Mod", value, at(i, "pl")]), at(i, "pl")],
+  at(i, "rd"),
+];
 /** The vectors below the multiplicities, each a number in that mixed radix. */
 const multisetVectors: MathJSON = ["Product", "rd"];
 /** The axes of the box: one per radix. */
@@ -1411,7 +1407,7 @@ const overVectors = (radices: MathJSON, body: MathJSON): MathJSON =>
     bind(
       "pl",
       forEach(axes, ["Product", forEach(axes, ["If", less("j", "i"), at("j", "rd"), 1], "j")]),
-      // Flat, not a list of rows: compute-engine 0.208's bigint mode declines a `list<list<integer>>` parameter.
+      // Flat, not a list of rows: compute-engine 0.218's bigint mode declines a `list<list<integer>>` parameter.
       bind(
         "dg",
         typedFold(
@@ -2042,7 +2038,7 @@ const formalGroupLawCoefficient = (
   tables: (body: MathJSON) => MathJSON = (body) => body,
 ): MathJSON =>
   tables(
-    // The table is one flat list, a row of largest + 1 entries after another: compute-engine 0.208's bigint mode declines a
+    // The table is one flat list, a row of largest + 1 entries after another: compute-engine 0.218's bigint mode declines a
     // `list<list<integer>>` parameter.
     bind(
       "bt",
@@ -3496,7 +3492,7 @@ export const PARTITION_STATISTICS: readonly Definition[] = [
     "YoungLatticeCoveringRelationCount",
     "The covering relations of Young's lattice among the partitions contained in this one: the sum of their corners.",
     nonEmpty(
-      // The state is two rows of largest + 1 entries, joined into one flat list: compute-engine 0.208's bigint mode declines a
+      // The state is two rows of largest + 1 entries, joined into one flat list: compute-engine 0.218's bigint mode declines a
       // `list<list<integer>>` parameter.
       bind(
         "t",
