@@ -1110,6 +1110,123 @@ function isPolynomialExpr(expr: Expression, depth = 0): boolean {
   return false;
 }
 
+// ---- several variables: a domain that is a plain condition ----------------------------------
+
+/** Cap on the nodes read while collecting a several-variable domain's conditions. */
+const MAX_DOMAIN_NODES = 256;
+
+type Requirement = "nonzero" | "nonnegative" | "positive";
+
+interface DomainWalk {
+  readonly vars: ReadonlySet<string>;
+  readonly needs: { kind: Requirement; arg: Expression }[];
+  nodes: number;
+}
+
+/** Does `expr` mention one of the variables? */
+function mentionsVariable(expr: Expression, vars: ReadonlySet<string>): boolean {
+  const name = symbolNameOf(expr);
+  if (name !== undefined) return vars.has(name);
+  return operandsOf(expr).some((o) => mentionsVariable(o, vars));
+}
+
+/** Record that `arg` must be nonzero / nonnegative / positive. A constant argument is decided on the spot (a
+ * satisfied one adds nothing, a violated one declines). A parameter (any other symbol) is generic, so the condition
+ * is stated on the argument as written; one with no variable at all declines. */
+function requireThat(walk: DomainWalk, kind: Requirement, arg: Expression): boolean {
+  if (!containsAnySymbol(arg)) {
+    const c = constantValue(arg);
+    return c !== undefined && (kind === "nonzero" ? c !== 0 : kind === "nonnegative" ? c >= 0 : c > 0);
+  }
+  if (!mentionsVariable(arg, walk.vars)) return false;
+  walk.needs.push({ kind, arg });
+  return true;
+}
+
+/** Collect what makes `expr` defined at a real point; `false` when it is not of a form read here.
+ *  - division and a negative integer power need a nonzero denominator;
+ *  - `Sqrt(g)` and `g^(p/2)` need `g >= 0` (`g > 0` under a negative exponent, where `g` is also a denominator);
+ *  - `Ln(g)` needs `g > 0`;
+ *  - sums, products, `Negate`, `Exp`, `Sin`, `Cos` and nonnegative integer powers add their operands' needs. */
+function collectNeeds(walk: DomainWalk, expr: Expression, depth = 0): boolean {
+  if (depth > 32 || ++walk.nodes > MAX_DOMAIN_NODES) return false;
+  const name = symbolNameOf(expr);
+  if (name !== undefined) return walk.vars.has(name) || constantValue(expr) === undefined;
+  const ops = operandsOf(expr);
+  if (ops.length === 0) return isNumberLiteral(expr) && expr.im === 0 && Number.isFinite(expr.re);
+  const inner = () => ops.every((o) => collectNeeds(walk, o, depth + 1));
+  switch (expr.operator) {
+    case "Add":
+    case "Subtract":
+    case "Negate":
+    case "Multiply":
+      return inner();
+    case "Exp":
+    case "Sin":
+    case "Cos":
+      return ops.length === 1 && inner();
+    case "Divide":
+      return ops.length === 2 && inner() && requireThat(walk, "nonzero", ops[1]!);
+    case "Sqrt":
+      return ops.length === 1 && inner() && requireThat(walk, "nonnegative", ops[0]!);
+    case "Ln":
+      return ops.length === 1 && inner() && requireThat(walk, "positive", ops[0]!);
+    case "Power": {
+      if (ops.length !== 2 || !collectNeeds(walk, ops[0]!, depth + 1)) return false;
+      const p = containsAnySymbol(ops[1]!) ? undefined : constantValue(ops[1]!);
+      if (p === undefined) return false;
+      if (Number.isInteger(p)) return p >= 0 || requireThat(walk, "nonzero", ops[0]!);
+      // A half-integer power is a square root; other fractional powers decline (odd roots, branch choices).
+      return Number.isInteger(2 * p) && requireThat(walk, p > 0 ? "nonnegative" : "positive", ops[0]!);
+    }
+    default:
+      return false;
+  }
+}
+
+/** The factors of `arg` that must each be nonzero for the product to be: Wolfram writes `x y != 0` as
+ * `x != 0 && y != 0`, and a sum or a power as one condition on itself. */
+function nonzeroFactors(arg: Expression, vars: ReadonlySet<string>): Expression[] {
+  if (arg.operator === "Multiply" || arg.operator === "Negate") {
+    return operandsOf(arg).flatMap((o) => (mentionsVariable(o, vars) ? nonzeroFactors(o, vars) : []));
+  }
+  if (arg.operator === "Power") {
+    const [base, exponent] = operandsOf(arg);
+    const n = exponent === undefined || containsAnySymbol(exponent) ? undefined : constantValue(exponent);
+    if (base !== undefined && n !== undefined && Number.isInteger(n) && n > 0) return nonzeroFactors(base, vars);
+  }
+  return [arg];
+}
+
+/**
+ * `FunctionDomain` over several variables: the conjunction of what every division, root and logarithm in `expr`
+ * needs, each stated on the argument as written (no solving for a variable), in Wolfram's shape: `!= 0` per factor, `>= 0`, `> 0`. `undefined` declines.
+ */
+function multivariateDomain(ce: ComputeEngine, expr: Expression, vars: readonly string[]): Expression | undefined {
+  const walk: DomainWalk = { vars: new Set(vars), needs: [], nodes: 0 };
+  if (!collectNeeds(walk, expr)) return undefined;
+  const seen = new Set<string>();
+  const conditions: Expression[] = [];
+  const add = (key: string, make: () => Expression) => {
+    if (seen.has(key)) return;
+    seen.add(key);
+    conditions.push(make());
+  };
+  for (const { kind, arg } of walk.needs) {
+    if (kind === "nonzero") {
+      for (const factor of nonzeroFactors(arg, walk.vars)) {
+        add(`nonzero ${JSON.stringify(factor.json)}`, () => ce.function("NotEqual", [factor, 0]));
+      }
+    } else {
+      add(`${kind} ${JSON.stringify(arg.json)}`, () =>
+        ce.function(kind === "positive" ? "Greater" : "GreaterEqual", [arg, 0]),
+      );
+    }
+  }
+  if (conditions.length === 0) return ce.symbol("True");
+  return conditions.length === 1 ? conditions[0]! : ce.function("And", conditions);
+}
+
 /** `Tan(arg)` is undefined where `arg = Pi/2 + k Pi`, so its domain is `1/2 + arg/Pi` not an integer, the form
  * Wolfram writes. `arg` is read off the expression, so its coefficients stay exact. */
 function tanDomain(ce: ComputeEngine, expr: Expression): Expression {
@@ -1260,7 +1377,7 @@ export function declareFunctionProperties(ce: ComputeEngine, restrictedRange?: R
       if (expr === undefined || vars === undefined) return undefined;
       // A polynomial in any number of symbols is defined everywhere.
       if (isPolynomialExpr(expr)) return ce.symbol("True");
-      if (vars.length !== 1) return undefined;
+      if (vars.length > 1) return multivariateDomain(ce, expr, vars);
       const rec = recognize(expr, vars[0]!);
       if (rec === undefined) return undefined;
       if (rec.tag === "trig" && rec.fn === "Tan") return tanDomain(ce, expr);
