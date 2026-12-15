@@ -1,9 +1,12 @@
-id	section	role	expr	expected	known	source	caption	epsil.back
-a-parabola-is-convex			[FunctionConvexity, [Power, x, 2], x]	1	1	Wolfram 15.0.0, hand cross-checked	A parabola is convex everywhere	
-a-cubic-has-an-inflection-point			[FunctionConvexity, [Power, x, 3], x]	NaN	NaN	Wolfram 15.0.0, hand cross-checked	A cubic's second derivative changes sign at the inflection point	
-exp-is-always-convex			[FunctionConvexity, [Exp, x], x]	1	1	Wolfram 15.0.0, hand cross-checked	Exp is always convex	
-map-function-functionconvexity-1-list-x-y-1-list	Scope		[Map, [Function, [Block, [FunctionConvexity, _1, [List, x, y]]], _1], [List, [Power, x, 2], [Add, [Power, x, 2], [Power, y, 2]]]]	[List, 1, 1]				Unreadable
-functionconvexity-x-pow-2-minus-1-x	Applications		[FunctionConvexity, [Add, [Power, x, 2], -1], x]	1			The parabola opens upward, so it is convex (1)	
-a-restricted-domain-answers-indeterminate	Properties		[FunctionConvexity, [Divide, 1, x], x]	NaN			1/x isn't defined at 0, so it isn't convex or concave over all of R	
-a-rational-without-poles-stays-unevaluated	Properties	test	[FunctionConvexity, [Divide, 1, [Add, [Power, x, 2], 1]], x]	[FunctionConvexity, [Divide, 1, [Add, [Power, x, 2], 1]], x]			A rational function with no real pole: its convexity is not analyzed, so the call stays unevaluated	
-tan-has-poles-so-its-convexity-is-indeterminate	Properties	test	[FunctionConvexity, [Tan, x], x]	NaN			Tan is undefined at odd multiples of pi/2, so it is not defined on all of the reals	
+id	section	role	expr	expected	known	source	caption	epsil.back	wolfram.kind	wolfram.note
+a-parabola-is-convex			[FunctionConvexity, [Power, x, 2], x]	1	1	Wolfram 15.0.0, hand cross-checked	A parabola is convex everywhere			
+a-cubic-has-an-inflection-point			[FunctionConvexity, [Power, x, 3], x]	NaN	NaN	Wolfram 15.0.0, hand cross-checked	A cubic's second derivative changes sign at the inflection point			
+exp-is-always-convex			[FunctionConvexity, [Exp, x], x]	1	1	Wolfram 15.0.0, hand cross-checked	Exp is always convex			
+map-function-functionconvexity-1-list-x-y-1-list	Scope		[Map, [Function, [Block, [FunctionConvexity, _1, [List, x, y]]], _1], [List, [Power, x, 2], [Add, [Power, x, 2], [Power, y, 2]]]]	[List, 1, 1]				Unreadable		
+functionconvexity-x-pow-2-minus-1-x	Applications		[FunctionConvexity, [Add, [Power, x, 2], -1], x]	1			The parabola opens upward, so it is convex (1)			
+a-restricted-domain-answers-indeterminate	Properties		[FunctionConvexity, [Divide, 1, x], x]	NaN			1/x isn't defined at 0, so it isn't convex or concave over all of R			
+a-rational-without-poles-stays-unevaluated	Properties	test	[FunctionConvexity, [Divide, 1, [Add, [Power, x, 2], 1]], x]	[FunctionConvexity, [Divide, 1, [Add, [Power, x, 2], 1]], x]			A rational function with no real pole: its convexity is not analyzed, so the call stays unevaluated			
+tan-has-poles-so-its-convexity-is-indeterminate	Properties	test	[FunctionConvexity, [Tan, x], x]	NaN			Tan is undefined at odd multiples of pi/2, so it is not defined on all of the reals			
+ramp-is-convex	Properties		[FunctionConvexity, [Ramp, x], x]	1	1	Wolfram 15.0.0, hand cross-checked	Ramp has one kink, where its slope rises from 0 to 1			
+ramp-difference-has-kinks-of-both-signs	Properties	test	[FunctionConvexity, [Subtract, [Ramp, x], [Ramp, [Subtract, x, 1]]], x]	NaN			Ramp(x) - Ramp(x - 1) has kinks +1 then -1, so it is neither convex nor concave			
+ramp-kinks-at-one-point-cancel	Properties	test	[FunctionConvexity, [Subtract, [Ramp, x], [Ramp, [Negate, x]]], x]	0			Ramp(x) - Ramp(-x) is x: the kinks at 0 cancel		domain	Wolfram leaves the call unevaluated for this Ramp difference, where ours folds it to x and answers 0 (convex and concave).
