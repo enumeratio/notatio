@@ -8,6 +8,16 @@ sqrt-of-a-negative-square-is-real-only-at-zero		test	[FunctionDomain, [Sqrt, [Ne
 sqrt-of-a-shifted-negative-square-at-one-point		test	[FunctionDomain, [Sqrt, [Negate, [Power, [Subtract, x, 1], 2]]], x]	[Equal, x, 1]					
 irrational-roots-stay-exact		test	[FunctionDomain, [Sqrt, [Add, [Power, x, 2], -2]], x]	[Or, [LessEqual, x, [Negate, [Sqrt, 2]]], [LessEqual, [Sqrt, 2], x]]					
 rational-roots-stay-exact		test	[FunctionDomain, [Divide, 1, [Subtract, [Multiply, 2, x], 1]], x]	[Or, [Less, x, [Rational, 1, 2]], [Less, [Rational, 1, 2], x]]					
+several-variables-a-product-denominator		test	[FunctionDomain, [Divide, 1, [Multiply, x, y]], [List, x, y]]	[And, [NotEqual, x, 0], [NotEqual, y, 0]]					
+several-variables-a-sum-denominator		test	[FunctionDomain, [Divide, 1, [Add, x, y]], [List, x, y]]	[NotEqual, [Add, x, y], 0]					
+several-variables-a-root-of-a-difference		test	[FunctionDomain, [Sqrt, [Subtract, x, y]], [List, x, y]]	[LessEqual, 0, [Add, x, [Negate, y]]]					
+several-variables-a-natural-log		test	[FunctionDomain, [Ln, [Add, x, y]], [List, x, y]]	[Less, 0, [Add, x, y]]					
+several-variables-a-root-over-a-variable		test	[FunctionDomain, [Divide, [Sqrt, x], y], [List, x, y]]	[And, [LessEqual, 0, x], [NotEqual, y, 0]]					
+several-variables-a-parameter-in-a-denominator		test	[FunctionDomain, [Divide, 1, [Subtract, [Multiply, a, x], y]], [List, x, y]]	[NotEqual, [Add, [Multiply, a, x], [Negate, y]], 0]					
+several-variables-a-parameter-factor-is-dropped		test	[FunctionDomain, [Divide, 1, [Multiply, a, x]], [List, x, y]]	[NotEqual, x, 0]					
+several-variables-a-parameter-in-a-root		test	[FunctionDomain, [Sqrt, [Subtract, [Multiply, a, x], y]], [List, x, y]]	[LessEqual, 0, [Add, [Multiply, a, x], [Negate, y]]]					
+several-variables-a-parameter-in-a-natural-log		test	[FunctionDomain, [Ln, [Add, a, x]], [List, x, y]]	[Less, 0, [Add, a, x]]					
+several-variables-a-shared-factor		test	[FunctionDomain, [Divide, 1, [Multiply, x, [Add, x, y]]], [List, x, y]]	[And, [NotEqual, x, 0], [NotEqual, [Add, x, y], 0]]					
 a-rational-function-with-two-real-poles	Scope		[FunctionDomain, [Divide, 1, [Add, [Power, x, 2], -1]], x]	[Or, [Less, x, -1], [Less, -1, x, 1], [Less, 1, x]]	[Or, [Less, x, -1], [Less, -1, x, 1], [Less, 1, x]]	Wolfram 15.0.0, hand cross-checked	A rational function with two real poles		
 an-even-root-needs-a-nonnegative-radicand	Scope		[FunctionDomain, [Sqrt, [Add, [Power, x, 2], -1]], x]	[Or, [LessEqual, x, -1], [LessEqual, 1, x]]	[Or, [LessEqual, x, -1], [LessEqual, 1, x]]	Wolfram 15.0.0, hand cross-checked	An even root needs a nonnegative radicand		
 a-natural-log-needs-a-positive-argument	Scope		[FunctionDomain, [Ln, [Subtract, 2, x]], x]	[Less, x, 2]	[Less, x, 2]	Wolfram 15.0.0, hand cross-checked	A natural log needs a positive argument		
