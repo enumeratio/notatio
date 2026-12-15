@@ -87,17 +87,9 @@ export const lets = (bindings: readonly (readonly [string, MathJSON, string?])[]
     body,
   );
 
-/** `list`, or none of it where `empty` holds: `Take` to a count, since `List()` doesn't join an arm that is a list
- *  of lists (compute-engine 0.208, "arms of two types"). `placeholder` is a list of rows standing in for `list`
- *  there, so `list` is only evaluated where it has an answer. */
-export const listUnless = (empty: MathJSON, placeholder: MathJSON, list: MathJSON): MathJSON =>
-  lets(
-    [["lu_l", iff(empty, lets([["lu_p", placeholder, "list<list<integer>>"]], "lu_p"), list), "list<list<integer>>"]],
-    ["Take", "lu_l", iff(empty, 0, ["Length", "lu_l"])],
-  );
-
-/** `rows` with each row emptied where `empty` holds, for the same arms `List(List(), List())` can't join;
- *  `placeholder` stands in for `rows` there. */
+/** `rows` with each row emptied where `empty` holds, for the arms `List(List(), List())` can't join (compute-engine
+ *  0.218 still compiles that `If` of an empty list of lists and a list of lists to nothing, and leaves `unrank` to the
+ *  interpreter); `placeholder` stands in for `rows` there. */
 export const rowsEmptiedIf = (empty: MathJSON, placeholder: MathJSON, rows: MathJSON): MathJSON =>
   lets(
     [
