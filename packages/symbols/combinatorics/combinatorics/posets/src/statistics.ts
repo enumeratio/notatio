@@ -223,19 +223,14 @@ const moebiusRow = (x: MathJSON): MathJSON =>
     elements,
     "list<integer>",
   );
-// Seeded with a placeholder row and dropped after: compute-engine 0.208 declines an empty seed of a typed list of rows.
-const moebiusRows: MathJSON = [
-  "Drop",
-  fold(
-    ["Join", "rows", ["List", moebiusRow("x")]],
-    "rows",
-    "x",
-    ["List", ["List", 0]],
-    elements,
-    "list<list<integer>>",
-  ),
-  1,
-];
+const moebiusRows: MathJSON = fold(
+  ["Join", "rows", ["List", moebiusRow("x")]],
+  "rows",
+  "x",
+  ["List"],
+  elements,
+  "list<list<integer>>",
+);
 const withMoebius = (body: MathJSON): MathJSON => bind("mu", moebiusRows, body, "list<list<integer>>");
 const moebiusValue = (x: MathJSON, y: MathJSON): MathJSON => ["At", ["At", "mu", x], y];
 

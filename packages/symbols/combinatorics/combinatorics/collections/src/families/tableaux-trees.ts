@@ -24,7 +24,6 @@ import {
   len,
   less,
   lets,
-  listUnless,
   map,
   mul,
   quotient,
@@ -331,10 +330,9 @@ const hookShape: EpsilFamily = {
   params: ["_n"],
   epsil: {
     count: iff(less("_n", 1), 1, ["Power", 2, sub("_n", 1)]),
-    // No rows below 1: not `If(n < 1, List(), …)`, whose arms compute-engine 0.208 can't join.
-    unrank: listUnless(
+    unrank: iff(
       less("_n", 1),
-      ["List", ["List", 0]],
+      ["List"],
       [
         "Join",
         ["List", ["Join", ["List", 1], ["Filter", upTo(2, "_n"), ["Function", equal(armBit("a"), 1), "a"]]]],

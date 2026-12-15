@@ -31,7 +31,6 @@ import {
   len,
   less,
   lets,
-  listUnless,
   map,
   mul,
   quotient,
@@ -356,10 +355,9 @@ const setCompositions: EpsilFamily = {
     // Fub(0, 0) = 1 is the empty composition; for n > 0 Fub(n, 0) = 0.
     count: fold(add("fa", Fub("_n", "fc")), "fa", "fc", 0, upTo(0, "_n")),
     tables: fubiniTable,
-    // No blocks at 0: not `If(n = 0, List(), …)`, whose arms compute-engine 0.208 can't join.
-    unrank: listUnless(
+    unrank: iff(
       equal("_n", 0),
-      ["List", ["List", 0]],
+      ["List"],
       lets(
         [
           ["cf", kAndRemainder, "list<integer>"],
