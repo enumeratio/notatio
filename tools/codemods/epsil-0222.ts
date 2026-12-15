@@ -5,10 +5,16 @@
 //
 // Rewrites, in the Epsil text of the places below:
 // - `and`, `or` and `not` as identifiers are written verbatim, in backticks (`` `and` ``): they are operators now;
-// - a dictionary entry `key -> value` is `key: value`, a bare name `key` as the string `"key"` it was read as;
-// - a dictionary after a function arrow, `=> {"a": 1}`, is parenthesized, `=> ({"a": 1})`: a block opens there now.
-// Everything else in the text is copied as it is. Strings, `//`, `#` and `/* */` comments, `$…$` LaTeX islands and
-// verbatim names are never read inside.
+// - a dictionary entry `key -> value` is `key: value` where the key is a plain name or the string of one (the same
+//   string key), else `"key": value`;
+// - a dictionary after a function arrow, `=> {a: 1}`, is parenthesized, `=> ({a: 1})`, and `=> {}` is `=> ({})`:
+//   a block opens there now;
+// - a brace in an ordinary string is escaped, `\{` and `\}` (a StringTemplate's holes too: the template wants them
+//   as text), and an old `\(name)` interpolation is `{name}`.
+// Everything else in the text is copied as it is. Strings (otherwise), `//`, `#` and `/* */` comments, `#"…"#` extended
+// strings, `$…$` LaTeX islands and verbatim names are never read inside.
+// Run it once, on text written before 0.222: a string that already interpolates (`"Hello {name}"`) would have its
+// braces escaped.
 //
 // Where it looks, and only there:
 // - the attributes `value`, `seed`, `params`, `bind`, `expect`, `epilog`, `env`, `domain`, `mask`, `extent`,
@@ -20,11 +26,11 @@
 // The oracle, census and wolfram packages and any `*wolfram*` file are skipped: they hold Wolfram text.
 //
 // Left to a person, and printed as `review` lines (both modes; they don't make --check fail):
-// - a string with `{` or `}` in it: braces interpolate in a string now, and the escape isn't one this codemod can
-//   check without the new engine;
 // - `and:`, `or:` or `not:` as a named argument;
 // - a dictionary with an entry that is not `"key" -> value` or `name -> value` (a number or a call as the key),
-//   or with some entries written without an arrow; an empty `{}` after an arrow;
+//   or with some entries written without an arrow; an empty `{}` after a `->`;
+// - a dictionary after a `->`: a block opens after a case arrow, so it may need parentheses;
+// - an old `\(…)` that holds a brace or a quote, left as written;
 // - a name assigned more than once, with literals of different kinds, in one page's cells (an assignment
 //   establishes the variable's type now).
 // Not touched: the `epsil.in`/`epsil.out` pins in `examples.tsv` and the goldens (the printer writes them: rerun
@@ -49,6 +55,36 @@ const IDENT_START = /[\p{L}_]/u;
 const IDENT_PART = /[\p{L}\p{N}_]/u;
 const NAME = /^[\p{L}_][\p{L}\p{N}_]*$/u;
 const STRING = /^"(?:[^"\\]|\\.)*"$/;
+/** A key written bare: a plain ASCII name that no operator or keyword reads differently. */
+const PLAIN_KEY = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const RESERVED = new Set([
+  ...OPERATORS,
+  "in",
+  "is",
+  "if",
+  "else",
+  "let",
+  "function",
+  "return",
+  "true",
+  "false",
+  "for",
+  "while",
+  "match",
+  "case",
+  "import",
+  "from",
+  "as",
+  "do",
+  "type",
+  "protocol",
+  "scope",
+  "pure",
+  "random",
+  "nothing",
+  "yield",
+  "throw",
+]);
 
 /** The end of the string, comment, LaTeX island or verbatim name that starts at `i`, or -1 when none does. */
 function skipOpaque(s: string, i: number): number {
@@ -66,6 +102,16 @@ function skipOpaque(s: string, i: number): number {
     let j = i + 1;
     while (j < s.length && s[j] !== "$") j += s[j] === "\\" ? 2 : 1;
     return j < s.length ? j + 1 : -1;
+  }
+  if (c === "#") {
+    // An extended string, #"x^{2}"# or #"""…"""#, is opaque.
+    const hashes = /^#+(?=")/.exec(s.slice(i, i + 16));
+    if (hashes !== null) {
+      const marks = hashes[0];
+      const closer = s.startsWith('"""', i + marks.length) ? `"""${marks}` : `"${marks}`;
+      const j = s.indexOf(closer, i + marks.length + 1);
+      return j < 0 ? s.length : j + closer.length;
+    }
   }
   if (c === "#" || (c === "/" && s[i + 1] === "/")) {
     const j = s.indexOf("\n", i);
@@ -149,6 +195,45 @@ function opensDictionary(s: string, i: number): boolean {
 const afterFunctionArrow = (s: string, i: number): boolean => /=>\s*$/.test(s.slice(Math.max(0, i - 24), i));
 const afterArrow = (s: string, i: number): boolean => /->\s*$/.test(s.slice(Math.max(0, i - 24), i));
 
+/**
+ * An ordinary string literal with its braces literal in 0.222: `{` and `}` become `\{` and `\}` (a StringTemplate's
+ * holes included: the template reads them as text), and the old interpolation `\(name)` becomes `{name}`.
+ * An escape is copied as it is, so a string already written with `\{` keeps it.
+ */
+function escapeBraces(literal: string, notes: Note[]): string {
+  let out = "";
+  for (let i = 0; i < literal.length; i++) {
+    const c = literal[i]!;
+    if (c === "\\" && literal[i + 1] === "(") {
+      let depth = 0;
+      let j = i + 1;
+      for (; j < literal.length; j++) {
+        if (literal[j] === "(") depth++;
+        else if (literal[j] === ")" && --depth === 0) break;
+      }
+      const inner = literal.slice(i + 2, j);
+      if (j < literal.length && !/[{}"]/.test(inner)) {
+        notes.push({ kind: "old-interpolation", detail: literal.slice(i, j + 1) });
+        out += `{${inner}}`;
+        i = j;
+        continue;
+      }
+      notes.push({ kind: "old-interpolation-left", detail: literal });
+    }
+    if (c === "\\") {
+      out += c + (literal[i + 1] ?? "");
+      i++;
+    } else out += c === "{" || c === "}" ? `\\${c}` : c;
+  }
+  return out;
+}
+
+/** A key as 0.222 writes it: `k` for the string "k" (and for a bare name read as that string), else a quoted string. */
+function keyWritten(key: string): string {
+  const name = STRING.test(key) ? key.slice(1, -1) : key;
+  return PLAIN_KEY.test(name) && !RESERVED.has(name) ? name : STRING.test(key) ? key : JSON.stringify(key);
+}
+
 /** `src`, an Epsil text, in 0.222's syntax; what it could not decide goes in `notes`. */
 function transform(src: string, notes: Note[]): string {
   let out = "";
@@ -157,8 +242,7 @@ function transform(src: string, notes: Note[]): string {
     const end = skipOpaque(src, i);
     if (end >= 0) {
       const piece = src.slice(i, end);
-      if (src[i] === '"' && /[{}]/.test(piece)) notes.push({ kind: "brace-in-string", detail: piece });
-      out += piece;
+      out += src[i] === '"' ? escapeBraces(piece, notes) : piece;
       i = end;
       continue;
     }
@@ -190,7 +274,11 @@ function transform(src: string, notes: Note[]): string {
             const key = item.slice(0, firstArrow(item)).trim();
             return STRING.test(key) || NAME.test(key);
           });
-          if (entries.length === 0 && (afterFunctionArrow(src, i) || afterArrow(src, i))) {
+          if (entries.length === 0 && afterFunctionArrow(src, i) && inner.trim() === "") {
+            out += "({})"; // `=> {}` was an empty dictionary; it is an empty block now
+            i = close + 1;
+            continue;
+          } else if (entries.length === 0 && afterArrow(src, i)) {
             notes.push({ kind: "empty-dictionary-after-arrow", detail: "{}" });
           } else if (arrows.length > 0 && arrows.length === entries.length && keysRead) {
             const written = items
@@ -200,9 +288,10 @@ function transform(src: string, notes: Note[]): string {
                 const lead = /^\s*/.exec(item)![0];
                 const keyText = item.slice(lead.length, arrow).trim();
                 const value = item.slice(arrow + 2);
-                return `${lead}${STRING.test(keyText) ? keyText : JSON.stringify(keyText)}:${/^\s/.test(value) ? "" : " "}${transform(value, notes)}`;
+                return `${lead}${keyWritten(keyText)}:${/^\s/.test(value) ? "" : " "}${transform(value, notes)}`;
               })
               .join(",");
+            if (afterArrow(src, i)) notes.push({ kind: "dictionary-after-arrow", detail: `{${inner}}` });
             out += afterFunctionArrow(src, i) ? `({${written}})` : `{${written}}`;
             i = close + 1;
             continue;
@@ -359,12 +448,15 @@ export function rewriteMarkup(source: string): {
 
 /** The value of a simple string literal body, or undefined when it has an escape this codemod does not read. */
 function decodeLiteral(body: string): string | undefined {
-  if (/\\[^\\"'`n]/.test(body)) return undefined;
+  if ([...body.matchAll(/\\(.)/gs)].some((m) => !"\\\"'`n".includes(m[1]!))) return undefined;
   return body.replace(/\\(.)/g, (_, c: string) => (c === "n" ? "\n" : c));
 }
 
 const encodeLiteral = (value: string, quote: string): string =>
-  value.replace(/\\/g, "\\\\").replace(new RegExp(quote, "g"), `\\${quote}`).replace(/\n/g, "\\n");
+  value
+    .replace(/\\/g, "\\\\")
+    .replace(new RegExp(quote, "g"), `\\${quote}`)
+    .replace(/\n/g, quote === "`" ? "\n" : "\\n");
 
 /** A TypeScript test file with its Epsil string literals (see the header) rewritten. */
 export function rewriteSource(source: string): {

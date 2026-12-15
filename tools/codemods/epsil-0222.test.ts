@@ -26,18 +26,19 @@ test("a named argument is left to a person", () => {
 });
 
 test("a dictionary entry takes a colon, a bare name its string", () => {
-  expect(text('{"a" -> 1}')).toBe('{"a": 1}');
-  expect(text("{a -> 1, b -> 2}")).toBe('{"a": 1, "b": 2}');
-  expect(text('{ "edges"->[["a", "b"]] }')).toBe('{ "edges": [["a", "b"]] }');
+  expect(text('{"a" -> 1}')).toBe("{a: 1}");
+  expect(text("{a -> 1, b -> 2}")).toBe("{a: 1, b: 2}");
+  expect(text('{ "edges"->[["a", "b"]] }')).toBe('{ edges: [["a", "b"]] }');
   expect(text('GraphPlot({"edges" -> [["a", "b"], ["b", "c"]]}, Directed -> True)')).toBe(
-    'GraphPlot({"edges": [["a", "b"], ["b", "c"]]}, Directed -> True)',
+    'GraphPlot({edges: [["a", "b"], ["b", "c"]]}, Directed -> True)',
   );
   expect(text("{and -> 1}")).toBe('{"and": 1}');
+  expect(text('{"a b" -> 1, "x" -> 2}')).toBe('{"a b": 1, x: 2}');
 });
 
 test("a nested dictionary, and the names in a value, are rewritten too", () => {
-  expect(text('{"a" -> {"b" -> 1}, "c" -> not x}')).toBe('{"a": {"b": 1}, "c": `not` x}');
-  expect(text('{"k" -> a -> b}')).toBe('{"k": a -> b}');
+  expect(text('{"a" -> {"b" -> 1}, "c" -> not x}')).toBe("{a: {b: 1}, c: `not` x}");
+  expect(text('{"k" -> a -> b}')).toBe("{k: a -> b}");
 });
 
 test("a rule, a pair and a call's options keep their arrows", () => {
@@ -55,24 +56,24 @@ test("a block and a set are not dictionaries", () => {
 });
 
 test("a dictionary after a function arrow is parenthesized", () => {
-  expect(text('() => {"a" -> 1}')).toBe('() => ({"a": 1})');
-  expect(text("x => {k -> x}")).toBe('x => ({"k": x})');
-  expect(text('[1, 2] |> w => {"n" -> w}')).toBe('[1, 2] |> w => ({"n": w})');
+  expect(text('() => {"a" -> 1}')).toBe("() => ({a: 1})");
+  expect(text("x => {k -> x}")).toBe("x => ({k: x})");
+  expect(text('[1, 2] |> w => {"n" -> w}')).toBe("[1, 2] |> w => ({n: w})");
 });
 
 test("a dictionary after a rule arrow keeps its place", () => {
-  expect(text("Options -> {a -> 1}")).toBe('Options -> {"a": 1}');
+  expect(text("Options -> {a -> 1}")).toBe("Options -> {a: 1}");
 });
 
 test("what a person decides is reported and left", () => {
-  expect(text("() => {}")).toBe("() => {}");
-  expect(kinds("() => {}")).toEqual(["empty-dictionary-after-arrow"]);
+  expect(text("m -> {}")).toBe("m -> {}");
+  expect(kinds("m -> {}")).toEqual(["empty-dictionary-after-arrow"]);
+  expect(kinds("m -> {a -> 1}")).toEqual(["dictionary-after-arrow"]);
   expect(text("{1 -> 2}")).toBe("{1 -> 2}");
   expect(kinds("{1 -> 2}")).toEqual(["dictionary-key"]);
   expect(text('{"a" -> 1, "b"}')).toBe('{"a" -> 1, "b"}');
   expect(kinds('{"a" -> 1, "b"}')).toEqual(["dictionary-mixed-entries"]);
-  expect(text('"a {b} c"')).toBe('"a {b} c"');
-  expect(kinds('"a {b} c"')).toEqual(["brace-in-string"]);
+  expect(kinds('"a \\(b {c}) d"')).toEqual(["old-interpolation-left"]);
 });
 
 test("the rewrite is idempotent and leaves 0.222's own spelling", () => {
@@ -94,7 +95,7 @@ test("an attribute of a notatio element is rewritten, its quote kept", () => {
   expect(rewriteMarkup(md).text).toBe(
     [
       "# Page",
-      '<notatio-cell value=\'GraphPlot({"edges": [["a", "b"]]}, Directed -> True)\' />',
+      '<notatio-cell value=\'GraphPlot({edges: [["a", "b"]]}, Directed -> True)\' />',
       '<notatio-cell value="f(`and`, `or`)" label="not and or" />',
       '<notatio-cell value="Sin(x)" />',
     ].join("\n"),
@@ -105,7 +106,7 @@ test("an attribute with entities is decoded, rewritten and encoded as it was", (
   const md = '<notatio-cell value="f(&quot;a&quot; &amp;&amp; not x)" />';
   expect(rewriteMarkup(md).text).toBe('<notatio-cell value="f(&quot;a&quot; &amp;&amp; `not` x)" />');
   const dict = '<notatio-cell value="{&quot;a&quot; -> 1}" />';
-  expect(rewriteMarkup(dict).text).toBe('<notatio-cell value="{&quot;a&quot;: 1}" />');
+  expect(rewriteMarkup(dict).text).toBe('<notatio-cell value="{a: 1}" />');
 });
 
 test("a worksheet's seed is a JSON array of cells", () => {
@@ -127,7 +128,7 @@ test("prose, bound attributes and other elements are not read", () => {
 test("an epsil fence is rewritten and another fence is not", () => {
   const md = ["```epsil", "g = () => {a -> 1}", "```", "", "```ts", "const o = { a -> 1 };", "```"].join("\n");
   expect(rewriteMarkup(md).text).toBe(
-    ["```epsil", 'g = () => ({"a": 1})', "```", "", "```ts", "const o = { a -> 1 };", "```"].join("\n"),
+    ["```epsil", "g = () => ({a: 1})", "```", "", "```ts", "const o = { a -> 1 };", "```"].join("\n"),
   );
 });
 
@@ -150,13 +151,20 @@ test("a test file's Epsil literals are rewritten, a title that quotes Wolfram is
   ].join("\n");
   expect(rewriteSource(ts).text).toBe(
     [
-      `  graph: 'GraphPlot({"edges": [["a", "b"]]}, Directed -> True)',`,
-      `  expect(shape("{\\"a\\": 1}")).toEqual(["Dictionary"]);`,
-      `  expect(shape('f(x, {"a": 1})')).toEqual(["f"]);`,
+      `  graph: 'GraphPlot({edges: [["a", "b"]]}, Directed -> True)',`,
+      `  expect(shape("{a: 1}")).toEqual(["Dictionary"]);`,
+      `  expect(shape('f(x, {a: 1})')).toEqual(["f"]);`,
       `test("a quartic (wolframscript: {-4, {x -> -Sqrt[2]}})", () => {});`,
       `// a comment: {"a" -> 1}`,
       "const t = `Plot(${f}, {a -> 1})`;",
     ].join("\n"),
+  );
+});
+
+test("a template literal with doubled backslashes and a StringTemplate is read and escaped", () => {
+  const ts = 'const SHOW = `Labeled(\n  StringTemplate("Primes of $\\\\\\\\sqrt{_d}$, d = {_d}."),\n  Bottom)`;';
+  expect(rewriteSource(ts).text).toBe(
+    'const SHOW = `Labeled(\n  StringTemplate("Primes of $\\\\\\\\sqrt\\\\{_d\\\\}$, d = \\\\{_d\\\\}."),\n  Bottom)`;',
   );
 });
 
@@ -170,4 +178,33 @@ test("only a whole call, list or dictionary reads as Epsil", () => {
   expect(looksLikeEpsil("RF(t) = RD(t), and RJ(t) = t^(-3/2)")).toBe(false);
   expect(looksLikeEpsil("PrimePi(10^14) through evaluate() and N(), OEIS A006880 (BL-156)")).toBe(false);
   expect(looksLikeEpsil("[...] or (...)")).toBe(false);
+});
+
+test("a brace in an ordinary string is escaped, a StringTemplate's holes too", () => {
+  expect(text('"a {b} c"')).toBe('"a \\{b\\} c"');
+  expect(text('StringTemplate("d = {_d}")')).toBe('StringTemplate("d = \\{_d\\}")');
+  expect(text('StringTemplate("Primes of $\\\\sqrt{_d}$, d = {_d}.")')).toBe(
+    'StringTemplate("Primes of $\\\\sqrt\\{_d\\}$, d = \\{_d\\}.")',
+  );
+  expect(kinds('"a {b} c"')).toEqual([]);
+});
+
+test("a string with an escaped brace, an extended string and a verbatim name keep their text", () => {
+  expect(text('"a \\{b\\} c"')).toBe('"a \\{b\\} c"');
+  expect(text('#"x^{2}"# + "y"')).toBe('#"x^{2}"# + "y"');
+  expect(text('##"a "# {b}"## + "z"')).toBe('##"a "# {b}"## + "z"');
+  expect(text('f("plain", `a{b`)')).toBe('f("plain", `a{b`)');
+});
+
+test("the old interpolation is written with braces", () => {
+  expect(text('"Hello \\(name)!"')).toBe('"Hello {name}!"');
+  expect(text('"\\(f(x)) and {y}"')).toBe('"{f(x)} and \\{y\\}"');
+  expect(kinds('"Hello \\(name)!"')).toEqual(["old-interpolation"]);
+});
+
+test("an empty dictionary after a function arrow keeps its meaning, a key that reads as a word stays quoted", () => {
+  expect(text("() => {}")).toBe("() => ({})");
+  expect(text("() => ({})")).toBe("() => ({})");
+  expect(text("{in -> 1, if -> 2, k2 -> 3}")).toBe('{"in": 1, "if": 2, k2: 3}');
+  expect(text('{"é" -> 1}')).toBe('{"é": 1}');
 });
