@@ -11,4 +11,5 @@ rational-roots-stay-exact	FunctionDomain[Divide[1, Subtract[Times[2, x], 1]], x]
 a-rational-function-with-two-real-poles	FunctionDomain[Divide[1, Plus[Power[x, 2], -1]], x]	x < -1 || Inequality[-1, Less, x, Less, 1] || x > 1	\text{FunctionDomain}\left[\frac{1}{x^2-1},x\right]	x<-1\lor -1<x<1\lor x>1	
 an-even-root-needs-a-nonnegative-radicand	FunctionDomain[Sqrt[Plus[Power[x, 2], -1]], x]	x <= -1 || x >= 1	\text{FunctionDomain}\left[\sqrt{x^2-1},x\right]	x\leq -1\lor x\geq 1	
 a-natural-log-needs-a-positive-argument	FunctionDomain[Log[Subtract[2, x]], x]	x < 2	\text{FunctionDomain}[\log (2-x),x]	x<2	
+ramp-is-defined-everywhere	FunctionDomain[Ramp[x], x]	True	\text{FunctionDomain}[\text{Ramp}[x],x]	\text{True}	
 tangent-excludes-the-odd-multiples-of-pi-over-2	FunctionDomain[Tan[x], x]	NotElement[1/2 + x/Pi, Integers]	\text{FunctionDomain}[\tan (x),x]	\frac{x}{\pi }+\frac{1}{2}\notin \mathbb{Z}	disagree
