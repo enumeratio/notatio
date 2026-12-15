@@ -41,7 +41,6 @@ const CORE = [
   "Determinant",
   "Divide",
   // The poset Moebius rows are seeded with a placeholder row and drop it after.
-  "Drop",
   "Equal",
   // The permutations of the vertices by rank 0 .. n! - 1 (`lexUnrank`): the digits of a rank are its quotients by (n - j)!.
   "Factorial",
