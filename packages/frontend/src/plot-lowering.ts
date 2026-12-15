@@ -41,6 +41,7 @@ import {
 } from "./regionplot.ts";
 import { fieldOfData, vectorPlotBox, type VectorPlotOptions } from "./vectorplot.ts";
 import { minMax } from "./extent.ts";
+import { type CellOut, leaveOutNodes } from "./field-exclusions.ts";
 import type { ColorAt } from "./point-function.ts";
 
 /**
@@ -790,12 +791,22 @@ export function fieldBoxOfGrids(
   ys: readonly number[],
   inside?: readonly (readonly number[])[],
   colorFunction?: ColorAt,
+  cellOut?: CellOut,
 ): Box {
-  const shown = inside === undefined ? grids : grids.map((g) => maskGrid(g, inside));
-  const options = { ...fieldOptionsOf(head, settings), ...(colorFunction && { colorFunction }) };
+  const masked = inside === undefined ? grids : grids.map((g) => maskGrid(g, inside));
+  // `Exclusions`: a density's cell is its node, left out beside any cell that is; the others skip the cell itself and
+  // drop the nodes only left-out cells use, so they stay out of the plot's range.
+  const shown = cellOut ? masked.map((g) => leaveOutNodes(g, cellOut, isDensity(head) ? "any" : "every")) : masked;
+  const options = {
+    ...fieldOptionsOf(head, settings),
+    ...(colorFunction && { colorFunction }),
+    ...(cellOut && { cellOut }),
+  };
   if (settings["field"] === "regions") return regionPlotBox(shown, xs, ys, options);
   if (settings["field"] === "curves") return implicitPlotBox(shown, xs, ys, options);
-  return fieldBoxOfGrid(head, settings, shown[0] ?? [], xs, ys, colorFunction);
+  return isDensity(head)
+    ? densityPlotBox(shown[0] ?? [], xs, ys, options)
+    : contourPlotBox(shown[0] ?? [], xs, ys, options);
 }
 
 /**

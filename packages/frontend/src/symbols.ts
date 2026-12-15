@@ -1234,12 +1234,14 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     head,
     tag: "graphics-box",
     attributes: (ops) => fieldVariables(head, ops),
-    options:
-      head === "DensityPlot"
+    options: {
+      ...(head === "DensityPlot"
         ? { ...DENSITY_OPTIONS, ...VALUE_COLOR }
         : head === "RegionPlot"
           ? REGION_OPTIONS
-          : { ...CONTOUR_OPTIONS, ...VALUE_COLOR },
+          : { ...CONTOUR_OPTIONS, ...VALUE_COLOR }),
+      Exclusions: surfaceExclusions,
+    },
   })),
   {
     // `ListContourPlot(grid)`: a pre-sampled grid contoured directly, no expression or
@@ -1567,12 +1569,12 @@ const surfaceMeshFunctions = (value: Json, head = "ParametricPlot3D"): Record<st
 };
 
 /**
- * A surface's `Exclusions -> None | Automatic | [a == b, …]`: the faces an excluded curve crosses are left out, so a pole
- * or a branch cut is a gap and not a wall. Each equation is the function `a - b`, over the head's names, and its zero
+ * A surface's or a 2-D field's `Exclusions -> None | Automatic | [a == b, …]`: the faces (cells) an excluded curve
+ * crosses are left out, so a pole or a branch cut is a gap and not a wall. Each equation is the function `a - b`, over the head's names, and its zero
  * set the curve. `Automatic`, alone or among the equations, asks the interval compile to find the cells the surface is
  * unbounded or undefined over (`surface-exclusions.ts`).
  */
-const surfaceExclusions = (value: Json): Record<string, string> => {
+function surfaceExclusions(value: Json): Record<string, string> {
   if (symOf(value) === "None") return {};
   const listed = headOf(value) === "List" ? opsOf(value) : (tupleOf(value) ?? [value]);
   const automatic = listed.some((e) => symOf(e) === "Automatic");
@@ -1583,7 +1585,7 @@ const surfaceExclusions = (value: Json): Record<string, string> => {
     ...(equations.length > 0 && { exclusions: epsil(["List", ...equations] as Json) }),
     ...(automatic && { "exclusions-automatic": "true" }),
   };
-};
+}
 
 /** A height field's `Filling -> Bottom | Top | Axis | z`: walls from the surface's boundary down to that height. */
 const surfaceFilling = (value: Json): Record<string, string> => {

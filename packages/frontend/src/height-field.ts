@@ -30,6 +30,7 @@ import {
 import { MESH_LINE_OPACITY } from "./graphics-3d-frame.ts";
 import { type GraphicsLook, pixels } from "./directives.ts";
 import type { Vertex3 } from "./mesh.ts";
+import { curveCrossesCell } from "./surface-exclusions.ts";
 
 /** What a height field is drawn from. */
 export interface HeightField {
@@ -122,13 +123,7 @@ export function heightFieldParts(field: HeightField): HeightFieldParts {
       const corners = [j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i];
       if (corners.some((n) => !finite(grid[n]!)) || field.cellOut?.(i, j)) continue;
       // A cell an excluded curve crosses has its corners on both sides of it, or on it.
-      if (
-        crossed?.[corners[0]!]?.some((_, e) => {
-          const at = corners.map((n) => crossed[n]![e]!);
-          return at.every(Number.isFinite) && Math.min(...at) <= 0 && Math.max(...at) >= 0;
-        })
-      )
-        continue;
+      if (crossed?.[corners[0]!]?.some((_, e) => curveCrossesCell(corners.map((n) => crossed[n]![e]!)))) continue;
       present[j * (nx - 1) + i] = 1;
       if (explicit)
         cells.push({ ids: corners, points: corners.map((n) => grid[n]!), values: corners.map((n) => values[n]![0]!) });

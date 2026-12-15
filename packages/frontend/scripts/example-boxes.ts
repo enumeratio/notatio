@@ -11,7 +11,9 @@ import type { BoxShape, MathJSON } from "@notatio/entry";
 import { SURFACE_PLAN_HEADS } from "../src/graphics-3d-lowering.ts";
 import { unsampledGraphics3d } from "../src/graphics-3d-draw.ts";
 import { optionsOf } from "@notatio/formats";
+import { fieldCellOut, fieldExclusionsOf } from "../src/field-exclusions.ts";
 import { fieldSourcesOf, regionMarginOf } from "../src/field-margin.ts";
+import { cellTestOf, intervalOf } from "../src/surface-exclusions.ts";
 import { plainJson } from "../src/graphics-rules.ts";
 import type { NameAt } from "../src/point-function.ts";
 import { type CompiledItem, compilePlot, engineRuntime, systemHelpersOf } from "../src/plot-compile.ts";
@@ -70,8 +72,14 @@ function samplers(
   ce: ComputeEngine,
   json: unknown,
   vars?: readonly string[],
+  interval = false,
 ): { compiled: readonly CompiledItem[]; free: readonly string[]; items: readonly Sampler[] } {
-  const plot = compilePlot(ce, json, { target: "javascript", each: true, ...(vars === undefined ? {} : { vars }) });
+  const plot = compilePlot(ce, json, {
+    target: "javascript",
+    each: true,
+    ...(vars === undefined ? {} : { vars }),
+    ...(interval && { interval }),
+  });
   const sys = systemHelpersOf(ce);
   const items = plot.items.map((item) => {
     if (item.code === undefined) throw new Error(`not compilable: ${JSON.stringify(item.json)}`);
@@ -177,7 +185,14 @@ function sampled(ce: ComputeEngine, held: readonly unknown[]): Box {
     const head = String(held[0]);
     if (settings["declined"] !== undefined) throw new Error(`no margin for ${settings["declined"]}`);
     const field = fieldSourcesOf(head, body)!;
-    const { free, items } = samplers(ce, field.kind === "value" ? body : ["List", ...field.sources]);
+    // `Exclusions`: the curves' functions, and with `Automatic` the interval code of the plotted items.
+    const excluded = fieldExclusionsOf(settings);
+    const { compiled, free, items } = samplers(
+      ce,
+      field.kind === "value" ? body : ["List", ...field.sources],
+      undefined,
+      excluded.automatic,
+    );
     const [vx, vy] = [
       settings["xvar"] || free[0] || "x",
       settings["yvar"] || free.find((u) => u !== (settings["xvar"] || free[0])) || "y",
@@ -194,6 +209,14 @@ function sampled(ce: ComputeEngine, held: readonly unknown[]): Box {
     const region = written === undefined ? undefined : regionMarginOf(head, written);
     const inside = region && gridOf(samplers(ce, region.margin).items[0]!, regionFunctionVars(settings, vx, vy));
     const { colorFunction } = pointFunctionsOf(ce, head, settings, COLOR_KIND, [["z", 0]]);
+    const curves = excluded.equations
+      ? samplers(ce, plainJson(parseExpression(excluded.equations, { ce }).json as never)).items.map((item) =>
+          gridOf(item),
+        )
+      : [];
+    const test = excluded.automatic
+      ? cellTestOf(createIntervalRuntime(), compiled.map(intervalOf), [vx, vy])
+      : undefined;
     return fieldBoxOfGrids(
       head,
       settings,
@@ -202,6 +225,7 @@ function sampled(ce: ComputeEngine, held: readonly unknown[]): Box {
       ys,
       inside,
       colorFunction,
+      fieldCellOut(xs, ys, curves, test),
     );
   }
   if (held[0] === "VectorPlot" || held[0] === "StreamPlot") {

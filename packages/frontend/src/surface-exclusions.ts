@@ -20,6 +20,14 @@ export interface IntervalCompiled {
 export const intervalOf = (item: CompiledItem): StoredIntervalJavaScript | undefined =>
   (item as CompiledItem & IntervalCompiled).interval;
 
+/**
+ * Whether an excluded curve `g == 0` crosses a cell, from `g` at the cell's corners: they lie on both sides of
+ * it, or on it. A corner with no value leaves the cell to the grid's own holes, so the curve is not said to cross.
+ * One rule for a surface's faces and a field's cells.
+ */
+export const curveCrossesCell = (corners: readonly number[]): boolean =>
+  corners.every(Number.isFinite) && Math.min(...corners) <= 0 && Math.max(...corners) >= 0;
+
 /** What compiled `interval-js` code answers: an enclosure of the function over a box. */
 type Enclosure = ReturnType<ReturnType<IntervalRuntime["load"]>>;
 

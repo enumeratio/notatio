@@ -19,8 +19,12 @@ import {
   debug,
   type Field2d,
   FIELD_PLOT_HEADS,
+  cellTestOf,
   fieldAxes,
   fieldBoxOfData,
+  fieldCellOut,
+  fieldExclusionsOf,
+  intervalOf,
   LIST_VECTOR_HEADS,
   fieldBoxOfGrids,
   COLOR_KIND,
@@ -638,11 +642,21 @@ export class PlotView {
     if (!raw || settings["declined"] !== undefined) return this.#clear();
     // A list of sources (a margin per region, a function per implicit curve) is sampled item by item.
     const colors = functionOptionsOf(settings, COLOR_KIND);
-    const [loaded, region, colorLoaded] = await Promise.all([
-      plotFunctions(raw, settings["field"] === undefined ? {} : { each: true }),
+    // `Exclusions`: the curves' functions, and with `Automatic` the interval code of the plotted items.
+    const excluded = fieldExclusionsOf(settings);
+    const [loaded, region, colorLoaded, curveLoaded] = await Promise.all([
+      plotFunctions(raw, {
+        ...(settings["field"] === undefined ? {} : { each: true }),
+        ...(excluded.automatic && { each: true, interval: true }),
+      }),
       settings["region-function"] ? plotFunctions(settings["region-function"]) : undefined,
       Promise.all(colors.sources.map((text) => plotFunctions(text.trim()))),
+      excluded.equations ? plotFunctions(excluded.equations, { each: true }) : undefined,
     ]);
+    // The interval runtime comes on demand: a page loads no engine up front.
+    const intervalRuntime = excluded.automatic
+      ? await import("@cortex-js/compute-engine/interval").then((m) => m.createIntervalRuntime())
+      : undefined;
     if (generation !== this.#generation) return;
     if (loaded.samplers.length === 0) return this.#clear();
     // A `ColorFunction` of the value, compiled beside the plot's expression.
@@ -676,13 +690,24 @@ export class PlotView {
       const { xs, ys } = fieldAxes(head, over);
       const grids = loaded.samplers.map((sampler) => sampled(loaded, sampler, xs, ys));
       const inside = region?.samplers[0] && sampled(region, region.samplers[0], xs, ys);
-      return { box: fieldBoxOfGrids(head, over, grids, xs, ys, inside, colorFunction) as BoxNode, grids };
+      const curves = curveLoaded?.samplers.map((sampler) => sampled(curveLoaded, sampler, xs, ys)) ?? [];
+      const test = excluded.automatic
+        ? cellTestOf(intervalRuntime, loaded.plot.items.map(intervalOf), [vx, vy], this.host.bindings)
+        : undefined;
+      const cellOut = fieldCellOut(xs, ys, curves, test);
+      return {
+        box: fieldBoxOfGrids(head, over, grids, xs, ys, inside, colorFunction, cellOut) as BoxNode,
+        grids,
+      };
     };
     const whole = boxOver(settings);
     // A zoomed view keeps the whole plot's levels and colors.
     const scaled = fieldScaleOf(head, settings, whole.grids[0] ?? []);
     // A `RegionFunction` is sampled on the grid, so its plot stays the box's.
-    const shader = region === undefined ? await this.#fieldShader(head, raw, settings, [vx, vy], loaded) : undefined;
+    // `Exclusions` are the box's alone: a shader paints every cell.
+    const unexcluded = !excluded.automatic && excluded.equations === undefined;
+    const shader =
+      region === undefined && unexcluded ? await this.#fieldShader(head, raw, settings, [vx, vy], loaded) : undefined;
     if (generation !== this.#generation) return;
     const drawIn = (window: PlotWindow | undefined): void => {
       this.#box =

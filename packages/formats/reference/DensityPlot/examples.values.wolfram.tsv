@@ -12,3 +12,5 @@ pinned-comparison	DensityPlot[Times[Sin[x], Cos[y]], List[x, Minus[Pi], Pi], Lis
 plot-points	DensityPlot[Sin[Plus[Power[x, 2], Power[y, 2]]], List[x, -3, 3], List[y, -3, 3], Rule[PlotPoints, 200]]
 color-function-value	DensityPlot[Times[Sin[x], Cos[y]], List[x, Minus[Pi], Pi], List[y, Minus[Pi], Pi], Rule[ColorFunction, Hue[z]]]
 color-function-function	DensityPlot[Times[Sin[x], Cos[y]], List[x, Minus[Pi], Pi], List[y, Minus[Pi], Pi], Rule[ColorFunction, Function[c, GrayLevel[c]]]]
+exclusions	DensityPlot[Divide[1, x], List[x, -2, 2], List[y, -2, 2], Rule[Exclusions, List[(x == 0)]]]
+exclusions-automatic	DensityPlot[Divide[1, Times[x, y]], List[x, -2, 2], List[y, -2, 2], Rule[Exclusions, Automatic]]
