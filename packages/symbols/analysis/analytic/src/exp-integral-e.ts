@@ -15,7 +15,7 @@ import {
   reSign,
   wantsNumber,
 } from "@notatio/ce-patches";
-import { BigDecimal } from "@notatio/engine";
+import { BigDecimal, widenSignatureKeepingNative, wrapOperator } from "@notatio/engine";
 
 // ExpIntegralE(n, z) = E_n(z) = ∫₁^∞ e^{−zt}/tⁿ dt, built on this package's own generalized
 // incomplete Gamma (`Gamma(s, z₀)`, already extended for complex operands): the standard
@@ -116,80 +116,88 @@ function expIntegralEContinued(n: number, x: number): number | undefined {
 }
 
 export function declareExpIntegralE(ce: ComputeEngine): void {
-  ce.declare("ExpIntegralE", {
-    signature: "(broadcastable<number>, broadcastable<number>) -> number",
-    evaluate: (ops: readonly Expression[], options: EvalOptions) => {
-      const [n, z] = ops;
-      if (n === undefined || z === undefined) return undefined;
+  // compute-engine 0.219 declares ExpIntegralE (real orders at positive real arguments): the head keeps its
+  // signature, takes ours as a widening, and our handler answers first with native's behind it.
+  widenSignatureKeepingNative(ce, "ExpIntegralE", "(broadcastable<number>, broadcastable<number>) -> number");
+  wrapOperator(
+    ce,
+    ["ExpIntegralE"],
+    () => true,
+    (native) => (ops, options) => expIntegralE(ce, ops, options) ?? native?.(ops, options),
+    { arity: 2 },
+  );
+}
 
-      // Every special point is exact: n = 1 + 1e-20 has Re n > 1, and a z below the double's range is no 0.
-      if (isExactZero(n)) {
-        const expr = ce.function("Divide", [ce.function("Gamma", [ce.One, z]), z]);
-        return wantsNumber(ops, options) ? expr.N() : expr.evaluate();
-      }
-      const zIsZero = isExactZero(z);
-      if (zIsZero && reExceeds(n, 1)) {
-        const expr = ce.function("Divide", [ce.One, ce.function("Subtract", [n, ce.One])]);
-        return wantsNumber(ops, options) ? expr.N() : expr.evaluate();
-      }
+function expIntegralE(ce: ComputeEngine, ops: readonly Expression[], options: EvalOptions): Expression | undefined {
+  const [n, z] = ops;
+  if (n === undefined || z === undefined) return undefined;
 
-      // E_n(z) ~ Γ(1−n)·z^(n−1) (a logarithm at n = 1) diverges at z = 0 for Re(n) ≤ 1.
-      if (zIsZero && isExactReal(n) && !reExceeds(n, 1)) return ce.symbol("ComplexInfinity");
+  // Every special point is exact: n = 1 + 1e-20 has Re n > 1, and a z below the double's range is no 0.
+  if (isExactZero(n)) {
+    const expr = ce.function("Divide", [ce.function("Gamma", [ce.One, z]), z]);
+    return wantsNumber(ops, options) ? expr.N() : expr.evaluate();
+  }
+  const zIsZero = isExactZero(z);
+  if (zIsZero && reExceeds(n, 1)) {
+    const expr = ce.function("Divide", [ce.One, ce.function("Subtract", [n, ce.One])]);
+    return wantsNumber(ops, options) ? expr.N() : expr.evaluate();
+  }
 
-      if (!wantsNumber(ops, options) || !isFiniteNum(n) || !isFiniteNum(z)) return undefined;
-      if (zIsZero) return undefined; // pole/undefined for other n — decline
+  // E_n(z) ~ Γ(1−n)·z^(n−1) (a logarithm at n = 1) diverges at z = 0 for Re(n) ≤ 1.
+  if (zIsZero && isExactReal(n) && !reExceeds(n, 1)) return ce.symbol("ComplexInfinity");
 
-      // A z below the double's range is no zero, and the Gamma route reads it as one (E_1(1e-400) is
-      // 920.45, not ∞). The series carries it for an integer order (ln z is finite in a bignum);
-      // another order has z^(n−1) terms of every size between 1 and the answer's last digit, so it declines.
-      if (hasUnreadablePart(z)) {
-        if (!isExactInt(n) || !isExactReal(n) || !isExactReal(z) || z.bignumRe === undefined || reSign(z) <= 0)
-          return undefined;
-        const value = expIntegralEBig(ce, n.re, z.bignumRe, Math.max(ce.precision, MACHINE_DIGITS));
-        if (value === undefined) return undefined;
-        return ce.precision <= MACHINE_DIGITS ? asDouble(ce, ce.number(value.re.toNumber())) : bigResult(ce, value.re);
-      }
+  if (!wantsNumber(ops, options) || !isFiniteNum(n) || !isFiniteNum(z)) return undefined;
+  if (zIsZero) return undefined; // pole/undefined for other n — decline
 
-      // Past a double's digits: the bignum series for integer n and real z > 0, else decline
-      // (the Gamma route below is a double).
-      if (exceedsDoublePrecision(ce, options.numericApproximation)) {
-        const big = bigRealOperand(ce, z);
-        if (big === undefined || !isExactReal(n) || !isExactInt(n)) return undefined;
-        const value = big.isPositive() ? expIntegralEBig(ce, n.re, big, ce.precision) : undefined;
-        return value === undefined ? undefined : bigResult(ce, value.re);
-      }
+  // A z below the double's range is no zero, and the Gamma route reads it as one (E_1(1e-400) is
+  // 920.45, not ∞). The series carries it for an integer order (ln z is finite in a bignum);
+  // another order has z^(n−1) terms of every size between 1 and the answer's last digit, so it declines.
+  if (hasUnreadablePart(z)) {
+    if (!isExactInt(n) || !isExactReal(n) || !isExactReal(z) || z.bignumRe === undefined || reSign(z) <= 0)
+      return undefined;
+    const value = expIntegralEBig(ce, n.re, z.bignumRe, Math.max(ce.precision, MACHINE_DIGITS));
+    if (value === undefined) return undefined;
+    return ce.precision <= MACHINE_DIGITS ? asDouble(ce, ce.number(value.re.toNumber())) : bigResult(ce, value.re);
+  }
 
-      // A negative real z at high order: the Gamma route below underflows (z^(n−1)·Γ(1−n, z)
-      // is 0 where E_n is about e^|z|), so a double is read off the series instead.
-      if (n.im === 0 && z.im === 0 && z.re < 0 && Number.isInteger(n.re) && n.re >= CONTINUED_FRACTION_ORDER) {
-        const value = expIntegralEBig(ce, n.re, new BigDecimal(z.re), 20);
-        if (value !== undefined) return asDouble(ce, ce.number(ce.complex(value.re.toNumber(), value.im.toNumber())));
-      }
+  // Past a double's digits: the bignum series for integer n and real z > 0, else decline
+  // (the Gamma route below is a double).
+  if (exceedsDoublePrecision(ce, options.numericApproximation)) {
+    const big = bigRealOperand(ce, z);
+    if (big === undefined || !isExactReal(n) || !isExactInt(n)) return undefined;
+    const value = big.isPositive() ? expIntegralEBig(ce, n.re, big, ce.precision) : undefined;
+    return value === undefined ? undefined : bigResult(ce, value.re);
+  }
 
-      if (n.im === 0 && z.im === 0 && z.re > 0 && n.re >= CONTINUED_FRACTION_ORDER) {
-        const value = expIntegralEContinued(n.re, z.re);
-        if (value !== undefined) return ce.number(value);
-      }
+  // A negative real z at high order: the Gamma route below underflows (z^(n−1)·Γ(1−n, z)
+  // is 0 where E_n is about e^|z|), so a double is read off the series instead.
+  if (n.im === 0 && z.im === 0 && z.re < 0 && Number.isInteger(n.re) && n.re >= CONTINUED_FRACTION_ORDER) {
+    const value = expIntegralEBig(ce, n.re, new BigDecimal(z.re), 20);
+    if (value !== undefined) return asDouble(ce, ce.number(ce.complex(value.re.toNumber(), value.im.toNumber())));
+  }
 
-      // z^(n−1) on the principal branch: `Power` takes the real root of a negative base at an
-      // exact rational exponent (z = −2.2, n = 2/3 reads (−2.2)^(−1/3) as −0.769), so a
-      // negative real z goes through Exp((n−1)·Ln z) unless n is an integer.
-      const exponent = ce.function("Subtract", [n, ce.One]);
-      // n = 2 + 1e-20 is not an integer (its double is): the real root of a negative z is the wrong branch there.
-      const principal = z.im === 0 && z.re < 0 && !(isExactReal(n) && isExactInt(n));
-      // The principal branch below runs on a double complex Gamma, good to a double's digits. At an n whose
-      // double is an integer it is not (the value is 16 digits right of 30 asked), so the call stays unevaluated.
-      if (principal && Number.isInteger(n.re) && ce.precision > MACHINE_DIGITS) return undefined;
-      const expr = ce.function("Multiply", [
-        principal
-          ? ce.function("Exp", [ce.function("Multiply", [exponent, ce.function("Ln", [z])])])
-          : ce.function("Power", [z, exponent]),
-        ce.function("Gamma", [ce.function("Subtract", [ce.One, n]), z]),
-      ]);
-      // Where Γ(1−n, z) declines (E_n(−2200) is e^2200, past a double) the product keeps its
-      // Gamma call; the call itself stays unevaluated rather than a half-evaluated form of it.
-      const value = expr.N();
-      return isNumber(value) ? value : undefined;
-    },
-  });
+  if (n.im === 0 && z.im === 0 && z.re > 0 && n.re >= CONTINUED_FRACTION_ORDER) {
+    const value = expIntegralEContinued(n.re, z.re);
+    if (value !== undefined) return ce.number(value);
+  }
+
+  // z^(n−1) on the principal branch: `Power` takes the real root of a negative base at an
+  // exact rational exponent (z = −2.2, n = 2/3 reads (−2.2)^(−1/3) as −0.769), so a
+  // negative real z goes through Exp((n−1)·Ln z) unless n is an integer.
+  const exponent = ce.function("Subtract", [n, ce.One]);
+  // n = 2 + 1e-20 is not an integer (its double is): the real root of a negative z is the wrong branch there.
+  const principal = z.im === 0 && z.re < 0 && !(isExactReal(n) && isExactInt(n));
+  // The principal branch below runs on a double complex Gamma, good to a double's digits. At an n whose
+  // double is an integer it is not (the value is 16 digits right of 30 asked), so the call stays unevaluated.
+  if (principal && Number.isInteger(n.re) && ce.precision > MACHINE_DIGITS) return undefined;
+  const expr = ce.function("Multiply", [
+    principal
+      ? ce.function("Exp", [ce.function("Multiply", [exponent, ce.function("Ln", [z])])])
+      : ce.function("Power", [z, exponent]),
+    ce.function("Gamma", [ce.function("Subtract", [ce.One, n]), z]),
+  ]);
+  // Where Γ(1−n, z) declines (E_n(−2200) is e^2200, past a double) the product keeps its
+  // Gamma call; the call itself stays unevaluated rather than a half-evaluated form of it.
+  const value = expr.N();
+  return isNumber(value) ? value : undefined;
 }
