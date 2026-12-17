@@ -19,5 +19,5 @@ signatures:
 
 - Defined over `Poset` as an expression in `_x`, evaluated by compute-engine — the definition IS the implementation.
 - Takes a `Poset` and nothing else — it reads values against their positions, or walks the orbits, so it needs the bijection. Applying it to a bare list is a type error, not a wrong answer.
-- Defined where `IsLattice(Poset(_x)) && Length(_x) >= 2` holds; elsewhere the call stays unevaluated.
+- Defined where `IsLattice(Poset(_x)) and Length(_x) >= 2` holds; elsewhere the call stays unevaluated.
 - FindStat's St001651. The one-element lattice has no join-irreducible element and FindStat no row for it, so it is outside the domain, not 0. Defined on a lattice with at least two elements.
