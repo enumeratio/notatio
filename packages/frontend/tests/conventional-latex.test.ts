@@ -132,8 +132,8 @@ test("Exp of a compound argument writes as e^{…} and reads back the same", () 
   expect(ce.parse(written).json).toEqual(ce.parse("\\exp(2x)").json);
 });
 
-test("\\mathrm{B} alone is still an upright B, and B(2, 3) is still a call to B", () => {
-  expect(ce.parse("\\mathrm{B}").json).toEqual("B_upright");
+test("\\mathrm{B} alone reads as the declared B (compute-engine 0.224), and B(2, 3) is still a call to B", () => {
+  expect(ce.parse("\\mathrm{B}").json).toEqual("B");
   expect(ce.parse("B(2,3)").json).toEqual(["B", 2, 3]);
 });
 
