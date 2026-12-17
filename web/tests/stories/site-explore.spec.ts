@@ -119,9 +119,11 @@ test.describe("special functions", () => {
     const slider = manipulate.locator("input[type=range]");
     await expect(slider).toHaveValue("0");
     await expect(labels.filter({ hasText: /^190\.4$/ }).first()).toBeVisible();
-    // z = 0.95: Phi(0.95, 5, 0.35) = 190.62419 (mpmath), 0.95 / 1.35^5 more than a^-s.
-    await slider.fill("0.95");
-    await expect(labels.filter({ hasText: /^190\.6/ }).first()).toBeVisible();
+    // z = 0.2: Phi(0.2, 5, 0.35) = 190.44204 (mpmath), 0.2 / 1.35^5 more than a^-s. The shader sums z^n
+    // terms until z^2n < 1e-30, one cpow per term and pixel, so a dial near 1 (0.95 needs about 670 terms)
+    // freezes a software WebGL page for minutes; 0.2 needs about 22 and redraws in seconds.
+    await slider.fill("0.2");
+    await expect(labels.filter({ hasText: /^190\.44$/ }).first()).toBeVisible();
     // Back to z = 0 and the opening picture returns.
     await slider.fill("0");
     await expect(labels.filter({ hasText: /^190\.4$/ }).first()).toBeVisible();
