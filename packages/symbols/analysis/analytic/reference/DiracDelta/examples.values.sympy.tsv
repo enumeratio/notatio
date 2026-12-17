@@ -1,5 +1,5 @@
 id	in	out	verdict
-diracdelta-zero-unevaluated	DiracDelta(0)	DiracDelta(0)	disagree
+diracdelta-zero-unevaluated	DiracDelta(0)	DiracDelta(0)	
 diracdelta-nonzero	DiracDelta(2)	0	
 diracdelta-negative	DiracDelta(-3)	0	
 diracdelta-1-over-2	DiracDelta(Rational(1, 2))	0	

@@ -16,7 +16,7 @@ fullsimplify-d-integrate-cuberoot-x-x-nothing	simplify(enumeratio_equal(diff(int
 fullsimplify-integrate-sin-x-times-cuberoot-x-x	simplify(integrate((sin(Symbol("x")) * real_root(Symbol("x"), 3)), (Symbol("x"), 0, 5)))	75*5**(1/3)*hyper((7/6,), (3/2, 13/6), -25/4)/7	disagree
 d-cuberoot-x-x	diff(real_root(Symbol("x"), 3), Symbol("x"))	Piecewise((Abs(x)**(1/3)*Derivative(sign(x), x) + (re(x)*Derivative(re(x), x) + im(x)*Derivative(im(x), x))*sign(x)**2/(3*x*Abs(x)**(2/3)), Eq(im(x), 0)), (1/(3*x**(2/3)), True))	inconclusive
 solve-cuberoot-x-eq-3-times-2-pow-neg-1-x			
-fullsimplify-d-cuberoot-x-list-x-k	simplify(diff(real_root(Symbol("x"), 3), [Symbol("x"), Symbol("k")]))	Derivative(Piecewise((Piecewise((0, Eq(x, 0)), (x/Abs(x**(2/3)), True)), Eq(im(x), 0)), (x**(1/3), True)), (x, k))	
+fullsimplify-d-cuberoot-x-list-x-k	simplify(diff(real_root(Symbol("x"), 3), [Symbol("x"), Symbol("k")]))	Derivative(Piecewise((Piecewise((0, Eq(x, 0)), (x/Abs(x**(2/3)), True)), Eq(im(x), 0)), (x**(1/3), True)), (x, k))	inconclusive
 seriescoefficient-cuberoot-x-list-x-1-n			
 fullsimplify-fourierseries-cuberoot-x-x-1			
 fullsimplify-integrate-cuberoot-x-times	simplify(integrate((real_root(Symbol("x"), 3) * (S(E)**Symbol("x"))), Symbol("x")))	Integral(Piecewise((0, Eq(x, 0)), (x*exp(x)/Abs(x**(2/3)), True)), x)	disagree

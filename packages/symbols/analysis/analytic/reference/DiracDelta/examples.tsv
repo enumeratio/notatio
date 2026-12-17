@@ -1,5 +1,5 @@
 id	section	role	expr	expected	known	source	caption	epsil.in	epsil.backOut	fullform.in	wolfram.kind	wolfram.note	sympy.kind	sympy.note
-diracdelta-zero-unevaluated			[DiracDelta, 0]	[DiracDelta, 0]			Unevaluated at 0						undefined-form	Both leave DiracDelta(0) unevaluated; only the spelling differs.
+diracdelta-zero-unevaluated			[DiracDelta, 0]	[DiracDelta, 0]			Unevaluated at 0							Both leave DiracDelta(0) unevaluated; only the spelling differs.
 diracdelta-nonzero			[DiracDelta, 2]	0										
 diracdelta-negative			[DiracDelta, -3]	0										
 diracdelta-1-over-2			[DiracDelta, [Rational, 1, 2]]	0			Zero away from the origin							
