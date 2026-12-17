@@ -135,7 +135,7 @@ function round(ce: ComputeEngine, x: Expression): Expression | undefined {
 
 export function declareGenericHeads(ce: ComputeEngine): void {
   // Wide enough to box a non-number; the native handlers still only see what they took.
-  // Min() stays native's missing-argument error, as compute-engine rules it; Max() is native's NaN.
+  // Min() and Max() are native's NaN (compute-engine#708).
   widenSignatureKeepingNative(ce, "Min", "(any+) -> any");
   widenSignatureKeepingNative(ce, "Max", "(any*) -> any");
   for (const head of ["Floor", "Ceil", "Round"]) widenSignatureKeepingNative(ce, head, "(any, any?) -> any");
