@@ -47,4 +47,4 @@ h-1-4-4-frac-pi-2-3-ln-2	harmonic(Rational(1, 4))	harmonic(1/4)
 symbolic-n-h-n-1-n-n-1-2-a-faulhaber-sum-stays	harmonic(Symbol("n"), -1)	-n/2 + (n + 1)**2/2 - 1/2	
 the-harmonic-series-diverges	harmonic(oo)	oo	
 h-infty-r-zeta-r-for-r-1-the-basel-sum	harmonic(oo, 2)	pi**2/6	
-a-non-integer-order-stays-symbolic-under-plain	harmonic(5, Rational(1, 2))	sqrt(5)/5 + sqrt(3)/3 + sqrt(2)/2 + 3/2	inconclusive
+a-non-integer-order-stays-symbolic-under-plain	harmonic(5, Rational(1, 2))	sqrt(5)/5 + sqrt(3)/3 + sqrt(2)/2 + 3/2	
