@@ -49,6 +49,12 @@ const HEAVY = new Set(
     "DiagramPosetLinearExtensionCount",
     "DominoTilingCount",
     "ColoredCycleMultisetCount",
+    // The interpreter's cost doubles with each size (seconds at 8 cells, hours at 23), while the compiled code answers
+    // the curated subjects of 20 cells and more in under a second: the cross-check keeps to the small subjects.
+    "SingletonRefinementCount",
+    "SemistandardTableauWeightCountWithEntriesUpToLength",
+    "StandardTableauCountWithMajorIndexCongruentToOneModuloSize",
+    "StandardTableauCountWithMajorIndexDivisibleBySize",
   ].map((head) => `${head}@IntegerPartition`),
 );
 
