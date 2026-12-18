@@ -47,7 +47,7 @@ n-polygamma-neg1-2-is-loggamma-2-is-0	N[PolyGamma[-1, 2]]	0.		N[\psi ^{(-1)}(2)]
 n-polygamma-neg1-1-over-2	N[PolyGamma[-1, Rational[1, 2]]]	0.5723649429247001		N\left[\psi ^{(-1)}\left(\frac{1}{2}\right)\right]	0.572365	
 n-polygamma-neg1-1-plus-i	N[PolyGamma[-1, Complex[1, 1]]]	-0.6509231993018574 - 0.30164032046753286*I		N[\psi ^{(-1)}(1+i)]	-0.650923-0.30164 i	
 n-polygamma-neg1-neg0p5	N[PolyGamma[-1, -0.5]]	1.2655121234846454 - 3.141592653589793*I		N[\psi ^{(-1)}(-0.5)]	1.26551\, -3.14159 i	
-n-polygamma-neg2-stays-unevaluated	N[PolyGamma[-2, 2]]	0.8378770664093467		N[\psi ^{(-2)}(2)]	0.837877	disagree
+n-polygamma-neg2-stays-unevaluated	N[PolyGamma[-2, 2]]	0.8378770664093467		N[\psi ^{(-2)}(2)]	0.837877	
 n-polygamma-8-cancellation-region	N[PolyGamma[8, Complex[-48.445348956457586, 7.047151294800014]]]	-5.8027099826028917*^-11 - 1.2898930277153822*^-10*I		N[\psi ^{(8)}(-48.4453+7.04715 i)]	-\text{5.8027099826028917$\grave{ }$*${}^{\wedge}$-11}-\text{1.2898930277153822$\grave{ }$*${}^{\wedge}$-10} i	
 n-polygamma-8-cancellation-region-nearby-im	N[PolyGamma[8, Complex[-48.445348956457586, 10]]]	5.3221571369366076*^-12 - 1.2967382759551937*^-10*I		N[\psi ^{(8)}(-48.4453+10 i)]	\text{5.3221571369366076$\grave{ }$*${}^{\wedge}$-12}-\text{1.2967382759551937$\grave{ }$*${}^{\wedge}$-10} i	
 n-polygamma-5-cancellation-region	N[PolyGamma[5, Complex[-48.987654321098766, 9.5]]]	-4.305910102405088*^-8 - 5.997407236454173*^-8*I		N[\psi ^{(5)}(-48.9877+9.5 i)]	-\text{4.305910102405088$\grave{ }$*${}^{\wedge}$-8}-\text{5.997407236454173$\grave{ }$*${}^{\wedge}$-8} i	
