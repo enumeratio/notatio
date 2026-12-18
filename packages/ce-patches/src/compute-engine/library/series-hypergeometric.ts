@@ -3,7 +3,8 @@ import { integerAt, operandsOf, symbolNameOf } from "@notatio/engine";
 import { addSeriesHandler, monomial } from "./series-handlers.ts";
 
 // Native `Series` of the regularized heads at 0 stays unevaluated (inert `Apply(Derivative(...))` coefficients);
-// the plain heads expand natively since compute-engine 0.224. For `pFq(a; b; u)` with `u(0) = 0` the series is
+// the plain heads expand natively since compute-engine 0.224, but native 2F1 takes seconds at symbolic parameters,
+// so 2F1 stays ours. For `pFq(a; b; u)` with `u(0) = 0` the series is
 // the defining sum Σ (a)ₙ/(b)ₙ uⁿ/n! through the order, composed with the series of `u`; a regularized head
 // divides by Γ of each lower parameter. The remainder term is `O(x^(order+1))`, where native puts it.
 
@@ -30,6 +31,7 @@ const listShape = (regularized: boolean): Shape => ({
 });
 
 const SHAPES: Record<string, Shape> = {
+  Hypergeometric2F1: fixedShape(2, 1, false),
   Hypergeometric0F1Regularized: fixedShape(0, 1, true),
   Hypergeometric1F1Regularized: fixedShape(1, 1, true),
   Hypergeometric2F1Regularized: fixedShape(2, 1, true),
@@ -39,6 +41,7 @@ const SHAPES: Record<string, Shape> = {
 
 /** The arity each head takes, so a malformed call goes to the native handler. */
 const ARITY: Record<string, number> = {
+  Hypergeometric2F1: 4,
   Hypergeometric0F1Regularized: 2,
   Hypergeometric1F1Regularized: 3,
   Hypergeometric2F1Regularized: 4,
