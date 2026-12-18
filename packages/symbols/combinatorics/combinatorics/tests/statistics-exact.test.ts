@@ -59,8 +59,8 @@ test("exact counts exist", () => {
  *  they are interpreted, which is exact. A new one here is slower than the rest, so it should be a deliberate addition; one that
  *  starts compiling should leave the list. At compute-engine 0.204.5 the shapes that remain are a power whose exponent the compiler cannot prove nonnegative
  *  (`Power(-1, j)`, `Power(3, l − m)`: 30), a Cartan type as the input (a tuple of a string and an integer: 10), a list of rows
- *  given to an `Apply` parameter (11), a quotient whose numerator canonicalization has folded into a sum, so that the form
- *  `(a − Mod(a, b)) / b` is no longer read (5), and a list of lists of run-time length (2); a plain quotient is lowered by
+ *  given to an `Apply` parameter (10), a quotient whose numerator canonicalization has folded into a sum, so that the form
+ *  `(a − Mod(a, b)) / b` is no longer read (5); a plain quotient is lowered by
  *  `bigintForm` (`generate-exact.ts`), which leaves one already spelled `(a − Mod(a, b)) / b` as it is; the counts that
  *  spell it so (`quotientOf`) and remain here are declined for other shapes in their bodies. */
 const INTERPRETED: string[] = [
@@ -95,12 +95,8 @@ const INTERPRETED: string[] = [
   "RootedTreeCountWithNoLeafOfItsParentsColor@IntegerPartition",
   "SecondPositiveWeylFussCatalanNumber@CartanType",
   "SecondWeylFussCatalanNumber@CartanType",
-  "SemistandardTableauWeightCountWithEntriesUpToLength@IntegerPartition",
   "ShortestPalindromicDecompositionLength@BinaryWord",
-  "SingletonRefinementCount@IntegerPartition",
   "SquareRootCount@IntegerPartition",
-  "StandardTableauCountWithMajorIndexCongruentToOneModuloSize@IntegerPartition",
-  "StandardTableauCountWithMajorIndexDivisibleBySize@IntegerPartition",
   "ThirdPositiveWeylFussCatalanNumber@CartanType",
   "ThirdWeylFussCatalanNumber@CartanType",
   "UniqueFactorLength@BinaryWord",

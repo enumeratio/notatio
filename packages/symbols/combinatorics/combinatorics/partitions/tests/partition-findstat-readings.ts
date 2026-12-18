@@ -1878,7 +1878,8 @@ export const PARTITION_READINGS: Record<string, (l: Partition) => number> = {
  * lists them): the interpreter runs them, orders of magnitude slower than the doubles' code they once had, and each size costs about twice the last.
  */
 export const DEEP_MAXIMUM_SIZE: Record<string, number> = {
-  SemistandardTableauWeightCountWithEntriesUpToLength: 10,
+  // The compiled count answers size 13 in 0.2 s; the sweep (its reading included) ran out of memory at size 14.
+  SemistandardTableauWeightCountWithEntriesUpToLength: 13,
   MultisetPartitionCount: 11,
   ColoredCycleMultisetCount: 12,
   ColoredRootedTreeCount: 7,
@@ -1899,7 +1900,4 @@ export const DEEP_MAXIMUM_SIZE: Record<string, number> = {
   ChompGrundyValue: 12,
   SquareRemovalGrundyValue: 12,
   DominoTilingCount: 12,
-  SingletonRefinementCount: 10,
-  StandardTableauCountWithMajorIndexCongruentToOneModuloSize: 10,
-  StandardTableauCountWithMajorIndexDivisibleBySize: 9,
 };

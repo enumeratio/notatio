@@ -559,13 +559,18 @@ const majorIndexCounts: MathJSON = withConjugate(
   typedFold(
     // The hooks are met cell by cell, row r and column j, so no list of rows is built.
     typedFold(
-      forEach(
-        upTo(add(["Divide", ["Multiply", total, add(total, 1)], 2], 1)),
-        sumOver(
-          ["Range", 0, ["Divide", subtract(subtract("i", 1), ["Mod", subtract("i", 1), hookAtCell]), hookAtCell]],
-          at(subtract("i", ["Multiply", "t", hookAtCell]), "u"),
-          "t",
+      bind(
+        "h",
+        hookAtCell,
+        forEach(
+          upTo(add(["Divide", ["Multiply", total, add(total, 1)], 2], 1)),
+          sumOver(
+            ["Range", 0, ["Divide", subtract(subtract("i", 1), ["Mod", subtract("i", 1), "h"]), "h"]],
+            at(subtract("i", ["Multiply", "t", "h"]), "u"),
+            "t",
+          ),
         ),
+        "integer",
       ),
       "u",
       "j",
