@@ -548,14 +548,33 @@ const startsOfRuns: MathJSON = ["Or", equals("i", length()), greater(here, at(ad
 /** Euler's totient of `d`: the numbers up to d with no common factor with it. */
 const totientOf = (d: MathJSON): MathJSON =>
   count(upTo(d), equals(["Divide", ["Multiply", "k", d], ["LCM", "k", d]], 1), "k");
+/** The hook length of cell (r, j), reading the bound `c`. */
+const hookAtCell: MathJSON = add(add(subtract(at("r"), "j"), subtract(columnLength("j"), "r")), 1);
 /**
  * The standard tableaux counted by their major index: entry k + 1 of the list is the number whose major index is k (k up to size
  * (size + 1) / 2, past the largest possible). The q-hook formula: q^n(λ) times the product of 1 - q^i for i up to the size, over that of
  * 1 - q^h for the hooks h; multiply out, then divide by each 1 - q^h as the sum along its arithmetic progression.
  */
 const majorIndexCounts: MathJSON = withConjugate(
-  fold(
-    ["Flatten", forEach(positions, forEach(upTo(here), hookWith, "j"))],
+  typedFold(
+    // The hooks are met cell by cell, row r and column j, so no list of rows is built.
+    typedFold(
+      forEach(
+        upTo(add(["Divide", ["Multiply", total, add(total, 1)], 2], 1)),
+        sumOver(
+          ["Range", 0, ["Divide", subtract(subtract("i", 1), ["Mod", subtract("i", 1), hookAtCell]), hookAtCell]],
+          at(subtract("i", ["Multiply", "t", hookAtCell]), "u"),
+          "t",
+        ),
+      ),
+      "u",
+      "j",
+      "a",
+      upTo(at("r")),
+      "list<integer>",
+    ),
+    "a",
+    "r",
     fold(
       upTo(total),
       forEach(upTo(add(["Divide", ["Multiply", total, add(total, 1)], 2], 1)), ["If", equals("i", 1), 1, 0]),
@@ -566,14 +585,8 @@ const majorIndexCounts: MathJSON = withConjugate(
         at("i", "a"),
       ]),
     ),
-    forEach(
-      upTo(add(["Divide", ["Multiply", total, add(total, 1)], 2], 1)),
-      sumOver(
-        ["Range", 0, ["Divide", subtract(subtract("i", 1), ["Mod", subtract("i", 1), "b"]), "b"]],
-        at(subtract("i", ["Multiply", "t", "b"]), "a"),
-        "t",
-      ),
-    ),
+    positions,
+    "list<integer>",
   ),
 );
 /** The minimum major index of a standard tableau: the sum over the rows of (row - 1) times its length. */
@@ -720,17 +733,19 @@ const multiplicities: MathJSON = forEach(upTo(total), count(positions, equals(he
 /** Whole division of the nonnegative integer m by d. */
 const quotientOf = (m: MathJSON, d: MathJSON): MathJSON => ["Divide", subtract(m, ["Mod", m, d]), d];
 const isPlace = (k: MathJSON, j: MathJSON): MathJSON => ["If", equals(k, j), 1, 0];
-/** The splits of a part j >= 2 into a and j - a with a <= j - a: the parts j, then the parts a, in step. */
-const splitBigs: MathJSON = [
-  "Flatten",
-  forEach(["Range", 2, total], forEach(["Range", 1, quotientOf("pj", 2)], "pj", "pa"), "pj"),
-  1,
-];
-const splitSmalls: MathJSON = [
-  "Flatten",
-  forEach(["Range", 2, total], forEach(["Range", 1, quotientOf("pj", 2)], "pa", "pa"), "pj"),
-  1,
-];
+/**
+ * The splits of a part j >= 2 into a and j - a with a <= j - a, as the pairs (j, a) in order of j, then a: the parts j, then the
+ * parts a, in step. Part j has floor(j / 2) splits, so the pairs before it number floor((j - 1)^2 / 4) (the sum of floor(i / 2)
+ * for i < j); pair k belongs to the least j whose count floor(j^2 / 4) reaches k. Both are flat lists of the size's floor(n^2 / 4)
+ * pairs, with no list of lists for the compiler to decline.
+ */
+/** The splits of the parts 2 .. j: floor(j^2 / 4). */
+const splitsThrough = (j: MathJSON): MathJSON => quotientOf(["Multiply", j, j], 4);
+const splitPairs: MathJSON = ["Range", 1, splitsThrough(total)];
+/** The part j that pair k splits. */
+const splitPartOf = (k: MathJSON): MathJSON => add(2, count(["Range", 2, total], less(splitsThrough("pj"), k), "pj"));
+const splitBigs: MathJSON = forEach(splitPairs, splitPartOf("k"), "k");
+const splitSmalls: MathJSON = forEach(splitPairs, subtract("k", splitsThrough(subtract(splitPartOf("k"), 1))), "k");
 /** The merges of two parts a <= b into a + b with a + b <= size: the parts a, then the parts b, in step. */
 const mergeFirsts: MathJSON = [
   "Flatten",
@@ -919,90 +934,106 @@ const refinementChains: MathJSON = bind(
           "levels",
           fold(
             ["Range", 1, subtract(total, length()), 1],
-            ["List", ["List", sumOver(positions, at(here, "pw"))], ["List", 1]],
+            ["List", 1, sumOver(positions, at(here, "pw")), 1],
             bind(
-              "fl",
+              "n",
               at(1, "a"),
               bind(
-                "ways",
-                at(2, "a"),
+                "fl",
+                forEach(["Range", 1, "n"], at(add("s", 1), "a"), "s"),
                 bind(
-                  "moves",
-                  length("mj"),
+                  "ways",
+                  forEach(["Range", 1, "n"], at(add(add("n", 1), "s"), "a"), "s"),
                   bind(
-                    "nc",
-                    forEach(
-                      ["Range", 1, ["Multiply", length("fl"), "moves"]],
-                      bind(
-                        "e",
-                        add(1, quotientOf(subtract("t", 1), "moves")),
-                        bind(
-                          "q",
-                          add(1, ["Mod", subtract("t", 1), "moves"]),
-                          [
-                            "If",
-                            atLeastValue(digitOf(at("e", "fl"), at("q", "mj")), 1),
-                            add(at("e", "fl"), at("q", "dl")),
-                            0,
-                          ],
-                          "integer",
-                        ),
-                        "integer",
-                      ),
-                      "t",
-                    ),
+                    "moves",
+                    length("mj"),
                     bind(
-                      "od",
-                      ["Ordering", "nc"],
+                      "tt",
+                      ["Multiply", length("fl"), "moves"],
                       bind(
-                        "sc",
-                        forEach(["Range", 1, length("nc")], at(at("o", "od"), "nc"), "o"),
-                        bind(
-                          "st",
-                          where(
-                            ["Range", 1, length("nc")],
-                            [
-                              "If",
-                              equals("o", 1),
-                              greater(at(1, "sc"), 0),
-                              and(greater(at("o", "sc"), 0), less(at(subtract("o", 1), "sc"), at("o", "sc"))),
-                            ],
-                            "o",
+                        "nc",
+                        forEach(
+                          ["Range", 1, "tt"],
+                          bind(
+                            "e",
+                            add(1, quotientOf(subtract("t", 1), "moves")),
+                            bind(
+                              "q",
+                              add(1, ["Mod", subtract("t", 1), "moves"]),
+                              [
+                                "If",
+                                atLeastValue(digitOf(at("e", "fl"), at("q", "mj")), 1),
+                                add(["Multiply", add(at("e", "fl"), at("q", "dl")), "tt"], subtract("t", 1)),
+                                0,
+                              ],
+                              "integer",
+                            ),
+                            "integer",
                           ),
-                          [
-                            "List",
-                            forEach(["Range", 1, length("st")], at(at("r", "st"), "sc"), "r"),
-                            forEach(
-                              ["Range", 1, length("st")],
-                              sumOver(
+                          "t",
+                        ),
+                        bind(
+                          "sk",
+                          ["Sort", "nc"],
+                          bind(
+                            "sc",
+                            forEach(["Range", 1, length("nc")], quotientOf(at("o", "sk"), "tt"), "o"),
+                            bind(
+                              "st",
+                              where(
+                                ["Range", 1, length("nc")],
                                 [
-                                  "Range",
-                                  at("r", "st"),
-                                  ["If", equals("r", length("st")), length("nc"), subtract(at(add("r", 1), "st"), 1)],
+                                  "If",
+                                  equals("o", 1),
+                                  greater(at(1, "sc"), 0),
+                                  and(greater(at("o", "sc"), 0), less(at(subtract("o", 1), "sc"), at("o", "sc"))),
                                 ],
-                                at(add(1, quotientOf(subtract(at("o", "od"), 1), "moves")), "ways"),
                                 "o",
                               ),
-                              "r",
+                              [
+                                "Join",
+                                ["List", length("st")],
+                                forEach(["Range", 1, length("st")], at(at("r", "st"), "sc"), "r"),
+                                forEach(
+                                  ["Range", 1, length("st")],
+                                  sumOver(
+                                    [
+                                      "Range",
+                                      at("r", "st"),
+                                      [
+                                        "If",
+                                        equals("r", length("st")),
+                                        length("nc"),
+                                        subtract(at(add("r", 1), "st"), 1),
+                                      ],
+                                    ],
+                                    at(add(1, quotientOf(["Mod", at("o", "sk"), "tt"], "moves")), "ways"),
+                                    "o",
+                                  ),
+                                  "r",
+                                ),
+                              ],
+                              listOfIntegers,
                             ),
-                          ],
+                            listOfIntegers,
+                          ),
                           listOfIntegers,
                         ),
                         listOfIntegers,
                       ),
-                      listOfIntegers,
+                      "integer",
                     ),
-                    listOfIntegers,
+                    "integer",
                   ),
-                  "integer",
+                  listOfIntegers,
                 ),
                 listOfIntegers,
               ),
-              listOfIntegers,
+              "integer",
             ),
           ),
-          ["Sum", at(2, "levels")],
-          "list<list<integer>>",
+          ["Sum", forEach(["Range", 1, at(1, "levels")], at(add(add(at(1, "levels"), 1), "s"), "levels"), "s")],
+          "list<integer>",
         ),
         listOfIntegers,
       ),
@@ -1214,6 +1245,9 @@ const firstRowSkewSum = (shape: MathJSON, start: 0 | 1): MathJSON => {
 /** The standard tableaux of `shape` whose first descent (or n, when none) is even. */
 const evenFirstDescentTableaux = (shape: MathJSON): MathJSON => firstRowSkewSum(shape, 0);
 
+/** The width of a row of the table, one column per total 0 .. size, and its cells: rows 0 .. length, flat. */
+const distinctWeightWidth: MathJSON = add(total, 1);
+const distinctWeightCells: MathJSON = ["Multiply", add(length(), 1), distinctWeightWidth];
 /** The value the fold over `upTo(largest)` is placing at its step b: the largest part, then each smaller. */
 const distinctWeightValue: MathJSON = subtract(add(largest, 1), "b");
 /**
@@ -1222,68 +1256,76 @@ const distinctWeightValue: MathJSON = subtract(add(largest, 1), "b");
  * A table over the values from the largest part down, entry (r, s) counting the ways to give r of the positions, summing to s, values
  * so far: value v goes to k of the rest, in C(length - r, k) ways, and the sorted prefix sums stay within the shape's. They are
  * concave in the row count and the prefix sums of equal values linear, so only the first and last of the k rows need checking.
- * The rest of the positions take 0. Indexed from 1: row r + 1, column s + 1.
+ * The rest of the positions take 0. One flat list, entry (r, s) at r * (size + 1) + s + 1.
  */
 const distinctWeightTable: MathJSON = bind(
   "p",
   forEach(positions, sumOver(upTo("i"), at("j"), "j")),
   fold(
     upTo(largest),
+    forEach(["Range", 1, distinctWeightCells], ["If", equals("w", 1), 1, 0], "w"),
     forEach(
-      ["Range", 0, length(), 1],
-      forEach(["Range", 0, total, 1], ["If", and(equals("r", 0), equals("s", 0)), 1, 0], "s"),
-      "r",
-    ),
-    forEach(
-      ["Range", 0, length(), 1],
-      forEach(
-        ["Range", 0, total, 1],
-        // `Floor` of the floored sum: the compiler reads a row of integers only from entries it proves integers.
-        [
-          "Floor",
-          floored([
-            "Sum",
-            forEach(
-              ["Range", 0, "r", 1],
-              [
-                "If",
-                atMostValue(["Multiply", "k", distinctWeightValue], "s"),
+      ["Range", 1, distinctWeightCells],
+      bind(
+        "r",
+        quotientOf(subtract("w", 1), distinctWeightWidth),
+        bind(
+          "s",
+          ["Mod", subtract("w", 1), distinctWeightWidth],
+          // `Abs` of the floored sum (never negative): the compiler reads a list of integers only from entries it proves integers.
+          [
+            "Abs",
+            floored([
+              "Sum",
+              forEach(
+                ["Range", 0, "r", 1],
                 [
-                  "Multiply",
-                  at(
-                    add(subtract("s", ["Multiply", "k", distinctWeightValue]), 1),
-                    at(add(subtract("r", "k"), 1), "a"),
-                  ),
-                  binomialOf(subtract(length(), subtract("r", "k")), "k"),
+                  "If",
+                  atMostValue(["Multiply", "k", distinctWeightValue], "s"),
                   [
-                    "If",
-                    equals("k", 0),
-                    1,
-                    [
-                      "If",
-                      atMostValue("s", at("r", "p")),
-                      [
-                        "If",
-                        atMostValue(
-                          add(subtract("s", ["Multiply", "k", distinctWeightValue]), distinctWeightValue),
-                          at(add(subtract("r", "k"), 1), "p"),
+                    "Multiply",
+                    at(
+                      add(
+                        add(
+                          ["Multiply", subtract("r", "k"), distinctWeightWidth],
+                          subtract("s", ["Multiply", "k", distinctWeightValue]),
                         ),
                         1,
+                      ),
+                      "a",
+                    ),
+                    binomialOf(subtract(length(), subtract("r", "k")), "k"),
+                    [
+                      "If",
+                      equals("k", 0),
+                      1,
+                      [
+                        "If",
+                        atMostValue("s", at("r", "p")),
+                        [
+                          "If",
+                          atMostValue(
+                            add(subtract("s", ["Multiply", "k", distinctWeightValue]), distinctWeightValue),
+                            at(add(subtract("r", "k"), 1), "p"),
+                          ),
+                          1,
+                          0,
+                        ],
                         0,
                       ],
-                      0,
                     ],
                   ],
+                  0,
                 ],
-                0,
-              ],
-              "k",
-            ),
-          ]),
-        ],
-        "s",
+                "k",
+              ),
+            ]),
+          ],
+          "integer",
+        ),
+        "integer",
       ),
-      "r",
+      "w",
     ),
   ),
   "list<integer>",
@@ -3825,8 +3867,11 @@ export const PARTITION_STATISTICS: readonly Definition[] = [
       bind(
         "t",
         distinctWeightTable,
-        floored(["Sum", forEach(["Range", 0, length(), 1], at(add(total, 1), at(add("r", 1), "t")), "r")]),
-        "list<list<integer>>",
+        floored([
+          "Sum",
+          forEach(["Range", 0, length(), 1], at(add(add(["Multiply", "r", distinctWeightWidth], total), 1), "t"), "r"),
+        ]),
+        "list<integer>",
       ),
       1,
     ),
