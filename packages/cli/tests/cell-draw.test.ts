@@ -44,7 +44,7 @@ const CASES: Record<string, string> = {
   legendBelow: 'Plot([Sin(x), Cos(x)], (x, 0, 6.283), PlotLegends -> Placed(["sine", "cosine"], Below))',
   vectors: "VectorPlot((-y, x), (x, -2, 2), (y, -2, 2))",
   streams: "StreamPlot((-y, x), (x, -2, 2), (y, -2, 2))",
-  graph: 'GraphPlot({"edges" -> [["a", "b"], ["b", "c"], ["c", "a"]]}, Directed -> True)',
+  graph: 'GraphPlot({edges: [["a", "b"], ["b", "c"], ["c", "a"]]}, Directed -> True)',
   torus: "TorusSquare(2, 3, Phase -> 0.32, Dials -> False)",
   bars: "BarChart([3, 1, 4, 1, 5])",
   pie: "PieChart([1, 2, 3])",

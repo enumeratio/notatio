@@ -251,6 +251,9 @@ const OVERRIDDEN = [
   "ErfInv",
   "Erfc",
   "Exp",
+  // Ours widens the native `ExpIntegralE` (compute-engine 0.219: real orders at positive real arguments) to
+  // complex orders and arguments and to arbitrary precision (`analytic`'s `exp-integral-e.ts`).
+  "ExpIntegralE",
   "Expand",
   "ExtendedGCD",
   "FactorInteger",
@@ -2649,7 +2652,6 @@ test("every head we invented is either novel or known to exist elsewhere", () =>
       "EllipticTheta",
       "EllipticThetaPrime",
       "ErrorBox",
-      "ExpIntegralE",
       "ExpToTrig",
       "ExponentialGeneratingFunction",
       "Extract",

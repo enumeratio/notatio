@@ -24,6 +24,8 @@ const NOT_YET_KEPT: Readonly<Record<string, string>> = Object.fromEntries([
     "a number operand where native's is `complex | infinity`, and a second operand (the order) of ours",
   ],
   ["IntegerPartitions", "a collection of IntegerPartition values where native's is a list of lists"],
+  // Ours since before compute-engine 0.219 shipped it; see `REDECLARED` in owners.test.ts.
+  ["ExpIntegralE", "analytic redeclares it, so the head keeps its own signature and no library Series at 0"],
 ]);
 
 /** Heads that take every native call but answer another result type, and why. Only ever shrinks. */

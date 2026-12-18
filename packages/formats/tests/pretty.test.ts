@@ -7,7 +7,7 @@ const SHOW = `Labeled(
   Show(
     LatticeTiles(QuadraticIntegers(_d), ColorRules -> [IsPrime -> ColorData(["Dusk", [0, 10]])(Sqrt(Abs(Norm))), IsUnit -> White]),
     GridLines -> [10, 10], Axes -> True, Selection -> _s),
-  StringTemplate("Primes of $\\\\sqrt{_d}$, d = {_d}."),
+  StringTemplate("Primes of $\\\\sqrt\\{_d\\}$, d = \\{_d\\}."),
   Bottom,
   Variables -> [_d -> Variable(Integers, -5, Where -> IsSquareFree && !IsSquare), _s -> []])`;
 

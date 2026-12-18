@@ -45,10 +45,10 @@ test("a -> in a call's arguments is a Rule; a dictionary entry or a bare pair st
   expect(shape("f(x, a -> 1)")).toEqual(["f", "x", ["Rule", "a", 1]]);
   expect(shape('f(x, "a" -> 1)')).toEqual(["f", "x", ["Rule", "'a'", 1]]);
   expect(shape("f(x, [a -> 1, b -> 2])")).toEqual(["f", "x", ["List", ["Rule", "a", 1], ["Rule", "b", 2]]]);
-  expect(shape("{a -> 1}")).toEqual(["Dictionary", ["KeyValuePair", "'a'", 1]]);
-  expect(shape('{"a" -> 1}')).toEqual(["Dictionary", ["KeyValuePair", "'a'", 1]]);
+  expect(shape("{a: 1}")).toEqual(["Dictionary", ["KeyValuePair", "'a'", 1]]);
+  expect(shape("{a: 1}")).toEqual(["Dictionary", ["KeyValuePair", "'a'", 1]]);
   expect(shape("Dictionary(a -> 1)")).toEqual(["Dictionary", ["KeyValuePair", "a", 1]]);
-  expect(shape("f(x, {a -> 1})")).toEqual(["f", "x", ["Dictionary", ["KeyValuePair", "'a'", 1]]]);
+  expect(shape("f(x, {a: 1})")).toEqual(["f", "x", ["Dictionary", ["KeyValuePair", "'a'", 1]]]);
   expect(shape("a -> 1")).toEqual(["KeyValuePair", "a", 1]);
 });
 
