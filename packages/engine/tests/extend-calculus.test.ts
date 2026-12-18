@@ -80,3 +80,26 @@ test("calculus: inherit goes through extend (a new definition); a plain wrap set
   expect(inherit.lookupDefinition("Erf")).not.toBe(before[0]);
   expect(plain.lookupDefinition("Erf")).toBe(before[1]);
 });
+
+test("a wrapper that declines reaches the inherited handler, through one layer or two, on evaluate and N", () => {
+  const plain = new ComputeEngine();
+  for (const calculus of [undefined, "inherit"] as const) {
+    const ce = new ComputeEngine();
+    for (const n of [1, 2])
+      wrapOperator(
+        ce,
+        ["Erf", 1],
+        (ops) => ops[0]!.is(10 * n),
+        () => () => ce.number(n),
+        { arity: 1, compile: "builtin", calculus },
+      );
+    for (const x of [0.5, 2]) {
+      expect(ce.box(["Erf", x]).evaluate().json, `${calculus} evaluate ${x}`).toEqual(
+        plain.box(["Erf", x]).evaluate().json,
+      );
+      expect(ce.box(["Erf", x]).N().json, `${calculus} N ${x}`).toEqual(plain.box(["Erf", x]).N().json);
+    }
+    expect(ce.box(["Erf", 10]).N().is(1)).toBe(true);
+    expect(ce.box(["Erf", 20]).evaluate().is(2)).toBe(true);
+  }
+});

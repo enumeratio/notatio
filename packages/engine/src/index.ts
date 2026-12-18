@@ -253,8 +253,9 @@ const isWrapOptions = (stated: Arity | WrapOptions | undefined): stated is WrapO
  * declines. On a hot lazy head keep `applies` O(n) over operator names (`ops.some(op =>
  * op.operator === HEAD)`), never a walk into each operand.
  *
- * Layering is by capture: each attach takes whatever `evaluate` is current as its
- * fallback, so libraries chain in declaration order.
+ * Layering: each attach falls back to the `evaluate` current when it attached, so libraries chain
+ * in declaration order. Through `extend` (`calculus: "inherit"`) compute-engine passes that handler
+ * as `options.inherited`; a head set in place keeps the handler captured at attach.
  *
  * `compile` says how the head compiles now that its `evaluate` is ours (`CompileStance`): a
  * call that states nothing leaves an extended head failing to compile, as compute-engine
@@ -274,7 +275,12 @@ export function wrapOperator(
   const definition = ce.lookupDefinition(probe[0]);
   const operator = definition !== undefined && "operator" in definition ? definition.operator : undefined;
   if (operator === undefined) return;
-  const native = operator.evaluate;
+  const captured = operator.evaluate;
+  // Through `extend` (`calculus: "inherit"`) compute-engine hands the extended handler over as `options.inherited`;
+  // a head set in place has none, and the handler it held when this wrapper attached answers.
+  // The `inherited` field is missing from the options type of `OperatorDefinition["evaluate"]` (it is on `EvaluateHandlerOptions`).
+  const native: NativeEvaluate = (ops, options) =>
+    ((options as { inherited?: NativeEvaluate }).inherited ?? captured)?.(ops, options);
   const handler = build(native);
   const lazy = operator.lazy === true;
   const foldsOperands = lazy && EVALUATES_OPERANDS.has(probe[0]);
