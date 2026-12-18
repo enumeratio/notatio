@@ -1,4 +1,4 @@
-// Repro for ~/jobs/gwork2-ce-empty-arm.md: on compute-engine 0.218 an `If` of an empty list of lists and a
+// Repro for ~/jobs/gwork2-ce-empty-arm.md: on compute-engine 0.224 an `If` of an empty list of lists and a
 // list-of-lists variable has "arms of two types" and does not compile (a bare `List()` arm does). The pins
 // fail the day compute-engine joins the arms: then `rowsEmptiedIf` can go.
 import { compileTyped } from "@notatio/engine/compiled";

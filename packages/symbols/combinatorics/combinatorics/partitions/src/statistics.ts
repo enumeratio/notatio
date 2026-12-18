@@ -1407,7 +1407,7 @@ const overVectors = (radices: MathJSON, body: MathJSON): MathJSON =>
     bind(
       "pl",
       forEach(axes, ["Product", forEach(axes, ["If", less("j", "i"), at("j", "rd"), 1], "j")]),
-      // Flat, not a list of rows: compute-engine 0.218's bigint mode declines a `list<list<integer>>` parameter.
+      // Flat, not a list of rows: compute-engine 0.224's bigint mode declines a `list<list<integer>>` parameter.
       bind(
         "dg",
         typedFold(
@@ -2038,7 +2038,7 @@ const formalGroupLawCoefficient = (
   tables: (body: MathJSON) => MathJSON = (body) => body,
 ): MathJSON =>
   tables(
-    // The table is one flat list, a row of largest + 1 entries after another: compute-engine 0.218's bigint mode declines a
+    // The table is one flat list, a row of largest + 1 entries after another: compute-engine 0.224's bigint mode declines a
     // `list<list<integer>>` parameter.
     bind(
       "bt",
@@ -3492,7 +3492,7 @@ export const PARTITION_STATISTICS: readonly Definition[] = [
     "YoungLatticeCoveringRelationCount",
     "The covering relations of Young's lattice among the partitions contained in this one: the sum of their corners.",
     nonEmpty(
-      // The state is two rows of largest + 1 entries, joined into one flat list: compute-engine 0.218's bigint mode declines a
+      // The state is two rows of largest + 1 entries, joined into one flat list: compute-engine 0.224's bigint mode declines a
       // `list<list<integer>>` parameter.
       bind(
         "t",

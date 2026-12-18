@@ -1,5 +1,6 @@
-// What compute-engine's compiler takes today, for the workarounds the definitions keep or retired. A test
+// What compute-engine 0.224's compiler takes, for the workarounds the definitions keep or retired. A test
 // that pins "does not compile" fails the day compute-engine takes the form: then the workaround it guards can go.
+// A Boolean arm against a number arm joins on 0.224 (the `valid` of the unlabeled tree families uses it).
 // See also ce-empty-arm-repro.test.ts (an empty list of lists against a list of lists).
 
 import { compileTyped } from "@notatio/engine/compiled";

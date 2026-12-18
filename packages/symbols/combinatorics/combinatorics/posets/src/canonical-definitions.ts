@@ -209,7 +209,7 @@ export const posetsDefinitions = {
   tables: iff(less(n, 2), list(1), permutationTable(n)),
   count: iff(less(n, 2), 1, total(iff(isMember("rc", "mc"), 1, 0), "rc", codes)),
   // Below 2 elements the only code is 0, whose covers are none (n = 0) or one empty row (n = 1): the same
-  // `lowerCovers` as above, not `If(n < 2, List() or List(List()), …)`, whose arms compute-engine 0.218 can't join.
+  // `lowerCovers` as above, not `If(n < 2, List() or List(List()), …)`, whose arms compute-engine 0.224 can't join.
   unrank: lets(
     [["uc", iff(less(n, 2), 0, at(filter(codes, isMember("uf", "mu"), "uf"), add("_r", 1))), "integer"]],
     lowerCovers(n, codeBelow(n, "uc"), "uv"),
