@@ -1759,6 +1759,7 @@ compile-set-partitions	RightOpenerSmaller@SetPartition	b2d4a48811615d11f1800c50	
 compile-set-partitions	RotationOrbitSize@SetPartition	0801e2f50fe6ede159e1ce02	29d675fbd9afa0e194a943bc	agrees	27.03
 compile-set-partitions	SameBlockPairs@SetPartition	e80caa004bac2a6552ca5ef6	0e8340e6a7ddf206ae7bb38b	agrees	0.1
 compile-set-partitions	SameBlockTriples@SetPartition	273ce45b884a8e9a82827736	7f63d5c35314b089b6e8fe4a	agrees	0.1
+compile-set-partitions	SetCompositionOccurrencesOf132@SetComposition	13e4b75748bbcc87c1a9e01f	23294c5edfaa48c4102ad42e	agrees	0.33
 compile-set-partitions	SetPartitionDimension@SetPartition	de5e3c64e9d3942f96d4062d	408109f3c6264142a65d33c4	agrees	0.07
 compile-set-partitions	SetPartitionRank@SetPartition	ce3703033fe70e961ec7075e	d049d31ecfa6fd1f573e72a2	agrees	0.08
 compile-set-partitions	SingletonBeforeCloserPairs@SetPartition	949e1fb2747e2a603d038102	b41b56ad8e585edc118e6d54	agrees	2.68
