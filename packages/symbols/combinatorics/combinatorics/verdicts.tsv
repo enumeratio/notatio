@@ -1002,7 +1002,7 @@ compile-maps	RightBranchBinaryTree@ordered_tree (flat)	9d5191cf6ca65a439fc7f800	
 compile-maps	RightBranchOrderedTree@binary_tree (flat)	eba99d5772630f86ced14e89	f2fd1bb2b225dd4a6450b1d9	agrees	0.31
 compile-maps	RightRotation@binary_tree (flat)	5bb9234ff9f795a0854da5f1	de50f0a8a67b85bfdb9210ee	agrees	0.05
 compile-maps	Ringel@dyck_path	60e0cb4c859391d0a19d86f4	242a7f3fddca5c1dcfc4df2b	agrees	23.6
-compile-maps	RiseComposition@dyck_path	7297ca0098673a34540bfc30	1a4caa3a714f411ea9552bcc	agrees	1.78
+compile-maps	RiseComposition@dyck_path	7a388a08c24857d7bcbd0482	e9ea647c344578da52ced54d	agrees	2.42
 compile-maps	Rotation@ordered_tree (flat)	84829e27a75acac53353fb7d	838331c3beaf6ea693727f39	agrees	0.31
 compile-maps	Rotation@perfect_matching	c73c98605f7db60e29441e20	36c22cf6d58a0bffb976bea3	agrees	0.26
 compile-maps	RowDescentsToColumnDescents@standard_tableau	63b773bdd3e8ab876d4d7b01	625833d85c95e554e7ff8b8a	agrees	28.57
