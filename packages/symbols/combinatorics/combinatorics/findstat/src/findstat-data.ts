@@ -5678,6 +5678,12 @@ export const findstat: readonly FindStatMatch[] = [
     values: 1200,
   },
   {
+    head: "SetCompositionOccurrencesOf132",
+    on: "SetComposition",
+    findstat: ["St001898"],
+    values: 1200,
+  },
+  {
     head: "Height",
     on: "BinaryTree",
     findstat: ["St000050"],

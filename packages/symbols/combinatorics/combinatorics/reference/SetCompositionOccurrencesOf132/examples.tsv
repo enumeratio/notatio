@@ -1,0 +1,5 @@
+id	section	role	expr	expected	known	source	caption
+the-composition-1-mid-3-mid-2			[SetCompositionOccurrencesOf132, [SetComposition, [List, [List, 1], [List, 3], [List, 2]]]]	1			the composition $\{1\} \mid \{3\} \mid \{2\}$
+findstat-st001898-1	Properties		[CombinatorialStat, [SetComposition, [List, [List, 1]]], "'SetCompositionOccurrencesOf132'"]	0	0	FindStat St001898	FindStat's value for [{1}]
+findstat-st001898-2	Properties		[CombinatorialStat, [SetComposition, [List, [List, 1, 2]]], "'SetCompositionOccurrencesOf132'"]	0	0	FindStat St001898	FindStat's value for [{1,2}]
+findstat-st001898-3	Properties		[CombinatorialStat, [SetComposition, [List, [List, 1, 2, 3]]], "'SetCompositionOccurrencesOf132'"]	0	0	FindStat St001898	FindStat's value for [{1,2,3}]
