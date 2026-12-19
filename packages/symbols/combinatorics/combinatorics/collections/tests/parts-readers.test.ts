@@ -95,8 +95,8 @@ test("Subsets of a sum of untyped symbols stays unevaluated, and so does a Sum o
 
 // A lambda body is never rewritten before its parameters are bound: the lambda answers as the call
 // evaluated on the values (the parameters are declared `broadcastable`, so elementwise), or waits. Level and
-// ReplacePart read parts, FreeQ, MatchQ, ReplaceAll and Same answer at evaluate on evaluated operands,
-// and Thread waits on a symbol.
+// ReplacePart read parts, FreeQ, MatchQ, ReplaceAll and Same answer at evaluate on evaluated operands
+// (ReplaceAll takes a parameter as a name, so its target is written `Evaluate(...)`), and Thread waits on a symbol.
 const bound = (j: unknown, u: unknown, v: unknown): unknown =>
   j === "u" ? u : j === "v" ? v : Array.isArray(j) ? j.map((x) => bound(x, u, v)) : j;
 const bodies: [string, unknown, number[], number[]][] = [
@@ -104,7 +104,7 @@ const bodies: [string, unknown, number[], number[]][] = [
   ["ReplacePart", ["ReplacePart", ["Add", "u", "v"], ["Rule", 1, 9]], [1, 2], [3, 4]],
   ["FreeQ", ["FreeQ", ["Add", "u", "v"], 3], [1], [2]],
   ["MatchQ", ["MatchQ", ["Add", "u", "v"], 3], [1], [2]],
-  ["ReplaceAll", ["ReplaceAll", ["Add", "u", "v"], ["Rule", 3, 0]], [1], [2]],
+  ["ReplaceAll", ["ReplaceAll", ["Evaluate", ["Add", "u", "v"]], ["Rule", 3, 0]], [1], [2]],
   ["Same", ["Same", "u", "v"], [1, 2], [1, 2]],
   ["Thread", ["Thread", ["f", "u", "v"]], [1, 2], [3, 4]],
 ];

@@ -94,9 +94,9 @@ test("a decimal reads as the digits it was typed with", () => {
 });
 
 test("a diagnostic carries the span it is about", () => {
-  const { errors, diagnostics } = parseExpression("10^-16");
+  const { errors, diagnostics } = parseExpression("a ? b");
   expect(errors.length).toBeGreaterThan(0);
-  expect(diagnostics[0]).toEqual({ message: errors[0], range: [2, 4] });
+  expect(diagnostics[0]).toEqual({ message: errors[0], range: [2, 3] });
   expect(parseExpression("f := 1").diagnostics[0]).toEqual({
     message: "Assign is not allowed in an expression",
     range: [0, 6],

@@ -3,7 +3,7 @@ import { type Engine, type Expr, operandsOf } from "@notatio/engine";
 /** Declare simple list manipulation heads: Prepend. */
 export function declareListOps(ce: Engine): void {
   ce.declare("Prepend", {
-    signature: "(collection<any>, value) -> collection",
+    signature: "(collection<any>, value | expression<Rule>) -> collection",
     evaluate: (ops: readonly Expr[]): Expr | undefined => {
       const list = ops[0];
       const value = ops[1];

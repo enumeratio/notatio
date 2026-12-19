@@ -598,6 +598,186 @@
       }
     ]
   },
+  "BitAnd": {
+    "axis": {
+      "name": "n",
+      "position": 0
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "BitAnd(n)",
+    "params": "",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "(n, -10, 10)",
+        "body": "BitAnd(n)"
+      }
+    ]
+  },
+  "BitGet": {
+    "axis": {
+      "name": "n",
+      "position": 1
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "BitGet(p1, n)",
+    "params": "{{p1, 1}, -10, 10, 1, Slider}",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "(n, -10, 10)",
+        "body": "BitGet(p1, n)"
+      }
+    ]
+  },
+  "BitLength": {
+    "axis": {
+      "name": "n",
+      "position": 0
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "BitLength(n)",
+    "params": "",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "(n, -10, 10)",
+        "body": "BitLength(n)"
+      }
+    ]
+  },
+  "BitNot": {
+    "axis": {
+      "name": "n",
+      "position": 0
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "BitNot(n)",
+    "params": "",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "(n, -10, 10)",
+        "body": "BitNot(n)"
+      }
+    ]
+  },
+  "BitOr": {
+    "axis": {
+      "name": "n",
+      "position": 0
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "BitOr(n)",
+    "params": "",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "(n, -10, 10)",
+        "body": "BitOr(n)"
+      }
+    ]
+  },
+  "BitRotateLeft": {
+    "axis": {
+      "name": "n",
+      "position": 2
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "BitRotateLeft(p1, k, n)",
+    "params": "{{p1, 1}, -10, 10, 1, Slider}; {{k, 1}, -10, 10, 1, Slider}",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "(n, -10, 10)",
+        "body": "BitRotateLeft(p1, k, n)"
+      }
+    ]
+  },
+  "BitRotateRight": {
+    "axis": {
+      "name": "n",
+      "position": 2
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "BitRotateRight(p1, k, n)",
+    "params": "{{p1, 1}, -10, 10, 1, Slider}; {{k, 1}, -10, 10, 1, Slider}",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "(n, -10, 10)",
+        "body": "BitRotateRight(p1, k, n)"
+      }
+    ]
+  },
+  "BitShiftLeft": {
+    "axis": {
+      "name": "n",
+      "position": 1
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "BitShiftLeft(p1, n)",
+    "params": "{{p1, 1}, -10, 10, 1, Slider}",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "(n, -10, 10)",
+        "body": "BitShiftLeft(p1, n)"
+      }
+    ]
+  },
+  "BitShiftRight": {
+    "axis": {
+      "name": "n",
+      "position": 1
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "BitShiftRight(p1, n)",
+    "params": "{{p1, 1}, -10, 10, 1, Slider}",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "(n, -10, 10)",
+        "body": "BitShiftRight(p1, n)"
+      }
+    ]
+  },
+  "BitXor": {
+    "axis": {
+      "name": "n",
+      "position": 0
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "BitXor(n)",
+    "params": "",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "(n, -10, 10)",
+        "body": "BitXor(n)"
+      }
+    ]
+  },
   "CarlsonRC": {
     "axis": {
       "name": "x",
