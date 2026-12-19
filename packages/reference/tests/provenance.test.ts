@@ -1718,6 +1718,7 @@ const NOVEL = [
   "CrossingNumber",
   "NestingNumber",
   "TopologicallyConnectedComponents",
+  "SetCompositionOccurrencesOf132",
   "InjectivesOfProjectiveDimensionOneBelowMaximal",
   "InjectivesOfEvenProjectiveDimension",
   "ModulesOfMaximalProjectiveDimension",
