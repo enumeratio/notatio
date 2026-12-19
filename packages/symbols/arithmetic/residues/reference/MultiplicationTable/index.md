@@ -12,11 +12,11 @@ signatures:
   - call: MultiplicationTable(R)
     description: the n × n matrix of products, as ResidueClass entries, for 2 ≤ n ≤ 64
     library: enumeratio-residues
-    type: (value, value*) -> list
+    type: (value, (expression<Rule> | value)*) -> list
   - call: MultiplicationTable(R, ElementOrder -> order)
     description: rows and columns listed `Natural` (0, 1, …), by their `ChineseRemainder` residues, or by their p-adic digits (`Adic`)
     library: enumeratio-residues
-    type: (value, value*) -> list
+    type: (value, (expression<Rule> | value)*) -> list
 seeAlso:
   - AdditionTable
   - QuotientRing

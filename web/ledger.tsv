@@ -5824,3 +5824,13 @@ symbol	/reference/symbol/IsLowestTerms
 symbol	/reference/symbol/MatrixSpace
 symbol	/reference/symbol/VectorSpace
 symbol	/reference/symbol/Prescript
+symbol	/reference/symbol/BitAnd
+symbol	/reference/symbol/BitGet
+symbol	/reference/symbol/BitLength
+symbol	/reference/symbol/BitNot
+symbol	/reference/symbol/BitOr
+symbol	/reference/symbol/BitRotateLeft
+symbol	/reference/symbol/BitRotateRight
+symbol	/reference/symbol/BitShiftLeft
+symbol	/reference/symbol/BitShiftRight
+symbol	/reference/symbol/BitXor

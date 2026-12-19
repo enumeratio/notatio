@@ -7,7 +7,7 @@ signatures:
   - call: PaneSelectorBox(rules, binding, options)
     description: "Alternatives, one shown: the pane whose key is the binding's value."
     library: enumeratio-boxes
-    type: (list<tuple<boxes, boxes>>, expression, expression*) -> boxes
+    type: (list<expression<Rule> | tuple<boxes, boxes>>, expression, expression*) -> boxes
 seeAlso:
   - DynamicBox
   - PaneBox
