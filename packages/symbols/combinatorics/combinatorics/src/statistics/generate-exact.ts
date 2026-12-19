@@ -40,6 +40,19 @@ function isFlooredQuotient(numerator: unknown, divisor: unknown): boolean {
   );
 }
 
+/** Whether `expr` is `Floor(Divide(x, literal))`, the form a quotient by a literal is given. */
+function isFlooredLiteralQuotient(expr: unknown): boolean {
+  return (
+    Array.isArray(expr) &&
+    expr[0] === "Floor" &&
+    expr.length === 2 &&
+    Array.isArray(expr[1]) &&
+    expr[1][0] === "Divide" &&
+    expr[1].length === 3 &&
+    typeof expr[1][2] === "number"
+  );
+}
+
 /**
  * `expr` in the form the BigInt compiler takes, the same function: a `Sum`, `Product`, `Max` or `Min` of a list is a fold
  * whose first value is a literal or an element (compute-engine's own lowering starts it from a double, which a bigint
@@ -61,6 +74,8 @@ export function bigintForm(expr: unknown): unknown {
   if ((head === "Max" || head === "Min") && operands.length === 1)
     return ["Fold", ["Function", [head, "foldA", "foldB"], "foldA", "foldB"], ["At", operands[0], 1], operands[0]];
   if (head === "Range" && operands.length === 2) return ["Range", ...operands, 1];
+  // A quotient by a literal is already a `Floor` from an earlier pass.
+  if (head === "Floor" && operands.length === 1 && isFlooredLiteralQuotient(operands[0])) return operands[0];
   if (head === "Divide" && operands.length === 2)
     return isFlooredQuotient(operands[0], operands[1])
       ? [head, ...operands]

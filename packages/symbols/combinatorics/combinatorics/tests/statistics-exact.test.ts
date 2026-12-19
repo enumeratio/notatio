@@ -51,6 +51,15 @@ test("bigintForm rewrites a plain quotient once and leaves a floored one alone",
   expect(bigintForm(flooredSum)).toEqual(flooredSum);
 });
 
+test("bigintForm is idempotent on every exact definition and on a quotient by a literal", () => {
+  const byLiteral = bigintForm(["Divide", "n", 2]);
+  expect(bigintForm(byLiteral)).toEqual(byLiteral);
+  for (const definition of exactDefinitions) {
+    const once = bigintForm(definition.expr);
+    expect(bigintForm(once), definition.head).toEqual(once);
+  }
+});
+
 test("exact counts exist", () => {
   expect(exactDefinitions.length).toBeGreaterThan(0);
 });
