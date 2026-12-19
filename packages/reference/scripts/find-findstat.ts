@@ -121,6 +121,16 @@ function setPartitions(n: number): number[][][] {
   }
   return out;
 }
+/** Every ordered set partition of {1..n}: each set partition's blocks in every order. */
+function setCompositions(n: number): number[][][] {
+  const orderings = <T>(items: readonly T[]): T[][] =>
+    items.length === 0
+      ? [[]]
+      : items.flatMap((item, i) =>
+          orderings([...items.slice(0, i), ...items.slice(i + 1)]).map((rest) => [item, ...rest]),
+        );
+  return setPartitions(n).flatMap((blocks) => orderings(blocks));
+}
 
 /** Every binary tree with n nodes: 0 is the empty tree, a node is [left, right]. */
 function binaryTrees(n: number): unknown[] {
@@ -260,6 +270,18 @@ const CARRIERS: Readonly<Record<string, Carrier>> = {
     small: [1, 2, 3, 4],
     objects: setPartitions,
     spell: (blocks) => `{${(blocks as number[][]).map((b) => `{${b.join(",")}}`).join(",")}}`,
+    box: (ce, blocks) => ce.box(["List", ...(blocks as number[][]).map((b) => ["List", ...b])] as never),
+  },
+  SetComposition: {
+    // The id is not in the crawl; the offline `--crawl` route never reads it.
+    domain: "",
+    collection: "Ordered set partitions",
+    // FindStat writes [{2},{1,3}].
+    parse: (s) => JSON.parse(s.replaceAll("{", "[").replaceAll("}", "]")),
+    sizes: [1, 2, 3, 4, 5],
+    small: [1, 2, 3, 4],
+    objects: setCompositions,
+    spell: (blocks) => `[${(blocks as number[][]).map((b) => `{${b.join(",")}}`).join(",")}]`,
     box: (ce, blocks) => ce.box(["List", ...(blocks as number[][]).map((b) => ["List", ...b])] as never),
   },
   StandardTableau: {

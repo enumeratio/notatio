@@ -26,6 +26,7 @@ const COLLECTIONS: Readonly<Record<string, [head: string, argument: (size: numbe
   IntegerPartition: ["IntegerPartitions", (n) => n],
   DyckPath: ["DyckPaths", (n) => n],
   SetPartition: ["SetPartitions", (n) => n],
+  SetComposition: ["SetCompositions", (n) => n],
   IntegerComposition: ["IntegerCompositions", (n) => n],
   BinaryWord: ["BinaryWords", (n) => n],
   BinaryTree: ["BinaryTrees", (n) => n],
