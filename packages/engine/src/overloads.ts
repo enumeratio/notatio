@@ -89,7 +89,7 @@ interface Table {
   computed?: string;
   /** `threadOverLists` (true) or its undoing (false) was asked of the head: its mapping follows the signature. */
   threaded?: boolean;
-  /** The head's own `canonical` handler is wrapped to let carrier operands through. */
+  /** The head's own `canonical` and `type` handlers are wrapped to account for carrier operands. */
   canonicalWrapped?: boolean;
 }
 
@@ -258,6 +258,8 @@ function install(ce: ComputeEngine, head: string, table: Table, widened: boolean
   ) {
     table.canonicalWrapped = true;
     patch.canonical = carrierCanonical(ce, head, table, nativeCanonical);
+    const nativeType = (operator as { type?: TypeHandler }).type;
+    if (typeof nativeType === "function") patch.type = carrierType(ce, table, nativeType);
   }
   extendHead(ce, head, patch);
   for (const row of table.rows) if (!isCarrierRow(row)) declareCompile(ce, head, row.compile);
@@ -275,9 +277,7 @@ type CanonicalHandler = (ops: readonly Expression[], options: { engine: ComputeE
  */
 function carrierCanonical(ce: ComputeEngine, head: string, table: Table, native: CanonicalHandler): CanonicalHandler {
   return (ops, options) => {
-    const carried = ops.some((op) =>
-      table.rows.some((row) => row.types?.some((type) => op.canonical.type.matches(type as never)) === true),
-    );
+    const carried = ops.some((op) => table.rows.some((row) => row.types?.includes(String(op.canonical.type)) === true));
     if (carried)
       return canonicalCall(
         ce,
@@ -285,6 +285,41 @@ function carrierCanonical(ce: ComputeEngine, head: string, table: Table, native:
         ops.map((op) => op.canonical),
       ) as Expression;
     return native(ops, options);
+  };
+}
+
+type TypeHandler = (ops: readonly Expression[], options: { engine: ComputeEngine }) => unknown;
+
+/** The carrier types the table's rows stand for, each with the type its row returns. */
+function carrierResults(table: Table): Map<string, string> {
+  const results = new Map<string, string>();
+  for (const row of table.rows)
+    for (const type of row.types ?? [])
+      results.set(
+        type,
+        row.signature
+          ?.split("->")[1]
+          ?.trim()
+          .replace(/\s+where\b.*$/, "") ?? type,
+      );
+  return results;
+}
+
+/**
+ * Where the head's own `type` handler has no answer, compute-engine reads the result off the whole signature,
+ * and a plain list then fits every carrier arm that is a list in disguise (0.231): `Reverse([3, 1, 2])` was typed
+ * as the union of them. A carrier operand has its row's result type; a list under a head that returns its own
+ * type (`(T) -> T where T: list`) keeps its type.
+ */
+function carrierType(ce: ComputeEngine, table: Table, native: TypeHandler): TypeHandler {
+  const keepsType = table.base.includes("(T) -> T where T: list");
+  return (ops, options) => {
+    const operandType = ops[0] === undefined ? undefined : ce.type(ops[0].type as never);
+    const exact = operandType === undefined ? undefined : carrierResults(table).get(String(operandType));
+    if (exact !== undefined) return ce.type(exact as never);
+    const result = native(ops, options);
+    if (result !== undefined || !keepsType || ops.length !== 1) return result;
+    return operandType?.matches("list" as never) === true ? operandType : result;
   };
 }
 
