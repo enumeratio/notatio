@@ -4,7 +4,7 @@
 // the head's signature is computed from them, never assigned.
 
 import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
-import { type MappingShape, setMapping } from "./ce-internals.ts";
+import { canonicalCall, type MappingShape, setMapping } from "./ce-internals.ts";
 import { type CompileStance, declareCompile, extendHead } from "./extend.ts";
 import { widenedSignature } from "./widen.ts";
 import type { EvaluateOptions } from "./index.ts";
@@ -89,6 +89,8 @@ interface Table {
   computed?: string;
   /** `threadOverLists` (true) or its undoing (false) was asked of the head: its mapping follows the signature. */
   threaded?: boolean;
+  /** The head's own `canonical` handler is wrapped to let carrier operands through. */
+  canonicalWrapped?: boolean;
 }
 
 const tables = new WeakMap<ComputeEngine, Map<string, Table>>();
@@ -248,12 +250,42 @@ function install(ce: ComputeEngine, head: string, table: Table, widened: boolean
     patch.evaluate = table.dispatch;
     patch.compile = "builtin"; // the rows state their own, below
   }
+  const nativeCanonical = (operator as { canonical?: CanonicalHandler }).canonical;
+  if (
+    table.canonicalWrapped !== true &&
+    nativeCanonical !== undefined &&
+    table.rows.some((row) => row.types !== undefined)
+  ) {
+    table.canonicalWrapped = true;
+    patch.canonical = carrierCanonical(ce, head, table, nativeCanonical);
+  }
   extendHead(ce, head, patch);
   for (const row of table.rows) if (!isCarrierRow(row)) declareCompile(ce, head, row.compile);
   table.computed = String(visibleOperator(ce, head)?.signature);
   const after = visibleOperator(ce, head);
   if (table.threaded !== undefined && after !== undefined)
     setMapping(after, table.threaded ? mappingShape(signatureOf(table)) : undefined);
+}
+
+type CanonicalHandler = (ops: readonly Expression[], options: { engine: ComputeEngine }) => Expression | undefined;
+
+/**
+ * A head's own `canonical` handler can check its operands against a fixed list of types (`Reverse`, since
+ * 0.231), which a carrier type is not on; a call with an operand of a row's carrier type skips it.
+ */
+function carrierCanonical(ce: ComputeEngine, head: string, table: Table, native: CanonicalHandler): CanonicalHandler {
+  return (ops, options) => {
+    const carried = ops.some((op) =>
+      table.rows.some((row) => row.types?.some((type) => op.canonical.type.matches(type as never)) === true),
+    );
+    if (carried)
+      return canonicalCall(
+        ce,
+        head,
+        ops.map((op) => op.canonical),
+      ) as Expression;
+    return native(ops, options);
+  };
 }
 
 /** The indices of `text`'s `separator` characters that sit outside every bracket (`->` is spelled `→` here). */
