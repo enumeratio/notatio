@@ -1,0 +1,14 @@
+{
+  "id": "2026-12-21T10-47Z-5bdb581",
+  "sha": "5bdb58152340c21eb0cce4b4f0fad3869636789e",
+  "date": "2026-12-21T10:47:31.107Z",
+  "trigger": "oscar-weekly",
+  "url": "https://github.com/enumeratio/notatio/actions/runs/50781912491",
+  "job": "oscar-weekly",
+  "suite": "deep",
+  "systems": [
+    "oscar",
+    "ts"
+  ],
+  "machine": "sha256:c8cdf22d53fe4701"
+}
