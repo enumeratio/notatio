@@ -5834,3 +5834,5 @@ symbol	/reference/symbol/BitRotateRight
 symbol	/reference/symbol/BitShiftLeft
 symbol	/reference/symbol/BitShiftRight
 symbol	/reference/symbol/BitXor
+statistic	/reference/statistic/SetComposition/SetCompositionOccurrencesOf132
+symbol	/reference/symbol/SetCompositionOccurrencesOf132
