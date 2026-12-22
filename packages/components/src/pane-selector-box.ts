@@ -9,7 +9,7 @@ const keyOf = (text: string): string => text.trim().replace(/^(["'])(.*)\1$/s, "
 const isLiteral = (text: string): boolean => /^(?:[\w.+-]+|"[^"]*"|'[^']*')$/.test(text.trim());
 
 /** A wildcard (`_n`) not yet filled by the scope around it. */
-const hasWildcard = (text: string): boolean => /(?:^|[^\w])_[A-Za-z]/.test(text);
+const hasWildcard = (text: string): boolean => /(?<![\p{L}\p{M}\p{N}_])_\p{L}/u.test(text);
 
 /**
  * `<pane-selector-box selector="_n > 5"><span data-pane="True">…</span><span data-pane="False">…</span></pane-selector-box>`

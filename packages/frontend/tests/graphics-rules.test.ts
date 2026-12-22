@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { wildcardOf } from "../src/show-spec.ts";
 import {
   boundaryRuleOf,
   colorOf,
@@ -162,4 +163,9 @@ describe("plainJson", () => {
     const json = { fn: ["Sin", { sym: "x" }, { sym: "θ" }, { sym: "é" }] };
     expect(plainJson(json as never)).toEqual(["Sin", "x", { sym: "θ" }, { sym: "é" }]);
   });
+});
+
+it("a wildcard names its variable whatever its letters", () => {
+  expect(wildcardOf("_θ")).toBe("θ");
+  expect(wildcardOf("θ")).toBeUndefined();
 });

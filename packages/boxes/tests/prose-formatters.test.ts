@@ -90,3 +90,20 @@ test("TooltipBox and PaneSelectorBox are boxes and round-trip through MathJSON",
   expect(() => read(["List", ["List", { str: "1" }]], ["Dynamic", "n"])).toThrow();
   expect(() => read(["List", "bad"], ["Dynamic", "n"])).toThrow();
 });
+
+test("a StringTemplate hole may name a variable with any letter", () => {
+  expect(boxes(["StringTemplate", str('$_β$ {_θ} {Setter(_λ, 1, "one")}')])).toEqual([
+    "TagBox",
+    [
+      "TextData",
+      [
+        ["FormBox", ["RowBox", [["TemplateSlot", "β"]]], "TeXForm"],
+        " ",
+        ["TemplateSlot", "θ"],
+        " ",
+        ["ButtonBox", ["TextBox", "one"], { ButtonFunction: "Set(_λ, 1)" }],
+      ],
+    ],
+    "StringTemplate",
+  ]);
+});

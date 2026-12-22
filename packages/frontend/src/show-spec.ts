@@ -90,7 +90,7 @@ export const tuple = ([a, b]: Vec2): Json => ["Tuple", a, b];
 
 /** A wildcard's variable name: `_b` names `b`. */
 export const wildcardOf = (json: Json): string | undefined =>
-  typeof json === "string" && /^_[A-Za-z]\w*$/.test(json) ? json.slice(1) : undefined;
+  typeof json === "string" && /^_\p{L}[\p{L}\p{M}\p{N}_]*$/u.test(json) ? json.slice(1) : undefined;
 
 /** `RadixExpansions`' options: the example it follows, and whether it keeps to the lattice. */
 export const RADIX_OPTIONS: ReadonlySet<string> = new Set(["Example", "OnLattice"]);
