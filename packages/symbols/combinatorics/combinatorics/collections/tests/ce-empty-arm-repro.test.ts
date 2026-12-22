@@ -1,6 +1,5 @@
-// Repro for ~/jobs/gwork2-ce-empty-arm.md: on compute-engine 0.224 an `If` of an empty list of lists and a
-// list-of-lists variable has "arms of two types" and does not compile (a bare `List()` arm does). The pins
-// fail the day compute-engine joins the arms: then `rowsEmptiedIf` can go.
+// An `If` with an arm of empty rows against a list of lists (the `unrank` of the skew families): compute-engine
+// declined it on 0.224 ("arms of two types") and joins the arms from 0.232.
 import { compileTyped } from "@notatio/engine/compiled";
 import { bareEngine } from "@notatio/engine/testing";
 import { expect, test } from "vite-plus/test";
@@ -8,8 +7,10 @@ import { expect, test } from "vite-plus/test";
 const ce = bareEngine();
 const T = { n: "integer", m: "list<list<integer>>" };
 
-test("an empty list of lists against a list of lists does not compile", () => {
-  expect(compileTyped(ce, ["If", ["Less", "n", 1], ["List", ["List"], ["List"]], "m"], T)).toBeUndefined();
+test("an empty list of lists against a list of lists compiles", () => {
+  const compiled = compileTyped(ce, ["If", ["Less", "n", 1], ["List", ["List"], ["List"]], "m"], T)!;
+  expect(compiled.run({ n: 0, m: [[1], [2]] } as never)).toEqual([[], []]);
+  expect(compiled.run({ n: 1, m: [[1], [2]] } as never)).toEqual([[1], [2]]);
 });
 
 test("a bare empty list against a list of lists compiles", () => {

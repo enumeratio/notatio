@@ -278,9 +278,7 @@ export function wrapOperator(
   const captured = operator.evaluate;
   // Through `extend` (`calculus: "inherit"`) compute-engine hands the extended handler over as `options.inherited`;
   // a head set in place has none, and the handler it held when this wrapper attached answers.
-  // The `inherited` field is missing from the options type of `OperatorDefinition["evaluate"]` (it is on `EvaluateHandlerOptions`).
-  const native: NativeEvaluate = (ops, options) =>
-    ((options as { inherited?: NativeEvaluate }).inherited ?? captured)?.(ops, options);
+  const native: NativeEvaluate = (ops, options) => (options.inherited ?? captured)?.(ops, options);
   const handler = build(native);
   const lazy = operator.lazy === true;
   const foldsOperands = lazy && EVALUATES_OPERANDS.has(probe[0]);

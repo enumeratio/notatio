@@ -14,9 +14,10 @@ test("integer arithmetic is exact past 2^53", () => {
   expect(run(["Multiply", "_n", "_n"], { _n: "integer" }, { _n: 94906267 })).toBe(94906267n * 94906267n);
 });
 
-// A plain quotient declines (it is a rational); a floored quotient compiles and is exact past 2^53 (0.204).
-test("a division declines, a floored one is exact", () => {
-  expect(declines(["Divide", "_n", 2], { _n: "integer" })).toBe(true);
+// A plain quotient compiles and declines at run time when it is a rational (0.231); a floored quotient is exact past 2^53 (0.204).
+test("a division declines when inexact, a floored one is exact", () => {
+  expect(run(["Divide", "_n", 2], { _n: "integer" }, { _n: 8 })).toBe(4n);
+  expect(() => run(["Divide", "_n", 2], { _n: "integer" }, { _n: 7 })).toThrow(RangeError);
   expect(run(["Floor", ["Divide", "_n", 3]], { _n: "integer" }, { _n: 10n ** 30n + 2n })).toBe(
     333333333333333333333333333334n,
   );
@@ -55,8 +56,9 @@ test("results come back as numbers where a double holds them", () => {
   expect(isBigintDecline(new RangeError("x"))).toBe(true);
 });
 
-test("a power of two with a stated exponent is exact; an unproved exponent declines", () => {
-  expect(declines(["Power", 2, "_k"], { _k: "integer" })).toBe(true);
+test("a power of two is exact; a negative exponent declines at run time (0.231)", () => {
+  expect(run(["Power", 2, "_k"], { _k: "integer" }, { _k: 3 })).toBe(8n);
+  expect(() => run(["Power", 2, "_k"], { _k: "integer" }, { _k: -1 })).toThrow(RangeError);
   expect(run(["Power", 2, ["Abs", "_k"]], { _k: "integer" }, { _k: 100 })).toBe(2n ** 100n);
 });
 

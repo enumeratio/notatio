@@ -1,7 +1,7 @@
 // What compute-engine 0.224's compiler takes, for the workarounds the definitions keep or retired. A test
 // that pins "does not compile" fails the day compute-engine takes the form: then the workaround it guards can go.
 // A Boolean arm against a number arm joins on 0.224 (the `valid` of the unlabeled tree families uses it).
-// See also ce-empty-arm-repro.test.ts (an empty list of lists against a list of lists).
+// See also ce-empty-arm-repro.test.ts (an arm of empty rows against a list of lists).
 
 import { compileTyped } from "@notatio/engine/compiled";
 import { compileBigint, toBigint } from "@notatio/engine/compiled-bigint";
@@ -42,6 +42,6 @@ test("bigint mode takes the quotient of a sum written out (radixDigit)", () => {
   expect(bigintOf({ x: "integer", b: "integer" }, quotient, { x: 7, b: 3 })).toBe("2");
 });
 
-test("bigint mode still declines a list of lists as a parameter (flat tables in statistics.ts)", () => {
-  expect(bigintOf({ m: "list<list<integer>>" }, ["At", ["At", "m", 2], 1], { m: [[1, 2], [3]] })).toBe("declined");
+test("bigint mode takes a list of lists as a parameter (the flat tables in statistics.ts predate this)", () => {
+  expect(bigintOf({ m: "list<list<integer>>" }, ["At", ["At", "m", 2], 1], { m: [[1, 2], [3]] })).toBe("3");
 });
