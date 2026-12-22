@@ -13,12 +13,14 @@
 // FindStat rows they hold as `known` examples.
 
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 const { values } = parseArgs({
-  options: { crawl: { type: "string", default: join(homedir(), "Playground/@enumeratio/findstat-crawl") } },
+  options: {
+    crawl: { type: "string", default: fileURLToPath(new URL("../../../../findstat-crawl", import.meta.url)) },
+  },
 });
 
 const DATA = new URL("../../symbols/combinatorics/combinatorics/findstat/data/", import.meta.url).pathname;
