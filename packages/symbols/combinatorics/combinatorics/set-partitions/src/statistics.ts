@@ -1098,6 +1098,55 @@ const FINDSTAT_PERFECT_MATCHING_STATISTICS_3: readonly Definition[] = [
   ),
 ];
 
+// ── set compositions ─────────────────────────────────────────────────────────────────────
+//
+// A set composition is its blocks in order, each ascending: `_x` is the list of blocks, as for a set
+// partition, but the order of the blocks counts.
+
+/** The elements in order, block by block. */
+const compositionValues: MathJSON = ["Flatten", "_x"];
+/** For each element of `compositionValues`, the position of its block. */
+const compositionOwners: MathJSON = ["Flatten", forEach(["Range", 1, blockCount], forEach(at("k"), "k", "e"), "k")];
+/** Elements a < c < b in blocks of increasing position, read as the pattern 132 across blocks. */
+const compositionPattern132: MathJSON = nonEmpty(
+  bindList(
+    "values",
+    compositionValues,
+    bindList(
+      "owners",
+      compositionOwners,
+      floored(
+        sumOver(
+          ["Range", 1, ["Length", "values"]],
+          sumOver(
+            where(["Range", 1, ["Length", "values"]], greater(at("q", "owners"), at("p", "owners")), "q"),
+            count(
+              ["Range", 1, ["Length", "values"]],
+              and(
+                greater(at("r", "owners"), at("q", "owners")),
+                and(less(at("p", "values"), at("r", "values")), less(at("r", "values"), at("q", "values"))),
+              ),
+              "r",
+            ),
+            "q",
+          ),
+          "p",
+        ),
+      ),
+    ),
+  ),
+);
+
+const SET_COMPOSITION_STATISTICS: readonly Definition[] = [
+  {
+    head: "SetCompositionOccurrencesOf132",
+    on: "SetComposition",
+    summary: "The occurrences of the pattern 132 in a set composition.",
+    expr: compositionPattern132,
+    note: "FindStat's St001898. An occurrence is elements a < c < b taken from three blocks in this order, the first from the earliest block.",
+  },
+];
+
 export const SET_PARTITION_STATISTICS: readonly Definition[] = [
   stat("Blocks", "The number of blocks.", ["Length", "_x"]),
   stat("LargestBlock", "The size of the largest block.", nonEmpty(["Max", sizes])),
@@ -1613,4 +1662,5 @@ export const SET_PARTITION_STATISTICS: readonly Definition[] = [
   ...FINDSTAT_PERFECT_MATCHING_STATISTICS,
   ...FINDSTAT_PERFECT_MATCHING_STATISTICS_2,
   ...FINDSTAT_PERFECT_MATCHING_STATISTICS_3,
+  ...SET_COMPOSITION_STATISTICS,
 ];

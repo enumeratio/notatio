@@ -16,6 +16,7 @@ const SAMPLE: Record<string, unknown> = {
   PerfectMatching: ["At", ["PerfectMatchings", 3], 7],
   SignedPermutation: ["At", ["SignedPermutations", 3], 9],
   ParkingFunction: ["At", ["ParkingFunctions", 4], 20],
+  SetComposition: ["At", ["SetCompositions", 3], 7],
   // These families yield bare rows.
   AlternatingSignMatrix: ["AlternatingSignMatrix", ["At", ["AlternatingSignMatrices", 3], 4]],
   PlanePartition: ["PlanePartition", ["At", ["PlanePartitions", 6], 10]],
