@@ -18,14 +18,37 @@ export const SHADOWING_FIELDS = ["evaluate", "canonical", "derivative", "lazy", 
 
 export type Operator = { compile?: CompileHandler } & { [K in (typeof SHADOWING_FIELDS)[number]]?: unknown };
 
-type Scope = { parent?: Scope; bindings: { get(name: string): unknown } };
+type Scope = { parent?: Scope; bindings: { get(name: string): unknown; set(name: string, definition: unknown): void } };
+
+function libraryScope(ce: ComputeEngine): Scope | undefined {
+  let scope = (ce as unknown as { context?: { lexicalScope?: Scope } }).context?.lexicalScope;
+  while (scope?.parent !== undefined) scope = scope.parent;
+  return scope;
+}
+
+/** The library's own definitions that `adoptExtension` rebound over. */
+const adopted = new WeakMap<Scope, Map<string, unknown>>();
+
+/**
+ * Bind the extension of `name` in the library's scope too. The calls compute-engine's own computations build
+ * (a derivative, a series) hold the library scope's definition (0.232): they would skip the extension, and
+ * print as `Apply(Module(name), …)`.
+ */
+export function adoptExtension(ce: ComputeEngine, name: string): void {
+  const scope = libraryScope(ce);
+  const extension = ce.lookupDefinition(name);
+  if (scope === undefined || extension === undefined) return;
+  let originals = adopted.get(scope);
+  if (originals === undefined) adopted.set(scope, (originals = new Map()));
+  if (!originals.has(name)) originals.set(name, scope.bindings.get(name));
+  scope.bindings.set(name, extension);
+}
 
 /** The operator the standard library declared `name` with: the one in the outermost scope. */
 export function libraryOperator(ce: ComputeEngine, name: string): Operator | undefined {
-  let scope = (ce as unknown as { context?: { lexicalScope?: Scope } }).context?.lexicalScope;
+  const scope = libraryScope(ce);
   if (scope === undefined) return undefined;
-  while (scope.parent !== undefined) scope = scope.parent;
-  const definition = scope.bindings.get(name);
+  const definition = adopted.get(scope)?.get(name) ?? scope.bindings.get(name);
   return typeof definition === "object" && definition !== null && "operator" in definition
     ? (definition.operator as Operator)
     : undefined;
