@@ -34,6 +34,7 @@ import {
   pageEnvironment,
   type Presentation,
   presentationOf,
+  symOf,
   type Transcript,
   typesetLeaf,
   watchPageEnvironment,
@@ -112,20 +113,21 @@ export interface HeadInfo {
 }
 
 /** The `_`-prefixed wildcards of `expr`, in order of first appearance. */
-function wildcardsOf(expr: unknown): string[] {
+export function wildcardsOf(expr: unknown): string[] {
   const found: string[] = [];
   const walk = (node: unknown): void => {
-    if (typeof node === "string") {
-      if (node.startsWith("_") && !found.includes(node)) found.push(node);
-    } else if (Array.isArray(node)) node.forEach(walk);
+    if (Array.isArray(node)) return node.forEach(walk);
+    const name = symOf(node);
+    if (name?.startsWith("_") && !found.includes(name)) found.push(name);
   };
   walk(expr);
   return found;
 }
 
 /** `expr` with each wildcard replaced by its binding. Structural; nothing is evaluated. */
-function substitute(expr: unknown, bindings: ReadonlyMap<string, unknown>): unknown {
-  if (typeof expr === "string") return bindings.has(expr) ? bindings.get(expr) : expr;
+export function substitute(expr: unknown, bindings: ReadonlyMap<string, unknown>): unknown {
+  const name = symOf(expr);
+  if (name !== undefined) return bindings.has(name) ? bindings.get(name) : expr;
   if (Array.isArray(expr)) return expr.map((node) => substitute(node, bindings));
   return expr;
 }

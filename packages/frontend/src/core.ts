@@ -26,6 +26,7 @@ export { arrowhead, type DiagramDrawing, drawDiagram, isDiagramBox, renderDiagra
 export * from "./diagram-lowering.ts";
 export * from "./ipynb.ts";
 export * from "./heads.ts";
+export { symOf } from "./sym-of.ts";
 export * from "./highlight.ts";
 export * from "./manipulate.ts";
 export * from "./infer-controls.ts";
