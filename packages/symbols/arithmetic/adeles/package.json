@@ -38,7 +38,7 @@
     "@notatio/number-theory": "workspace:*",
     "@notatio/numerals": "workspace:*",
     "@notatio/residues": "workspace:*",
-    "typescript": "^7.0.2",
+    "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:"
   },
