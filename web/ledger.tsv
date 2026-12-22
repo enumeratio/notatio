@@ -5836,3 +5836,13 @@ symbol	/reference/symbol/BitShiftRight
 symbol	/reference/symbol/BitXor
 statistic	/reference/statistic/SetComposition/SetCompositionOccurrencesOf132
 symbol	/reference/symbol/SetCompositionOccurrencesOf132
+symbol	/reference/symbol/BitCount
+symbol	/reference/symbol/By
+symbol	/reference/symbol/Counts
+symbol	/reference/symbol/DecimalString
+symbol	/reference/symbol/EnclosureHull
+symbol	/reference/symbol/EnclosureIntersection
+symbol	/reference/symbol/EnclosureLower
+symbol	/reference/symbol/EnclosureMidpoint
+symbol	/reference/symbol/EnclosureUpper
+symbol	/reference/symbol/EnclosureWidth
