@@ -616,6 +616,24 @@
       }
     ]
   },
+  "BitCount": {
+    "axis": {
+      "name": "n",
+      "position": 0
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "BitCount(n)",
+    "params": "",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "(n, -10, 10)",
+        "body": "BitCount(n)"
+      }
+    ]
+  },
   "BitGet": {
     "axis": {
       "name": "n",
