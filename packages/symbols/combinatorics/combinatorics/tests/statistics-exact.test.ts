@@ -57,49 +57,16 @@ test("exact counts exist", () => {
 
 /** The exact counts the BigInt compiler cannot take, or whose BigInt code disagreed with the interpreter in the build's cross-check:
  *  they are interpreted, which is exact. A new one here is slower than the rest, so it should be a deliberate addition; one that
- *  starts compiling should leave the list. At compute-engine 0.204.5 the shapes that remain are a power whose exponent the compiler cannot prove nonnegative
- *  (`Power(-1, j)`, `Power(3, l − m)`: 30), a Cartan type as the input (a tuple of a string and an integer: 10), a list of rows
- *  given to an `Apply` parameter (10), a quotient whose numerator canonicalization has folded into a sum, so that the form
- *  `(a − Mod(a, b)) / b` is no longer read (5); a plain quotient is lowered by
- *  `bigintForm` (`generate-exact.ts`), which leaves one already spelled `(a − Mod(a, b)) / b` as it is; the counts that
- *  spell it so (`quotientOf`) and remain here are declined for other shapes in their bodies. */
+ *  starts compiling should leave the list. At compute-engine 0.232.1 what remains takes a Cartan type as the input (a tuple of a
+ *  string and an integer). */
 const INTERPRETED: string[] = [
-  "BinaryTreeCountWithNoTwinLeavesOfOneColor@IntegerPartition",
-  "BorderCount@BinaryWord",
-  "BorderLength@BinaryWord",
   "CartanParkingFunctionCount@CartanType",
   "CoxeterElementFactorizationCount@CartanType",
-  "CubeRootCount@IntegerPartition",
-  "DistinctFactorCount@BinaryWord",
-  "DominoTilingCount@IntegerPartition",
-  "EvenPalindromicPrefixHalfLength@BinaryWord",
-  "Flex@BinaryWord",
   "GammaNumber@CartanType",
-  "HurwitzNumber@IntegerPartition",
-  "InvariantGraphCount@IntegerPartition",
-  "InvariantOrientedCycleCount@IntegerPartition",
-  "InvariantSetPartitionCount@IntegerPartition",
-  "InverseByConjugationCount@IntegerPartition",
-  "LongestPalindromicFactor@BinaryWord",
-  "LongestPalindromicFactorStartingWithOne@BinaryWord",
-  "LongestPalindromicPrefix@BinaryWord",
-  "LusztigAFunction@Permutation",
-  "LyndonFactorizationLength@BinaryWord",
-  "MaximalComplexityFactorLength@BinaryWord",
-  "MinimalPeriod@BinaryWord",
-  "OddPalindromicPrefixHalfLength@BinaryWord",
-  "PalindromicDecompositionCount@BinaryWord",
-  "PalindromicDefect@BinaryWord",
-  "PrimitiveFactorCount@BinaryWord",
-  "RepetitionExponent@BinaryWord",
-  "RootedTreeCountWithNoLeafOfItsParentsColor@IntegerPartition",
   "SecondPositiveWeylFussCatalanNumber@CartanType",
   "SecondWeylFussCatalanNumber@CartanType",
-  "ShortestPalindromicDecompositionLength@BinaryWord",
-  "SquareRootCount@IntegerPartition",
   "ThirdPositiveWeylFussCatalanNumber@CartanType",
   "ThirdWeylFussCatalanNumber@CartanType",
-  "UniqueFactorLength@BinaryWord",
   "WeylGroupConnectedElementCount@CartanType",
   "WeylGroupInvolutionCount@CartanType",
   "WeylGroupParabolicSubgroupCount@CartanType",

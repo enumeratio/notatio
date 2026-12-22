@@ -87,21 +87,6 @@ export const lets = (bindings: readonly (readonly [string, MathJSON, string?])[]
     body,
   );
 
-/** `rows` with each row emptied where `empty` holds, for the arms `List(List(), List())` can't join (compute-engine
- *  0.224 declines that `If` of an empty list of lists and a list of lists with "arms of two types", leaving `unrank` to
- *  the interpreter); `placeholder` stands in for `rows` there. */
-export const rowsEmptiedIf = (empty: MathJSON, placeholder: MathJSON, rows: MathJSON): MathJSON =>
-  lets(
-    [
-      [
-        "re_rows",
-        iff(empty, lets([["re_p", placeholder, "list<list<integer>>"]], "re_p"), rows),
-        "list<list<integer>>",
-      ],
-    ],
-    map(["Take", "re_r", iff(empty, 0, ["Length", "re_r"])], "re_r", "re_rows"),
-  );
-
 /** A list of integers bound once around `body`. */
 export const withTable = (name: string, table: MathJSON, body: MathJSON): MathJSON =>
   lets([[name, table, "list<integer>"]], body);
