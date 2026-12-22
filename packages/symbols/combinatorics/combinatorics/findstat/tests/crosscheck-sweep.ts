@@ -15,6 +15,9 @@ import { bySignature, type Definition } from "../../src/statistics/types.ts";
 export const DEEP = process.env.DEEP_TESTS === "1";
 export const CRAWL = process.env.FINDSTAT_CRAWL;
 const MAX_SIZE = DEEP ? Number(process.env.DEEP_SIZE ?? 6) : 5;
+/** Statistics too slow at the full size when the crawl supplies it (minutes for one, against seconds for the rest): read only to here. */
+const CRAWL_SIZE_CAPS: Readonly<Record<string, number>> = { "LusztigAFunction@Permutation": 5 };
+const sizeCap = (signature: string): number => (DEEP && CRAWL ? CRAWL_SIZE_CAPS[signature] : undefined) ?? MAX_SIZE;
 export const GOLDEN = new URL("./distribution-crosscheck.golden.json", import.meta.url);
 // A wrong path would otherwise fall back to the snapshot and pass having read no crawl.
 if (DEEP && CRAWL && !existsSync(`${CRAWL}/St000001.json`))
@@ -204,7 +207,9 @@ export function sweep(only?: readonly string[], objectWise = true, beyond = fals
       if (!entry || COLLECTION_CARRIER[entry.collection] !== match.on) continue;
       for (const [object, v] of pairsOf(id)) {
         const size = objectSize(match.on, object);
-        const cap = OBJECT_WISE[match.on] ? objectCap(match.on, entry.collection) : MAX_SIZE;
+        const cap = OBJECT_WISE[match.on]
+          ? objectCap(match.on, entry.collection)
+          : sizeCap(`${match.head}@${match.on}`);
         if (size === undefined || typeof v !== "number" || (beyond ? size <= cap : size > cap)) continue;
         const level = objectLevel(match.on, object) ?? [size];
         const group = bySize.get(level.join(",")) ?? { level, objects: new Map<string, number>() };
@@ -302,6 +307,11 @@ export function merge(golden: Golden, found: Golden): Golden {
     ]),
   );
 }
+
+/** The statistics compared by distributions of levels, as `Head@Carrier`: one sweep (one test) each, so a failure names its statistic. */
+export const LEVELLED_SIGNATURES: readonly string[] = [
+  ...new Set(findstat.filter((m) => !OBJECT_WISE[m.on] && LEVELLED(m.on)).map((m) => `${m.head}@${m.on}`)),
+];
 
 export const REPRESENTATIVE = ["Valleys@Permutation", "Peaks@DyckPath", "Blocks@SetPartition", "Leaves@BinaryTree"];
 

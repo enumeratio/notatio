@@ -166,6 +166,7 @@ jobs:
     timeout-minutes: 90
     env:
       DEEP_TESTS: "1"
+      FINDSTAT_VALUES_TAG: findstat-values-2026-10-03
     steps:
       - uses: actions/checkout@v4
       - id: setup
@@ -173,6 +174,21 @@ jobs:
         with:
           dist-key: ${{ needs.changes.outputs.dist_key }}
           artifact: "true"
+      # FindStat's full statistic values, a release asset (the committed snapshot holds a sample); the tests read FINDSTAT_CRAWL.
+      - id: findstat-values
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/findstat
+          key: findstat-values-${{ env.FINDSTAT_VALUES_TAG }}
+      - if: ${{ steps.findstat-values.outputs.cache-hit != 'true' }}
+        run: |
+          gh release download "$FINDSTAT_VALUES_TAG" --repo "$GITHUB_REPOSITORY" -p '*.tar.gz' -D "$RUNNER_TEMP"
+          mkdir -p "$RUNNER_TEMP/findstat"
+          tar -xzf "$RUNNER_TEMP/$FINDSTAT_VALUES_TAG.tar.gz" -C "$RUNNER_TEMP/findstat"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      # The job's `env` has no `runner` context, so the later steps get the path through GITHUB_ENV.
+      - run: echo "FINDSTAT_CRAWL=$RUNNER_TEMP/findstat/findstat-values/StatisticsDatabase" >> "$GITHUB_ENV"
       # FindStat maps against their independent readings, over the larger objects (Demazure product, tableau actions).
       - run: pnpm --filter @notatio/combinatorics exec vp test run findstat/tests/map-findstat.test.ts
       # Our statistic distributions against FindStat's, per size, for every adopted statistic the pairs cover.
@@ -181,6 +197,12 @@ jobs:
       # The graph statistics against FindStat's rows, object by object (split from the distributions; one test per slow head).
       - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm --filter @notatio/combinatorics exec vp test run findstat/tests/graph-crosscheck.test.ts
+      # The poset and lattice statistics against FindStat's rows, object by object, to 7 elements.
+      - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm --filter @notatio/combinatorics exec vp test run findstat/tests/poset-crosscheck.test.ts
+      # Every spelling of every graph FindStat lists through 8 vertices, and every poset object through 7 elements, read whole.
+      - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm --filter @notatio/combinatorics exec vp test run findstat/tests/graph-images.test.ts findstat/tests/poset-canonical.test.ts
       # Poset statistics at their size limits, against closed forms.
       - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm --filter @notatio/combinatorics exec vp test run posets/tests/poset-statistic-limits
