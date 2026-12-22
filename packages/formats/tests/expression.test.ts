@@ -136,3 +136,8 @@ test("a two-branch conditional prints back as written and evaluates on each bran
     expect(at.N().re).toBe(want);
   }
 });
+
+test("a wildcard name may use any letter", () => {
+  expect(parseExpression("_α + _Δx + _é").wildcards).toEqual(["_α", "_Δx", "_é"]);
+  expect(parseExpression("__x + _1 + _a_b").wildcards).toEqual([]);
+});
