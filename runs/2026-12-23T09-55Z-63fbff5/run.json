@@ -1,0 +1,14 @@
+{
+  "id": "2026-12-23T09-55Z-63fbff5",
+  "sha": "63fbff53f4ae1d491282965d7813329993539bc5",
+  "date": "2026-12-23T09:55:00.354Z",
+  "trigger": "sage-weekly",
+  "url": "https://github.com/enumeratio/notatio/actions/runs/51302522737",
+  "job": "sage-weekly",
+  "suite": "deep",
+  "systems": [
+    "sage",
+    "ts"
+  ],
+  "machine": "sha256:bcebfd69f530476e"
+}
