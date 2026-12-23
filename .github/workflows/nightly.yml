@@ -652,13 +652,16 @@ jobs:
           suite: deep
 
   # The discrete heads against Lean 4 + Mathlib, weekly: the pinned toolchain from elan, and mathlib's prebuilt
-  # oleans (~5 GB) from its cache, kept between runs.
+  # oleans (~5 GB) from its cache, kept between runs. Importing Mathlib alone is ~3.4 GB resident, so the
+  # watchdog's 4096 MiB default killed every batch.
   mathlib-oracle:
     name: reference ⟷ Mathlib
     needs: [changes, dist]
     if: ${{ !cancelled() && needs.changes.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.dist.result) && (github.event.schedule == '17 3 * * 2' || inputs.weekly) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      ORACLE_MEMORY_MB: 8192
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
