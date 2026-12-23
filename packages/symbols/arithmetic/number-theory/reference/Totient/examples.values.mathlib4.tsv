@@ -1,35 +1,35 @@
-id	in	out
-totient-12	(Nat.totient 12)	4
-totient-36	(Nat.totient 36)	12
-totient-1	(Nat.totient 1)	1
-totient-10	(Nat.totient 10)	
-varphi-0-0-as-in-wolfram	(Nat.totient 0)	
-threads-element-wise-over-a-list-as-wolfram-s	(Nat.totient [2, 4, 6])	
-large-integers-varphi-50	(Nat.totient (Nat.factorial 50))	
-negative-n-varphi-n-varphi-n	(Nat.totient (-10))	
-rsa-key-setup-varphi-17-times-23-16-times-22-352	(Nat.totient 391)	352
-euler-s-theorem-a-varphi-n-equiv-1-pmod-n-when		
-sum-d-mid-n-varphi-d-n-checked-over-the-divisors	((Nat.totient 1) + (Nat.totient 2) + (Nat.totient 3) + (Nat.totient 4) + (Nat.totient 6) + (Nat.totient 12))	12
-multiplicative-varphi-mn-varphi-m-varphi-n-when	(decide ((Nat.totient 12) = ((Nat.totient 4) * (Nat.totient 3))))	true
-varphi-p-p-1-for-a-prime-p	(Nat.totient 17)	
-varphi-p-k-p-k-1-p-1-3-3-cdot-2-54	(Nat.totient 81)	
-totient-100	(Nat.totient 100)	
-totient-35	(Nat.totient 35)	
-divides-carmichaellambda-8-totient-8	(decide (((ArithmeticFunction.carmichael 8) : ℤ) ∣ (Nat.totient 8)))	true
-list-totient-25-carmichaellambda-25	[(Nat.totient 25), (ArithmeticFunction.carmichael 25)]	[20, 20]
-divisorsum-15-totient-eq-15		
-totient-1-023-eq-totient-3-times-totient-11	(decide ((Nat.totient 1023) = ((Nat.totient 3) * (Nat.totient 11) * (Nat.totient 31))))	
-totient-2	(Nat.totient 2)	
-totient-3	(Nat.totient 3)	
-totient-4	(Nat.totient 4)	
-totient-5	(Nat.totient 5)	
-totient-6	(Nat.totient 6)	
-totient-7	(Nat.totient 7)	
-totient-8	(Nat.totient 8)	
-totient-9	(Nat.totient 9)	
-totient-11	(Nat.totient 11)	
-totient-13	(Nat.totient 13)	
-totient-14	(Nat.totient 14)	
-totient-15	(Nat.totient 15)	
-totient-16	(Nat.totient 16)	
-assuming-p-in-primes-r-in-integers-r-gt-0		
+id	in	out	verdict
+totient-12	(Nat.totient 12)	4	
+totient-36	(Nat.totient 36)	12	
+totient-1	(Nat.totient 1)	1	
+totient-10	(Nat.totient 10)	4	
+varphi-0-0-as-in-wolfram	(Nat.totient 0)	0	
+threads-element-wise-over-a-list-as-wolfram-s	(Nat.totient [2, 4, 6])	Application type mismatch: The argument	error
+large-integers-varphi-50	(Nat.totient (Nat.factorial 50))	MemoryError: over 8192 MiB	error
+negative-n-varphi-n-varphi-n	(Nat.totient (-10))	failed to synthesize instance of type class	error
+rsa-key-setup-varphi-17-times-23-16-times-22-352	(Nat.totient 391)	352	
+euler-s-theorem-a-varphi-n-equiv-1-pmod-n-when			
+sum-d-mid-n-varphi-d-n-checked-over-the-divisors	((Nat.totient 1) + (Nat.totient 2) + (Nat.totient 3) + (Nat.totient 4) + (Nat.totient 6) + (Nat.totient 12))	12	
+multiplicative-varphi-mn-varphi-m-varphi-n-when	(decide ((Nat.totient 12) = ((Nat.totient 4) * (Nat.totient 3))))	true	
+varphi-p-p-1-for-a-prime-p	(Nat.totient 17)	16	
+varphi-p-k-p-k-1-p-1-3-3-cdot-2-54	(Nat.totient 81)	54	
+totient-100	(Nat.totient 100)	40	
+totient-35	(Nat.totient 35)	24	
+divides-carmichaellambda-8-totient-8	(decide (((ArithmeticFunction.carmichael 8) : ℤ) ∣ (Nat.totient 8)))	true	
+list-totient-25-carmichaellambda-25	[(Nat.totient 25), (ArithmeticFunction.carmichael 25)]	[20, 20]	
+divisorsum-15-totient-eq-15			
+totient-1-023-eq-totient-3-times-totient-11	(decide ((Nat.totient 1023) = ((Nat.totient 3) * (Nat.totient 11) * (Nat.totient 31))))	true	
+totient-2	(Nat.totient 2)	1	
+totient-3	(Nat.totient 3)	2	
+totient-4	(Nat.totient 4)	2	
+totient-5	(Nat.totient 5)	4	
+totient-6	(Nat.totient 6)	2	
+totient-7	(Nat.totient 7)	6	
+totient-8	(Nat.totient 8)	4	
+totient-9	(Nat.totient 9)	6	
+totient-11	(Nat.totient 11)	10	
+totient-13	(Nat.totient 13)	12	
+totient-14	(Nat.totient 14)	6	
+totient-15	(Nat.totient 15)	8	
+totient-16	(Nat.totient 16)	8	
+assuming-p-in-primes-r-in-integers-r-gt-0			

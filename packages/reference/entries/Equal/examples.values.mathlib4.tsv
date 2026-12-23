@@ -1,13 +1,13 @@
-id	in
-4-eq-4	(decide (4 = 4))
-n-pi-1-eq-pi	
-n-pi-20-eq-pi	
-sqrt-2-plus-sqrt-3-eq-sqrt-5-plus-2-times-sqrt-6	
-x-eq-x	
-3-eq-3-eq-3	
-list-1-2-eq-list-1-2	(decide ([1, 2] = [1, 2]))
-n-pi-20-eq-pi-times-1-plus-256-times-10-pow-neg	
-list-x-eq-x-x-eq-y-sqrt-2-plus-sqrt-3-eq-sqrt-5	
-solve-a-times-x-pow-2-plus-b-times-x-plus-c-eq-0	
-fullsimplify-p-q-eq-q-p	
-n-pi-10-eq-pi	
+id	in	out
+4-eq-4	(decide (4 = 4))	true
+n-pi-1-eq-pi		
+n-pi-20-eq-pi		
+sqrt-2-plus-sqrt-3-eq-sqrt-5-plus-2-times-sqrt-6		
+x-eq-x		
+3-eq-3-eq-3		
+list-1-2-eq-list-1-2	(decide ([1, 2] = [1, 2]))	true
+n-pi-20-eq-pi-times-1-plus-256-times-10-pow-neg		
+list-x-eq-x-x-eq-y-sqrt-2-plus-sqrt-3-eq-sqrt-5		
+solve-a-times-x-pow-2-plus-b-times-x-plus-c-eq-0		
+fullsimplify-p-q-eq-q-p		
+n-pi-10-eq-pi		

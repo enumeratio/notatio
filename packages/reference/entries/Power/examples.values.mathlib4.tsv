@@ -1,18 +1,18 @@
-id	in
-power-2-complexinfinity-is-indeterminate-same	
-2-pow-100	(2 ^ 100)
-neg-8-to-the-1-3-is-the-real-root	((-8) ^ ((1 : ℚ) / 3))
-real-cube-roots-of-a-list-of-negatives	([(-8), (-27)] ^ ((1 : ℚ) / 3))
-power-half-complexinfinity-is-indeterminate	
-power-x-complexinfinity-is-left-unevaluated	
-n-248-832-over-1-419-857-50	
-2-pow-list-1-2-3	(2 ^ [1, 2, 3])
-interval-1-over-3-2-pow-3	
-2-pow-list-list-1-over-2-neg-1-list-neg-5-over-3	(2 ^ [[((1 : ℚ) / 2), (-1)], [(((-5) : ℚ) / 3), ((1 : ℚ) / 2)]])
-fullsimplify-functioncontinuous-list-x-pow-n-x	
-d-x-pow-n-x	
-root-neg-1-3	
-fullsimplify-matrixfunction-function-2-pow-1-1	
-n-2-pow-i	
-power-1-complexinfinity-is-indeterminate	
-power-e-complexinfinity-is-indeterminate-exp	
+id	in	out	verdict
+power-2-complexinfinity-is-indeterminate-same			
+2-pow-100	(2 ^ 100)	1267650600228229401496703205376	
+neg-8-to-the-1-3-is-the-real-root	((-8) ^ ((1 : ℚ) / 3))	failed to synthesize instance of type class	error
+real-cube-roots-of-a-list-of-negatives	([(-8), (-27)] ^ ((1 : ℚ) / 3))	failed to synthesize instance of type class	error
+power-half-complexinfinity-is-indeterminate			
+power-x-complexinfinity-is-left-unevaluated			
+n-248-832-over-1-419-857-50			
+2-pow-list-1-2-3	(2 ^ [1, 2, 3])	failed to synthesize instance of type class	error
+interval-1-over-3-2-pow-3			
+2-pow-list-list-1-over-2-neg-1-list-neg-5-over-3	(2 ^ [[((1 : ℚ) / 2), (-1)], [(((-5) : ℚ) / 3), ((1 : ℚ) / 2)]])	failed to synthesize instance of type class	error
+fullsimplify-functioncontinuous-list-x-pow-n-x			
+d-x-pow-n-x			
+root-neg-1-3			
+fullsimplify-matrixfunction-function-2-pow-1-1			
+n-2-pow-i			
+power-1-complexinfinity-is-indeterminate			
+power-e-complexinfinity-is-indeterminate-exp			

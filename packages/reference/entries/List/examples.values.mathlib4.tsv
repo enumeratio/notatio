@@ -1,14 +1,14 @@
-id	in
-2-times-list-1-2-3	(2 * [1, 2, 3])
-a-times-list-list-1-2-list-3-4	
-outer-f-list-1-2-list-a-b-c	
-prepend-list-1-2-3-list-a-b-c	
-flatten-list-list-1-2-list-a-b-c	
-map-f-list-1-2-3-4	
-list-a-b-c-plus-list-1-2-3	
-subsets-list-1-2-3	
-solve-list-x-minus-y-eq-1-x-plus-y-eq-0-x-y	
-map-f-list-list-1-2-list-3-4-list-5-6-list-2	
-solve-list-x-plus-y-plus-z-eq-0-x-plus-y-eq-1-y	
-exponentiale-pow-list-list-1-2-3-list-4-5-6	
-insert-list-1-2-3-2-list-a-b-c	
+id	in	out	verdict
+2-times-list-1-2-3	(2 * [1, 2, 3])	failed to synthesize instance of type class	error
+a-times-list-list-1-2-list-3-4			
+outer-f-list-1-2-list-a-b-c			
+prepend-list-1-2-3-list-a-b-c			
+flatten-list-list-1-2-list-a-b-c			
+map-f-list-1-2-3-4			
+list-a-b-c-plus-list-1-2-3			
+subsets-list-1-2-3			
+solve-list-x-minus-y-eq-1-x-plus-y-eq-0-x-y			
+map-f-list-list-1-2-list-3-4-list-5-6-list-2			
+solve-list-x-plus-y-plus-z-eq-0-x-plus-y-eq-1-y			
+exponentiale-pow-list-list-1-2-3-list-4-5-6			
+insert-list-1-2-3-2-list-a-b-c			

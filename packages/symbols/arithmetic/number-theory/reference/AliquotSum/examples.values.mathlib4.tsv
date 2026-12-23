@@ -5,7 +5,7 @@ aliquotsum-13	((Nat.properDivisors 13).sum id)	1
 aliquotsum-1	((Nat.properDivisors 1).sum id)	0	
 negative-n-the-sign-is-a-unit	((Nat.properDivisors (-12)).sum id)	failed to synthesize instance of type class	error
 listable-over-a-list	((Nat.properDivisors [6, 12, 13]).sum id)	Application type mismatch: The argument	error
-large-integers-a-power-of-two	((Nat.properDivisors (2 ^ 40)).sum id)	MemoryError: over 4096 MiB	error
+large-integers-a-power-of-two	((Nat.properDivisors (2 ^ 40)).sum id)	MemoryError: over 8192 MiB	error
 amicable-pair-220-and-284	((Nat.properDivisors 220).sum id)	284	
 amicable-pair-the-other-way	((Nat.properDivisors ((Nat.properDivisors 220).sum id)).sum id)	220	
 aliquotsum-is-sigma-minus-n	(decide (((Nat.properDivisors 360).sum id) = ((ArithmeticFunction.sigma 1 360) - 360)))	true	
