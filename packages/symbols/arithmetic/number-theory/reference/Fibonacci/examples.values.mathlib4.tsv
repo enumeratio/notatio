@@ -3,9 +3,9 @@ fibonacci-0	(Nat.fib 0)	0
 fibonacci-1	(Nat.fib 1)	1	
 fibonacci-10	(Nat.fib 10)	55	
 fibonacci-20	(Nat.fib 20)	6765	
-fibonacci-8	(Nat.fib 8)		
-exact-at-any-size-f-100-has-21-digits	(Nat.fib 100)		
-a-real-index-uses-f-nu-frac-varphi-nu-cos-pi-nu	(Nat.fib 1.5)		
+fibonacci-8	(Nat.fib 8)	21	
+exact-at-any-size-f-100-has-21-digits	(Nat.fib 100)	354224848179261915075	
+a-real-index-uses-f-nu-frac-varphi-nu-cos-pi-nu	(Nat.fib 1.5)	failed to synthesize instance of type class	error
 the-two-argument-fibonacci-polynomial-f-7-x-from			
 the-fibonacci-polynomial-at-a-real-order-and			
 special-value-of-the-fibonacci-polynomial-f-1-0			
@@ -20,7 +20,7 @@ functionexpand-fibonacci-n-x
 functionexpand-fibonacci-1-over-2-x			
 fibonacci-2-neg-x-eq-neg-fibonacci-2-x			
 fibonacci-1-neg-x-eq-fibonacci-1-x			
-fibonacci-list-1-2-3-4-5	(Nat.fib [1, 2, 3, 4, 5])		
+fibonacci-list-1-2-3-4-5	(Nat.fib [1, 2, 3, 4, 5])	Application type mismatch: The argument	error
 generatingfunction-fibonacci-n-n-x			
 fibonacci-1-conjugate-z-eq-conjugate-fibonacci-1			
 matrixfunction-function-fibonacci-3-1-1-list			
@@ -31,17 +31,17 @@ the-defining-recurrence-f-10-f-9-f-8	(decide ((Nat.fib 10) = ((Nat.fib 9) + (Nat
 cassini-s-identity-f-n-1-f-n-1-f-n-2-1-n-here-at	(((Nat.fib 5) * (Nat.fib 7)) - ((Nat.fib 6) ^ 2))	1	
 gcd-f-12-f-18-f-gcd-12-18	(decide ((Int.gcd (Nat.fib 12) (Nat.fib 18)) = (Nat.fib (Int.gcd 12 18))))	true	
 negative-indices-are-supported-via-f-n-1-n-1-f-n	(Nat.fib (-5))	failed to synthesize instance of type class	error
-fibonacci-2	(Nat.fib 2)		
-fibonacci-3	(Nat.fib 3)		
-fibonacci-4	(Nat.fib 4)		
-fibonacci-5	(Nat.fib 5)		
-fibonacci-6	(Nat.fib 6)		
-fibonacci-7	(Nat.fib 7)		
-fibonacci-9	(Nat.fib 9)		
-fibonacci-neg-1	(Nat.fib (-1))		
-fibonacci-1-times-fibonacci-3-minus-fibonacci-2	(((Nat.fib 1) * (Nat.fib 3)) + (-(((Nat.fib 2) ^ 2))))		
-neg-fibonacci-0-times-fibonacci-4-plus-fibonacci	((-(((Nat.fib 0) * (Nat.fib 4)))) + ((Nat.fib 2) ^ 2))		
+fibonacci-2	(Nat.fib 2)	1	
+fibonacci-3	(Nat.fib 3)	2	
+fibonacci-4	(Nat.fib 4)	3	
+fibonacci-5	(Nat.fib 5)	5	
+fibonacci-6	(Nat.fib 6)	8	
+fibonacci-7	(Nat.fib 7)	13	
+fibonacci-9	(Nat.fib 9)	34	
+fibonacci-neg-1	(Nat.fib (-1))	failed to synthesize instance of type class	error
+fibonacci-1-times-fibonacci-3-minus-fibonacci-2	(((Nat.fib 1) * (Nat.fib 3)) + (-(((Nat.fib 2) ^ 2))))	failed to synthesize instance of type class	error
+neg-fibonacci-0-times-fibonacci-4-plus-fibonacci	((-(((Nat.fib 0) * (Nat.fib 4)))) + ((Nat.fib 2) ^ 2))	failed to synthesize instance of type class	error
 fibonacci-2-times-fibonacci-3-times-fibonacci-4			
-fibonacci-0-times-fibonacci-1-times-fibonacci-3	((Nat.fib 0) * (Nat.fib 1) * (Nat.fib 3) * (Nat.fib 4))		
+fibonacci-0-times-fibonacci-1-times-fibonacci-3	((Nat.fib 0) * (Nat.fib 1) * (Nat.fib 3) * (Nat.fib 4))	0	
 f-1000-has-209-digits-see-integerdigits	(List.length (let n : ℕ := (Nat.fib 1000); if n = 0 then [0] else (Nat.digits 10 n).reverse))	209	
 they-grow-fast-f-50-already-exceeds-twelve	(Nat.fib 50)	12586269025	

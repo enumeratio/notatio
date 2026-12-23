@@ -4,7 +4,7 @@ k-1-gives-the-sum-of-divisors	(ArithmeticFunction.sigma 1 20)	42
 divisorsigma-2-20	(ArithmeticFunction.sigma 2 20)	546	
 divisorsigma-2-6	(ArithmeticFunction.sigma 2 6)	50	
 a-negative-order-sums-reciprocal-powers-sigma-1	(ArithmeticFunction.sigma (-1) 6)	failed to synthesize instance of type class	error
-large-integers	(ArithmeticFunction.sigma 2 (10 ^ 30))	MemoryError: over 4096 MiB	error
+large-integers	(ArithmeticFunction.sigma 2 (10 ^ 30))	MemoryError: over 8192 MiB	error
 negative-k-1-frac-14-frac-1-25-frac-1-100	(ArithmeticFunction.sigma (-2) 10)	failed to synthesize instance of type class	error
 rational-k-the-square-roots-of-the-divisors-of	(ArithmeticFunction.sigma ((1 : ℚ) / 2) 12)	Type mismatch	error
 gaussian-integers-1-1-i-1-2i-3-i-over-divisors			

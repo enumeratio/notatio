@@ -12,7 +12,7 @@ listable-a-single-list-argument-threads-element	(Int.gcd 12 [3, 7, 40])	Applicat
 gcd-with-a-unit-is-always-1			
 gcd-with-i-a-unit-is-1			
 gcd-with-0-is-the-other-argument-normalised			
-gcd-of-0-and-0-is-0	(Int.gcd 0 0)		
+gcd-of-0-and-0-is-0	(Int.gcd 0 0)	0	
 two-gaussian-primes-above-5-are-coprime			
 a-gaussian-prime-and-a-real-prime-3-mod-4-are			
 gcd-recovers-a-shared-prime-norm-5			
@@ -23,7 +23,7 @@ gcd-with-a-negative-real-prime
 gcd-of-two-large-norm-gaussians			
 gcd-past-2-53-in-both-parts			
 a-real-split-prime-and-its-gaussian-factor			
-gcd-of-two-real-composites-plain-integer-case	(Int.gcd 4 9)		
+gcd-of-two-real-composites-plain-integer-case	(Int.gcd 4 9)	1	
 gcd-with-a-negative-real-composite			
 gcd-with-an-associate-times-1			
 gcd-with-an-associate-times-i			
@@ -34,18 +34,18 @@ gcd-with-a-real-composite-5-squared
 gcd-with-a-negative-associate			
 gcd-of-a-large-norm-gaussian-and-a-real-prime-19			
 gcd-of-two-composites-sharing-the-prime-above-13			
-gcd-of-two-10000-bit-integers	(decide ((Int.gcd ((2 ^ 10000) - 1) ((2 ^ 6000) - 1)) = ((2 ^ 2000) - 1)))		
+gcd-of-two-10000-bit-integers	(decide ((Int.gcd ((2 ^ 10000) - 1) ((2 ^ 6000) - 1)) = ((2 ^ 2000) - 1)))	true	
 reduceconditions-gcd-a-pow-2-minus-1-12-lt-gcd-a			
 reduce-12-18-to-lowest-terms-by-dividing-out-the	((12 : ℚ) / (Int.gcd 12 18))	2	
-gcd-14-105	(Int.gcd 14 105)		
-gcd-24-12	(Int.gcd 24 12)		
-gcd-6-21	(Int.gcd 6 21)		
-gcd-6-3-mod-3-eq-0	(decide ((((Int.gcd 6 3) : ℤ) % 3) = 0))		
+gcd-14-105	(Int.gcd 14 105)	7	
+gcd-24-12	(Int.gcd 24 12)	12	
+gcd-6-21	(Int.gcd 6 21)	3	
+gcd-6-3-mod-3-eq-0	(decide ((((Int.gcd 6 3) : ℤ) % 3) = 0))	true	
 commutative-gcd-a-b-gcd-b-a	(decide ((Int.gcd 12 18) = (Int.gcd 18 12)))	true	
 gcd-a-b-cdot-lcm-a-b-ab-see-lcm	(decide (((Int.gcd 12 18) * (Int.lcm 12 18)) = (12 * 18)))	true	
 gcd-f-m-f-n-f-gcd-m-n-here-f-6-8-see-fibonacci	(Int.gcd (Nat.fib 12) (Nat.fib 18))	8	
 gcd-7-11-29			
-gcd-5-6-eq-1	(decide ((Int.gcd 5 6) = 1))		
+gcd-5-6-eq-1	(decide ((Int.gcd 5 6) = 1))	true	
 a-single-argument-is-returned-unchanged			
 with-no-arguments-compute-engine-returns-0-the			
 0-is-absorbed-every-integer-divides-it-so-gcd-0	(Int.gcd 0 5)	5	
@@ -53,5 +53,5 @@ signs-are-discarded-before-computing-the-gcd
 equal-length-lists-thread-element-wise	(Int.gcd [2, 4] [6, 8])	Application type mismatch: The argument	error
 gcd-0-0-0-by-convention	(Int.gcd 0 0)	0	
 symbolic-arguments-stay-unevaluated			
-gcd-neg-3-9	(Int.gcd (-3) 9)		
+gcd-neg-3-9	(Int.gcd (-3) 9)	3	
 gcd-with-an-infinite-argument-stays-unevaluated			
