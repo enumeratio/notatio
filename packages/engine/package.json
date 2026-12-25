@@ -42,14 +42,14 @@
     "check": "vp check"
   },
   "devDependencies": {
-    "@cortex-js/compute-engine": "^0.232.1",
+    "@cortex-js/compute-engine": "^0.237.0",
     "@notatio/config": "workspace:*",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:"
   },
   "peerDependencies": {
-    "@cortex-js/compute-engine": "^0.232.1"
+    "@cortex-js/compute-engine": "^0.237.0"
   },
   "enumeratio": {
     "layer": "infra",
