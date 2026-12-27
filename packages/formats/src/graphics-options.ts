@@ -42,7 +42,13 @@ export function declaredOptions(head: string): ReadonlySet<string> {
 }
 
 /** The options whose value is a function of a point of the figure (`ColorFunction -> Hue(z)`). */
-export const FUNCTION_OPTIONS: ReadonlySet<string> = new Set(["ColorFunction", "MeshFunctions", "RegionFunction"]);
+export const FUNCTION_OPTIONS: ReadonlySet<string> = new Set([
+  "ColorFunction",
+  "MeshFunctions",
+  "RegionFunction",
+  "StreamColorFunction",
+  "VectorColorFunction",
+]);
 
 /** What a head's function-valued options are written over (the wiki's Speculative-Plotting, §10.8). */
 export interface FunctionNames {
@@ -54,6 +60,11 @@ export interface FunctionNames {
 
 const FIELD: FunctionNames = { coordinates: ["z"], args: ["x", "y", "z"] };
 const HEIGHT: FunctionNames = { coordinates: ["z"], args: ["x", "y", "z"] };
+/**
+ * A vector field's color: the point, the vector there and its length, in Wolfram's order. The length has no name an
+ * expression can use (`norm` reads as `Norm`), so it is a `Function`'s fifth argument only.
+ */
+const VECTOR: FunctionNames = { coordinates: ["x", "y", "vx", "vy"], args: ["x", "y", "vx", "vy", "norm"] };
 const NAMES: Readonly<Record<string, FunctionNames>> = {
   Plot: { coordinates: ["y"], args: ["x", "y"] },
   Plot3D: HEIGHT,
@@ -69,6 +80,10 @@ const NAMES: Readonly<Record<string, FunctionNames>> = {
   ContourPlot: FIELD,
   DensityPlot: FIELD,
   RegionPlot: FIELD,
+  VectorPlot: VECTOR,
+  StreamPlot: VECTOR,
+  ListVectorPlot: VECTOR,
+  ListStreamPlot: VECTOR,
 };
 
 /** What a field plot's `ColorFunction` is a function of: the value alone, scaled to 0..1 over the plot's values. */

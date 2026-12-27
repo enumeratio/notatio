@@ -10,6 +10,7 @@ options:
   - PlotLabel
   - PlotLegends
   - VectorColorFunction
+  - VectorColorFunctionScaling
   - VectorPoints
   - VectorScaling
   - XLabel

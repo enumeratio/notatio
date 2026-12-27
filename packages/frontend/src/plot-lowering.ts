@@ -483,8 +483,8 @@ export const LIST_VECTOR_HEADS: readonly string[] = ["ListVectorPlot", "ListStre
  * the data spans, drawn as `VectorPlot` and `StreamPlot` draw. Data that is neither vectors at
  * points nor a grid of vectors draws an empty frame and says so.
  */
-export function vectorBoxOfData(settings: PlotSettings): Box {
-  const { options } = vectorOptionsOf(settings);
+export function vectorBoxOfData(settings: PlotSettings, colorFunction?: ColorAt): Box {
+  const options = { ...vectorOptionsOf(settings).options, colorFunction };
   const data = fieldOfData(jsonOf(settings["data"]));
   if (data === undefined)
     return graphics([], {

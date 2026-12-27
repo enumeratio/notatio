@@ -571,8 +571,8 @@ const unread = (name: string, value: Json, why: string): Record<string, string> 
 });
 
 /** A gradient name this value is not: `ColorFunction -> "Rainbow"` is said, not drawn as another gradient. */
-const noGradient = (value: Json): Record<string, string> =>
-  unread("ColorFunction", value, `no gradient of that name; the names are ${GRADIENTS.map((g) => g.name).join(", ")}`);
+const noGradient = (value: Json, option = "ColorFunction"): Record<string, string> =>
+  unread(option, value, `no gradient of that name; the names are ${GRADIENTS.map((g) => g.name).join(", ")}`);
 
 /** What a head with no function-valued `ColorFunction` reads: a gradient's name, `Automatic` or `None`. */
 const colorFunction = (value: Json): Record<string, string> => {
@@ -644,25 +644,29 @@ const gridCount = (node: Json | undefined): string | undefined => {
   return n !== undefined && Number.isInteger(n) && n >= 2 ? String(n) : undefined;
 };
 
+const usesBareNorm = (node: Json): boolean => symOf(node) === "Norm" || opsOf(node).some(usesBareNorm);
+
 /**
- * `VectorColorFunction -> None` draws a field in one color; `Automatic` is the default (magnitude on
- * the gradient) and a gradient's name picks the gradient.
+ * `VectorColorFunction` and `StreamColorFunction`: `None` draws a field in one color; `Automatic` is the default
+ * (magnitude on the gradient); otherwise a gradient's name, or a function of `(x, y, vx, vy, norm)`.
  */
-const vectorColorFunction = (value: Json): Record<string, string> => {
-  const word = symOf(value);
-  if (word === "None") return { "vector-color": "false" };
-  if (word === "Automatic") return {};
-  const choice = colorChoiceOf(value);
-  return choice !== undefined && choice.over === undefined
-    ? gradientAttributes(choice)
-    : unread("VectorColorFunction", value, "not None, Automatic or a gradient's name");
-};
+const fieldColorFunction =
+  (option: string) =>
+  (value: Json): Record<string, string> => {
+    const word = symOf(value);
+    if (word === "None") return { "vector-color": "false" };
+    if (word === "Automatic") return {};
+    if (usesBareNorm(value))
+      return unread(option, value, "norm reads as Norm; take the length as a Function's fifth argument");
+    return surfaceColorFunction(value, "VectorPlot", option);
+  };
 
 /** What `VectorPlot` and `ListVectorPlot` read besides: how their arrows are scaled and how many there are. */
 const ARROW_OPTIONS = {
   ...VECTOR_OPTIONS,
   ...BAR_LEGEND,
-  VectorColorFunction: vectorColorFunction,
+  VectorColorFunction: fieldColorFunction("VectorColorFunction"),
+  VectorColorFunctionScaling: (value: Json): Record<string, string> => colorScalingOption(value),
   // `None` (the default) is one length for every arrow; `Automatic` scales with magnitude up to a cap.
   VectorScaling: (value: Json): Record<string, string> => {
     const word = strOf(value) ?? symOf(value);
@@ -685,7 +689,8 @@ const ARROW_OPTIONS = {
 const STREAMLINE_OPTIONS = {
   ...VECTOR_OPTIONS,
   ...BAR_LEGEND,
-  VectorColorFunction: vectorColorFunction,
+  StreamColorFunction: fieldColorFunction("StreamColorFunction"),
+  StreamColorFunctionScaling: (value: Json): Record<string, string> => colorScalingOption(value),
   StreamPoints: (value: Json): Record<string, string> => {
     const n = gridCount(value);
     return n !== undefined ? { n } : unread("StreamPoints", value, "not a count from 2");
@@ -1504,22 +1509,25 @@ const COLOR_KINDS: Readonly<Record<string, { kind: string; arity: readonly numbe
  * head's gradient, or `ColorData(spec, t)`, a number placed on the gradient `spec` names. A string
  * is a gradient's name and nothing else.
  */
-const surfaceColorFunction = (value: Json, head = "ParametricPlot3D"): Record<string, string> => {
+const surfaceColorFunction = (
+  value: Json,
+  head = "ParametricPlot3D",
+  option = "ColorFunction",
+): Record<string, string> => {
   const choice = colorChoiceOf(value);
   if (choice !== undefined && choice.over === undefined) return gradientAttributes(choice);
-  if (typeof strOf(value) === "string") return noGradient(value);
-  const read = functionOptionOf(head, plainJson(value as never), "ColorFunction");
-  if (read === undefined)
-    return unread("ColorFunction", value, `a Function takes at most the head's arguments, as names`);
+  if (typeof strOf(value) === "string") return noGradient(value, option);
+  const read = functionOptionOf(head, plainJson(value as never), option);
+  if (read === undefined) return unread(option, value, `a Function takes at most the head's arguments, as names`);
   const body = read.body as Json;
   const bodyChoice = headOf(body) === "ColorData" ? colorChoiceOf(body) : undefined;
   const color = COLOR_KINDS[headOf(body) ?? ""];
   let [kind, parts, placed]: [string, readonly Json[], Record<string, string>] = ["number", [body], {}];
   if (bodyChoice?.over !== undefined) [parts, placed] = [[bodyChoice.over], gradientAttributes(bodyChoice)];
-  else if (headOf(body) === "ColorData") return unread("ColorFunction", value, "no gradient of that name");
+  else if (headOf(body) === "ColorData") return unread(option, value, "no gradient of that name");
   else if (color !== undefined) {
     if (!color.arity.includes(opsOf(body).length))
-      return unread("ColorFunction", value, `${headOf(body)} takes ${color.arity.join(" to ")} arguments`);
+      return unread(option, value, `${headOf(body)} takes ${color.arity.join(" to ")} arguments`);
     [kind, parts] = [color.kind, opsOf(body)];
   }
   return {

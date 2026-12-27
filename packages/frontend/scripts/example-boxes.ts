@@ -21,6 +21,8 @@ import {
   FIELD_PLOT_HEADS,
   fieldAxes,
   fieldBoxOfGrids,
+  LIST_VECTOR_HEADS,
+  vectorBoxOfData,
   plotBoxOfSamples,
   regionFunctionVars,
   unsampledPlot,
@@ -44,6 +46,7 @@ import {
   polarBoxOfCurves,
   polarCurvesOf,
   surfacePlanOf,
+  vectorColorNames,
 } from "../src/plot-sample.ts";
 import { type Primitive, primitivesOf } from "../src/primitives.ts";
 import { parseExpression } from "@notatio/formats/expression";
@@ -104,6 +107,7 @@ const SAMPLED: ReadonlySet<string> = new Set([
   "PolarPlot",
   "VectorPlot",
   "StreamPlot",
+  ...LIST_VECTOR_HEADS,
   ...FIELD_PLOT_HEADS,
 ]);
 
@@ -177,6 +181,9 @@ function pointFunctionsOf(
   return read;
 }
 
+const vectorColorsOf = (ce: ComputeEngine, settings: Record<string, string>): PointFunctions =>
+  pointFunctionsOf(ce, "VectorPlot", settings, COLOR_KIND, vectorColorNames(settings));
+
 /** A plot of an expression, sampled over its domain: the box a page draws once its kernel has answered. */
 function sampled(ce: ComputeEngine, held: readonly unknown[]): Box {
   const settings = plotSettingsOf(held as never)!;
@@ -234,15 +241,14 @@ function sampled(ce: ComputeEngine, held: readonly unknown[]): Box {
     if (parts.length !== 2) throw new Error("a field is a pair of components");
     const [u, v] = parts.map((part) => samplers(ce, part, [vx, vy]).items[0]!);
     const { x, y, options } = vectorOptionsOf(settings);
-    return vectorPlotBox(
-      (px, py) => [u!({ [vx]: px, [vy]: py }), v!({ [vx]: px, [vy]: py })],
-      x[0],
-      x[1],
-      y[0],
-      y[1],
-      options,
-    );
+    const { colorFunction } = vectorColorsOf(ce, settings);
+    return vectorPlotBox((px, py) => [u!({ [vx]: px, [vy]: py }), v!({ [vx]: px, [vy]: py })], x[0], x[1], y[0], y[1], {
+      ...options,
+      colorFunction,
+    });
   }
+  if (LIST_VECTOR_HEADS.includes(String(held[0])))
+    return vectorBoxOfData(settings, vectorColorsOf(ce, settings).colorFunction);
   if (held[0] !== "PolarPlot") {
     const figure = sampledFigure(ce, held);
     if (figure === undefined) throw new Error(`nothing to draw of ${String(held[0])}`);

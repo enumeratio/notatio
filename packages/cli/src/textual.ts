@@ -13,7 +13,10 @@ import {
   INTERVAL_SPEC,
   curvesOf,
   type FigurePlan,
+  COLOR_KIND,
   figurePlanOf,
+  functionOptionsOf,
+  LIST_VECTOR_HEADS,
   graphics3dSettingsOf,
   headOf,
   loadCompiled,
@@ -31,6 +34,8 @@ import {
   SURFACE_PLAN_HEADS,
   surfacePlanOf,
   tupleOf,
+  vectorBoxOfData,
+  vectorColorNames,
   vectorOptionsOf,
   vectorPlotBox,
 } from "@notatio/frontend";
@@ -165,16 +170,26 @@ function componentSampler(
  */
 export function sampledField(session: Session, json: Json): Box | undefined {
   const head = headOf(json);
-  if (head !== "VectorPlot" && head !== "StreamPlot") return undefined;
+  const listed = head !== undefined && LIST_VECTOR_HEADS.includes(head);
+  if (head !== "VectorPlot" && head !== "StreamPlot" && !listed) return undefined;
   const settings = plotSettingsOf(plainJson(json) as never);
+  if (settings === undefined) return undefined;
+  const colors = functionOptionsOf(settings, COLOR_KIND);
+  // A plot of data with no function to compile lowers whole, by its own rule.
+  if (listed && colors.sources.length === 0) return undefined;
+  const loaded = loadedOf(session, colors);
+  const read = loaded && colors.read(loaded, vectorColorNames(settings));
+  if (read === undefined || "unbound" in read) return undefined;
+  const { colorFunction } = read;
+  if (listed) return vectorBoxOfData(settings, colorFunction);
   const parts = tupleOf(opsOf(json)[0]);
-  if (settings === undefined || parts?.length !== 2) return undefined;
+  if (parts?.length !== 2) return undefined;
   const vars = [settings["xvar"] || "x", settings["yvar"] || "y"] as const;
   const [u, v] = parts.map((part) => componentSampler(session, part, vars));
   const { x, y, options } = vectorOptionsOf(settings);
   // A cell is 2 × 4 dots: the page's grid would be a smear, so a terminal's default is sparser.
   const n = options.n ?? (options.type === "stream" ? TERMINAL_STREAMS : TERMINAL_ARROWS);
-  return vectorPlotBox((px, py) => [u!(px, py), v!(px, py)], x[0], x[1], y[0], y[1], { ...options, n });
+  return vectorPlotBox((px, py) => [u!(px, py), v!(px, py)], x[0], x[1], y[0], y[1], { ...options, n, colorFunction });
 }
 
 /**

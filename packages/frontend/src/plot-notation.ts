@@ -65,7 +65,9 @@ const plotRule =
       return polarBoxOfSettings(settings, curves, { notes, listed: true });
     }
     if (head === "Graphics") return graphicsBoxOfSettings(settings) ?? unsampledBox(head, expr);
-    if (LIST_VECTOR_HEADS.includes(head)) return vectorBoxOfData(settings);
+    if (LIST_VECTOR_HEADS.includes(head))
+      // A color function is compiled by a host, as a sampled plot is.
+      return functionOptionsOf(settings).sources.length === 0 ? vectorBoxOfData(settings) : unsampledBox(head, expr);
     if (FIELD_PLOT_HEADS.includes(head)) return fieldBoxOfData(head, settings) ?? unsampledBox(head, expr);
     const series = plotDataSeries(settings);
     return series === undefined

@@ -9,8 +9,9 @@ options:
   - ColorFunction
   - PlotLabel
   - PlotLegends
+  - StreamColorFunction
+  - StreamColorFunctionScaling
   - StreamPoints
-  - VectorColorFunction
   - XLabel
   - YLabel
 signatures:
@@ -21,3 +22,5 @@ signatures:
 ---
 
 `StreamPlot((fx, fy), (x, a, b), (y, c, d))` draws curves that follow the field, with arrowheads showing the direction. `ColorFunction` names the gradient, and `PlotLegends -> Automatic` adds a color bar for it.
+`StreamColorFunction` is `None` for one color, a gradient's name, or a function of `(x, y, vx, vy, norm)` at a streamline's
+seed, scaled to 0..1 over the figure unless `StreamColorFunctionScaling -> False`.
