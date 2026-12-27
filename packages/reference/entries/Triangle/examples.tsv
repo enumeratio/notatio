@@ -1,0 +1,3 @@
+id	section	role	expr	expected	caption	boxes
+in-space	Basic		[Graphics3D, [Triangle, [List, [List, 0, 0, 0], [List, 1, 0, 0], [List, 0, 1, 0]]]]	[Graphics3D, [Triangle, [List, [List, 0, 0, 0], [List, 1, 0, 0], [List, 0, 1, 0]]]]	Three points in space make one face	{head: Graphics3DBox, marks: {Polygon3DBox: 1}}
+several	Scope		[Graphics3D, [Triangle, [List, [List, [List, 0, 0, 0], [List, 1, 0, 0], [List, 0, 1, 0]], [List, [List, 0, 0, 1], [List, 1, 0, 1], [List, 0, 1, 1]]]]]	[Graphics3D, [Triangle, [List, [List, [List, 0, 0, 0], [List, 1, 0, 0], [List, 0, 1, 0]], [List, [List, 0, 0, 1], [List, 1, 0, 1], [List, 0, 1, 1]]]]]	A list of triples draws one triangle each	{head: Graphics3DBox, marks: {Polygon3DBox: 2}}

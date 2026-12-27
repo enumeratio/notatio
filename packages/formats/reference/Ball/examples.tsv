@@ -1,0 +1,4 @@
+id	section	role	expr	expected	caption	boxes
+bare	Basic		[Graphics3D, [Ball]]	[Graphics3D, [Ball]]	Ball() is the unit ball at the origin	{head: Graphics3DBox, marks: {Polygon3DBox: 1}}
+center-radius	Basic		[Graphics3D, [Ball, [List, 1, 2, 3], 2]]	[Graphics3D, [Ball, [List, 1, 2, 3], 2]]	A center and a radius	{head: Graphics3DBox, marks: {Polygon3DBox: 1}}
+centers	Scope		[Graphics3D, [Ball, [List, [List, 0, 0, 0], [List, 3, 0, 0]], 1]]	[Graphics3D, [Ball, [List, [List, 0, 0, 0], [List, 3, 0, 0]], 1]]	A list of centers draws one ball at each	{head: Graphics3DBox, marks: {Polygon3DBox: 2}}

@@ -33,8 +33,8 @@ seeAlso:
 ---
 
 The primitives are `Point`, `Line`, `Arrow`, `Polygon`, `Triangle`, `Text`, and the solids `Cuboid`,
-`Parallelepiped`, `Tetrahedron`, `Hexahedron`, `Prism` and `Pyramid`, and the round ones `Sphere`,
-`Cylinder`, `Cone` and `Tube`, alone or in a list. A directive
+`Parallelepiped`, `Tetrahedron`, `Hexahedron`, `Prism`, `Pyramid` and `Polyhedron`, and the round ones
+`Sphere`, `Ball`, `Ellipsoid`, `Cylinder`, `Cone` and `Tube`, alone or in a list. A directive
 (`Red`, `Opacity(0.6)`, `Thick`, `PointSize(0.03)`, `EdgeForm(…)`, `FaceForm(…)`) holds for the
 primitives after it in its list. `Translate`, `Rotate` (an angle and an axis), `Scale` and
 `GeometricTransformation` (a matrix) move what they hold, and `GraphicsComplex(points, primitives)`

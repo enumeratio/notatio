@@ -5,6 +5,7 @@ import { optionsOfBox } from "@notatio/boxes";
 import { expect, test } from "vite-plus/test";
 import { graphics3dPrimitivesBox, primitives3dOf, primitivesBoxOfSettings } from "../src/graphics-3d-primitives.ts";
 import { graphics3dSvg } from "../src/graphics-3d-draw.ts";
+import { meshOfGrid } from "../src/mesh.ts";
 
 const p = (x: number, y: number, z: number): unknown => ["List", x, y, z];
 const kinds = (node: unknown): string[] => primitives3dOf(node).primitives.map((q) => q.kind);
@@ -166,4 +167,63 @@ test("what is not drawn is said under the figure, which keeps its size", () => {
   const polygons = (text: string): string[] => text.match(/<polygon points="[^"]*"/g) ?? [];
   expect(polygons(svg)).toEqual(polygons(graphics3dSvg(plain as never)));
   expect(graphics3dSvg(plain as never)).not.toContain("not drawn");
+});
+
+/** Every grid point of the meshes read from `node`, and the welded mesh's vertex and face counts. */
+function meshesOf(node: unknown) {
+  return primitives3dOf(node).primitives.flatMap((q) => {
+    if (q.kind !== "mesh") return [];
+    const mesh = meshOfGrid(q.grid, { wrapU: q.wrapU === true, wrapV: q.wrapV === true });
+    const extent = [0, 1, 2].map((k) => {
+      const values = mesh.vertices.map((v) => v[k]!);
+      return [Math.min(...values), Math.max(...values)];
+    });
+    return [{ mesh, extent }];
+  });
+}
+
+test("a ball is the sphere's mesh, one at each centre", () => {
+  const balls = meshesOf(["Ball", ["List", p(0, 0, 0), p(5, 0, 0)], 2]);
+  expect(balls).toHaveLength(2);
+  // 32 round by 15 rings of vertices and the two poles; 32 by 16 cells.
+  expect(balls[0]!.mesh.vertices).toHaveLength(32 * 15 + 2);
+  expect(balls[0]!.mesh.faces).toHaveLength(32 * 16);
+  expect(balls[1]!.extent).toEqual([
+    [expect.closeTo(3), expect.closeTo(7)],
+    [expect.closeTo(-2), expect.closeTo(2)],
+    [expect.closeTo(-2), expect.closeTo(2)],
+  ]);
+});
+
+test("an ellipsoid reaches its semi-axes, or a weight matrix's square roots of the diagonal", () => {
+  const [axes] = meshesOf(["Ellipsoid", p(1, 0, 0), p(3, 2, 1)]);
+  expect(axes!.mesh.faces).toHaveLength(32 * 16);
+  expect(axes!.extent).toEqual([
+    [expect.closeTo(-2), expect.closeTo(4)],
+    [expect.closeTo(-2), expect.closeTo(2)],
+    [expect.closeTo(-1), expect.closeTo(1)],
+  ]);
+  // `x` reaches `√Σ₁₁ = 2`; the surface satisfies `xᵀ Σ⁻¹ x = 1`.
+  const [tilted] = meshesOf(["Ellipsoid", p(0, 0, 0), ["List", p(4, 2, 0), p(2, 3, 0), p(0, 0, 1)]]);
+  expect(tilted!.extent[0]).toEqual([expect.closeTo(-2), expect.closeTo(2)]);
+  for (const [x, y, z] of tilted!.mesh.vertices) expect((3 * x * x - 4 * x * y + 4 * y * y) / 8 + z * z).toBeCloseTo(1);
+  expect(meshesOf(["Ellipsoid", p(0, 0, 0), p(1, 0, 1)])).toEqual([]);
+  expect(meshesOf(["Ellipsoid", p(0, 0, 0), ["List", p(1, 2, 0), p(2, 1, 0), p(0, 0, 1)]])).toEqual([]);
+});
+
+test("a polyhedron is its faces, their points numbered from 1", () => {
+  const points = ["List", p(0, 0, 0), p(1, 0, 0), p(0, 1, 0), p(0, 0, 1)];
+  const faces = (...rings: number[][]): unknown => ["List", ...rings.map((r) => ["List", ...r])];
+  const all = faces([1, 3, 2], [1, 2, 4], [2, 3, 4], [3, 1, 4]);
+  const { primitives } = primitives3dOf(["Polyhedron", points, all]);
+  expect(primitives.map((q) => q.kind)).toEqual(["polygon", "polygon", "polygon", "polygon"]);
+  expect(primitives[0]).toMatchObject({
+    points: [
+      [0, 0, 0],
+      [0, 1, 0],
+      [1, 0, 0],
+    ],
+  });
+  expect(kinds(["Polyhedron", points, faces([1, 2, 3], [1, 2, 5])])).toEqual([]);
+  expect(kinds(["GraphicsComplex", points, ["Polyhedron", ["List", 1, 2, 3, 4], all]])).toHaveLength(4);
 });

@@ -1,0 +1,4 @@
+id	in
+bare	Graphics3D[Ball[]]
+center-radius	Graphics3D[Ball[List[1, 2, 3], 2]]
+centers	Graphics3D[Ball[List[List[0, 0, 0], List[3, 0, 0]], 1]]
