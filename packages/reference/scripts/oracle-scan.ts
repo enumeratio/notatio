@@ -42,6 +42,7 @@ import {
   kernelVersion,
   type MathJSON,
   notNumeric,
+  requireWolframKernel,
   runIn,
   runKernel,
   sameRelease,
@@ -408,6 +409,8 @@ if (!digestOnly && library === undefined)
   );
 
 const kernelOf: Partial<Record<System, string>> = {};
+// A scan that asked the kernel nothing still reads its `$Version`, which must not pin a refusal.
+if (systems.includes("wolfram") || systems.includes("combinatorica")) await requireWolframKernel();
 if (systems.includes("wolfram")) {
   kernelOf.wolfram = (await runKernel("wolframscript", ["-code", "$Version"])).trim();
 }

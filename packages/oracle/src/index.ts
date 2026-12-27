@@ -77,6 +77,7 @@ export {
   refusesByError,
   theirRefusal,
 } from "./refusal.ts";
+export { requireWolframKernel, WolframUnavailable } from "./kernel-availability.ts";
 export { DIVERGENCE_KINDS, type Divergence, type DivergenceKind } from "./divergence.ts";
 export {
   collectRecords,

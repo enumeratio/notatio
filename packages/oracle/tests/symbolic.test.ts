@@ -914,10 +914,10 @@ test.skipIf(!hasWolfram)(
       const r = spawnSync("wolframscript", ["-code", code], { encoding: "utf8", timeout: 90_000 });
       return { stdout: r.stdout, stderr: r.stderr, error: r.error, timedOut: r.signal === "SIGTERM" };
     };
-    // Kernel slots are capped by license: retry once, then skip rather than call it a mismatch.
+    // No answer (slots busy, or no license): retry once, then skip rather than call it a mismatch.
     let run = attempt();
     if (kernelUnavailable(run)) run = attempt();
-    if (kernelUnavailable(run)) skip("no Wolfram kernel answered (license slots busy?)");
+    if (kernelUnavailable(run)) skip("no Wolfram kernel answered (license slots busy, or lapsed?)");
     expect(run.stdout.trim()).toBe(`{${cases.map(([, , answer]) => answer).join(", ")}}`);
   },
   120_000,

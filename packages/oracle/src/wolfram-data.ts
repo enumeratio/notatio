@@ -6,6 +6,7 @@
 // what the documentation typed.
 
 import { runBounded, withFile, wolframFileArgs } from "@notatio/utils/bounded";
+import { requireKernelAfterSilence } from "./kernel-availability.ts";
 
 export type WolframDataSource = "language" | "function" | "relation" | "formula";
 
@@ -256,7 +257,11 @@ async function kernel(code: string): Promise<string> {
   const run = await withFile("data.wl", code, (file) =>
     runBounded("wolframscript", wolframFileArgs(file), { timeoutMs: TIMEOUT_MS }),
   );
+  // Every program prints a `<<name>>` line per entity, missing ones included.
+  const silent = !/^<</m.test(run.stdout);
+  if (silent) await requireKernelAfterSilence(run.stdout || run.stderr);
   if (run.killed) throw new Error(`wolframscript killed (${run.killed}) at ${Math.round(run.peakMb)} MB`);
+  if (silent) throw new Error(`wolframscript returned no records (exit ${run.code}): ${run.stderr.slice(0, 200)}`);
   return run.stdout;
 }
 
