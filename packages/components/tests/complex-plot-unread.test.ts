@@ -25,8 +25,9 @@ vi.mock("../src/plot-kernel.ts", () => ({
   bindWildcards: (json: unknown) => json,
 }));
 
+// The element loads the symbols lazily on a failed read. Loaded here, that first load is not raced by a test's wait.
 beforeAll(async () => {
-  await import("../src/notatio-complex-plot.ts");
+  await Promise.all([import("../src/notatio-complex-plot.ts"), import("@notatio/frontend/symbols")]);
 });
 
 afterEach(() => document.body.replaceChildren());
