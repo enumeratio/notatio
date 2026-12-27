@@ -9,6 +9,7 @@ import { arrow, type Box, graphics, line, type OptionValue, style, tag } from "@
 import { fieldImageSize, plotArea } from "./plot-box.ts";
 import { categoryColors, COLOR_SCALE, type ColorOptions, gradientBar, plotPalette, rampColor } from "./plot-color.ts";
 import { minMax } from "./extent.ts";
+import type { ColorAt } from "./point-function.ts";
 
 /** A planar vector field, in data coordinates. Returning a non-finite
  * component marks the point as a singularity (arrow/streamline stops there). */
@@ -213,9 +214,14 @@ export interface VectorPlotOptions extends ColorOptions {
    * is strictly proportional to the largest |F|.
    */
   scaling?: "none" | "auto" | "linear";
-  /** `VectorColorFunction -> None`: one color, in place of |F| on the gradient. */
+  /** `VectorColorFunction -> None` (or `StreamColorFunction`): one color, in place of |F| on the gradient. */
   uncolored?: boolean;
-  /** Draw a color bar for |F| (`PlotLegends`; default false). A field in one color has none. */
+  /**
+   * A function-valued `VectorColorFunction` or `StreamColorFunction`, called with `(x, y, vx, vy, norm)`: scaled to
+   * 0..1 over the plot range and the samples, or as they are. A streamline takes its seed's.
+   */
+  colorFunction?: ColorAt | undefined;
+  /** Draw a color bar for |F| (`PlotLegends`; default false). Only a field colored by |F| has one. */
   legend?: boolean;
   /** `vector` (default) draws arrows; `stream` integrates streamlines. */
   type?: "vector" | "stream";
@@ -252,6 +258,12 @@ function colorCap(samples: readonly VectorSample[]): number {
   return mags[Math.min(mags.length - 1, Math.floor(COLOR_CAP_QUANTILE * (mags.length - 1)))]! || mags.at(-1)!;
 }
 
+/** A mark's color, and what its look says of where the color came from. */
+interface Paint {
+  readonly color: string;
+  readonly look: Record<string, OptionValue>;
+}
+
 const stroke = (color: string, width: number, opacity = 1): OptionValue => [[color, width, opacity, []]];
 
 /**
@@ -268,7 +280,8 @@ export function vectorPlotBox(
   y1: number,
   opts: VectorPlotOptions = {},
 ): Box {
-  const bar = opts.legend === true && !opts.uncolored;
+  const colorFunction = opts.uncolored ? undefined : opts.colorFunction;
+  const bar = opts.legend === true && !opts.uncolored && colorFunction === undefined;
   const [W, H] = fieldImageSize({ ...opts, titled: Boolean(opts.title), bar });
   const kind = opts.type === "stream" ? "stream" : "vector";
   const { plotW, plotH } = plotArea(W, H, Boolean(opts.title), bar);
@@ -299,10 +312,24 @@ export function vectorPlotBox(
   const maxMag = samples.reduce((m, s) => Math.max(m, s.mag), 0);
   const cap = colorCap(samples);
   const [oneColor] = categoryColors(palette, 1);
-  const colorOf = (mag: number): string =>
-    opts.uncolored ? oneColor! : rampColor(palette, cap > 0 ? Math.min(1, mag / cap) : 0);
-  // A mark colored by its field's strength says so, for a page to keep it in contrast.
-  const scaled: Record<string, OptionValue> = opts.uncolored ? {} : { [COLOR_SCALE]: true };
+  const [uSpan, vSpan, magSpan] = (["u", "v", "mag"] as const).map((key) => minMax(samples.map((s) => s[key])));
+  const unit = (value: number, [lo, hi]: readonly [number, number]): number =>
+    hi > lo ? (value - lo) / (hi - lo) : 0.5;
+  // A mark colored from the gradient says so, for a page to keep it in contrast.
+  const onGradient = (t: number): Paint => ({ color: rampColor(palette, t), look: { [COLOR_SCALE]: true } });
+  const plain: Paint = { color: oneColor!, look: {} };
+  const paintOf = (s: VectorSample): Paint => {
+    if (opts.uncolored) return plain;
+    if (colorFunction === undefined) return onGradient(cap > 0 ? Math.min(1, s.mag / cap) : 0);
+    const chosen = colorFunction(
+      [unit(s.x, [x0, x1]), unit(s.y, [y0, y1]), unit(s.u, uSpan!), unit(s.v, vSpan!), unit(s.mag, magSpan!)],
+      [s.x, s.y, s.u, s.v, s.mag],
+    );
+    if (typeof chosen === "string") return { color: chosen, look: {} };
+    return chosen !== undefined && Number.isFinite(chosen) ? onGradient(Math.max(0, Math.min(1, chosen))) : plain;
+  };
+  if (opts.legend === true && colorFunction !== undefined)
+    options["Notes"] = ["A color function has no color bar, so none is drawn."];
   // The bar runs to the cap: a stronger field is drawn in the top color.
   if (bar && cap > 0) options["BarLegend"] = gradientBar(palette, [0, cap], true);
 
@@ -327,7 +354,7 @@ export function vectorPlotBox(
       // Centre the arrow on its sample point.
       const hx = ((s.u / s.mag) * len * dx) / 2;
       const hy = ((s.v / s.mag) * len * dy) / 2;
-      const color = colorOf(s.mag);
+      const { color, look: scaled } = paintOf(s);
       marks.push(
         style(
           tag(
@@ -353,7 +380,7 @@ export function vectorPlotBox(
         maxSteps: Math.max(2, Math.round(opts.steps ?? 60)),
       });
       if (pts.length < 2) continue;
-      const color = colorOf(s.mag);
+      const { color, look: scaled } = paintOf(s);
       const look = { EdgeForm: stroke(color, STREAM_WIDTH, STREAM_OPACITY), FaceForm: color, ...scaled };
       marks.push(style(tag(line({ Points: pts.map((p) => [p.x, p.y]) }), "Series"), look));
       // A single mid-line head shows the flow direction without clutter.

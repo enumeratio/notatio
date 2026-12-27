@@ -63,6 +63,7 @@ import {
   samplePolarIn,
   spanOf,
   vectorBoxOfData,
+  vectorColorNames,
   vectorOptionsOf,
   vectorPlotBox,
   wheelZooms,
@@ -227,7 +228,8 @@ export class PlotView {
       if (show !== undefined) await this.#layers(show, generation);
       else if (settings["parts"] !== undefined) await this.#complexParts(settings, generation);
       else if (typeof head === "string" && POLAR.has(head)) await this.#polarize(head, settings, generation);
-      else if (typeof head === "string" && LIST_VECTOR_HEADS.includes(head)) this.#listed(vectorBoxOfData(settings));
+      else if (typeof head === "string" && LIST_VECTOR_HEADS.includes(head))
+        await this.#listVectors(settings, generation);
       else if (typeof head === "string" && FIELD.has(head)) await this.#vectorize(settings, generation);
       else if (typeof head === "string" && FIELD_PLOT_HEADS.includes(head))
         await this.#rasterize(head, settings, generation);
@@ -605,10 +607,31 @@ export class PlotView {
       scopeV[vy] = y;
       return [su(scopeU), sv(scopeV)];
     };
+    const read = await this.#vectorColor(settings);
+    if (generation !== this.#generation) return;
+    if ("unbound" in read) return this.#say(read);
     const { x, y, options } = vectorOptionsOf(settings);
-    this.#box = vectorPlotBox(field, x[0], x[1], y[0], y[1], options) as BoxNode;
+    this.#box = vectorPlotBox(field, x[0], x[1], y[0], y[1], {
+      ...options,
+      colorFunction: read.colorFunction,
+    }) as BoxNode;
     this.#field = true;
     this.#draw();
+  }
+
+  /** A vector field's color function, compiled beside the field. */
+  async #vectorColor(settings: Readonly<Record<string, string>>) {
+    const colors = functionOptionsOf(settings, COLOR_KIND);
+    const loaded = await Promise.all(colors.sources.map((text) => plotFunctions(text.trim())));
+    return colors.read(loaded, vectorColorNames(settings), this.host.bindings);
+  }
+
+  /** A `ListVectorPlot` or `ListStreamPlot`: its data lowered whole, once any color function is compiled. */
+  async #listVectors(settings: Readonly<Record<string, string>>, generation: number): Promise<void> {
+    const read = await this.#vectorColor(settings);
+    if (generation !== this.#generation) return;
+    if ("unbound" in read) return this.#say(read);
+    this.#listed(vectorBoxOfData(settings, read.colorFunction));
   }
 
   /** A field plot of data, lowered whole: nothing is sampled, and there is no curve to zoom or read out. */

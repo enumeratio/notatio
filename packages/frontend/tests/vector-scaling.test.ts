@@ -5,6 +5,8 @@
 import { type BoxNode, optionsOfBox } from "@notatio/boxes";
 import { parseExpression } from "@notatio/formats/expression";
 import { expect, test } from "vite-plus/test";
+import { declaredEngine } from "../../reference/scripts/engines.ts";
+import { boxOfExample } from "../scripts/example-boxes.ts";
 import { plainJson } from "../src/graphics-rules.ts";
 import { plotItems } from "../src/plot-box.ts";
 import { vectorOptionsOf } from "../src/plot-lowering.ts";
@@ -101,4 +103,35 @@ test("a value that does not read is said, and an arrow option on a stream plot i
   expect(
     vectorOptionsOf(settingsOf("StreamPlot((-y, x), (x, -2, 2), (y, -2, 2), StreamPoints -> 5)").settings).options.n,
   ).toBe(5);
+});
+
+test("a color function gets (x, y, vx, vy, norm), scaled to 0..1 unless asked otherwise", () => {
+  const seen: (readonly number[])[][] = [[], []];
+  const colors = arrows(source, {
+    n: 2,
+    colorFunction: (scaled, raw) => {
+      seen[0]!.push(scaled);
+      seen[1]!.push(raw);
+      return `#${raw[4]!.toFixed(0)}`;
+    },
+  }).map((a) => a.color);
+  expect(seen[1]![0]).toEqual([-1, -1, -1, -1, Math.SQRT2]);
+  expect(seen[0]![0]).toEqual([0.25, 0.25, 0, 0, 0.5]);
+  expect(colors).toEqual(Array<string>(4).fill("#1"));
+});
+
+test("a color function of the norm varies the colors, on both kinds of plot", () => {
+  for (const [head, option] of [
+    ["VectorPlot", "VectorColorFunction"],
+    ["StreamPlot", "StreamColorFunction"],
+  ]) {
+    const box = boxOfExample(
+      declaredEngine(),
+      parseExpression(`${head}((x, y), (x, -2, 2), (y, -2, 2), ${option} -> Function(Hue(s), a, b, c, d, s))`)
+        .json as never,
+    );
+    const colors = new Set(plotItems(box as BoxNode).map(({ look }) => String(look.FaceForm)));
+    expect(colors.size, head).toBeGreaterThan(2);
+    expect(settingsOf(`${head}((x, y), (x, -2, 2), (y, -2, 2), ${option} -> Hue(norm))`).issues[0]).toContain(option);
+  }
 });

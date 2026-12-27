@@ -9,8 +9,9 @@ options:
   - ColorFunction
   - PlotLabel
   - PlotLegends
+  - StreamColorFunction
+  - StreamColorFunctionScaling
   - StreamPoints
-  - VectorColorFunction
   - XLabel
   - YLabel
 seeAlso:

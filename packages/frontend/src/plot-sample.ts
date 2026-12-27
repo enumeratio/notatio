@@ -543,6 +543,13 @@ export function functionOptionsOf(
   };
 }
 
+/** The names a vector field's color function reads: `(x, y, vx, vy, norm)`, then the call's own two variables. */
+export const vectorColorNames = (settings: Readonly<Record<string, string>>): NameAt[] => [
+  ...argumentNames("VectorPlot"),
+  [settings["xvar"] || "x", 0],
+  [settings["yvar"] || "y", 1],
+];
+
 /** A head's arguments as names at their places, for the options it reads (`functionNamesOf`). */
 export const argumentNames = (head: string): NameAt[] =>
   (functionNamesOf(head)?.args ?? []).map((name, k) => [name, k]);

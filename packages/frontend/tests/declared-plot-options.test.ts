@@ -58,6 +58,8 @@ const NAMED = { Filling: "Top", FillingStyle: "Red", PlotLabels: '["a", "b"]', P
 /** An option that only shows beside another: what both calls of its probe are given. */
 const BESIDE: Readonly<Record<string, string>> = {
   ColorFunctionScaling: "ColorFunction -> Hue(x)",
+  VectorColorFunctionScaling: "VectorColorFunction -> Hue(x)",
+  StreamColorFunctionScaling: "StreamColorFunction -> Hue(x)",
   FillingStyle: "Filling -> Axis",
   MeshFunctions: "Mesh -> 3",
   MeshStyle: "Mesh -> All",
@@ -140,6 +142,7 @@ const PROBES: Readonly<Record<string, Probe>> = {
       PlotLabel: '"title"',
       PlotLegends: "Automatic",
       VectorColorFunction: "None",
+      VectorColorFunctionScaling: "False",
       VectorPoints: "5",
       VectorScaling: "Automatic",
       XLabel: '"x"',
@@ -152,8 +155,9 @@ const PROBES: Readonly<Record<string, Probe>> = {
       ColorFunction: '"Magma"',
       PlotLabel: '"title"',
       PlotLegends: "Automatic",
+      StreamColorFunction: "None",
+      StreamColorFunctionScaling: "False",
       StreamPoints: "5",
-      VectorColorFunction: "None",
       XLabel: '"x"',
       YLabel: '"y"',
     },
