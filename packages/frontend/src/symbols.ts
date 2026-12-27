@@ -1780,6 +1780,71 @@ const sphericalAttributes = (ops: readonly Json[]): Record<string, string> => {
 };
 
 /**
+ * `ContourPlot3D(f, (x, a, b), (y, c, d), (z, e, g))`: `value` is the function whose levels are drawn. An equation
+ * `f == g` is the level 0 of `f - g`; a list is a surface each.
+ */
+const contour3Attributes = (ops: readonly Json[]): Record<string, string> => {
+  const out: Record<string, string> = {};
+  if (ops[0] !== undefined) {
+    const body = plainJson(ops[0] as never) as Json;
+    const listed = headOf(body) === "List" ? opsOf(body) : undefined;
+    const functions = (listed ?? [body]).map((item) => (levelOf(item) ?? item) as Json);
+    out["value"] = epsil(listed === undefined ? functions[0]! : (["List", ...functions] as Json));
+  }
+  (["x", "y", "z"] as const).forEach((axis, k) => {
+    const { variable, range } = iterator(ops[k + 1]);
+    if (variable) out[`${axis}var`] = variable;
+    if (range) out[`${axis}-domain`] = range;
+  });
+  return out;
+};
+
+/** `Contours -> n`, that many levels evenly spaced over the function's values, or `(c1, c2, …)`, those levels. */
+const contours3Option = (value: Json): Record<string, string> => {
+  const count = realOf(value);
+  if (count !== undefined && Number.isInteger(count) && count >= 1) return { contours: String(count) };
+  const levels = numbersOf(value);
+  return levels !== undefined && levels.length > 0
+    ? { contours: JSON.stringify(levels) }
+    : unread("Contours", value, "read are a count of levels and a list of them");
+};
+
+/** `PlotPoints -> n` or `(nx, ny, nz)`: the samples along each variable of a `ContourPlot3D`. */
+const plotPointsBoxOption = (value: Json): Record<string, string> => {
+  const n = realOf(value);
+  if (n !== undefined && n >= 2) return { "plot-points": String(Math.round(n)) };
+  const sides = numbersOf(value);
+  return sides?.length === 3 && sides.every((c) => c >= 2)
+    ? { "plot-points": sides.map(Math.round).join(",") }
+    : unread("PlotPoints", value, "read are a count of at least 2, or three of them");
+};
+
+/** What `ContourPlot3D` reads: the chrome, its levels and their styles, and its grid. */
+const CONTOUR_3D_OPTIONS = {
+  PlotLabel: "label",
+  Lighting: lightingOption,
+  Axes: GRAPHICS_3D_OPTIONS.Axes,
+  ViewPoint: viewPointOption,
+  Boxed: boxedOption,
+  AxesLabel: axesLabel3,
+  BoxRatios: boxRatiosOption,
+  Contours: contours3Option,
+  // One style for every surface, or a list or tuple of them, one each in order.
+  ContourStyle: (value: Json): Record<string, string> => {
+    const each = tupleOf(value);
+    return written("contour-style")(each === undefined ? value : (["List", ...each] as Json));
+  },
+  PlotPoints: plotPointsBoxOption,
+  // The grid is uniform: it is refined by `PlotPoints` alone.
+  MaxRecursion: (value: Json): Record<string, string> =>
+    unread("MaxRecursion", value, "the grid is not refined where the surface bends; PlotPoints sets it"),
+  Mesh: (value: Json): Record<string, string> =>
+    (symOf(value) ?? strOf(value)) === "None"
+      ? {}
+      : unread("Mesh", value, "a level surface draws no mesh lines; read is None"),
+};
+
+/**
  * The figures in space that lower to `<graphics-3d-box>`: the element reads the expression it holds
  * (`value`, as a 2-D plot does) and takes these rows' attributes from it, so each option keeps the
  * name its sampling code was written in.
@@ -1814,6 +1879,13 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
     options: PARAMETRIC_3D_OPTIONS,
   },
   { head: "SphericalPlot3D", tag: "graphics-3d-box", attributes: sphericalAttributes, options: PARAMETRIC_3D_OPTIONS },
+  {
+    head: "ContourPlot3D",
+    tag: "graphics-3d-box",
+    attributes: contour3Attributes,
+    options: CONTOUR_3D_OPTIONS,
+    closed: true,
+  },
   {
     // `ComplexPlot3D(f, (z, a + b i, c + d i))`: the iterator's corners are complex, and the page takes the rectangle
     // they span as `re0,re1,im0,im1`. Heights are |f|, faces are colored by arg f, so no height key.

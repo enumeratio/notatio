@@ -52,6 +52,7 @@ export const FAMILIES = [
       "ParametricPlot3D",
       "RevolutionPlot3D",
       "SphericalPlot3D",
+      "ContourPlot3D",
       "ListPlot3D",
       "ListPointPlot3D",
       "ListLinePlot3D",
