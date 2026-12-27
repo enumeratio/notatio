@@ -612,6 +612,14 @@ const frameLabel = (value: Json): Record<string, string> => {
   return { ...(xl !== undefined && { "x-label": xl }), ...(yl !== undefined && { "y-label": yl }) };
 };
 
+/** A `RegionFunction` no margin is read from: said, not drawn. */
+const unreadRegion = (value: Json): Record<string, string> =>
+  unread(
+    "RegionFunction",
+    value,
+    "read are comparisons joined by And, Or and Not, or a Function of one, its parameters after its body: Function(y > 0, x, y)",
+  );
+
 /**
  * `RegionFunction -> pred`: the plot is drawn only where the predicate holds. It lowers to the
  * predicate's margin (`field-margin.ts`), and for a `Function` the parameters that stand for the
@@ -620,7 +628,7 @@ const frameLabel = (value: Json): Record<string, string> => {
 const regionFunction = (value: Json, head = "ContourPlot"): Record<string, string> => {
   const region = regionMarginOf(head, plainJson(value as never));
   // A third parameter is the field's value, which a region is not sampled over.
-  if (region === undefined || region.params.length > 2) return { declined: "RegionFunction" };
+  if (region === undefined || region.params.length > 2) return { ...unreadRegion(value), declined: "RegionFunction" };
   return {
     "region-function": epsil(region.margin as Json),
     ...(region.params.length > 0 && { "region-function-vars": region.params.join(",") }),
@@ -1545,8 +1553,7 @@ const surfaceColorFunction = (
  */
 const surfaceRegionFunction = (value: Json, head = "ParametricPlot3D"): Record<string, string> => {
   const region = regionMarginOf(head, plainJson(value as never));
-  if (region === undefined)
-    return unread("RegionFunction", value, "read are comparisons joined by And, Or and Not, or a Function of one");
+  if (region === undefined) return unreadRegion(value);
   return {
     "region-function": epsil(region.margin as Json),
     ...(region.params.length > 0 && { "region-function-vars": region.params.join(",") }),

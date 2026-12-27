@@ -2,6 +2,7 @@
 
 import { expect, test } from "vite-plus/test";
 import { fieldSourcesOf, levelOf, marginOf, regionMarginOf } from "../src/field-margin.ts";
+import { optionIssuesOf, plotOfText } from "../src/symbols.ts";
 
 const r2 = ["Add", ["Power", "x", 2], ["Power", "y", 2]];
 
@@ -127,4 +128,20 @@ test("a margin is positive exactly where its predicate holds", () => {
     for (const x of axis(0.0137))
       for (const y of axis(0.0291)) expect(value(margin, x, y) > 0).toBe(holds(predicate, x, y));
   }
+});
+
+// `Function(body, a, b)` binds by position; written the other way round it is said, not left empty unexplained.
+test("a field plot lowers a Function region, and reports one with its parameters first", () => {
+  const lower = (region: string) => {
+    const plot = plotOfText(`RegionPlot(x^2 + y^2 < 4, (x, -3, 3), (y, -3, 3), RegionFunction -> ${region})`)!;
+    return { settings: plot.settings, issues: optionIssuesOf(plot.json as never) };
+  };
+  for (const region of ["Function(b > 0, a, b)", "((a, b) \u21a6 b > 0)"]) {
+    const { settings, issues } = lower(region);
+    expect(settings).toMatchObject({ "region-function": "b - 0", "region-function-vars": "a,b" });
+    expect(issues).toEqual([]);
+  }
+  const { settings, issues } = lower("Function((a, b), b > 0)");
+  expect(settings["declined"]).toBe("RegionFunction");
+  expect(issues).toEqual([expect.stringContaining("its parameters after its body")]);
 });
