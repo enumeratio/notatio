@@ -248,9 +248,16 @@ export class Graphics3DBoxElement extends LitElement {
     if (this.box !== undefined) return this.box;
     const text = this.value.trim();
     if (!text) return undefined;
-    const { graphics3dOfText } = await import("@notatio/frontend/symbols");
+    const { graphics3dOfText, syntaxIssuesOf } = await import("@notatio/frontend/symbols");
     const figure = graphics3dOfText(text);
-    if (generation !== this.#generation || figure === undefined) return undefined;
+    if (generation !== this.#generation) return undefined;
+    const unread = figure === undefined ? syntaxIssuesOf(text) : [];
+    if (unread.length > 0) {
+      this.setAttribute("data-option-issues", unread.join("; "));
+      throw new Error(unread[0]);
+    }
+    this.removeAttribute("data-option-issues");
+    if (figure === undefined) return undefined;
     this.#settings = figure.settings;
     const head = Array.isArray(figure.json) ? String(figure.json[0]) : "";
     this.#head = head;

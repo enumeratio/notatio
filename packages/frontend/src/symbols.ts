@@ -21,7 +21,7 @@ import {
   slot,
 } from "@notatio/boxes";
 import { optionsOf, withOptions } from "@notatio/formats";
-import { parseExpression, serializeExpression } from "@notatio/formats/expression";
+import { describeDiagnostic, parseExpression, serializeExpression } from "@notatio/formats/expression";
 import { FRAME_HEIGHT, figureLayerOf, VALUE_FRAMES } from "./figure-frames.ts";
 import { renderBox } from "./box-render.ts";
 import { fieldSourcesOf, functionOptionOf, levelOf, regionMarginOf } from "./field-margin.ts";
@@ -1980,6 +1980,11 @@ export function planeShowOf(expr: Json): PlaneShow | undefined {
   if (layers.length === 0) return undefined;
   const rules = { options: { ...FRAME_OPTIONS, AxesLabel: axesLabel, FrameLabel: frameLabel } };
   return { layers, frame: settingsOf(lowerOptions(rules, options)) };
+}
+
+/** Why a figure's text does not read, a line for each diagnostic; empty when it parses. */
+export function syntaxIssuesOf(text: string): string[] {
+  return parseExpression(text).diagnostics.map(describeDiagnostic);
 }
 
 /**
