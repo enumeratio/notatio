@@ -197,10 +197,6 @@ export const FRONTIER: readonly FrontierEntry[] = [
     uses: 37,
   },
   {
-    head: "ContourPlot3D",
-    uses: 37,
-  },
-  {
     head: "Animate",
     uses: 34,
   },

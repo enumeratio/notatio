@@ -36,6 +36,7 @@ export const GRAPHICS_3D_HEADS: readonly string[] = [
   "ParametricPlot3D",
   "RevolutionPlot3D",
   "SphericalPlot3D",
+  "ContourPlot3D",
   "ComplexPlot3D",
   "ListPlot3D",
   "ListPointPlot3D",
@@ -49,8 +50,16 @@ export const GRAPHICS_3D_HEADS: readonly string[] = [
 /** The heads that draw a parametric surface or a space curve: each is a rewrite onto the one surface plan (`surfacePlanOf`). */
 export const PARAMETRIC_3D_HEADS: readonly string[] = ["ParametricPlot3D", "RevolutionPlot3D", "SphericalPlot3D"];
 
-/** The heads the one surface plan samples and draws (`surfacePlanOf`): `Plot3D`'s height fields, `DiscretePlot3D`'s integer grid and the parametric heads. */
-export const SURFACE_PLAN_HEADS: readonly string[] = ["Plot3D", "DiscretePlot3D", ...PARAMETRIC_3D_HEADS];
+/**
+ * The heads the one surface plan samples and draws (`surfacePlanOf`): `Plot3D`'s height fields, `DiscretePlot3D`'s
+ * integer grid, the parametric heads and `ContourPlot3D`'s level surfaces.
+ */
+export const SURFACE_PLAN_HEADS: readonly string[] = [
+  "Plot3D",
+  "DiscretePlot3D",
+  ...PARAMETRIC_3D_HEADS,
+  "ContourPlot3D",
+];
 
 const spellings = (heads: readonly string[]): string =>
   heads.flatMap((h) => [h, h.charAt(0).toLowerCase() + h.slice(1)]).join("|");

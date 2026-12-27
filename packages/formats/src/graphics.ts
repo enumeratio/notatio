@@ -98,6 +98,7 @@ export const GRAPHICS_HEADS: readonly string[] = [
   "ParametricPlot3D",
   "RevolutionPlot3D",
   "SphericalPlot3D",
+  "ContourPlot3D",
   "Graphics3D",
   "ContourPlot",
   "ListContourPlot",

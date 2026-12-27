@@ -217,6 +217,21 @@ const PROBES: Readonly<Record<string, Probe>> = {
   ParametricPlot3D: { call: "ParametricPlot3D((Cos(u), Sin(u), v), (u, 0, 1), (v, 0, 1))", options: SURFACE },
   RevolutionPlot3D: { call: "RevolutionPlot3D(t^2, (t, 0, 1))", options: SURFACE },
   SphericalPlot3D: { call: "SphericalPlot3D(1, (t, 0, Pi), (p, 0, 2*Pi))", options: SURFACE },
+  ContourPlot3D: {
+    call: "ContourPlot3D(x^2 + y^2 + z^2 - 1, (x, -1.3, 1.3), (y, -1.3, 1.3), (z, -1.3, 1.3))",
+    // The grid is not refined and no mesh lines are drawn: `MaxRecursion` and a `Mesh` other than `None` are said.
+    options: {
+      ...VIEW,
+      Axes: "False",
+      BoxRatios: "(1, 1, 3)",
+      ContourStyle: "Red",
+      Contours: "(0.5, 1)",
+      MaxRecursion: "2",
+      Mesh: "5",
+      PlotLabel: '"title"',
+      PlotPoints: "(5, 6, 7)",
+    },
+  },
   ListPointPlot3D: {
     call: "ListPointPlot3D([[1, 1, 1], [2, 2, 2], [3, 1, 2]])",
     options: {
