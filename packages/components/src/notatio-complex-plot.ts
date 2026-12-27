@@ -232,11 +232,18 @@ export class NotatioComplexPlot extends LitElement {
     let canonical: unknown;
     try {
       canonical = bindWildcards(await canonicalOf(value), this.bindings);
-    } catch {
-      if (mine === this.#compiling) this._status = `Could not parse: ${value}`;
+    } catch (error) {
+      const { syntaxIssuesOf } = await import("@notatio/frontend/symbols");
+      if (mine !== this.#compiling) return;
+      const unread = syntaxIssuesOf(value);
+      if (unread.length === 0) unread.push(error instanceof Error ? error.message : String(error));
+      this.setAttribute("data-option-issues", unread.join("; "));
+      // The first is the cause; the rest usually follow from it.
+      this._status = `Could not parse: ${unread[0]}`;
       return;
     }
     if (mine !== this.#compiling) return;
+    this.removeAttribute("data-option-issues");
     await this.#backend;
     if (mine !== this.#compiling) return;
     if (!this.#renderer) {

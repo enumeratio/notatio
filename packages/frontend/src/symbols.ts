@@ -2007,6 +2007,48 @@ export function plotOfText(text: string): { json: Json; settings: Record<string,
   return settings && { json: plain, settings };
 }
 
+/** Where a figure is drawn: the plane (`<graphics-box>`) or space (`<graphics-3d-box>`). */
+export type FigureKind = "plane" | "space";
+
+const FIGURES: Readonly<Record<FigureKind, { readonly noun: string; readonly heads: readonly string[] }>> = {
+  plane: { noun: "a plot", heads: [...PLOT_SETTINGS.map((symbol) => symbol.head), "Show"] },
+  space: { noun: "a figure in space", heads: GRAPHICS_3D_HEADS },
+};
+
+const WRITTEN_LIMIT = 24;
+
+/** `text` as a reader's line names it: a call by its head as typed (`Plott(…)`), anything else clipped. */
+function writtenOf(text: string, json: Json): string {
+  const typed = /^\s*([A-Za-z_$][\w$]*)\s*\(/.exec(text)?.[1];
+  // `Sin(x) + 1` opens with a call and is none: its head is `Add`.
+  if (typed !== undefined && typed.toLowerCase() === headOf(json)?.toLowerCase()) return `${typed}(…)`;
+  const trimmed = text.trim();
+  return trimmed.length > WRITTEN_LIMIT ? `${trimmed.slice(0, WRITTEN_LIMIT)}…` : trimmed;
+}
+
+/**
+ * Why a figure's element of `kind` draws nothing from `text`: each diagnostic when it does not parse, else that
+ * it is no figure of that kind, then the heads that are. Empty when the element draws it.
+ */
+export function figureIssuesOf(text: string, kind: FigureKind): string[] {
+  const syntax = syntaxIssuesOf(text);
+  if (syntax.length > 0) return syntax;
+  if ((kind === "plane" ? plotOfText : graphics3dOfText)(text) !== undefined) return [];
+  const { noun, heads } = FIGURES[kind];
+  const plain = plainJson(parseExpression(text).json as never) as Json;
+  // A `Show` is of the plane only when each of its layers is.
+  const layer =
+    kind === "plane" && headOf(plain) === "Show"
+      ? optionsOf(plain).ops.find((op) => !PLANE_LAYER_HEADS.includes(headOf(op) ?? ""))
+      : undefined;
+  return layer === undefined
+    ? [`${writtenOf(text, plain)} is not ${noun}`, `${noun} is one of ${heads.join(", ")}`]
+    : [
+        `${writtenOf(epsil(layer), layer)} is not a layer of a Show`,
+        `a layer is one of ${PLANE_LAYER_HEADS.join(", ")}`,
+      ];
+}
+
 /** A head's options lowered, the two `ViewPoint` replaced said where a figure in space is given them. */
 function lowerSettings(symbol: VisualSymbol, options: Readonly<Record<string, Json>>): ReturnType<typeof lowerOptions> {
   const retired =
