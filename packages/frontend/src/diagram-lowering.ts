@@ -5,7 +5,15 @@
 // that is the page clock's (`phase`), not a different box.
 
 import type { Box } from "@notatio/boxes";
-import { dendrogramBox, graphOf, graphPlotBox, layeredGraphPlotBox, treeNodeOf, treePlotBox } from "./graph.ts";
+import {
+  dendrogramBox,
+  graphOf,
+  graphPlotBox,
+  layeredGraphPlotBox,
+  problemBox,
+  treeNodeOf,
+  treePlotBox,
+} from "./graph.ts";
 import { torusSquareBox } from "./torussquare.ts";
 
 /** The heads whose figures are diagram `GraphicsBox`es, drawn by `<graphics-box>`. */
@@ -48,15 +56,23 @@ export const followsClock = (settings: DiagramSettings): boolean =>
  */
 export function diagramBoxOf(settings: DiagramSettings, phase = 0): Box | undefined {
   const title = settings["label"] || undefined;
+  const vertexLabels = settings["vertex-labels"] !== "false";
+  const problem = settings["graph-problem"];
   switch (settings["layout"]) {
     case "tree":
       return treePlotBox(treeNodeOf(jsonOf(settings["data"])), { title });
     case "dendrogram":
       return dendrogramBox(treeNodeOf(jsonOf(settings["data"])), { title });
     case "graph":
-      return graphPlotBox(graphOf(jsonOf(settings["data"])), { title, directed: truthy(settings["directed"]) });
+      if (problem) return problemBox("graph plot", problem);
+      return graphPlotBox(graphOf(jsonOf(settings["data"])), {
+        title,
+        directed: truthy(settings["directed"]),
+        vertexLabels,
+      });
     case "layered":
-      return layeredGraphPlotBox(graphOf(jsonOf(settings["data"])), { title });
+      if (problem) return problemBox("layered graph plot", problem);
+      return layeredGraphPlotBox(graphOf(jsonOf(settings["data"])), { title, vertexLabels });
     case "torus":
       return torusSquareBox(Math.round(Number(settings["p"])) || 1, Math.round(Number(settings["q"])) || 1, {
         phase: pinnedPhase(settings) ?? (followsClock(settings) ? phase : undefined),

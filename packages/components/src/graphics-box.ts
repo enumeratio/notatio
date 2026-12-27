@@ -28,6 +28,7 @@ import {
   nearestLatticePoint,
   orbited,
   paddingName,
+  flattenShow,
   holdsPlot,
   paint,
   plainJson,
@@ -381,9 +382,10 @@ export class GraphicsBoxElement extends LitElement {
       this._status = this.value.trim() ? "Not a Show(…) expression." : "";
       return;
     }
-    this.#source = json;
-    prefetchLayers(json);
-    this.#writes = writesOf(json);
+    const source = flattenShow(json);
+    this.#source = source;
+    prefetchLayers(source);
+    this.#writes = writesOf(source);
     const options = splitOptions(json, declared("Show")).options;
     const attributes: [string, string][] = [
       ["Selection", this.selection],

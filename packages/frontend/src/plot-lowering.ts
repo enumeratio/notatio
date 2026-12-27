@@ -128,7 +128,7 @@ export const PLANE_LAYER_HEADS: readonly string[] = [
   "ListLogLogPlot",
 ];
 // A `Show` is of the plane when its first layer is; its other layers are a figure's (tiles, diagrams).
-const PLANE_SHOW = new RegExp(`^\\s*Show\\s*\\(\\s*(?:${PLANE_LAYER_HEADS.join("|")})\\s*\\(`);
+const PLANE_SHOW = new RegExp(`^\\s*Show\\s*\\(\\s*(?:\\[\\s*)*(?:${PLANE_LAYER_HEADS.join("|")})\\s*\\(`);
 
 /** Whether `value` is a `Show` of plots and graphics, drawn in one plot frame. */
 export const holdsPlaneShow = (value: string | undefined): boolean => PLANE_SHOW.test(value ?? "");
