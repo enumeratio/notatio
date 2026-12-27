@@ -473,10 +473,6 @@ export const FRONTIER: readonly FrontierEntry[] = [
     uses: 17,
   },
   {
-    head: "Ball",
-    uses: 16,
-  },
-  {
     head: "CurrentValue",
     uses: 16,
   },
@@ -638,10 +634,6 @@ export const FRONTIER: readonly FrontierEntry[] = [
   },
   {
     head: "Coefficient",
-    uses: 11,
-  },
-  {
-    head: "Ellipsoid",
     uses: 11,
   },
   {
