@@ -38,7 +38,7 @@ const tagByName = new Map([
 const RENDER_CHECKS: Readonly<Record<string, (el: Locator) => Promise<void>>> = {
   "notatio-collection-table": async (el) => {
     // A table asks the kernel for rows once it is near the viewport, and a story's hash link can
-    // land short of it, so each try scrolls to it first. Measured on dell-arcade at load 6: rows
+    // land short of it, so each try scrolls to it first. Measured on a busy build machine: rows
     // 12-30 s after the card is visible (the kernel declares its libraries first), and 31-50 s for
     // SymmetricGroup(20), SymmetricGroup(25) and Permutations(25), whose rows past 2^53 are
     // interpreted at about 0.12 s each. This is the most the test's own 180 s leaves after the

@@ -14,8 +14,8 @@
 // place first. Either way the file written is exactly what a full run writes.
 
 import { readFileSync, readdirSync } from "node:fs";
-import { homedir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { CARRIERS, MAPS } from "@notatio/combinatorics";
 import { writeFormatted } from "@notatio/entry/node";
@@ -36,7 +36,7 @@ import { assemble, parseHeads, parseRename, renamed, selected } from "./findstat
 
 const { values } = parseArgs({
   options: {
-    crawl: { type: "string", default: join(homedir(), "Playground/@enumeratio/findstat-crawl") },
+    crawl: { type: "string", default: fileURLToPath(new URL("../../../../findstat-crawl", import.meta.url)) },
     heads: { type: "string", multiple: true, default: [] },
     rename: { type: "string", multiple: true, default: [] },
     profile: { type: "boolean", default: false },

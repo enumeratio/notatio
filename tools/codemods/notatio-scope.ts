@@ -10,7 +10,7 @@
 //   string (`@enumeratio/${name}`, `"@enumeratio/"`), `@enumeratio/*` and `@enumeratio/…`, the
 //   regex form `@enumeratio\/`, a quoted `"@enumeratio"`, `` `@enumeratio` `` and
 //   `node_modules/@enumeratio`.
-// Leaves: paths under `Playground/@enumeratio/` (the local folder), names it doesn't list (old
+// Leaves: paths under the local parent folder, names it doesn't list (old
 // packages named in comments), and the word enumeratio anywhere else. A package a branch adds
 // under the old scope is not in the list: rename it by hand.
 //

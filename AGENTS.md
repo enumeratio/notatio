@@ -91,8 +91,8 @@ so a page reads the same on GitHub and on the site.
   signed off before posting; batch related asks. Post an issue alone first only when the work may
   be rejected or needs the maintainer's design call. The PR checklist is on the wiki's
   [Contributing](https://github.com/enumeratio/notatio/wiki/Contributing#upstreaming-to-compute-engine).
-- `~/Playground/@enumeratio/compute-engine` is the local compute-engine branch: it holds only
-  commits for PRs we've sent that aren't merged yet.
+- The compute-engine checkout beside this repo (`../compute-engine`) holds only commits for PRs
+  we've sent that aren't merged yet.
 - A patch's reference entries live in `packages/reference/entries/` and never go upstream. See
   [its README](packages/ce-patches/README.md).
 

@@ -49,7 +49,7 @@ than on the native head.
 links the issue.
 
 **Sending one upstream.** Issue first, then the PR, as `enumeratio`. The PRs are built in a
-compute-engine checkout beside this repo, `~/Playground/@enumeratio/compute-engine`, with the
+compute-engine checkout beside this repo (`../compute-engine`), with the
 `enumeratio` fork as its push remote; its branches hold only PRs we've sent that aren't
 merged. What a PR needs to land as sent is on the wiki's
 [Contributing](https://github.com/enumeratio/notatio/wiki/Contributing#upstreaming-to-compute-engine).
