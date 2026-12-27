@@ -221,10 +221,15 @@ export class PlotView {
   async recompute(): Promise<void> {
     const generation = ++this.#generation;
     const text = this.host.value.trim();
-    const { plotOfText, planeShowOf, optionIssuesOf } = await import("@notatio/frontend/symbols");
+    const { plotOfText, planeShowOf, optionIssuesOf, syntaxIssuesOf } = await import("@notatio/frontend/symbols");
     const plot = plotOfText(text);
     if (generation !== this.#generation) return;
-    if (plot === undefined) return this.#clear();
+    if (plot === undefined) {
+      const unread = text ? syntaxIssuesOf(text) : [];
+      this.#reportIssues(unread);
+      // The first is the cause; the rest usually follow from it.
+      return unread.length > 0 ? this.#say({ unread: unread[0]! }) : this.#clear();
+    }
     const { json: plain, settings } = plot;
     if (text !== this.#text) {
       this.#window = undefined;
@@ -233,11 +238,7 @@ export class PlotView {
     this.#text = text;
     this.#settings = settings;
     // An option the lowering could not read is said, not silently dropped.
-    const issues = optionIssuesOf(plain);
-    if (issues.length > 0) {
-      log("option not read", issues);
-      this.host.setAttribute("data-option-issues", issues.join("; "));
-    } else this.host.removeAttribute("data-option-issues");
+    this.#reportIssues(optionIssuesOf(plain));
     this.#reset();
     if (settings["layout"] !== undefined) return this.#diagramize(settings);
     const head = Array.isArray(plain) ? plain[0] : undefined;
@@ -259,6 +260,14 @@ export class PlotView {
       log("could not plot", text, error);
       if (generation === this.#generation) this.#clear();
     }
+  }
+
+  /** What could not be read, on the host for a reader or a test to find. */
+  #reportIssues(issues: readonly string[]): void {
+    if (issues.length > 0) {
+      log("not read", issues);
+      this.host.setAttribute("data-option-issues", issues.join("; "));
+    } else this.host.removeAttribute("data-option-issues");
   }
 
   /** A chart of data: lowered whole, so nothing is sampled and the pointer reads nothing out. */
@@ -411,17 +420,19 @@ export class PlotView {
   }
 
   /**
-   * Say why nothing is drawn: a symbol that is neither the plot variable nor bound would sample to
-   * nothing, and an item neither compiled nor interpreted has no samples.
+   * Say why nothing is drawn: the text does not parse, a symbol that is neither the plot variable nor
+   * bound would sample to nothing, or an item neither compiled nor interpreted has no samples.
    */
-  #say(why: { readonly unbound: string[] } | { readonly failed: string }): void {
+  #say(why: { readonly unbound: string[] } | { readonly failed: string } | { readonly unread: string }): void {
     this.#clear();
     const escape = (text: string): string =>
       text.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!);
     this.#svg =
-      "unbound" in why
-        ? `<span class="graphics-box-unbound" role="status">Nothing to plot: ${why.unbound.map((u) => `<code>${u.replace(/[^\w$]/g, "")}</code>`).join(", ")} ${why.unbound.length > 1 ? "have" : "has"} no value.</span>`
-        : `<span class="graphics-box-unbound" role="status">Could not draw this plot: ${escape(why.failed)}</span>`;
+      "unread" in why
+        ? `<span class="graphics-box-unbound" role="status">Nothing to plot: ${escape(why.unread)}</span>`
+        : "unbound" in why
+          ? `<span class="graphics-box-unbound" role="status">Nothing to plot: ${why.unbound.map((u) => `<code>${u.replace(/[^\w$]/g, "")}</code>`).join(", ")} ${why.unbound.length > 1 ? "have" : "has"} no value.</span>`
+          : `<span class="graphics-box-unbound" role="status">Could not draw this plot: ${escape(why.failed)}</span>`;
     this.host.requestUpdate();
   }
 

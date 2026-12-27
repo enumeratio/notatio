@@ -14,6 +14,7 @@
 import { ComputeEngine as Engine } from "@cortex-js/compute-engine";
 import {
   type ComputeEngine,
+  epsilDiagnosticMessage,
   type MathJsonExpression,
   parseEpsil,
   resolveLibraryNames,
@@ -76,7 +77,11 @@ export interface ParseExpressionResult {
 }
 
 export interface ExpressionDiagnostic {
+  /** compute-engine's code and its arguments, or a sentence of our own. */
   message: string;
+  /** The code alone, and compute-engine's sentence for it; absent from our own complaints. */
+  code?: string;
+  sentence?: string;
   /** Offsets into the source, `[start, end)`; absent for a whole-input complaint. */
   range?: [number, number];
 }
@@ -239,7 +244,12 @@ export function parseExpression(src: string, options?: ParseExpressionOptions): 
   rulesInCalls(json, options?.optionsOf);
   const found: ExpressionDiagnostic[] = diagnostics
     .filter((d) => d.severity === "error")
-    .map((d) => ({ message: diagText(d.message), ...(d.range ? { range: [d.range[0], d.range[1]] } : {}) }));
+    .map((d) => ({
+      message: diagText(d.message),
+      code: Array.isArray(d.message) ? String(d.message[0]) : String(d.message),
+      sentence: epsilDiagnosticMessage(d),
+      ...(d.range ? { range: [d.range[0], d.range[1]] } : {}),
+    }));
   const allowed = new Set(options?.allow);
   // A `Cell`'s input is a cell, and a cell may be one `:=` binding (`Cell(a := 5)`).
   const cellBindings = new Set<unknown>();
@@ -264,6 +274,12 @@ export function parseExpression(src: string, options?: ParseExpressionOptions): 
     }
   });
   return { json, wildcards: collectWildcards(json), errors: found.map((d) => d.message), diagnostics: found };
+}
+
+/** A diagnostic as a reader's line: its code, what it says, and where it starts (from 1, as a cell's hint counts). */
+export function describeDiagnostic({ message, code, sentence, range }: ExpressionDiagnostic): string {
+  const said = code === undefined ? message : `${code}: ${sentence}`;
+  return range ? `${said} (at ${range[0] + 1})` : said;
 }
 
 /** `json` with each `Rule` as the `KeyValuePair` Epsil spells `->`, the inverse of `rulesInCalls`. */
