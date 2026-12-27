@@ -7,12 +7,14 @@
 import { LATEX_DICTIONARY } from "@cortex-js/compute-engine";
 import { combineNotation } from "@notatio/boxes";
 import { toInputForm } from "@notatio/engine";
+import { rulesInCalls } from "@notatio/formats/expression";
 import { loadReferenceData, PACKAGES } from "@notatio/reference/node";
 import { expect, test } from "vite-plus/test";
 import { declaredEngine, packageNotations } from "../../reference/scripts/engines.ts";
 import { readCardinalityByType } from "../src/conventional-latex.ts";
 import { displayLatexSyntax } from "../src/display.ts";
 import { AS_TYPED, typedLatex } from "../src/latex.ts";
+import { libraryOptionsOf } from "../src/library-options.ts";
 
 const { heads } = loadReferenceData(PACKAGES);
 const notation = combineNotation(await packageNotations());
@@ -22,8 +24,13 @@ readCardinalityByType(ce);
 ce.declare("cardSet", "set<integer>");
 ce.declare("cardList", "list<integer>");
 
-/** What the editor shows for `json`, read back the way a cell reads it, as InputForm. */
-const asTyped = (json: unknown): string | undefined => printed(ce.parse(typedLatex(ce, json), AS_TYPED).json);
+/** What the editor shows for `json`, read back the way a cell reads it, as InputForm: a cell reads
+ *  `\to` as `To`, then makes it the `Rule` of an option the head declares (`readSource`). */
+const asTyped = (json: unknown): string | undefined => {
+  const read = structuredClone(ce.parse(typedLatex(ce, json), AS_TYPED).json);
+  rulesInCalls(read, libraryOptionsOf);
+  return printed(read);
+};
 
 const printed = (json: unknown): string | undefined => {
   try {
