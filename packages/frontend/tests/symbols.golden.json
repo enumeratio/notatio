@@ -1198,7 +1198,7 @@
     },
     "markup": "<dynamic-module-box><slider-box name=\"k\" min=\"0\" max=\"5\" appearance=\"Labeled\"></slider-box></dynamic-module-box>"
   },
-  "Labeled(Show(LatticeTiles(QuadraticIntegers(_d), ColorRules -> [IsPrime -> Teal]), Selection -> _s), StringTemplate(\"d = {_d}\"), Bottom, Variables -> [_d -> -5, _s -> []])": {
+  "Labeled(Show(LatticeTiles(QuadraticIntegers(_d), ColorRules -> [IsPrime -> Teal]), Selection -> _s), StringTemplate(\"d = \\{_d\\}\"), Bottom, Variables -> [_d -> -5, _s -> []])": {
     "rendering": {
       "tag": "grid-box",
       "attributes": {

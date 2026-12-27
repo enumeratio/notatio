@@ -23,3 +23,8 @@ test("Series of Zeta(x) at 1 expands through the library, with the Stieltjes con
 test("a head the library has no derivative for stays an Apply of Derivative, as before the extension", () => {
   expect(evaluated(["D", ["AGM", 1, "x"], "x"]).operator).toBe("Apply");
 });
+
+test("a derivative's calls are the patched heads, not the library's own", () => {
+  const derivative = evaluated(["D", ["LerchPhi", "x", 2, 3], "x"]);
+  expect(JSON.stringify(derivative.json)).not.toContain("Module");
+});

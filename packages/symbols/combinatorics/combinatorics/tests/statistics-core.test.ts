@@ -27,8 +27,7 @@ import { core, cycles, headUsage, tower } from "../src/statistics/core.ts";
  * `IndexOf` entered with the set-partition arc chains, which look up the arc leaving an element.
  * `Binomial` entered with the finite differences of the interpolating polynomial and the dual immaculate column sum.
  * `NotEqual` entered with the same polynomial's degree and the nonzero steps of an arithmetic progression.
- * `Ordering` entered with SingletonRefinementCount, which sorts partition codes to merge equal ones.
- * `Sort` entered with SocleQuotientInjectiveDimension, which materializes its socle list (`Sort(Map(…))`) before indexing it.
+ * `Sort` entered with SingletonRefinementCount, which sorts partition codes (each key carries its position) to merge equal ones.
  */
 const CORE = [
   "Abs",
@@ -42,7 +41,6 @@ const CORE = [
   "Determinant",
   "Divide",
   // The poset Moebius rows are seeded with a placeholder row and drop it after.
-  "Drop",
   "Equal",
   // The permutations of the vertices by rank 0 .. n! - 1 (`lexUnrank`): the digits of a rank are its quotients by (n - j)!.
   "Factorial",
@@ -76,7 +74,6 @@ const CORE = [
   "Negate",
   "NotEqual",
   "Or",
-  "Ordering",
   "Power",
   "Product",
   "Range",

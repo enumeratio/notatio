@@ -23,6 +23,6 @@ erfc-x-2-erfc-x-applied-symbolically
 frac-d-dx-erfc-x-frac-2-sqrt-pi-e-x-2			
 an-exact-integer-argument-is-left-unevaluated	enumeratio_ball(erfc, 1)	0.1572992070502851306587793649173907407039330020336970915400621021652827459039891	
 far-in-the-tail-erfc-keeps-full-relative	enumeratio_ball(erfc, enumeratio_decimal("9.5"))	3.769214485654879941677087321047321969620893083489005913193371528653365055154255e-41	
-whereas-1-erf-9-5-cancels-to-exactly-0-in	(1 - enumeratio_ball(erf, enumeratio_decimal("9.5")))	3.769214485654879941677087321047321970353429664293302593626817329878091278355173e-41	
+whereas-1-erf-9-5-cancels-to-exactly-0-in	(1 - enumeratio_ball(erf, enumeratio_decimal("9.5")))	3.769214485654879941677087321047321970353429664293302593626817329878091278355173e-41	disagree
 erfc-complexinfinity-is-indeterminate-inheriting			
 the-gaussian-tail-shrinks-fast-only-about-7	enumeratio_ball(erfc, enumeratio_decimal("3.5"))	7.430983723414127455236837560956357206600921727974625911095699435000395905293932e-7	

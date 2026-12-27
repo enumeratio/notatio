@@ -18,4 +18,4 @@ matrixfunction-function	Matrix([[Rational(1, 2), 0], [0, Rational(1, 2)]]).analy
 hypergeometric2f1regularized-1-1-1-0	N(hyper([1, 1], [1], 0) / gamma(1))	1.00000000000000	
 hypergeometric2f1regularized-1-over-2-1-1-over-2	N(hyper([Rational(1, 2), 1], [Rational(1, 2)], Symbol("x")) / gamma(Rational(1, 2)))	0.564189583547756*hyper((1,), (), x)	
 stays-finite-at-a-nonpositive-integer-lower	N(N(hyper([1, 1], [-1], 0.3) / gamma(-1)), 30)	0	disagree
-z-ge-1-stays-symbolic-no-continuation-past-the	N(hyper([1, 1], [2], 1.5) / gamma(2))	0.462098120373297 - 2.0943951023932*I	disagree
+z-ge-1-stays-symbolic-no-continuation-past-the	N(hyper([1, 1], [2], 1.5) / gamma(2))	0.462098120373297 - 2.0943951023932*I	

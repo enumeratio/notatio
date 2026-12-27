@@ -1829,9 +1829,9 @@
       "start": 4
     },
     "glyph": "set-composition",
-    "columns": ["LargestBlock", "LastBlockSize", "SmallestBlock"],
+    "columns": ["LargestBlock", "LastBlockSize", "SetCompositionOccurrencesOf132", "SmallestBlock"],
     "derived": true,
-    "statistics": 3
+    "statistics": 4
   },
   "SetPartitions": {
     "expr": "SetPartitions(4)",

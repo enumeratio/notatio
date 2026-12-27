@@ -112,7 +112,7 @@ function walk(node: unknown, visit: (n: unknown) => void): void {
 
 /** A named wildcard is a symbol `_name` (CE's pattern hole); bare `_`/`__` skipped. */
 const wildcardName = (sym: string | undefined): string | undefined =>
-  sym && /^_[A-Za-z][A-Za-z0-9]*$/.test(sym) ? sym : undefined;
+  sym && /^_\p{L}[\p{L}\p{M}\p{N}]*$/u.test(sym) ? sym : undefined;
 
 /** The named wildcards in a parsed expression, deduplicated in first-seen order. */
 export function collectWildcards(json: MathJsonExpression): string[] {

@@ -8,7 +8,8 @@ import { readFileSync } from "node:fs";
 import { collectMessages } from "@notatio/engine";
 import { bareEngine } from "@notatio/engine/testing";
 import { expect, test } from "vite-plus/test";
-import { epsilKernelOn } from "../../collections/src/families/epsil.ts";
+import { COMPILED_FAMILIES } from "../../collections/src/families/compiled-families.generated.js";
+import { epsilKernelOn, familyHash } from "../../collections/src/families/epsil.ts";
 import { declareCombinatorics } from "../../src/index.ts";
 import { rootedUnlabeledTrees, unlabeledFreeTrees } from "../src/families/unlabeled-tree-classes.ts";
 
@@ -419,4 +420,15 @@ test("a call walks a step a node and answers; iterating the whole family is gate
     "RootedUnlabeledTree",
     ["List", 0, ...Array.from({ length: 29 }, () => expect.any(Number))],
   ]);
+});
+
+// Membership is compiled code with Boolean arms, a number only where it declines: compute-engine 0.224 compiles
+// that join, and the build's check against the interpreter leaves it compiled.
+test("membership is compiled, not interpreted", () => {
+  for (const family of [rootedUnlabeledTrees, unlabeledFreeTrees]) {
+    const entry = COMPILED_FAMILIES[family.head];
+    expect(entry?.hash, family.head).toBe(familyHash(family));
+    expect(entry?.valid, family.head).toBeDefined();
+    expect(entry?.interpreted ?? [], family.head).not.toContain("valid");
+  }
 });

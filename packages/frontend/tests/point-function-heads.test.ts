@@ -57,12 +57,12 @@ test("ColorFunctionScaling -> False gives a list's function its own indices", ()
   expect(colors.slice(0, 3)).toEqual(["#ff0000", "#00ffff", "#ff0000"]);
 });
 
-test("scattered points give a list's functions their data coordinates, not bin indices", () => {
+test("scattered points give a list's functions their data coordinates, not indices", () => {
   const points =
     "[[10, 0, 1], [12, 0, 2], [14, 0, 1], [10, 1, 2], [12, 1, 4], [14, 1, 2], [10, 2, 1], [12, 2, 2], [14, 2, 1]]";
-  // Hue(x/100) at x in 10..14 is an orange to yellow-green; at a bin index (0..2) it would be red.
+  // Hue(x/100) at x in 10..14 is an orange to yellow-green; at an index (0..2) it would be red.
   const colors = markOptions(
-    `ListPlot3D(${points}, PlotPoints -> 3, ColorFunction -> Hue(x/100), ColorFunctionScaling -> False)`,
+    `ListPlot3D(${points}, ColorFunction -> Hue(x/100), ColorFunctionScaling -> False)`,
     "Polygon3DBox",
   )["FaceColors"] as string[];
   expect(colors.length).toBeGreaterThan(0);

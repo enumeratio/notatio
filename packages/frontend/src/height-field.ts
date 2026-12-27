@@ -30,6 +30,7 @@ import {
 import { MESH_LINE_OPACITY } from "./graphics-3d-frame.ts";
 import { type GraphicsLook, pixels } from "./directives.ts";
 import type { Vertex3 } from "./mesh.ts";
+import { curveCrossesCell } from "./surface-exclusions.ts";
 
 /** What a height field is drawn from. */
 export interface HeightField {
@@ -53,6 +54,8 @@ export interface HeightField {
   readonly meshShading?: Shading | undefined;
   /** `Exclusions`: each excluded curve's function at a node's point; a cell the curve crosses is left out. */
   readonly exclusions?: ((p: Vertex3) => readonly number[]) | undefined;
+  /** `Exclusions -> Automatic`: whether the cell whose first corner is node `(i, j)` is left out. */
+  readonly cellOut?: ((i: number, j: number) => boolean) | undefined;
   /** `ClippingStyle`: draw a flat cap where a face was cut at the `PlotRange`. */
   readonly caps?: boolean | undefined;
   /** `Filling`: the height of the plane the surface's boundary is walled down to. */
@@ -118,15 +121,9 @@ export function heightFieldParts(field: HeightField): HeightFieldParts {
   for (let j = 0; j < ny - 1; j++)
     for (let i = 0; i < nx - 1; i++) {
       const corners = [j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i];
-      if (corners.some((n) => !finite(grid[n]!))) continue;
+      if (corners.some((n) => !finite(grid[n]!)) || field.cellOut?.(i, j)) continue;
       // A cell an excluded curve crosses has its corners on both sides of it, or on it.
-      if (
-        crossed?.[corners[0]!]?.some((_, e) => {
-          const at = corners.map((n) => crossed[n]![e]!);
-          return at.every(Number.isFinite) && Math.min(...at) <= 0 && Math.max(...at) >= 0;
-        })
-      )
-        continue;
+      if (crossed?.[corners[0]!]?.some((_, e) => curveCrossesCell(corners.map((n) => crossed[n]![e]!)))) continue;
       present[j * (nx - 1) + i] = 1;
       if (explicit)
         cells.push({ ids: corners, points: corners.map((n) => grid[n]!), values: corners.map((n) => values[n]![0]!) });

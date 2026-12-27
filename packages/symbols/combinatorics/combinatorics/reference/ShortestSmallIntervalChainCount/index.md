@@ -19,5 +19,5 @@ signatures:
 
 - Defined over `Poset` as an expression in `_x`, evaluated by compute-engine — the definition IS the implementation.
 - Takes a `Poset` and nothing else — it reads values against their positions, or walks the orbits, so it needs the bijection. Applying it to a bare list is a type error, not a wrong answer.
-- Defined where `IsLattice(Poset(_x)) && Length(_x) >= 1` holds; elsewhere the call stays unevaluated.
+- Defined where `IsLattice(Poset(_x)) and Length(_x) >= 1` holds; elsewhere the call stays unevaluated.
 - FindStat's St001719. A step from e to j > e is allowed when the upper covers of e below j have join j. Counted by a fold from the top over the elements. Defined on a lattice with at least one element; FindStat has no row for the poset with no elements.

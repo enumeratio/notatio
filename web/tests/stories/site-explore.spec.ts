@@ -115,13 +115,15 @@ test.describe("special functions", () => {
     // Phi(z, s, a) over s in [2, 5], a in [0.35, 3]. At z = 0 the sheet is a^-s, whose maximum on
     // the box is at s = 5, a = 0.35: 0.35^-5 = 190.397, the top z label.
     const manipulate = page.locator("notatio-manipulate").first();
-    const labels = manipulate.locator("svg[aria-label='surface plot'] text");
+    const labels = manipulate.locator("svg.graphics-3d-box-over text");
     const slider = manipulate.locator("input[type=range]");
     await expect(slider).toHaveValue("0");
     await expect(labels.filter({ hasText: /^190\.4$/ }).first()).toBeVisible();
-    // z = 0.95: Phi(0.95, 5, 0.35) = 190.62419 (mpmath), 0.95 / 1.35^5 more than a^-s.
-    await slider.fill("0.95");
-    await expect(labels.filter({ hasText: /^190\.6/ }).first()).toBeVisible();
+    // z = 0.2: Phi(0.2, 5, 0.35) = 190.44204 (mpmath), 0.2 / 1.35^5 more than a^-s. The shader sums z^n
+    // terms until z^2n < 1e-30, one cpow per term and pixel, so a dial near 1 (0.95 needs about 670 terms)
+    // freezes a software WebGL page for minutes; 0.2 needs about 22 and redraws in seconds.
+    await slider.fill("0.2");
+    await expect(labels.filter({ hasText: /^190\.44$/ }).first()).toBeVisible();
     // Back to z = 0 and the opening picture returns.
     await slider.fill("0");
     await expect(labels.filter({ hasText: /^190\.4$/ }).first()).toBeVisible();

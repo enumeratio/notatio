@@ -1,5 +1,5 @@
 import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
-import { widenSignatureKeepingNative, wrapOperator } from "@notatio/engine";
+import { isOptionList, ruleOf, widenSignatureKeepingNative, wrapOperator } from "@notatio/engine";
 
 // Graphics as *values*: an `Image` head, and a `Rasterize` that makes one.
 //
@@ -232,15 +232,16 @@ export { GRAPHICS_OPTIONS } from "./graphics-options.ts";
 /**
  * The engine's own `Histogram(data, bins)` computes the bins and rejects a lone argument at
  * the signature. Wolfram's one-argument `Histogram[data]` is the picture; widen the slot so it
- * holds, and hand two arguments straight back to the native handler. The signature otherwise
- * mirrors the engine's, so nothing else changes.
+ * holds, and hand a call with bins straight back to the native handler. Trailing options are
+ * `Rule`s, which the signature admits since compute-engine types a `Rule` as `expression<Rule>`.
+ * The signature otherwise mirrors the engine's, so nothing else changes.
  */
 export function declareHistogram(ce: ComputeEngine): void {
-  widenSignatureKeepingNative(ce, "Histogram", "(collection<any>, (list<number> | number)?) -> any");
+  widenSignatureKeepingNative(ce, "Histogram", "(collection<any>, (list<number> | number | expression<Rule>)*) -> any");
   wrapOperator(
     ce,
     ["Histogram", [1]],
-    (ops) => ops.length === 1,
+    (ops) => ops.slice(1).every((op) => ruleOf(op.json) !== undefined || isOptionList(op.json)),
     () => () => undefined,
   );
 }

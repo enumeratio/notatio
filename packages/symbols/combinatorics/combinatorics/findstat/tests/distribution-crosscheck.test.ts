@@ -12,8 +12,8 @@
 // (the oracle's `DIVERGENCE_KINDS`; `unclassified` while it is a judgment call), so the run fails
 // only when the set of disagreements changes. Graphs, compared object by object, are in `graph-crosscheck.test.ts`. Regenerate with UPDATE_FINDSTAT_DISTRIBUTIONS=1.
 
-import { expect, test } from "vite-plus/test";
-import { DEEP, REPRESENTATIVE, expectPinned, sweep, updateGolden } from "./crosscheck-sweep.ts";
+import { describe, expect, test } from "vite-plus/test";
+import { DEEP, LEVELLED_SIGNATURES, REPRESENTATIVE, expectPinned, sweep, updateGolden } from "./crosscheck-sweep.ts";
 
 test("a handful of statistics agree with FindStat's distributions, or are pinned", () => {
   const report = sweep(REPRESENTATIVE);
@@ -26,20 +26,27 @@ test("a handful of statistics agree with FindStat's distributions, or are pinned
   expectPinned(report, REPRESENTATIVE);
 });
 
-test.skipIf(!DEEP)(
+// One test per statistic: with the whole crawl each takes its own time, and a failure names the statistic.
+describe.skipIf(!DEEP)(
   "every adopted statistic (graphs: see graph-crosscheck.test.ts) against FindStat's distributions, as far as the pairs cover",
   () => {
     // Without FINDSTAT_CRAWL this is the snapshot's sizes (n <= 3); with it, every size up to DEEP_SIZE (6).
-    const report = sweep(undefined, false);
-    expect(report.compared.length).toBeGreaterThan(0);
-    console.info(
-      `findstat distributions: ${report.compared.length} compared, ${Object.keys(report.disagreements).length} disagree, ${report.skipped.length} skipped`,
-    );
-    if (process.env.UPDATE_FINDSTAT_DISTRIBUTIONS === "1") {
-      updateGolden(report);
-      return;
-    }
-    expectPinned(report);
+    let compared = 0;
+    test.each(LEVELLED_SIGNATURES)("%s", (signature) => {
+      const report = sweep([signature], false);
+      compared += report.compared.length;
+      console.info(
+        `findstat distributions ${signature}: ${report.compared.length} compared, ${Object.keys(report.disagreements).length} disagree, ${report.skipped.length} skipped`,
+      );
+      if (process.env.UPDATE_FINDSTAT_DISTRIBUTIONS === "1") {
+        updateGolden(report);
+        return;
+      }
+      expectPinned(report, [signature]);
+    });
+    test("some size is compared", () => {
+      expect(compared).toBeGreaterThan(0);
+    });
   },
 );
 

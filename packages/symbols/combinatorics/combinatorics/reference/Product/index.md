@@ -21,6 +21,13 @@ signatures:
     library: enumeratio-evaluation
     type: (any, tuple*) -> number
     overrides: compute-engine
+  - call: Product(finset)
+    description: the product of the members of a [[Finset]], 1 for the empty one.
+    library: enumeratio-combinatorics
+    type: (any, tuple*) -> number
+    overrides: compute-engine
+    on:
+      - Finset
 seeAlso:
   - Length
 names:

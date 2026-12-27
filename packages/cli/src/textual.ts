@@ -3,12 +3,14 @@
 // The Node host prefers an inline image where the terminal has one; this is what
 // stands in where it does not, and what the control strip draws under itself.
 
+import { createIntervalRuntime } from "@cortex-js/compute-engine/interval";
 import { createJavaScriptRuntime } from "@cortex-js/compute-engine/runtime";
 import { type Box, notationOf } from "@notatio/boxes";
 import * as analytic from "@notatio/analytic";
 import {
   analyticScopeOf,
   CURVE_SPEC,
+  INTERVAL_SPEC,
   curvesOf,
   type FigurePlan,
   figurePlanOf,
@@ -61,14 +63,18 @@ const marksOf = (written: string): Primitive[] | undefined => {
  * A figure's sources compiled by the session's engine; an item with no code is substituted and
  * evaluated. Undefined when a source does not parse.
  */
-function loadedOf(session: Session, plan: Pick<FigurePlan, "sources">): LoadedPlot[] | undefined {
+function loadedOf(
+  session: Session,
+  plan: Pick<FigurePlan, "sources"> & { readonly interval?: boolean },
+): LoadedPlot[] | undefined {
   const { ce } = session;
   const runtime = engineRuntime(ce as never, analyticScopeOf(analytic));
   const loaded: LoadedPlot[] = [];
-  for (const text of plan.sources) {
+  for (const [k, text] of plan.sources.entries()) {
     const { json, errors } = parseExpression(text, { ce: ce as never });
     if (errors.length > 0) return undefined;
-    loaded.push(loadCompiled(compilePlot(ce as never, plainJson(json as never), CURVE_SPEC), runtime));
+    const spec = k === 0 && plan.interval === true ? INTERVAL_SPEC : CURVE_SPEC;
+    loaded.push(loadCompiled(compilePlot(ce as never, plainJson(json as never), spec), runtime));
   }
   return loaded;
 }
@@ -104,7 +110,7 @@ export function sampledSpace(session: Session, json: Json): Box | undefined {
     if (head === undefined || settings === undefined) return undefined;
     const plan = surfacePlanOf(head, settings);
     const loaded = loadedOf(session, plan);
-    const drawn = loaded && plan.draw(loaded);
+    const drawn = loaded && plan.draw(loaded, { intervalRuntime: createIntervalRuntime() });
     return drawn !== undefined && "box" in drawn ? drawn.box : undefined;
   } catch {
     return undefined;

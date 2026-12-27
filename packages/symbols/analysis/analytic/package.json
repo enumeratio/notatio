@@ -41,7 +41,7 @@
     "@notatio/engine": "workspace:*"
   },
   "devDependencies": {
-    "@cortex-js/compute-engine": "^0.218.0",
+    "@cortex-js/compute-engine": "^0.232.1",
     "@notatio/ce-patches": "workspace:*",
     "@notatio/config": "workspace:*",
     "@notatio/engine": "workspace:*",
@@ -49,12 +49,12 @@
     "@notatio/manifest": "workspace:*",
     "@notatio/structures": "workspace:*",
     "@notatio/utils": "workspace:*",
-    "typescript": "^7.0.2",
+    "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:"
   },
   "peerDependencies": {
-    "@cortex-js/compute-engine": "^0.218.0"
+    "@cortex-js/compute-engine": "^0.232.1"
   },
   "enumeratio": {
     "layer": "extension",

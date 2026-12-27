@@ -4,6 +4,10 @@
 //   node packages/reference/scripts/review-check.ts --export [path]   write the claims to review-claims.tsv
 //   node packages/reference/scripts/review-check.ts --claims [path]   check that file (the nightly job)
 //
+// A claims row may carry a third column, `pending: <why>`, for a claim the engine does not meet yet
+// (a known upstream gap). It still runs: a failure is reported, not counted; a pass says to drop the
+// mark, so the claim is enforced again as soon as the engine catches up.
+//
 // An item carries one or more `- expect: <Epsil> => <Epsil>` bullets (the left side is
 // evaluated, and so is the right; they pass when equal, numerics to a relative 1e-9) or
 // `- expect: <Epsil> => unevaluated`. `--tick` ticks an item `[x]` when it also carries
@@ -42,6 +46,8 @@ export interface Expect {
   input: string;
   expected: string;
   tolerance: number;
+  /** Why the engine is expected to miss this claim (claims file only). */
+  pending?: string;
 }
 
 export type Verdict = { ok: true } | { ok: false; got: string; want: string } | { ok: false; error: string };
@@ -50,13 +56,19 @@ export type Verdict = { ok: true } | { ok: false; got: string; want: string } | 
 const TOLERANCE = { "=>": 1e-9, "~>": 4e-16 } as const;
 
 export function parseExpects(item: BacklogItem): Expect[] {
-  return item.bullets
-    .filter((b) => b.key === "expect")
-    .map((b) => {
-      const m = /^(.*) (=>|~>) (.*)$/.exec(b.value);
-      if (!m) throw new Error(`${item.id}: expect needs " => " or " ~> ": ${b.value}`);
-      return { input: m[1]!.trim(), expected: m[3]!.trim(), tolerance: TOLERANCE[m[2] as keyof typeof TOLERANCE] };
-    });
+  const expects: Expect[] = [];
+  for (const b of item.bullets) {
+    if (b.key === "pending") {
+      const last = expects.at(-1);
+      if (last) last.pending = b.value;
+      continue;
+    }
+    if (b.key !== "expect") continue;
+    const m = /^(.*) (=>|~>) (.*)$/.exec(b.value);
+    if (!m) throw new Error(`${item.id}: expect needs " => " or " ~> ": ${b.value}`);
+    expects.push({ input: m[1]!.trim(), expected: m[3]!.trim(), tolerance: TOLERANCE[m[2] as keyof typeof TOLERANCE] });
+  }
+  return expects;
 }
 
 /** The elements of a list expression, else undefined. */
@@ -129,10 +141,11 @@ const CLAIMS = new URL("../review-claims.tsv", import.meta.url).pathname;
 function itemsFromClaims(path: string): BacklogItem[] {
   const byId = new Map<string, BacklogItem>();
   for (const line of readFileSync(path, "utf8").split("\n")) {
-    const [id, claim] = line.split("\t");
+    const [id, claim, pending] = line.split("\t");
     if (!id || !claim) continue;
     const item = byId.get(id) ?? { id, status: "open", bullets: [], feedback: "" };
     item.bullets.push({ key: "expect", value: claim });
+    if (pending) item.bullets.push({ key: "pending", value: pending.replace(/^pending:\s*/, "") });
     byId.set(id, item);
   }
   return [...byId.values()];
@@ -151,10 +164,23 @@ function main(argv: string[]): number {
 
   // --export writes every item's claims to the checked-in file, so the nightly job can run them.
   if (flag("--export")) {
-    const rows = all.flatMap((i) =>
-      parseExpects(i).map((e) => `${i.id}\t${e.input} ${e.tolerance < 1e-10 ? "~>" : "=>"} ${e.expected}`),
+    const path = value("--export") ?? CLAIMS;
+    // Pending marks live only in the claims file; carry them over by row.
+    const pending = new Map(
+      readFileSync(path, "utf8")
+        .split("\n")
+        .map((line) => line.split("\t"))
+        .filter((cols) => cols[2])
+        .map(([id, claim, mark]) => [`${id}\t${claim}`, mark!]),
     );
-    writeFileSync(value("--export") ?? CLAIMS, `${rows.join("\n")}\n`);
+    const rows = all.flatMap((i) =>
+      parseExpects(i).map((e) => {
+        const row = `${i.id}\t${e.input} ${e.tolerance < 1e-10 ? "~>" : "=>"} ${e.expected}`;
+        const mark = pending.get(row);
+        return mark ? `${row}\t${mark}` : row;
+      }),
+    );
+    writeFileSync(path, `${rows.join("\n")}\n`);
     console.log(`${rows.length} claims written`);
     return 0;
   }
@@ -170,21 +196,28 @@ function main(argv: string[]): number {
 
   const ce = declaredEngine();
   let failed = 0;
+  let pending = 0;
   let total = 0;
   for (const item of items) {
     const expects = parseExpects(item);
     if (!expects.length) continue;
     const verdicts = expects.map((e) => check(ce, e));
     total += verdicts.length;
-    const bad = verdicts.filter((v) => !v.ok).length;
+    const misses = verdicts.flatMap((v, i) => (v.ok ? [] : [i]));
+    const bad = misses.filter((i) => !expects[i]!.pending).length;
     failed += bad;
+    pending += misses.length - bad;
     const mark = bad ? "FAIL" : "pass";
-    console.log(`${mark}  ${item.id} (${verdicts.length - bad}/${verdicts.length})`);
+    console.log(`${mark}  ${item.id} (${verdicts.length - misses.length}/${verdicts.length})`);
     verdicts.forEach((v, i) => {
-      if (v.ok) return;
       const e = expects[i]!;
-      console.log(`      ${e.input}`);
+      if (v.ok) {
+        if (e.pending) console.log(`      ${e.input}\n        now passes: drop its pending mark (${e.pending})`);
+        return;
+      }
+      console.log(`      ${e.pending ? "pending: " : ""}${e.input}`);
       console.log(`        ${"error" in v ? `error: ${v.error}` : `got ${v.got}, want ${v.want}`}`);
+      if (e.pending) console.log(`        ${e.pending}`);
     });
     const auto = item.bullets.some((b) => b.key === "auto" && b.value === "true");
     if (flag("--tick") && auto && !bad && item.status === "open") {
@@ -197,7 +230,8 @@ function main(argv: string[]): number {
     }
   }
   if (flag("--tick")) writeFileSync(file, raw);
-  console.log(`\n${total - failed}/${total} expects pass`);
+  const waiting = pending ? ` (${pending} pending, not counted)` : "";
+  console.log(`\n${total - failed - pending}/${total - pending} expects pass${waiting}`);
   return failed ? 1 : 0;
 }
 

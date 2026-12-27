@@ -1,5 +1,12 @@
 import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
-import { type Operator, extensions, mappingOf, restoreMapping, shadowsLibrary } from "./ce-internals.ts";
+import {
+  adoptExtension,
+  extensions,
+  mappingOf,
+  type Operator,
+  restoreMapping,
+  shadowsLibrary,
+} from "./ce-internals.ts";
 import type { CompileHandler } from "./facade.ts";
 import { addHeadOverload } from "./overloads.ts";
 
@@ -142,6 +149,7 @@ function extendKeepingCalculus(ce: ComputeEngine, name: string, operator: object
   }
   extensions.add(ce.lookupDefinition(name) as object);
   restoreMapping((ce.lookupDefinition(name) as { operator?: object } | undefined)?.operator, mapping);
+  adoptExtension(ce, name);
   return true;
 }
 

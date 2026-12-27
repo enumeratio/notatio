@@ -23,6 +23,7 @@ const SAMPLES: readonly Sample[] = [
     ],
     caption: "the matching $\\{1,4\\} \\mid \\{2,3\\} \\mid \\{5,6\\}$",
   },
+  { on: "SetComposition", list: [[1], [3], [2]], caption: "the composition $\\{1\\} \\mid \\{3\\} \\mid \\{2\\}$" },
 ];
 
 export const REFERENCE_DIR = fileURLToPath(new URL("../../reference/", import.meta.url));
@@ -30,7 +31,10 @@ export const REFERENCE_DIR = fileURLToPath(new URL("../../reference/", import.me
 export const generated: { standard: GeneratedEntries; curated: GeneratedEntries } = areaStatisticsEntries({
   subjectName: "partition",
   domain: "Set partition statistics",
-  carrierNames: { PerfectMatching: { subjectName: "matching", domain: "Perfect matching statistics" } },
+  carrierNames: {
+    PerfectMatching: { subjectName: "matching", domain: "Perfect matching statistics" },
+    SetComposition: { subjectName: "composition", domain: "Set composition statistics" },
+  },
   definitions: SET_PARTITION_STATISTICS,
   frontier: SET_PARTITIONS_FRONTIER,
   samples: SAMPLES,

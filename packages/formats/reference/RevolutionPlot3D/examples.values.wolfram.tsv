@@ -15,3 +15,5 @@ plot-points	RevolutionPlot3D[Power[t, 2], List[t, 0, 1.5], Rule[PlotPoints, List
 gpu	RevolutionPlot3D[Power[t, 2], List[t, 0, 1.5], Rule[Gpu, True]]
 color-gradient	RevolutionPlot3D[Power[t, 2], List[t, 0, 1.5], Rule[ColorFunction, "Plasma"]]
 color-by-argument	RevolutionPlot3D[Power[t, 2], List[t, 0, 1.5], Rule[ColorFunction, r]]
+exclusions-automatic	RevolutionPlot3D[Divide[1, t], List[t, -1, 1], Rule[PlotRange, List[-5, 5]], Rule[Mesh, None], Rule[Exclusions, Automatic]]
+exclusions	RevolutionPlot3D[Divide[1, t], List[t, -1, 1], Rule[PlotRange, List[-5, 5]], Rule[Mesh, None], Rule[Exclusions, List[(r == 0)]]]

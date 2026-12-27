@@ -13,7 +13,7 @@ uncertainty-propagation-cosh-2-sqrt-3-pm-0-1
 cosh-positiveinfinity		
 evenness-drops-the-sign-of-a-symbolic-argument		
 cosh-arcosh-x-x-for-every-x		
-cosh-arcosh-2-2	cosh(acosh(n(2)))	1.9999999999999998
+cosh-arcosh-2-2	cosh(acosh(n(2)))	2.0
 cosh-arcosh-of-a-complex-argument		
 derivative-sinh-x		
 antiderivative		

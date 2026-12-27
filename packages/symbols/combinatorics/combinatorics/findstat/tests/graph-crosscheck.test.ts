@@ -6,18 +6,21 @@ import { DEEP, expectPinned, sweep, updateGolden } from "./crosscheck-sweep.ts";
 
 const graphHeads = [...new Set(findstat.filter((m) => m.on === "LabeledGraph").map((m) => m.head))];
 
-function check(heads: readonly string[]): void {
-  const report = sweep(
-    heads.flatMap((h) => findstat.filter((m) => m.head === h && m.on === "LabeledGraph").map((m) => `${h}@${m.on}`)),
-  );
-  expect(report.compared.length).toBeGreaterThan(0);
+let compared = 0;
+
+// One test per statistic: with the whole crawl each takes its own time, and a failure names the statistic.
+test.each(graphHeads)("%s agrees with FindStat's rows object by object, as far as the crawl reaches", (head) => {
+  const signature = `${head}@LabeledGraph`;
+  const report = sweep([signature]);
+  compared += report.compared.length;
   expect(report.skipped).toEqual([]);
   console.info(
-    `findstat graphs (${heads.length > 1 ? "the rest" : heads[0]}): ${report.compared.length} compared, ${Object.keys(report.disagreements).length} disagree, ${report.objects} objects read`,
+    `findstat graphs (${head}): ${report.compared.length} compared, ${Object.keys(report.disagreements).length} disagree, ${report.objects} objects read`,
   );
   if (DEEP && process.env.UPDATE_FINDSTAT_DISTRIBUTIONS === "1") return updateGolden(report);
-  expectPinned(report, heads);
-}
+  expectPinned(report, [signature]);
+});
 
-test("graph statistics agree with FindStat's rows object by object, as far as the snapshot reaches", () =>
-  check(graphHeads));
+test("some graph statistic is compared", () => {
+  expect(compared).toBeGreaterThan(0);
+});

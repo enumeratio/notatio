@@ -70,7 +70,7 @@ the-remainder-of-quotient
 17-mod-6	((17 : ℤ) % 6)	5	
 12-mod-8	((12 : ℤ) % 8)	4	
 neg-3-mod-neg-2	(((-3) : ℤ) % (-2))	1	disagree
-neg-27-over-10-mod-23-over-5	(((((-27) : ℚ) / 10) : ℤ) % ((23 : ℚ) / 5))	failed to synthesize instance of type class	error
+neg-27-over-10-mod-23-over-5	(((((-27) : ℚ) / 10) : ℤ) % ((23 : ℚ) / 5))	Type mismatch	error
 0-mod-2	((0 : ℤ) % 2)	0	
 1-mod-1	((1 : ℤ) % 1)	0	
 15-mod-7	((15 : ℤ) % 7)	1	

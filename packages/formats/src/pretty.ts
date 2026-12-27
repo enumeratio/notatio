@@ -29,7 +29,8 @@ function plain(json: Json): Json {
 
 const isString = (json: Json): json is string => typeof json === "string" && /^'.*'$/s.test(json);
 const stringText = (json: string): string => json.slice(1, -1);
-const quote = (text: string): string => JSON.stringify(text);
+/** A string literal; its braces are escaped, since compute-engine 0.222 reads an unescaped `{x}` as interpolation. */
+const quote = (text: string): string => JSON.stringify(text).replaceAll("{", "\\{").replaceAll("}", "\\}");
 
 /** Binary heads written between their operands, and how tightly they bind. */
 const INFIX: Readonly<Record<string, readonly [string, number]>> = {

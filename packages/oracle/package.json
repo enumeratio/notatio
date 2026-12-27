@@ -33,7 +33,7 @@
     "@notatio/wolfram": "workspace:*"
   },
   "devDependencies": {
-    "@cortex-js/compute-engine": "^0.218.0",
+    "@cortex-js/compute-engine": "^0.232.1",
     "@notatio/adeles": "workspace:*",
     "@notatio/analytic": "workspace:*",
     "@notatio/boxes": "workspace:*",
@@ -61,7 +61,7 @@
     "@notatio/residues": "workspace:*",
     "@notatio/structures": "workspace:*",
     "@types/node": "^24",
-    "typescript": "^7.0.2",
+    "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:"
   },

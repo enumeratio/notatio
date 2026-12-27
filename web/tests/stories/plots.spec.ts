@@ -11,6 +11,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { withGLSL } from "../../../packages/symbols/analysis/analytic/src/shader.ts";
 import { runShader } from "./gpu-support.ts";
+import { plotWindow } from "./support.ts";
 
 /** This checkout's root, which the dev server serves under `/@fs/`. */
 const REPO = fileURLToPath(new URL("../../../", import.meta.url));
@@ -88,7 +89,8 @@ test("a plot over θ draws a curve, as one over x does (BL-675)", async ({ page 
   const box = page.locator("#greek-plot");
   await expect(box.locator("svg[aria-label=plot]")).toBeVisible({ timeout: 90_000 });
   await expect(box.locator(".notatio-error")).toHaveCount(0);
-  await expect(box.locator("svg path").first()).toBeVisible();
+  // The curve is the path in the group the plot clips its marks to; the axes and ticks are drawn outside it.
+  await expect(box.locator("svg g[clip-path] path")).toBeVisible();
 });
 
 test("θ := 2 binds, and a cell after it reads θ + 1 as 3 (BL-675)", async ({ page }) => {
@@ -124,11 +126,9 @@ for (const head of ["BesselY", "AiryAi"]) {
 
 // --- 2-D Plot ranges (S#11) -------------------------------------------------------------------
 
-/** A graphics box's x-axis end labels: the first two numbers its SVG prints. */
+/** A graphics box's x window as drawn: the plot element's frame, not its axis labels (which stand on round values). */
 async function xEnds(box: Locator): Promise<number[]> {
-  await expect(box.locator("svg text").first()).toBeVisible({ timeout: 60_000 });
-  const texts = await box.locator("svg text").allTextContents();
-  return texts.slice(0, 2).map(Number);
+  return (await plotWindow(box.locator("svg[aria-label=plot]"))).xRange;
 }
 
 test("the real slice on the Zeta page is drawn over its own range (S#11)", async ({ page }) => {
@@ -205,12 +205,17 @@ for (const [url, shader] of [
 
 // --- ListPlot3D of scattered points (E#12) ---------------------------------------------------------
 
-test("scattered triples with N -> 3 are binned onto a 3 x 3 grid: 4 quads, axes 0 to 2 (E#12)", async ({ page }) => {
+test("scattered triples are triangulated: 12 Delaunay triangles, axes 0 to 2 (E#12)", async ({ page }) => {
   await page.goto("/reference/component/ListPlot3D#story/scattered-triples-surfaced");
   const box = page.locator('[id="story/scattered-triples-surfaced"] graphics-3d-box').first();
   await box.scrollIntoViewIfNeeded();
-  // Each cell of the 3 x 3 grid's mesh is a quad.
-  await expect.poll(() => drawnFaces(box), { timeout: 60_000 }).toBe(4);
+  // 11 points with 8 on the hull: 2n - 2 - h = 12 triangles. `drawnFaces` counts quads as two GPU triangles, so
+  // count the triangles themselves.
+  const triangles = async (): Promise<number> =>
+    (await box.getAttribute("data-backend")) === "webgl"
+      ? Number(await box.getAttribute("data-triangles"))
+      : Math.max(0, (await box.locator("svg polygon").count()) - 1);
+  await expect.poll(triangles, { timeout: 60_000 }).toBe(12);
   const labels = await box.locator("svg text").allTextContents();
   expect(labels).toContain("2");
   expect(labels).not.toContain("10");

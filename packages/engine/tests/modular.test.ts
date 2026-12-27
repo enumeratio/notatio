@@ -50,10 +50,11 @@ test("a call the registry cannot answer never consults the kernel", () => {
   expect(calls).toEqual([]);
 });
 
-test("a power of exponent zero is left to compute-engine, a large one stays modular", () => {
+test("a power of exponent zero is 1 by compute-engine's rule, a large one stays modular", () => {
   const { ce, calls } = engine();
-  ce.box(["Mod", ["Power", ["Triple", 0], 0], 7]).evaluate();
-  expect(calls).toEqual([]);
+  // 0^0 is 1 (compute-engine 0.225), so the residue is 1 whatever the base's kernel says.
+  expect(ce.box(["Mod", ["Power", ["Triple", 0], 0], 7]).evaluate().json).toBe(1);
+  calls.length = 0;
   expect(ce.box(["Mod", ["Power", ["Triple", 10], 300], 1000007]).evaluate().json).toBe(Number(30n ** 300n % 1000007n));
   expect(calls).toEqual([[10n]]);
 });

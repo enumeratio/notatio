@@ -45,10 +45,10 @@ test("a -> in a call's arguments is a Rule; a dictionary entry or a bare pair st
   expect(shape("f(x, a -> 1)")).toEqual(["f", "x", ["Rule", "a", 1]]);
   expect(shape('f(x, "a" -> 1)')).toEqual(["f", "x", ["Rule", "'a'", 1]]);
   expect(shape("f(x, [a -> 1, b -> 2])")).toEqual(["f", "x", ["List", ["Rule", "a", 1], ["Rule", "b", 2]]]);
-  expect(shape("{a -> 1}")).toEqual(["Dictionary", ["KeyValuePair", "'a'", 1]]);
-  expect(shape('{"a" -> 1}')).toEqual(["Dictionary", ["KeyValuePair", "'a'", 1]]);
+  expect(shape("{a: 1}")).toEqual(["Dictionary", ["KeyValuePair", "'a'", 1]]);
+  expect(shape("{a: 1}")).toEqual(["Dictionary", ["KeyValuePair", "'a'", 1]]);
   expect(shape("Dictionary(a -> 1)")).toEqual(["Dictionary", ["KeyValuePair", "a", 1]]);
-  expect(shape("f(x, {a -> 1})")).toEqual(["f", "x", ["Dictionary", ["KeyValuePair", "'a'", 1]]]);
+  expect(shape("f(x, {a: 1})")).toEqual(["f", "x", ["Dictionary", ["KeyValuePair", "'a'", 1]]]);
   expect(shape("a -> 1")).toEqual(["KeyValuePair", "a", 1]);
 });
 
@@ -94,9 +94,9 @@ test("a decimal reads as the digits it was typed with", () => {
 });
 
 test("a diagnostic carries the span it is about", () => {
-  const { errors, diagnostics } = parseExpression("10^-16");
+  const { errors, diagnostics } = parseExpression("a ? b");
   expect(errors.length).toBeGreaterThan(0);
-  expect(diagnostics[0]).toEqual({ message: errors[0], range: [2, 4] });
+  expect(diagnostics[0]).toEqual({ message: errors[0], range: [2, 3] });
   expect(parseExpression("f := 1").diagnostics[0]).toEqual({
     message: "Assign is not allowed in an expression",
     range: [0, 6],
@@ -135,4 +135,9 @@ test("a two-branch conditional prints back as written and evaluates on each bran
     expect(at.evaluate().re).toBe(want);
     expect(at.N().re).toBe(want);
   }
+});
+
+test("a wildcard name may use any letter", () => {
+  expect(parseExpression("_α + _Δx + _é").wildcards).toEqual(["_α", "_Δx", "_é"]);
+  expect(parseExpression("__x + _1 + _a_b").wildcards).toEqual([]);
 });

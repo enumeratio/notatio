@@ -19,11 +19,11 @@ signatures:
 
 - Defined over `LabeledGraph` as an expression in `_x`, evaluated by compute-engine — the definition IS the implementation.
 - Takes a `LabeledGraph` and nothing else — it reads values against their positions, or walks the orbits, so it needs the bijection. Applying it to a bare list is a type error, not a wrong answer.
-- Defined where `_x[1] <= 6 &&
+- Defined where `_x[1] <= 6 and
   (True if _x[1] == 0 else Apply((n: integer) => Apply((edges: list<list<integer>>) => Apply(
                                                                                               (degrees: list<integer>) => Max(Sum(Map(Function((1 if degrees[e[1]] == 1 else 0) *
                                                                                                                                                (1 if degrees[e[2]] == 1 else 0), e), edges)), 0) ==
-                                                                                                                          0 &&
+                                                                                                                          0 and
                                                                                                                           Max(Sum(Map(Function(1 if d == 0 else 0, d), degrees)), 0) <=
                                                                                                                           1,
                                                                                               Map(

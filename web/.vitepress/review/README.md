@@ -34,7 +34,8 @@ sides in the reference engine and compares them (numbers to 1e-9 relative, `~>` 
 elementwise, `=> unevaluated` for a decline). `--item <id>` runs one; `--suggest` mines candidates from
 `check:` prose; `--tick` ticks items marked `- auto: true` whose expects all pass (values-only items, nothing
 visual). `node packages/reference/scripts/review-add.ts <expects.tsv>` inserts bullets in bulk. `--export` writes every claim to the checked-in `packages/reference/review-claims.tsv`, which the
-nightly workflow's `review claims` job runs with `--claims`; re-export after adding claims. A claim a
+nightly workflow's `review claims` job runs with `--claims`; re-export after adding claims. A row's optional third column, `pending: <why>`, marks a claim the engine
+does not meet yet (a known upstream gap): it still runs, a miss is reported but not failed, and a pass says to drop the mark. A claim a
 reference example already holds belongs there, not here.
 
 ## Reviewing

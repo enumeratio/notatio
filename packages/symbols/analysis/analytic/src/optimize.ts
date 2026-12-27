@@ -2,8 +2,9 @@ import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
 import { operandsOf, symbolNameOf } from "@notatio/engine";
 import {
   optimizeRecognized,
-  parseInterval,
+  parseFeasibleSet,
   recognize,
+  type Extreme,
   type Recognized,
   UNBOUNDED_IVL,
   type Ivl,
@@ -54,12 +55,16 @@ function targetVar(varsArg: Expression): string | undefined {
  * `{f, cons}` with a simple interval constraint on `x`. `undefined` declines -- an
  * unparseable constraint (`Or`, one coupling `x` to another variable, ...) is not silently
  * dropped. */
-function parseProblem(ce: ComputeEngine, firstArg: Expression, x: string): { expr: Expression; ivl: Ivl } | undefined {
-  if (firstArg.operator !== "List") return { expr: firstArg, ivl: UNBOUNDED_IVL };
+function parseProblem(
+  ce: ComputeEngine,
+  firstArg: Expression,
+  x: string,
+): { expr: Expression; ivls: Ivl[] } | undefined {
+  if (firstArg.operator !== "List") return { expr: firstArg, ivls: [UNBOUNDED_IVL] };
   const ops = operandsOf(firstArg);
   if (ops.length !== 2) return undefined;
-  const ivl = parseInterval(ce, ops[1]!, x);
-  return ivl === undefined ? undefined : { expr: ops[0]!, ivl };
+  const ivls = parseFeasibleSet(ce, ops[1]!, x);
+  return ivls === undefined || ivls.length === 0 ? undefined : { expr: ops[0]!, ivls };
 }
 
 /** An unconstrained quadratic in several variables with a definite Hessian: the optimum is the stationary point. */
@@ -76,7 +81,7 @@ function multivariateQuadratic(
   return found === undefined ? undefined : { value: found.value, point: ce.function("List", found.point) };
 }
 
-interface Solved {
+export interface Solved {
   readonly value: Expression;
   readonly point: Expression | undefined;
 }
@@ -91,7 +96,7 @@ interface Solved {
  * file cannot reproduce or verify -- see optimize-core.ts's header) is not, so that
  * shortcut only fires when a point isn't required.
  */
-function solve(
+export function solveOptimum(
   ce: ComputeEngine,
   firstArg: Expression,
   varsArg: Expression,
@@ -102,16 +107,32 @@ function solve(
   if (x === undefined) return multivariateQuadratic(ce, firstArg, varsArg, direction);
   const problem = parseProblem(ce, firstArg, x);
   if (problem === undefined) return undefined;
-  const { expr, ivl } = problem;
+  const { expr, ivls } = problem;
   const rec = recognize(expr, x);
   if (rec === undefined) return undefined;
-  const unconstrained = ivl.lo.expr === undefined && ivl.hi.expr === undefined;
+  const [first, ...rest] = ivls as [Ivl, ...Ivl[]];
+  const unconstrained = rest.length === 0 && first.lo.expr === undefined && first.hi.expr === undefined;
   if (!needPoint && rec.tag === "trig" && rec.fn !== "Tan" && unconstrained) {
     return { value: ce.number(direction === "min" ? -1 : 1), point: undefined };
   }
-  const ext = optimizeRecognized(ce, rec, expr, x, ivl, direction);
-  if (ext === undefined) return undefined;
-  return { value: ext.value, point: ext.point };
+  // A constraint that splits the line optimizes over each piece; the best piece wins. Two pieces reaching the
+  // same value at different points leave "the" point a choice Wolfram makes by its own search, so a point is
+  // declined there.
+  let best: Extreme | undefined;
+  let tied = false;
+  for (const ivl of ivls) {
+    const ext = optimizeRecognized(ce, rec, expr, x, ivl, direction);
+    if (ext === undefined) return undefined;
+    const [v, b] = [ext.value.N().re, best?.value.N().re];
+    if (best === undefined || (direction === "min" ? v < b! : v > b!)) {
+      best = ext;
+      tied = false;
+    } else if (v === b) {
+      tied = true;
+    }
+  }
+  if (best === undefined || (tied && needPoint)) return undefined;
+  return { value: best.value, point: best.point };
 }
 
 function declareValueHead(ce: ComputeEngine, name: string, direction: "min" | "max"): void {
@@ -121,7 +142,7 @@ function declareValueHead(ce: ComputeEngine, name: string, direction: "min" | "m
     evaluate: (ops: readonly Expression[]) => {
       const [firstArg, varsArg] = ops;
       if (firstArg === undefined || varsArg === undefined) return undefined;
-      return solve(ce, firstArg, varsArg, direction, false)?.value;
+      return solveOptimum(ce, firstArg, varsArg, direction, false)?.value;
     },
   });
 }
@@ -134,7 +155,7 @@ function declareMinMax(ce: ComputeEngine, name: string, direction: "min" | "max"
       const [firstArg, varsArg] = ops;
       if (firstArg === undefined || varsArg === undefined) return undefined;
       const x = targetVar(varsArg);
-      const solved = solve(ce, firstArg, varsArg, direction, true);
+      const solved = solveOptimum(ce, firstArg, varsArg, direction, true);
       if (solved === undefined || solved.point === undefined) return undefined;
       const rules =
         x !== undefined
