@@ -82,6 +82,7 @@ import { declareSeriesCoefficient } from "./series-coefficient.ts";
 import { declareSeriesInfinite } from "./series-infinite.ts";
 import { declareSeriesJacobi } from "./series-jacobi.ts";
 import { declareSeriesQBinomial } from "./series-q-binomial.ts";
+import { declareSeriesSingular } from "./series-singular.ts";
 import { declareFunctionProperties } from "./function-properties.ts";
 import { restrictedFunctionRange } from "./restricted-range.ts";
 import { declareTransforms } from "./transforms.ts";
@@ -238,6 +239,7 @@ export function declareAnalytic(ce: ComputeEngine): void {
   declareSeriesQBinomial(ce);
   declareSeriesJacobi(ce);
   declareSeriesInfinite(ce);
+  declareSeriesSingular(ce);
   declareFunctionProperties(ce, restrictedFunctionRange);
   declareTransforms(ce);
   declareMeijerG(ce);
