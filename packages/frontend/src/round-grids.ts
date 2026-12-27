@@ -57,6 +57,12 @@ export function sphereGrid(center: Triple, r: number): GridPart {
   return { grid, wrapV: true };
 }
 
+/** The unit sphere's grid under `x -> center + L x`, `L` lower triangular with a positive diagonal. */
+export function ellipsoidGrid(center: Triple, [l0, l1, l2]: readonly [Triple, Triple, Triple]): GridPart {
+  const { grid, ...wraps } = sphereGrid([0, 0, 0], 1);
+  return { ...wraps, grid: grid.map((row) => row.map((q) => add(center, [dot(l0, q), dot(l1, q), dot(l2, q)]))) };
+}
+
 /** A disk about `at`, in the plane across `axis`, facing `facing` (`+1` along the axis, `-1` against it). */
 function disk(at: Triple, axis: Triple, r: number, facing: 1 | -1): GridPart {
   const [e1, e2] = across(axis);

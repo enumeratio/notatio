@@ -1,0 +1,3 @@
+id	in
+axis-aligned	Graphics3D[Ellipsoid[List[0, 0, 0], List[3, 2, 1]]]
+weight-matrix	Graphics3D[Ellipsoid[List[0, 0, 0], List[List[4, 2, 0], List[2, 3, 0], List[0, 0, 1]]]]

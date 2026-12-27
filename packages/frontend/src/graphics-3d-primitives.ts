@@ -1,8 +1,8 @@
 // `Graphics3D(primitives, options)` read from MathJSON: Wolfram's primitives in space, with the
 // directives of `directives.ts` scoped as in the plane (a directive holds for what follows it in
 // its list). Every primitive here is flat: a point, a polyline, a polygon or a text, and a solid
-// (`Cuboid`, `Tetrahedron`, `Prism`, …) is its faces. The round ones (`Sphere`, `Cylinder`, `Cone`,
-// `Tube`) are grids of points, welded into meshes with outward normals by `meshOfGrid` when the box is
+// (`Cuboid`, `Tetrahedron`, `Polyhedron`, …) is its faces. The round ones (`Sphere`, `Ball`, `Ellipsoid`,
+// `Cylinder`, `Cone`, `Tube`) are grids of points, welded into meshes with outward normals by `meshOfGrid` when the box is
 // made, so a transform moves the grid and the normals follow. What is not read is named in the box's `Notes`.
 //
 // A face keeps the color its look gives it: both backends light every filled face themselves.
@@ -23,6 +23,7 @@ import {
   cross,
   cylinderGrids,
   dot,
+  ellipsoidGrid,
   type GridPart,
   norm,
   sphereGrid,
@@ -202,6 +203,49 @@ function matrixOf(node: Json): [Triple, Triple, Triple] | undefined {
   return rows.length === 3 && rows.every((r) => r !== undefined) ? (rows as [Triple, Triple, Triple]) : undefined;
 }
 
+/**
+ * The lower triangle `L` of an ellipsoid's shape: radii give `diag(r)`, and Wolfram's weight matrix
+ * `Σ`, the solid `(x - c)ᵀ Σ⁻¹ (x - c) ≤ 1`, its Cholesky factor `Σ = L Lᵀ`. Undefined unless the
+ * radii are positive, or `Σ` is symmetric positive definite.
+ */
+function shapeOf(node: Json): [Triple, Triple, Triple] | undefined {
+  const radii = tripleOf(node);
+  if (radii !== undefined) {
+    if (!radii.every((r) => r > 0)) return undefined;
+    const [a, b, c] = radii;
+    return [
+      [a, 0, 0],
+      [0, b, 0],
+      [0, 0, c],
+    ];
+  }
+  const m = matrixOf(node);
+  if (m === undefined || [0, 1, 2].some((i) => [0, 1, 2].some((j) => m[i]![j] !== m[j]![i]))) return undefined;
+  const [[xx], [yx, yy], [zx, zy, zz]] = m;
+  const a = Math.sqrt(xx);
+  const [b, c] = [yx / a, zx / a];
+  const d = Math.sqrt(yy - b * b);
+  const e = (zy - b * c) / d;
+  const f = Math.sqrt(zz - c * c - e * e);
+  // A pivot that is not positive leaves a zero, or a `NaN` from here on.
+  return a > 0 && d > 0 && f > 0
+    ? [
+        [a, 0, 0],
+        [b, d, 0],
+        [c, e, f],
+      ]
+    : undefined;
+}
+
+/** A polyhedron's faces on `points`: rings of at least three point numbers from 1, all of them or none. */
+function ringsOf(node: Json, points: readonly Triple[]): Triple[][] {
+  const rings = (isList(node) ? argsOf(node) : []).map((face) => {
+    const ring = isList(face) ? argsOf(face).map((i) => tripleOf(i, points)) : [];
+    return ring.length >= 3 && ring.every((p) => p !== undefined) ? (ring as Triple[]) : undefined;
+  });
+  return rings.every((r) => r !== undefined) ? (rings as Triple[][]) : [];
+}
+
 const strOf = (node: Json): string | undefined => {
   if (typeof node === "string" && node.length >= 2 && node.startsWith("'") && node.endsWith("'"))
     return node.slice(1, -1);
@@ -277,12 +321,20 @@ export function primitives3dOf(node: Json, look: GraphicsLook = {}, coordinates?
         const groups = pathsOf(args[0], coords).filter((points) => points.length === solid.count);
         return groups.flatMap((points) => polygons(faces(points, solid.rings)));
       }
+      case "Ball":
       case "Sphere": {
-        // Sphere[] is the unit sphere at the origin; one centre, or a list of them.
+        // Sphere[] is the unit sphere at the origin; one centre, or a list of them. A ball is its solid.
         const centers = args[0] === undefined ? [[0, 0, 0] as Triple] : triplesOf(args[0], coords);
         const r = args[1] === undefined ? 1 : numOf(args[1]);
         return r !== undefined && r > 0 ? centers.flatMap((c) => meshes([sphereGrid(c, r)])) : [];
       }
+      case "Ellipsoid": {
+        const center = tripleOf(args[0], coords);
+        const shape = shapeOf(args[1]);
+        return center !== undefined && shape !== undefined ? meshes(ellipsoidGrid(center, shape)) : [];
+      }
+      case "Polyhedron":
+        return polygons(ringsOf(args[1], triplesOf(args[0], coords)));
       case "Cylinder":
       case "Cone": {
         // The axis from the first point to the second (a cone's base, then its apex), or a list of axes.

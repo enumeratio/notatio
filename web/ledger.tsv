@@ -5846,3 +5846,6 @@ symbol	/reference/symbol/EnclosureLower
 symbol	/reference/symbol/EnclosureMidpoint
 symbol	/reference/symbol/EnclosureUpper
 symbol	/reference/symbol/EnclosureWidth
+symbol	/reference/symbol/Ball
+symbol	/reference/symbol/Ellipsoid
+symbol	/reference/symbol/Polyhedron

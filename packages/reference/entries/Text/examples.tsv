@@ -1,2 +1,3 @@
-id	section	role	expr	expected	caption
-text-concatenation	Basic		[Text, "'a'", 1]	"'a1'"	Joins its arguments as text
+id	section	role	expr	expected	caption	boxes
+text-concatenation	Basic		[Text, "'a'", 1]	"'a1'"	Joins its arguments as text	
+in-space	Scope		[Graphics3D, [Text, "'corner'", [List, 1, 1, 1]]]	[Graphics3D, [Text, "'corner'", [List, 1, 1, 1]]]	In a Graphics3D, a label at a point in space	{head: Graphics3DBox, marks: {InsetBox: 1}}
