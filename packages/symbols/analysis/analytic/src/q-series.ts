@@ -166,7 +166,7 @@ export function declareQSeries(ce: ComputeEngine): void {
   // drops `evaluate`, confirmed by inspecting `operatorDefinition.evaluate` — so
   // the finite and infinite cases share this one hook rather than splitting.)
   ce.declare("QPochhammer", {
-    signature: "(complex, complex, integer | infinity) -> number",
+    signature: "(broadcastable<complex>, broadcastable<complex>, broadcastable<integer | infinity>) -> number",
     evaluate: (ops: readonly Expression[], options: EvalOptions) => {
       const a = ops[0];
       const q = ops[1];
@@ -191,7 +191,7 @@ export function declareQSeries(ce: ComputeEngine): void {
   // alongside `canonical` in one declare is a no-op, see the QPochhammer comment above;
   // QFactorial's fractional-n `evaluate` is attached afterwards, with `extendHead`).
   ce.declare("QFactorial", {
-    signature: "(real, complex) -> number",
+    signature: "(broadcastable<real>, broadcastable<complex>) -> number",
     canonical: (ops: readonly Expression[]) => {
       const n = ops[0];
       const q = ops[1];
@@ -226,7 +226,7 @@ export function declareQSeries(ce: ComputeEngine): void {
   });
 
   ce.declare("QBinomial", {
-    signature: "(complex, complex, complex) -> number",
+    signature: "(broadcastable<complex>, broadcastable<complex>, broadcastable<complex>) -> number",
     canonical: (ops: readonly Expression[]) => {
       const n = ops[0];
       const k = ops[1];

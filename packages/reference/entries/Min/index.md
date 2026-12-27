@@ -11,17 +11,17 @@ signatures:
   - call: Min(a, b, …)
     description: The smallest of its arguments.
     library: enumeratio-analytic
-    type: (value+) -> number
+    type: (value*) -> number
     overrides: compute-engine
   - call: Min(a, b, …)
     description: for values of any ordered type, not just numbers -- the meet, in a lattice that is not a total order.
     library: enumeratio-structures
-    type: ((any+) -> any) & ((value+) -> number)
+    type: ((any+) -> any) & ((value*) -> number)
     overrides: enumeratio-analytic
   - call: Min(finset)
     description: the smallest member of a [[Finset]].
     library: enumeratio-combinatorics
-    type: ((any+) -> any) & ((value+) -> number)
+    type: ((any+) -> any) & ((value*) -> number)
     overrides: enumeratio-structures
     on:
       - Finset

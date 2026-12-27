@@ -175,14 +175,15 @@ async function shootCondition(
 const DRAW_TIMEOUT = 20_000;
 
 /** Waits until every live cell in the example has drawn its Out (`data-rendered`, set by the cell when its
- *  value or plot has rendered; a WebGL plot copies its canvas in the same call). False when it did not in time,
+ *  value has rendered) and every rendered plot has its pixels (`data-drawn`, set after a WebGL plot's canvas copy,
+ *  which `data-rendered` precedes). False when it did not in time,
  *  and the shot is taken anyway and named in the summary. */
 async function drawn(page: Page, example: Locator): Promise<boolean> {
   const pending = example.locator("notatio-cell:not([data-rendered])");
   // A 3-D figure has not drawn until its element has chosen a backend (`data-backend`), and on WebGL until its
   // canvas has a frame (`data-frames`).
   const undrawn = example.locator(
-    'graphics-3d-box:not([data-backend]), graphics-3d-box[data-backend="webgl"]:not([data-frames])',
+    'graphics-3d-box:not([data-backend]), graphics-3d-box[data-backend="webgl"]:not([data-frames]), graphics-box[data-rendered]:not([data-drawn])',
   );
   for (let waited = 0; waited < DRAW_TIMEOUT; waited += 200) {
     if ((await pending.count()) === 0 && (await undrawn.count()) === 0) {

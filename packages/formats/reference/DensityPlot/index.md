@@ -8,6 +8,7 @@ names:
 options:
   - ColorFunction
   - ColorFunctionScaling
+  - Exclusions
   - FrameLabel
   - PlotLabel
   - PlotLegends

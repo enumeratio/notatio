@@ -117,7 +117,7 @@ function expIntegralEContinued(n: number, x: number): number | undefined {
 
 export function declareExpIntegralE(ce: ComputeEngine): void {
   ce.declare("ExpIntegralE", {
-    signature: "(number, number) -> number",
+    signature: "(broadcastable<number>, broadcastable<number>) -> number",
     evaluate: (ops: readonly Expression[], options: EvalOptions) => {
       const [n, z] = ops;
       if (n === undefined || z === undefined) return undefined;

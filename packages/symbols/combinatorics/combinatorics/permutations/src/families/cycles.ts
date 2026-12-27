@@ -191,8 +191,7 @@ const unrankStep = lets(
   ),
 );
 
-// The cycles are the Range over their count, cut to none at n = 0: not `If(n = 0, List(), …)`, whose arms
-// compute-engine 0.208 can't join.
+// The cycles of each type's walk; n = 0 has none (a bare `List()` arm joins the list of lists).
 const unrank: MathJSON = lets(
   [
     ["ty", typeWalk, "list<integer>"],
@@ -215,10 +214,14 @@ const unrank: MathJSON = lets(
       "list<integer>",
     ],
   ],
-  map(
-    map(at("cend", vI("ep")), "ep", ["Filter", upTo(1, "_n"), ["Function", equal(at("cend", yI("eq")), "eu"), "eq"]]),
-    "eu",
-    upTo(1, iff(equal("_n", 0), 0, at("cend", 5))),
+  iff(
+    equal("_n", 0),
+    ["List"],
+    map(
+      map(at("cend", vI("ep")), "ep", ["Filter", upTo(1, "_n"), ["Function", equal(at("cend", yI("eq")), "eu"), "eq"]]),
+      "eu",
+      upTo(1, at("cend", 5)),
+    ),
   ),
 );
 

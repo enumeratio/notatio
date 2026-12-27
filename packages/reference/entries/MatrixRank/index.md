@@ -9,12 +9,12 @@ signatures:
   - call: MatrixRank(A)
     description: "The rank of a matrix: the number of linearly independent rows (equivalently, columns)."
     library: enumeratio-analytic
-    type: (value) -> integer
+    type: "(value, options: dictionary?) -> integer"
     overrides: compute-engine
   - call: MatrixRank(A)
     description: "The rank of a matrix: the number of linearly independent rows (equivalently, columns)."
     library: enumeratio-combinatorics
-    type: (value) -> integer
+    type: "(value, options: dictionary?) -> integer"
     overrides: enumeratio-analytic
   - call: MatrixRank(A)
     description: "The rank of a matrix: the number of linearly independent rows (equivalently, columns)."

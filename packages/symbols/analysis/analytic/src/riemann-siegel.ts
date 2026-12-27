@@ -186,7 +186,7 @@ function zetaZeroPastDouble(ce: ComputeEngine, k: number, seed: number): Express
 
 export function declareRiemannSiegel(ce: ComputeEngine): void {
   ce.declare("RiemannSiegelTheta", {
-    signature: "(number) -> number",
+    signature: "(broadcastable<number>) -> number",
     evaluate: (ops: readonly Expression[], options: EvalOptions) => {
       const t = ops[0];
       if (t === undefined || t.im !== 0 || !Number.isFinite(t.re)) return undefined;
@@ -197,7 +197,7 @@ export function declareRiemannSiegel(ce: ComputeEngine): void {
   });
 
   ce.declare("RiemannSiegelZ", {
-    signature: "(number) -> number",
+    signature: "(broadcastable<number>) -> number",
     evaluate: (ops: readonly Expression[], options: EvalOptions) => {
       const t = ops[0];
       if (t === undefined || !Number.isFinite(t.re) || !Number.isFinite(t.im)) return undefined;

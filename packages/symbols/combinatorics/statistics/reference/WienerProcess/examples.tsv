@@ -2,6 +2,6 @@ id	section	role	expr	expected	caption
 wiener-slice-mean			[Mean, [SliceDistribution, [WienerProcess, 2, 3], 5]]	10	$Mean(WienerProcess(\mu,\sigma)[t]) = \mu t$
 wiener-slice-variance			[Variance, [SliceDistribution, [WienerProcess, 0, 3], 4]]	36	$Variance(WienerProcess(\mu,\sigma)[t]) = \sigma^2 t$
 wiener-default-slice	Scope		[SliceDistribution, [WienerProcess], 4]	[NormalDistribution, 0, 2]	Standard Wiener process — $NormalDistribution(0, \sqrt{4}) = NormalDistribution(0, 2)$
-cdf-apply-wienerprocess-2-x	Scope		[CDF, [Apply, [WienerProcess], 2], x]	[Multiply, [Rational, 1, 2], [Add, [Erf, [Multiply, [Rational, 1, 2], x]], 1]]	
+cdf-apply-wienerprocess-2-x	Scope		[CDF, [Apply, [WienerProcess], 2], x]	[Multiply, [Rational, 1, 2], [Erfc, [Multiply, [Rational, -1, 2], x]]]	
 pdf-apply-wienerprocess-2-x	Scope		[PDF, [Apply, [WienerProcess], 2], x]	[Divide, [Power, ExponentialE, [Multiply, [Rational, -1, 4], [Power, x, 2]]], [Multiply, 2, [Sqrt, Pi]]]	
 pdf-apply-wienerprocess-1-1-t-x	Scope		[PDF, [Apply, [WienerProcess, 1, 1], t], x]	[Divide, [Multiply, [Sqrt, 2], [Power, ExponentialE, [Divide, [Negate, [Power, [Add, [Negate, t], x], 2]], [Multiply, 2, t]]]], [Multiply, 2, [Sqrt, Pi], [Sqrt, t]]]	

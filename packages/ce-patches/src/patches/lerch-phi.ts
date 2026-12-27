@@ -91,6 +91,7 @@ export const lerchPhiPatch: Patch = {
           },
           ops,
         ),
+      { calculus: "inherit" },
     ),
 };
 

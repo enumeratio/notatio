@@ -14,6 +14,7 @@ import {
   parseFor,
   type Sampler,
   type Scope,
+  symOf,
 } from "@notatio/frontend/core";
 import { pageKernel, translate, WorkerUnavailableError } from "./kernel-client.ts";
 
@@ -119,12 +120,11 @@ export async function canonicalOf(text: string): Promise<unknown> {
 /** `json` with each bound wildcard (`_a`) replaced by its number. Structural; nothing evaluates. */
 export function bindWildcards(json: unknown, bindings: Readonly<Record<string, number>> | undefined): unknown {
   if (bindings === undefined) return json;
-  const walk = (node: unknown): unknown =>
-    typeof node === "string" && Object.hasOwn(bindings, node)
-      ? bindings[node]
-      : Array.isArray(node)
-        ? node.map(walk)
-        : node;
+  const walk = (node: unknown): unknown => {
+    if (Array.isArray(node)) return node.map(walk);
+    const name = symOf(node);
+    return name !== undefined && Object.hasOwn(bindings, name) ? bindings[name] : node;
+  };
   return walk(json);
 }
 

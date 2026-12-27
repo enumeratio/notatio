@@ -32,6 +32,6 @@ export const agmComplex: Patch = {
       ["AGM"],
       () => true,
       (native) => (ops, options) => evaluateAgm(ce, native, ops, options),
-      { arity: { min: 1, max: 2 }, compile: "builtin" },
+      { arity: { min: 1, max: 2 }, compile: "builtin", calculus: "inherit" },
     ),
 };

@@ -12,8 +12,6 @@ signatures:
     type: (any, any*) -> boolean
     overrides: compute-engine
 stub: engine
-attributes:
-  - HoldAll
 names:
   wolfram: SameQ
 ---

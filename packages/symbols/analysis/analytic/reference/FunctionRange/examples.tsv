@@ -4,6 +4,9 @@ a-reciprocal-never-reaches-zero			[FunctionRange, [Divide, 1, x], x, y]	[Or, [Le
 sine-s-range-is-the-unit-interval			[FunctionRange, [Sin, x], x, y]	[LessEqual, -1, y, 1]	[LessEqual, -1, y, 1]	Wolfram 15.0.0, hand cross-checked	Sine's range is the unit interval
 exp-s-range-is-the-positive-reals	Scope		[FunctionRange, [Exp, x], x, y]	[Less, 0, y]	[Less, 0, y]	Wolfram 15.0.0, hand cross-checked	Exp's range is the positive reals
 functionrange-x-pow-2-minus-1-x-y	Scope		[FunctionRange, [Add, [Power, x, 2], -1], x, y]	[LessEqual, -1, y]			A parabola is bounded below by its vertex value $-1$
+a-range-restricted-to-a-ray	Scope		[FunctionRange, [List, [Power, x, 2], [Greater, x, 1]], x, y]	[Less, 1, y]			x^2 over x > 1 takes every value above 1, never 1 itself
+a-range-restricted-to-a-closed-interval	Scope	test	[FunctionRange, [List, [Power, x, 2], [And, [GreaterEqual, x, -1], [LessEqual, x, 2]]], x, y]	[LessEqual, 0, y, 4]			The vertex 0 is inside [-1, 2] and the larger end gives 4
+a-reciprocal-restricted-to-a-ray	Scope	test	[FunctionRange, [List, [Divide, 1, x], [GreaterEqual, x, 1]], x, y]	[And, [Less, 0, y], [LessEqual, y, 1]]			1/x falls from 1 toward 0 without reaching it
 functionrange-x-pow-2-minus-4-x-y	Applications		[FunctionRange, [Add, [Power, x, 2], -4], x, y]	[LessEqual, -4, y]			The vertex gives the minimum $-4$
 functionrange-tan-x-x-y	Applications		[FunctionRange, [Tan, x], x, y]	True			Tangent takes every real value
 a-quadratic-denominator-s-range	Possible issues		[FunctionRange, [Divide, 1, [Add, [Power, x, 2], -1]], x, y]	[Or, [LessEqual, y, -1], [Less, 0, y]]	[Or, [LessEqual, y, -1], [Less, 0, y]]	Wolfram 15.0.0, hand cross-checked	A quadratic denominator's range adds its vertex value: 1/(x^2 - 1) takes y <= -1 or y > 0

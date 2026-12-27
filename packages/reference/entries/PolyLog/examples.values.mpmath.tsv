@@ -71,18 +71,18 @@ polylog-rim-theta-2p4-s-0-z	(polylog(0, mpc(-0.7373937155412454, 0.6754631805511
 polylog-rim-theta-2p4-s-0p5-z	(polylog(0.5, mpc(-0.7373937155412454, 0.675463180551151)))	(-0.570995313100137620681665622821 + 0.288122350544688681239495794311j)	
 polylog-rim-theta-2p4-s-1-z	(polylog(1, mpc(-0.7373937155412454, 0.675463180551151)))	(-0.622766653117112758665859429544 + 0.37079632679489664433848426139j)	
 polylog-rim-theta-2p4-s-1p5-z	(polylog(1.5, mpc(-0.7373937155412454, 0.675463180551151)))	(-0.659486088090073466165234915645 + 0.440335525424699717082212758762j)	
-order-one-half-at-1-is-zeta-one-half	(polylog((mpf(1)/2), 1))	-1.46035450880958681288949915252	
+order-one-half-at-1-is-zeta-one-half	(polylog((mpf(1)/2), 1))	-1.46035450880958681288949915252	inconclusive
 n-polylog-30-neg-4	(polylog(30, -4))	-3.99999998509914942907737761076	
 n-polylog-250-neg-4-a-large-order-past-z-1	(polylog(250, -4))	-4.0	
 n-polylog-250-4-a-large-order-on-the-cut	(polylog(250, 4))	(4.0 - 1.019863859497598374311260677e-454j)	
-li-neg-1-2-1-zeta-neg-1-2-non-integer-order	(polylog((mpf(-1)/2), 1))	-0.207886224977354566017306725397	
+li-neg-1-2-1-zeta-neg-1-2-non-integer-order	(polylog((mpf(-1)/2), 1))	-0.207886224977354566017306725397	inconclusive
 n-polylog-2500000-4-a-huge-order-returns	(polylog(2500000, 4))	(3.99999999999999999999999999971 - 1.91009646958618531905136366582e-14554472j)	
 n-polylog-40p5-2-plus-3i-a-large-complex-point	(polylog(40.5, mpc(2, 3)))	(1.99999999999678444846009173589 + 3.00000000000771731888027005127j)	
 normal-series-polylog-2-x-x-positiveinfinity-6			
-polylog-s-tiny-negative-rim	(polylog(-1e-12, mpc(-0.12884449429552464, 0.9916648104524686)))	(-0.500000000000052026522349593852 + 0.439238892275639912370958139815j)	
+polylog-s-tiny-negative-rim	(polylog(-1e-12, mpc(-0.12884449429552464, 0.9916648104524686)))	ArithmeticError: Unconverged: precisions 30 and 50 differ before 25 digits	error
 polylog-neg-2-at-the-pole-z-1	polylog(-2, (mpf(2)/2))	0.0	inconclusive
 polylog-neg-2-over-a-list-holding-the-pole	[polylog(-2, (mpf(2)/2)), polylog(-2, -6)]	[mpf('0.0'), mpf('0.0874635568513119533527696793002911')]	disagree
-n-polylog-neg-4p038-1	(polylog(-4.038, 1))	-0.00029914528247309996287151732983	
+n-polylog-neg-4p038-1	(polylog(-4.038, 1))	-0.00029914528247309996287151732983	inconclusive
 image-order-neg-1500000-over-a-wide-interval			
 threads-over-a-list-of-arguments	[polylog(2, 0.5), polylog(2, 0.25)]	[mpf('0.582240526465012505902656320159689'), mpf('0.267652639082732606919183828487806')]	
 a-non-integer-order-past-z-1-is-left-unevaluated	polylog(2.5, 2)	(2.78966033238277714404754430876 - 1.36380370053935279437171941141j)	
@@ -110,7 +110,7 @@ polylog-1-0	polylog(1, 0)	0.0
 d-polylog-n-z-z			
 matrixfunction-function-polylog-2-1-1-list-list			
 fullsimplify-series-polylog-n-x-x-x0-2			
-li-1-2-1-zeta-1-2-a-non-integer-order-from	polylog(0.5, 1)	-1.46035450880958681288949915252	
+li-1-2-1-zeta-1-2-a-non-integer-order-from	polylog(0.5, 1)	-1.46035450880958681288949915252	inconclusive
 li-1-2-1-2-0-80612672-via-the-lerch-series	polylog(0.5, 0.5)	0.806126723042852261324757813215	
 li-5-2-1-2-0-46229778-the-alternating-side-euler	polylog(2.5, -0.5)	-0.462297782190063438189164323275	
 certified-digits-li-2-1-3	enumeratio_n(lambda: (polylog(2, (mpf(1)/3))), 40)	0.3662132299770634876167462976642627638021	
@@ -126,8 +126,8 @@ polylog-3-exponentiale-pow-2-over-3-times-i	polylog(3, enumeratio_pow(e, (mpc(0,
 functionexpand-polylog-2-exponentiale-pow-1-over			
 neg-polylog-2-neg-1-plus-polylog-2-1-over-2	((-polylog(2, -1)) + polylog(2, (mpf(1)/2)))	1.40470755988912572413886390348	
 neg-1-over-2-times-polylog-2-neg-1-over-3-plus	(((mpf(-1)/2) * polylog(2, (mpf(-1)/3))) + polylog(2, -1) + polylog(2, (mpf(1)/3)))	-0.301737240203145494460944780962	
-neg-2-times-polylog-2-neg-1-over-2-plus-polylog	((-2 * (polylog(2, (mpf(-1)/2)) + polylog(2, (mpf(1)/2)))) + polylog(2, (mpf(1)/4)))	-4.93038065763132378382330353302e-32	
+neg-2-times-polylog-2-neg-1-over-2-plus-polylog	((-2 * (polylog(2, (mpf(-1)/2)) + polylog(2, (mpf(1)/2)))) + polylog(2, (mpf(1)/4)))	ArithmeticError: Unconverged: precisions 30 and 50 differ before 25 digits	error
 polylog-2-neg-1-plus-polylog-2-0-plus-polylog-2	(polylog(2, -1) + polylog(2, 0) + polylog(2, (mpf(1)/2)))	-0.240226506959100712333551263163	
 an-exact-argument-stays-symbolic-under-plain	polylog(2, (mpf(1)/2))	0.58224052646501250590265632016	
-n-polylog-neg-70-neg-4-a-large-cancellation	(polylog(-70, -4))	-2.05735303230818120862142733495e+62	disagree
+n-polylog-neg-70-neg-4-a-large-cancellation	(polylog(-70, -4))	ArithmeticError: Unconverged: precisions 30 and 50 differ before 25 digits	error
 threads-over-a-list-with-the-pole-at-1	[polylog(-2, 500000), polylog(-2, 1)]	[mpf('-0.0000020000160000720002560008000023041'), mpf('0.0')]	disagree

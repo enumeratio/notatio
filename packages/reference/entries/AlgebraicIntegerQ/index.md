@@ -8,7 +8,7 @@ signatures:
   - call: AlgebraicIntegerQ(a)
     description: whether $a$ is an algebraic integer; unevaluated when $a$ isn't read as an algebraic number
     library: enumeratio-number-theory
-    type: (number) -> boolean
+    type: (broadcastable<number>) -> boolean
 bindings:
   - origin: native
     form: typescript

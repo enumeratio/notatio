@@ -369,7 +369,7 @@ export class GraphicsBoxElement extends LitElement {
   /** The variable the selection is written to: `Selection -> _s` names `s`. */
   get #selectionName(): string | undefined {
     const s = this.#options.get("Selection");
-    return typeof s === "string" && /^_?[A-Za-z]\w*$/.test(s) ? s.replace(/^_/, "") : undefined;
+    return typeof s === "string" && /^_?\p{L}[\p{L}\p{M}\p{N}_]*$/u.test(s) ? s.replace(/^_/, "") : undefined;
   }
 
   /** Read `value`, take the declared parameters' starting values, and build. */

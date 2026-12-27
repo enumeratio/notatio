@@ -7,14 +7,12 @@ signatures:
   - call: FactorialPower(x, n)
     description: x(x-1)(x-2)…(x-n+1)
     library: enumeratio-combinatorics
-    type: (number, number, number?) -> number
+    type: (broadcastable<number>, broadcastable<number>, broadcastable<number>?) -> number
   - call: FactorialPower(x, n, h)
     description: x(x-h)(x-2h)…(x-(n-1)h), stepping by h instead of 1
     library: enumeratio-combinatorics
 names:
   wolframIdentity: true
-attributes:
-  - HoldAll
 ---
 
 - A negative integer n inverts the product -- FactorialPower(x, -m, h) = 1 / ((x+h)(x+2h)…(x+mh)).

@@ -7,7 +7,7 @@ signatures:
   - call: Surd(x, n)
     description: the real nth root of x
     library: enumeratio-combinatorics
-    type: (number, number) -> number
+    type: (broadcastable<number>, broadcastable<number>) -> number
 names:
   wolframIdentity: true
 ---

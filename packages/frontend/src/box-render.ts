@@ -82,7 +82,7 @@ const CELL_TAGS: Readonly<Record<string, string>> = {
 };
 
 /** A setter's `ButtonFunction`: `Set(_e, value)`. */
-const SET_FUNCTION = /^Set\(\s*_([A-Za-z]\w*)\s*,\s*(.+?)\s*\)$/s;
+const SET_FUNCTION = /^Set\(\s*_(\p{L}[\p{L}\p{M}\p{N}_]*)\s*,\s*(.+?)\s*\)$/su;
 
 /** A run of text, which is no box worth naming in the DOM. */
 const run = (text: string): Rendering => ({ tag: "span", attributes: {}, text });
@@ -248,7 +248,7 @@ function tagged(box: Extract<BoxNode, readonly ["TagBox", ...unknown[]]>, holes:
 
 /** A selector that is a bare name reads that variable, as `Dynamic(level)` does; the scope fills `_level`. */
 const selectorText = (text: string): string =>
-  /^[A-Za-z]\w*$/.test(text) && text !== "True" && text !== "False" ? `_${text}` : text;
+  /^\p{L}[\p{L}\p{M}\p{N}_]*$/u.test(text) && text !== "True" && text !== "False" ? `_${text}` : text;
 
 /** A hole nothing filled: a variable's control (or its readout), which the page's scope picks. */
 function slotElement(box: Extract<BoxNode, readonly ["TemplateSlot", ...unknown[]]>): Rendering {

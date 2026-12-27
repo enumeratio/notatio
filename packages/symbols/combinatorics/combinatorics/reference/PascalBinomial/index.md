@@ -7,7 +7,7 @@ signatures:
   - call: PascalBinomial(n, m)
     description: n(n-1)…(n-m+1) / m!, for m >= 0 and any integer n
     library: enumeratio-combinatorics
-    type: (number, number) -> number
+    type: (broadcastable<number>, broadcastable<number>) -> number
 names:
   wolframIdentity: true
 ---

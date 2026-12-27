@@ -7,7 +7,8 @@ signatures:
   - call: HypergeometricPFQ(a, b, z)
     description: ${}_pF_q(a; b; z)$, for parameter lists `a` (length $p$) and `b` (length $q$).
     library: "@notatio/analytic"
-    type: (list, list, number) -> number
+    type: "((list, list, number) -> number) & ((upper: list<complex>, lower: list<complex>, z: complex) -> number)"
+    overrides: compute-engine
 primitive: kernel
 bindings:
   - origin: native

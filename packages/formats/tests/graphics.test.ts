@@ -113,9 +113,16 @@ test("Triangle is still compute-engine's, and not declared by us", () => {
   expect(GRAPHICS_HEADS).not.toContain("Triangle");
 });
 
-test("Histogram draws at one argument and still computes at two", () => {
+test("Histogram draws at one argument and still computes at two, and keeps its options", () => {
   const ce = engine();
   const run = (src: string): unknown => ce.box(parseExpression(src).json).evaluate().json;
   expect(run("Histogram([1, 2, 2, 3])")).toEqual(["Histogram", ["List", 1, 2, 2, 3]]);
   expect(run("Histogram([1, 2, 2, 3], 2)")).toEqual(["List", ["Tuple", 1, 1], ["Tuple", 2, 3]]);
+  expect(run("Histogram([1, 2, 2, 3], Bins -> 2)")).toEqual(["Histogram", ["List", 1, 2, 2, 3], ["Rule", "Bins", 2]]);
+  expect(run('Histogram([1, 2, 2, 3], Bins -> 2, PlotLabel -> "t")')).toEqual([
+    "Histogram",
+    ["List", 1, 2, 2, 3],
+    ["Rule", "Bins", 2],
+    ["Rule", "PlotLabel", "'t'"],
+  ]);
 });

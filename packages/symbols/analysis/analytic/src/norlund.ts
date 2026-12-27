@@ -127,7 +127,7 @@ const MAX_N = 60; // plenty for a documented example or a plot; keeps the polyno
 
 export function declareNorlundB(ce: ComputeEngine): void {
   ce.declare("NorlundB", {
-    signature: "(integer, number) -> number",
+    signature: "(broadcastable<integer>, broadcastable<number>) -> number",
     evaluate: (ops: readonly Expression[], options: EvalOptions) => {
       const [nExpr, aExpr] = ops;
       if (nExpr === undefined || aExpr === undefined) return undefined;

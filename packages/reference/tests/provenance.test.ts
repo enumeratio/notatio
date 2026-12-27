@@ -188,7 +188,7 @@ test("declaring our libraries changes nothing about vanilla compute-engine", () 
  * `Take(xs, UpTo(n))` is ALSO from that sweep but doesn't appear here: a bare
  * engine's own `.json` for the unmaterialized call is textually identical to this ledger's plain,
  * non-materializing comparison — see its override's comment in `list-stats.ts`. `Fold`'s unseeded
- * 2-argument form is the sweep's other, and does diverge (listed below).
+ * 2-argument form is the sweep's other; compute-engine folds it too now, so `Fold` is no longer listed.
  *
  * Pinned in BOTH directions. A new name appearing here means an override nobody decided
  * on; a name disappearing means an override that has silently stopped taking effect.
@@ -200,9 +200,6 @@ const OVERRIDDEN = [
   // formula, and the decimal-digit-count identity), so Add is the corpus expression's own
   // outer head even though the divergence is Floor's.
   "Add",
-  "AiryAi",
-  "AiryAiPrime",
-  "AiryBi",
   "AiryBiPrime",
   "All",
   "Any",
@@ -221,25 +218,16 @@ const OVERRIDDEN = [
   "Artanh",
   "At",
   "BarnesG",
-  "BellNumber",
   "BernoulliB",
-  // BesselI/J/K/Y, ExpIntegralEi and LogIntegral (and the Airy pair): N(f(2)) carries the digits asked for, where a bare engine prints a double's.
-  "BesselI",
-  "BesselJ",
-  "BesselK",
-  "BesselY",
   "Beta",
   "BetaRegularized",
-  "Binomial",
   "CarmichaelLambda",
   "CatalanNumber",
   "Ceil",
   "ChebyshevT",
   "ChebyshevU",
   "ChineseRemainder",
-  "Chop",
   "Clamp",
-  "ContinuedFraction",
   "Cos",
   "Cosh",
   "Cot",
@@ -248,7 +236,6 @@ const OVERRIDDEN = [
   "D",
   "Derivative",
   "Digamma",
-  "DigitCount",
   "DigitSum",
   "DirichletEta",
   "DirichletL",
@@ -257,7 +244,6 @@ const OVERRIDDEN = [
   "Divisors",
   "Dot",
   "Element",
-  "EllipticF",
   // Not itself overridden -- Wolfram's documented identities compare our heads
   // (Fibonacci(2, -x) == -Fibonacci(2, x)); Equal is the corpus expression's outer head.
   "Equal",
@@ -265,7 +251,9 @@ const OVERRIDDEN = [
   "ErfInv",
   "Erfc",
   "Exp",
-  "ExpIntegralEi",
+  // Ours widens the native `ExpIntegralE` (compute-engine 0.219: real orders at positive real arguments) to
+  // complex orders and arguments and to arbitrary precision (`analytic`'s `exp-integral-e.ts`).
+  "ExpIntegralE",
   "Expand",
   "ExtendedGCD",
   "FactorInteger",
@@ -274,12 +262,9 @@ const OVERRIDDEN = [
   // Our Filter/Map/Fold widen the signature (`list-heads.ts`), which hides compute-engine's rule that
   // an eager source is evaluated before the lazy view reads it.
   "Filter",
-  "First",
   "FixedPoint",
   "Flatten",
   "Floor",
-  // The unseeded 2-argument `Fold(f, xs)`: a bare engine reports it as a missing operand, ours folds it.
-  "Fold",
   "Fourier",
   "FromContinuedFraction",
   "FromDigits",
@@ -290,9 +275,9 @@ const OVERRIDDEN = [
   // compute-engine's own HarmonicNumber answers integers, floats and large arguments; ours adds the
   // exact closed forms (H(1/2) = 2 - 2 ln 2), a complex argument and the exact two-argument form.
   "HarmonicNumber",
-  "HermiteH",
   "Histogram",
-  "Hypergeometric1F1",
+  // compute-engine ships it since 0.218 (a convergent real series); ours answers first, its handler takes the rest.
+  "HypergeometricPFQ",
   // #340: HurwitzZeta/Zeta's own declarations landed in compute-engine 0.139, but only in
   // double precision -- the zeta-hurwitz patch still overrides both for the arbitrary-
   // precision N(x, d) path (see ce-patches/src/patches/zeta-hurwitz.ts), so
@@ -303,14 +288,12 @@ const OVERRIDDEN = [
   "Inverse",
   "InverseFourier",
   "IsOdd",
-  "IsPerfect",
   "IsPrime",
   "IsSquareFree",
   "Join",
   "LCM",
   "LaguerreL",
   "LambertW",
-  "Last",
   "Lb",
   "Length",
   "LerchPhi",
@@ -325,7 +308,6 @@ const OVERRIDDEN = [
   "Log2",
   "LogBarnesG",
   "LogGamma",
-  "LogIntegral",
   "LucasL",
   "Mandelbrot",
   "MatrixExp",
@@ -368,8 +350,6 @@ const OVERRIDDEN = [
   // Not itself overridden -- compute-engine's fold over our Permute and Partition, which a bare
   // engine leaves unevaluated.
   "Reduce",
-  "ReplaceAll",
-  "Root",
   "Round",
   // Not itself overridden -- it compares the values of Derivative(UnitBox, 2) and Derivative(UnitBox, 3),
   // which a bare engine leaves as inert derivatives, so the two differ there.
@@ -398,7 +378,6 @@ const OVERRIDDEN = [
   "Tanh",
   "TrigToExp",
   "Union",
-  "Unique",
   "Zeta",
 ];
 
@@ -1739,6 +1718,7 @@ const NOVEL = [
   "CrossingNumber",
   "NestingNumber",
   "TopologicallyConnectedComponents",
+  "SetCompositionOccurrencesOf132",
   "InjectivesOfProjectiveDimensionOneBelowMaximal",
   "InjectivesOfEvenProjectiveDimension",
   "ModulesOfMaximalProjectiveDimension",
@@ -2671,7 +2651,6 @@ test("every head we invented is either novel or known to exist elsewhere", () =>
       "EllipticTheta",
       "EllipticThetaPrime",
       "ErrorBox",
-      "ExpIntegralE",
       "ExpToTrig",
       "ExponentialGeneratingFunction",
       "Extract",
@@ -2752,7 +2731,6 @@ test("every head we invented is either novel or known to exist elsewhere", () =>
       "Hypergeometric0F1Regularized",
       "Hypergeometric1F1Regularized",
       "Hypergeometric2F1Regularized",
-      "HypergeometricPFQ",
       "HypergeometricU",
       "Image",
       "IncidenceMatrix",

@@ -10,7 +10,7 @@ symbolic-n-binom-n-1-n
 binom-n-n-1-n-for-symbolic-n			
 binom-m-m-1-m-for-symbolic-m			
 n-binomial-7-over-3-1-over-5-1-digit			
-pole-in-the-numerator-binom-neg-3-0p5	(Nat.choose (-3) 0.5)		
+pole-in-the-numerator-binom-neg-3-0p5	(Nat.choose (-3) 0.5)	failed to synthesize instance of type class	error
 threads-element-wise-over-a-list-as-wolfram-s	(Nat.choose [2, 3, 5, 7, 11] 3)	Application type mismatch: The argument	error
 half-integer-arguments-evaluate-exactly-through	(Nat.choose ((9 : ℚ) / 2) ((7 : ℚ) / 2))	Type mismatch	error
 real-arguments-evaluate-through-the-gamma	(Nat.choose 8.5 (-4.2))	failed to synthesize instance of type class	error
@@ -34,10 +34,10 @@ sum-of-squares-along-a-row-sum-k-binom-n-k-2	(decide (((Finset.Icc 0 6).sum (fun
 vandermonde-s-identity-sum-k-binom-m-k-binom-n-r			
 the-alternating-row-sum-vanishes-sum-k-1-k-binom	((Finset.Icc 0 6).sum (fun (k : ℕ) => (((-1) ^ k) * (Nat.choose 6 k))))	failed to synthesize instance of type class	error
 the-factorial-form-binom-n-k-frac-n-k-n-k-see	(decide ((Nat.choose 7 3) = (((Nat.factorial 7) : ℚ) / ((Nat.factorial 3) * (Nat.factorial 4)))))	true	
-binomial-1-over-2-neg-1-over-2-plus-binomial-1	((Nat.choose ((1 : ℚ) / 2) (((-1) : ℚ) / 2)) + (Nat.choose ((1 : ℚ) / 2) ((1 : ℚ) / 2)))		
+binomial-1-over-2-neg-1-over-2-plus-binomial-1	((Nat.choose ((1 : ℚ) / 2) (((-1) : ℚ) / 2)) + (Nat.choose ((1 : ℚ) / 2) ((1 : ℚ) / 2)))	Type mismatch	error
 sum-binomial-2-k-pow-2-times-binomial-k-plus-2-k	((Finset.Icc 0 2).sum (fun (k : ℕ) => (((Nat.choose 2 k) ^ 2) * ((Nat.choose (k + 2) k) ^ 2))))	73	
 sum-binomial-2-2k-plus-1-times-2-pow-k-k-0-floor			
-binomial-1-over-2-1-over-2-plus-binomial-1-over	((Nat.choose ((1 : ℚ) / 2) ((1 : ℚ) / 2)) + (Nat.choose ((1 : ℚ) / 2) ((3 : ℚ) / 2)))		
+binomial-1-over-2-1-over-2-plus-binomial-1-over	((Nat.choose ((1 : ℚ) / 2) ((1 : ℚ) / 2)) + (Nat.choose ((1 : ℚ) / 2) ((3 : ℚ) / 2)))	Type mismatch	error
 choosing-more-elements-than-available-k-n-gives	(Nat.choose 5 7)	0	
 a-negative-k-also-gives-0	(Nat.choose 5 (-1))	failed to synthesize instance of type class	error
 a-negative-n-uses-the-generalized-formula-binom	(Nat.choose (-5) 2)	failed to synthesize instance of type class	error
@@ -51,7 +51,7 @@ a-negative-n-again-binom-neg-4-1	(Nat.choose (-4) 1)	failed to synthesize instan
 a-negative-k-with-n-2-binom-2-neg-2	(Nat.choose (-2) 2)	failed to synthesize instance of type class	error
 a-negative-n-zero-k-binom-neg-1-0	(Nat.choose (-1) 0)	failed to synthesize instance of type class	error
 a-negative-k-past-n-binom-100-neg-50	(Nat.choose 100 (-50))	failed to synthesize instance of type class	error
-symmetry-doesn-t-hold-across-mismatched-n	(decide ((Nat.choose 2 6) = (Nat.choose (-18) 2)))		
-not-pascal-s-rule-across-mismatched-n	(decide (((Nat.choose (-23) 2) + (Nat.choose (-2) 3)) = (Nat.choose (-20) 6)))		
-both-arguments-negative-binom-1-7	(Nat.choose (-1) (-7))		
+symmetry-doesn-t-hold-across-mismatched-n	(decide ((Nat.choose 2 6) = (Nat.choose (-18) 2)))	failed to synthesize instance of type class	error
+not-pascal-s-rule-across-mismatched-n	(decide (((Nat.choose (-23) 2) + (Nat.choose (-2) 3)) = (Nat.choose (-20) 6)))	failed to synthesize instance of type class	error
+both-arguments-negative-binom-1-7	(Nat.choose (-1) (-7))	failed to synthesize instance of type class	error
 the-central-binomial-coefficient-binom-100-50	(Nat.choose 100 50)	100891344545564193334812497256	

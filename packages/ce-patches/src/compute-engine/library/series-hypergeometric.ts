@@ -2,11 +2,11 @@ import type { ComputeEngine, Expression } from "@cortex-js/compute-engine";
 import { integerAt, operandsOf, symbolNameOf } from "@notatio/engine";
 import { addSeriesHandler, monomial } from "./series-handlers.ts";
 
-// Native `Series` of `Hypergeometric0F1`, `Hypergeometric1F1`, `HypergeometricPFQ` and the regularized heads
-// at 0 stays unevaluated (only Hypergeometric2F1 expands, cortex-js/compute-engine#603). For `pFq(a; b; u)` with
-// `u(0) = 0` the series is the defining sum Σ (a)ₙ/(b)ₙ uⁿ/n! through the order, composed with the
-// series of `u`; the regularized heads divide by Γ of each lower parameter. The remainder term
-// is `O(x^(order+1))`, where native puts it.
+// Native `Series` of the regularized heads at 0 stays unevaluated (inert `Apply(Derivative(...))` coefficients);
+// the plain heads expand natively since compute-engine 0.224, but native 2F1 takes seconds at symbolic parameters,
+// so 2F1 stays ours. For `pFq(a; b; u)` with `u(0) = 0` the series is
+// the defining sum Σ (a)ₙ/(b)ₙ uⁿ/n! through the order, composed with the series of `u`; a regularized head
+// divides by Γ of each lower parameter. The remainder term is `O(x^(order+1))`, where native puts it.
 
 interface Shape {
   /** Upper parameters then lower ones, as operand positions, and the position of the argument. */
@@ -31,10 +31,7 @@ const listShape = (regularized: boolean): Shape => ({
 });
 
 const SHAPES: Record<string, Shape> = {
-  Hypergeometric0F1: fixedShape(0, 1, false),
-  Hypergeometric1F1: fixedShape(1, 1, false),
   Hypergeometric2F1: fixedShape(2, 1, false),
-  HypergeometricPFQ: listShape(false),
   Hypergeometric0F1Regularized: fixedShape(0, 1, true),
   Hypergeometric1F1Regularized: fixedShape(1, 1, true),
   Hypergeometric2F1Regularized: fixedShape(2, 1, true),
@@ -44,10 +41,7 @@ const SHAPES: Record<string, Shape> = {
 
 /** The arity each head takes, so a malformed call goes to the native handler. */
 const ARITY: Record<string, number> = {
-  Hypergeometric0F1: 2,
-  Hypergeometric1F1: 3,
   Hypergeometric2F1: 4,
-  HypergeometricPFQ: 3,
   Hypergeometric0F1Regularized: 2,
   Hypergeometric1F1Regularized: 3,
   Hypergeometric2F1Regularized: 4,
@@ -123,19 +117,10 @@ function hypergeometricSeries(
   )
     return undefined;
 
-  // A lower parameter at a pole of the sum goes to native, unless an equal upper parameter cancels
-  // it (the plain heads); the regularized heads leave that to the limit native does not take either.
-  const upper = [...upperAll];
-  const lower: Expression[] = [];
-  for (const b of lowerAll) {
-    if (!nonpositiveInteger(b)) {
-      lower.push(b);
-      continue;
-    }
-    const at = shape.regularized ? -1 : upper.findIndex((a) => a.isSame(b));
-    if (at < 0) return undefined;
-    upper.splice(at, 1);
-  }
+  // A lower parameter at a pole of the sum goes to native: the regularized head there is a limit native does not take.
+  if (lowerAll.some(nonpositiveInteger)) return undefined;
+  const upper = upperAll;
+  const lower = lowerAll;
 
   const U = coefficientsOf(ce, u, x, order);
   if (U === undefined) return undefined;

@@ -7,7 +7,7 @@ signatures:
   - call: HypergeometricU(a, b, z)
     description: Tricomi's confluent hypergeometric $U(a,b,z)$.
     library: "@notatio/analytic"
-    type: (number, number, number) -> number
+    type: (broadcastable<number>, broadcastable<number>, broadcastable<number>) -> number
 primitive: numeric
 bindings:
   - origin: native

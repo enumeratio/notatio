@@ -41,7 +41,7 @@ for (const story of stories("GraphPlot")) {
 }
 
 test("a dictionary typed as the CLI takes it draws the same graph in the element", () => {
-  const plot = plotOfText('GraphPlot({"edges" -> [["a", "b"], ["b", "c"], ["c", "a"]]}, Directed -> True)')!;
+  const plot = plotOfText('GraphPlot({edges: [["a", "b"], ["b", "c"], ["c", "a"]]}, Directed -> True)')!;
   const box = diagramBoxOf(plot.settings) as BoxNode;
   expect(primsOf(box).filter((h) => h === "DiskBox")).toHaveLength(3);
   expect(primsOf(box).filter((h) => h === "ArrowBox")).toHaveLength(3);

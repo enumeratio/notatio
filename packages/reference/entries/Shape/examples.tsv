@@ -1,9 +1,9 @@
-id	section	role	expr	expected	caption	wolfram.kind	wolfram.note
-shape-plane-partition-2-1-1-1			[Shape, [PlanePartition, [List, [List, 2, 1], [List, 1]]]]	[IntegerPartition, [List, 2, 1]]	the shape of the support of the plane partition with rows $2\,1$ and $1$	emit	Ours gives the row-length partition {2,1}; the emitted call is Dimensions of the ragged list, which answers {2}, its depth-one rectangular shape.
-shape-list-list-list-list-a-b	Scope		[Shape, [List, [List, [List, [List, a, b]]]]]	[Tuple, 1, 1, 1, 2]	Four nested levels, with length 2 innermost		
-shape-1	Properties		[Shape, 1]	[Tuple]	A scalar has an empty shape		
-shape-list-1-2	Properties		[Shape, [List, 1, 2]]	[Tuple, 2]	A flat list has a one-entry shape, its length		
-shape-list-list-1-2	Properties		[Shape, [List, [List, 1, 2]]]	[Tuple, 1, 2]	A one-row matrix has shape $(1, 2)$		
-length-shape-list-list-a-b-list-c-d-eq-rank-list	Properties		[Equal, [Length, [Shape, [List, [List, a, b], [List, c, d]]]], [Rank, [List, [List, a, b], [List, c, d]]]]	True	The length of the shape is the tensor's rank		
-shape-array-a-list-2-1-4-3	Properties		[Shape, [Array, a, [List, 2, 1, 4, 3]]]	[Tuple, 2, 1, 4, 3]			
-shape-sqrt-2	Possible issues		[Shape, [Sqrt, 2]]	[Tuple]		convention	Wolfram's Dimensions reads Sqrt[2], that is Power[2, 1/2], as an array of its two arguments ({2}); ours takes a scalar to have an empty shape.
+id	section	role	expr	expected	caption	wolfram.kind	wolfram.note	wolfram.skip
+shape-plane-partition-2-1-1-1			[Shape, [PlanePartition, [List, [List, 2, 1], [List, 1]]]]	[IntegerPartition, [List, 2, 1]]	the shape of the support of the plane partition with rows $2\,1$ and $1$		Wolfram has no plane partition object; Dimensions of the unwrapped ragged list answers a different question.	true
+shape-list-list-list-list-a-b	Scope		[Shape, [List, [List, [List, [List, a, b]]]]]	[Tuple, 1, 1, 1, 2]	Four nested levels, with length 2 innermost			
+shape-1	Properties		[Shape, 1]	[Tuple]	A scalar has an empty shape			
+shape-list-1-2	Properties		[Shape, [List, 1, 2]]	[Tuple, 2]	A flat list has a one-entry shape, its length			
+shape-list-list-1-2	Properties		[Shape, [List, [List, 1, 2]]]	[Tuple, 1, 2]	A one-row matrix has shape $(1, 2)$			
+length-shape-list-list-a-b-list-c-d-eq-rank-list	Properties		[Equal, [Length, [Shape, [List, [List, a, b], [List, c, d]]]], [Rank, [List, [List, a, b], [List, c, d]]]]	True	The length of the shape is the tensor's rank			
+shape-array-a-list-2-1-4-3	Properties		[Shape, [Array, a, [List, 2, 1, 4, 3]]]	[Tuple, 2, 1, 4, 3]				
+shape-sqrt-2	Possible issues		[Shape, [Sqrt, 2]]	[Tuple]		convention	Wolfram's Dimensions reads Sqrt[2], that is Power[2, 1/2], as an array of its two arguments ({2}); ours takes a scalar to have an empty shape.	

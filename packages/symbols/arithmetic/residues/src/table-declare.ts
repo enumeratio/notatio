@@ -43,7 +43,7 @@ export function declareTables(ce: Engine): void {
   ] as const) {
     ce.declare(head, {
       description: SUMMARIES[head],
-      signature: "(value, value*) -> list",
+      signature: "(value, (expression<Rule> | value)*) -> list",
       evaluate: (ops: readonly Expr[]) => table(ce, head, operation, ops),
     });
   }

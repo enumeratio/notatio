@@ -9,6 +9,7 @@ import {
   operandsOf,
   stringAt,
   symbolNameOf,
+  threadOverLists,
   widenSignatureKeepingNative,
   wrapOperator,
   type Engine,
@@ -22,7 +23,6 @@ import { NUMERALS_NOTATION } from "./notation.ts";
 import {
   bigIntToBaseString,
   digitLength,
-  digitsOfBigInt,
   flattenRealDigits,
   integerOfRomanNumeral,
   integerReverse,
@@ -486,67 +486,9 @@ export function declareNumerals(ce: Engine): void {
     2,
   );
 
-  // Wolfram's DigitSum[n, b, k]: the sum of the first k base-b digits (most significant
-  // first); negative k sums the last |k| instead (least significant first). The sign of n
-  // is discarded, as the two-argument form already does.
-  widenSignatureKeepingNative(ce, "DigitSum", "(integer, integer?, integer?) -> integer");
-  wrapOperator(
-    ce,
-    ["DigitSum", 5, 2],
-    () => true,
-    () => (ops) => {
-      const n = bigIntegerAt(ops[0]);
-      const base = bigIntegerAt(ops[1]);
-      const k = integerAt(ops[2]);
-      if (n === undefined || base === undefined || base < 2n || k === undefined) return undefined;
-      const digits: bigint[] = [];
-      for (let x = n < 0n ? -n : n; x > 0n; x /= base) digits.unshift(x % base);
-      if (digits.length === 0) digits.push(0n);
-      const slice = k >= 0 ? digits.slice(0, k) : digits.slice(digits.length + k);
-      return ce.number(slice.reduce((sum, d) => sum + d, 0n));
-    },
-    3,
-  );
-
-  // Wolfram's DigitCount[n, b, digit, len]: a 4th argument widens the digit list to `len`
-  // places (leading zeros included) before tallying, so padding zeros count too.
-  widenSignatureKeepingNative(
-    ce,
-    "DigitCount",
-    "(integer, integer?, (integer | list<integer>)?, integer?) -> integer | list<integer>",
-  );
-  wrapOperator(
-    ce,
-    ["DigitCount", 5, 10, 0, 9],
-    () => true,
-    () => (ops) => {
-      const n = bigIntegerAt(ops[0]);
-      const base = ops[1] === undefined ? 10n : bigIntegerAt(ops[1]);
-      const width = integerAt(ops[3]);
-      if (n === undefined || base === undefined || base < 2n || width === undefined || width < 0) {
-        return undefined;
-      }
-      const digits = digitsOfBigInt(n, base);
-      // Shorter than width: pad with leading zeros. Longer: keep only the `width`
-      // least-significant digits, as DigitSum's negative-k slice already does.
-      const padded =
-        width <= digits.length
-          ? digits.slice(digits.length - width)
-          : [...Array.from({ length: width - digits.length }, () => 0n), ...digits];
-      const countOf = (d: bigint) => padded.filter((x) => x === d).length;
-      const single = bigIntegerAt(ops[2]);
-      if (single !== undefined) return ce.number(countOf(single));
-      const list = integerList(ops[2]);
-      if (list !== undefined) {
-        return ce.function(
-          "List",
-          list.map((d) => ce.number(countOf(BigInt(d)))),
-        );
-      }
-      return undefined;
-    },
-    4,
-  );
+  // compute-engine's DigitSum and DigitCount take the count and length operands since 0.218. Its base is one value
+  // there, and IntegerDigits's too, so each threads over a list of bases as Wolfram's Listable heads do.
+  threadOverLists(ce, ["IntegerDigits", "DigitSum", "DigitCount"]);
 
   /** The integers from `lo` to `hi` as a set, either end possibly unbounded. */
   const integers = (lo: bigint | number | undefined, hi: bigint | number | undefined) => {

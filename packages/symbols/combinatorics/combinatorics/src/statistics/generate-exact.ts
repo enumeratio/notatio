@@ -4,6 +4,7 @@
 // from generate-compiled.ts, whose text keys every statistics verdict; the verdicts of these are
 // `compile-exact`'s own (scripts/verdicts.ts). Run by scripts/compile-exact.ts, read by compiled.ts.
 
+import { isDeepStrictEqual } from "node:util";
 import type { Engine } from "@notatio/engine";
 import { definitionHash } from "@notatio/engine/compiled";
 import { compileBigint, fromBigint, toBigint } from "@notatio/engine/compiled-bigint";
@@ -24,6 +25,19 @@ export function integerOf(json: unknown): bigint | undefined {
   if (shift < 0) return undefined;
   const value = BigInt(whole! + fraction) * 10n ** BigInt(shift);
   return sign === "-" ? -value : value;
+}
+
+/** Whether `numerator` is `x - Mod(x, divisor)`: the quotient is already spelled as a floor, and rewriting it again nests the form. */
+function isFlooredQuotient(numerator: unknown, divisor: unknown): boolean {
+  if (!Array.isArray(numerator) || numerator[0] !== "Subtract" || numerator.length !== 3) return false;
+  const [, x, mod] = numerator;
+  return (
+    Array.isArray(mod) &&
+    mod[0] === "Mod" &&
+    mod.length === 3 &&
+    isDeepStrictEqual(mod[1], x) &&
+    isDeepStrictEqual(mod[2], divisor)
+  );
 }
 
 /**
@@ -48,9 +62,11 @@ export function bigintForm(expr: unknown): unknown {
     return ["Fold", ["Function", [head, "foldA", "foldB"], "foldA", "foldB"], ["At", operands[0], 1], operands[0]];
   if (head === "Range" && operands.length === 2) return ["Range", ...operands, 1];
   if (head === "Divide" && operands.length === 2)
-    return typeof operands[1] === "number"
-      ? ["Floor", ["Divide", ...operands]]
-      : ["Divide", ["Subtract", operands[0], ["Mod", operands[0], operands[1]]], operands[1]];
+    return isFlooredQuotient(operands[0], operands[1])
+      ? [head, ...operands]
+      : typeof operands[1] === "number"
+        ? ["Floor", ["Divide", ...operands]]
+        : ["Divide", ["Subtract", operands[0], ["Mod", operands[0], operands[1]]], operands[1]];
   return [head, ...operands];
 }
 

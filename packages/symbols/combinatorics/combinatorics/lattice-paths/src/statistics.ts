@@ -1798,8 +1798,8 @@ const topQuotientExtensions: MathJSON = bindList(
     ),
   ),
 );
-/** The socles of the kept vertices' projectives. Sorted to materialize: a lazy Map under the lambda below leaves its typed `Apply` unevaluated in compute-engine 0.187. */
-const keptSocleList: MathJSON = ["Sort", forEach("kept", add("w", subtract(at("w", "series"), 1)), "w")];
+/** The socles of the kept vertices' projectives. */
+const keptSocleList: MathJSON = forEach("kept", add("w", subtract(at("w", "series"), 1)), "w");
 /** The greatest injective dimension of the projectives of A/AfA that are not dropped, f the idempotent at the socles of the kept vertices. */
 const socleQuotientInjectiveDimension: MathJSON = bindList(
   "kept",
@@ -1808,21 +1808,28 @@ const socleQuotientInjectiveDimension: MathJSON = bindList(
     "Max",
     [
       "Join",
-      // The lambda's own parameter is `vertex`: an alias `Apply` of it in a `Map` leaves a lazy collection over `socleVertices` unevaluated.
       forEach(
         vertexIndices,
-        [
-          "If",
-          equals(count("socleVertices", equals("y", "vertex"), "y"), 0),
-          bindList(
-            "reach",
-            ["Min", ["Join", where("socleVertices", atLeastValue("y", "vertex"), "y"), ["List", add(vertexCount, 1)]]],
-            injectiveDimension(subtract("vertex", 1), ["Min", at("vertex", "series"), subtract("reach", "vertex")]),
-            "integer",
-          ),
-          0,
-        ],
-        "vertex",
+        bindList(
+          "vertex",
+          "v",
+          [
+            "If",
+            equals(count("socleVertices", equals("y", "vertex"), "y"), 0),
+            bindList(
+              "reach",
+              [
+                "Min",
+                ["Join", where("socleVertices", atLeastValue("y", "vertex"), "y"), ["List", add(vertexCount, 1)]],
+              ],
+              injectiveDimension(subtract("vertex", 1), ["Min", at("vertex", "series"), subtract("reach", "vertex")]),
+              "integer",
+            ),
+            0,
+          ],
+          "integer",
+        ),
+        "v",
       ),
       ["List", 0],
     ],
@@ -3370,16 +3377,20 @@ export const DYCK_STATISTICS: readonly Definition[] = [
         vertexIndices,
         [
           "Max",
-          // The lambda's own parameter is `size`: an alias `Apply` of it in a `Map` leaves the fold's lazy collections over `series` unevaluated.
           forEach(
             moduleLengths,
             bindList(
-              "dominant",
-              dominantDimensionOfModule(subtract("v", 1), "size"),
-              ["If", less("dominant", vertexCount), "dominant", 0],
+              "size",
+              "y",
+              bindList(
+                "dominant",
+                dominantDimensionOfModule(subtract("v", 1), "size"),
+                ["If", less("dominant", vertexCount), "dominant", 0],
+                "integer",
+              ),
               "integer",
             ),
-            "size",
+            "y",
           ),
         ],
         "v",

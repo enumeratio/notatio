@@ -19,6 +19,7 @@ import {
   rampColor,
 } from "./plot-color.ts";
 import { minMax } from "./extent.ts";
+import type { CellOut } from "./field-exclusions.ts";
 import type { ColorAt } from "./point-function.ts";
 
 export interface ContourPoint {
@@ -62,6 +63,7 @@ export function marchingSquares(
   xs: readonly number[],
   ys: readonly number[],
   level: number,
+  cellOut?: CellOut,
 ): ContourSegment[] {
   const ny = grid.length;
   const nx = ny > 0 ? grid[0].length : 0;
@@ -85,6 +87,7 @@ export function marchingSquares(
   const segments: ContourSegment[] = [];
   for (let j = 0; j < ny - 1; j++) {
     for (let i = 0; i < nx - 1; i++) {
+      if (cellOut?.(i, j)) continue;
       const vTL = snapped(grid[j][i]);
       const vTR = snapped(grid[j][i + 1]);
       const vBR = snapped(grid[j + 1][i + 1]);
@@ -239,6 +242,8 @@ export interface ContourOptions extends ColorOptions {
   colorFunction?: ColorAt;
   /** Draw a color bar for the levels (`PlotLegends`; default false). */
   legend?: boolean;
+  /** `Exclusions`: a cell left out is neither contoured nor shaded. */
+  cellOut?: CellOut;
   xLabel?: string;
   yLabel?: string;
   title?: string;
@@ -338,7 +343,7 @@ export function contourPlotBox(
       let cells = Array.from({ length: ny - 1 }, (_, j) =>
         Array.from({ length: nx - 1 }, (_, i) => {
           const corners = [grid[j]![i]!, grid[j]![i + 1]!, grid[j + 1]![i + 1]!, grid[j + 1]![i]!];
-          if (!corners.every(Number.isFinite)) return "";
+          if (opts.cellOut?.(i, j) || !corners.every(Number.isFinite)) return "";
           const mean = corners.reduce((a, b) => a + b, 0) / 4;
           return bandColor(mean);
         }),
@@ -361,7 +366,7 @@ export function contourPlotBox(
   } else {
     // One `LineBox` per level, its segments disjoint: the pen lifts at each pair of points.
     for (const level of levels) {
-      const segments = marchingSquares(grid, xs.slice(0, nx), ys.slice(0, ny), level);
+      const segments = marchingSquares(grid, xs.slice(0, nx), ys.slice(0, ny), level, opts.cellOut);
       if (segments.length === 0) continue;
       const color = paint((level - zmin) / (zmax - zmin || 1), level);
       marks.push(
@@ -391,8 +396,9 @@ function levelLine(
   ys: readonly number[],
   level: number,
   color: string,
+  cellOut?: CellOut,
 ): Box | undefined {
-  const segments = marchingSquares(grid, xs, ys, level);
+  const segments = marchingSquares(grid, xs, ys, level, cellOut);
   if (segments.length === 0) return undefined;
   // The pen lifts at each pair of points.
   return style(
@@ -434,7 +440,7 @@ export function implicitPlotBox(
   const colors = categoryColors(plotPalette(opts), grids.length);
   // A box is itself an array, so each line is wrapped against `flatMap` spreading it.
   const marks = grids.flatMap((g, k) => {
-    const curve = levelLine(g, xs.slice(0, nx), ys.slice(0, ny), 0, colors[k]!);
+    const curve = levelLine(g, xs.slice(0, nx), ys.slice(0, ny), 0, colors[k]!, opts.cellOut);
     return curve === undefined ? [] : [curve];
   });
   return graphics(marks, options);

@@ -10,7 +10,7 @@ signatures:
   - call: Histogram(data, bins)
     description: Given data alone, drawn as a histogram; given a bin spec too, computed as compute-engine's own $\mathrm{Histogram}$ does.
     library: enumeratio-formats
-    type: "((collection<any>, (list<number> | number)?) -> any) & ((xs: collection<number>, bins: list<number> | number) -> list<tuple<number, integer>>)"
+    type: "((collection<any>, (expression<Rule> | list<number> | number)*) -> any) & ((xs: collection<number>, bins: list<number> | number) -> list<tuple<number, integer>>)"
     overrides: compute-engine
 ---
 

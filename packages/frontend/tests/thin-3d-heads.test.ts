@@ -78,12 +78,13 @@ const DATA = [
   [1, 2],
 ];
 
-/** The heights of a histogram's bars as `heights[x bin][y bin]`, zero where it draws none, from the bars' places. */
-function heights(box: Box, xBins: number, yBins: number): number[][] {
-  const out = Array.from({ length: xBins }, () => Array.from({ length: yBins }, () => 0));
+/** The heights of a histogram's bars as `heights[x bin][y bin]` (zero where it draws none), the bars standing on the bins' edges. */
+function heights(box: Box, xEdges: readonly number[], yEdges: readonly number[]): number[][] {
+  const out = Array.from({ length: xEdges.length - 1 }, () => Array.from({ length: yEdges.length - 1 }, () => 0));
+  const cell = (edges: readonly number[], v: number): number => edges.findLastIndex((e) => e <= v);
   for (const bar of nodes(box, "CuboidBox")) {
     const { Min, Max } = optionsOf(bar) as { Min: number[]; Max: number[] };
-    out[Math.floor(((Min[0]! + Max[0]!) / 2) * xBins)]![Math.floor(((Min[1]! + Max[1]!) / 2) * yBins)] = Max[2]!;
+    out[cell(xEdges, (Min[0]! + Max[0]!) / 2)]![cell(yEdges, (Min[1]! + Max[1]!) / 2)] = Max[2]!;
   }
   return out;
 }
@@ -103,12 +104,12 @@ test("Histogram3D bins as Wolfram's HistogramList does for a count", () => {
       2,
     ),
   ).toEqual([0, 5, 10]);
-  expect(heights(histogram(", 3"), 3, 3)).toEqual([
+  expect(heights(histogram(", 3"), [0, 2, 4, 6], [0, 2, 4, 6])).toEqual([
     [1, 3, 0],
     [1, 7, 2],
     [1, 1, 4],
   ]);
-  expect(heights(histogram(", [2, 3]"), 2, 3)).toEqual([
+  expect(heights(histogram(", [2, 3]"), [0, 5, 10], [0, 2, 4, 6])).toEqual([
     [3, 11, 4],
     [0, 0, 2],
   ]);
@@ -121,17 +122,44 @@ test("Histogram3D's default bins centre integer data on the half-integers, as Hi
   // Integers spread wider than a bin per value take round-number edges; so does continuous data.
   expect(edges(Array.from({ length: 60 }, (_, k) => (k * 7) % 101))).toEqual([0, 20, 40, 60, 80, 100]);
   expect(edges([0.1, 0.2, 0.2, 0.3, 0.2, 0.4, 0.5, 0.3])).toEqual([0.05, 0.15, 0.25, 0.35, 0.45, 0.55]);
+  expect(edges([1, 2, 3])).toEqual([0.5, 1.5, 2.5, 3.5]);
+});
+
+// Each expected edge list is the kernel's `HistogramList` for the same values.
+test("Histogram3D's default bins at the edges of Wand's rule: few values, a coarse lattice, equal values", () => {
+  const edges = (values: number[]): number[] => automaticBinEdges(values);
+  // Too few values for Wand's pilot estimate take Scott's width.
+  expect(edges([0.7, 2.2, 3.4])).toEqual([0, 2, 4]);
+  expect(edges([0.1, 0.9, 0.2, 0.5, 0.7])).toEqual([0, 0.5, 1]);
+  expect(edges([1, 2, 2, 3, 5])).toEqual([0, 2, 4, 6]);
+  expect(edges([0.25, 0.5, 0.75, 1])).toEqual([0, 0.5, 1, 1.5]);
+  // One value: a bin of the nice width nearest it, from the multiple at or below it; from the value when not positive.
+  expect(edges([2, 2, 2])).toEqual([2, 4]);
+  expect(edges([3, 3])).toEqual([2, 4]);
+  expect(edges([5, 5])).toEqual([5, 10]);
+  expect(edges([0.7, 0.7])).toEqual([0.5, 1]);
+  expect(edges([9.9, 9.9])).toEqual([0, 10]);
+  expect(edges([4])).toEqual([0, 5]);
+  expect(edges([0, 0])).toEqual([0, 1]);
+  expect(edges([-2.5, -2.5])).toEqual([-2.5, -1.5]);
+});
+
+test("Histogram3D stands its bars on data axes, each centred on its bin", () => {
+  const bars = nodes(histogram(", 3"), "CuboidBox").map((b) => optionsOf(b) as { Min: number[]; Max: number[] });
+  expect(Math.min(...bars.map((b) => b.Min[0]!))).toBe(0);
+  expect(Math.max(...bars.map((b) => b.Max[0]!))).toBe(6);
+  expect(Math.max(...bars.map((b) => b.Max[1]!))).toBe(6);
 });
 
 test("Histogram3D scales its heights as HistogramList does", () => {
   const near = (got: number[][], want: number[][]): void =>
     got.forEach((row, i) => row.forEach((v, j) => expect(v).toBeCloseTo(want[i]![j]!, 10)));
-  near(heights(histogram(', 3, "Probability"'), 3, 3), [
+  near(heights(histogram(', 3, "Probability"'), [0, 2, 4, 6], [0, 2, 4, 6]), [
     [0.05, 0.15, 0],
     [0.05, 0.35, 0.1],
     [0.05, 0.05, 0.2],
   ]);
-  near(heights(histogram(', 3, "PDF"'), 3, 3), [
+  near(heights(histogram(', 3, "PDF"'), [0, 2, 4, 6], [0, 2, 4, 6]), [
     [0.0125, 0.0375, 0],
     [0.0125, 0.0875, 0.025],
     [0.0125, 0.0125, 0.05],
@@ -144,7 +172,8 @@ test("Histogram3D is BarChart3D of its counts, the bars touching", () => {
     [3, 7, 1],
     [0, 2, 4],
   ];
-  expect(histogram(", 3")).toEqual(barChart3dBox(counts, { gap: 0 }));
+  const places = { xs: [1, 3, 5], ys: [1, 3, 5], steps: [2, 2] as [number, number] };
+  expect(histogram(", 3")).toEqual(barChart3dBox(counts, { gap: 0, places }));
 });
 
 test("DiscretePlot3D is a ListPointPlot3D of its grid on stems", () => {

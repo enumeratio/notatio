@@ -10,7 +10,7 @@ import { barChart3dBox, curveBox, heightShade, meshBox, scatterBox, surfaceBox }
 import { isGraphics3dBox, graphics3dHome, graphics3dSvg, unsampledGraphics3d } from "../src/graphics-3d-draw.ts";
 import { faceBrightness, shaded } from "../src/graphics-3d-lighting.ts";
 import { viewRotation } from "../src/graphics-3d-frame.ts";
-import { barBoxOfSettings, gridFromPoints, holdsGraphics3d, listBoxOfSettings } from "../src/graphics-3d-lowering.ts";
+import { barBoxOfSettings, holdsGraphics3d, listBoxOfSettings } from "../src/graphics-3d-lowering.ts";
 import { graphics3dOfText, graphics3dSettingsOf } from "../src/symbols.ts";
 
 const viridis = (t: number): string => sampleGradient(gradientNamed("viridis"), t);
@@ -292,27 +292,6 @@ test("zRange pins the height ramp", () => {
   expect(mesh(g, { axes: false })).not.toBe(mesh(g, { axes: false, zRange: [-10, 10] }));
 });
 
-test("gridFromPoints bins scattered samples onto a grid, the mean z in each cell", () => {
-  const {
-    grid: g,
-    xs,
-    ys,
-  } = gridFromPoints(
-    [
-      [0, 0, 1],
-      [0, 0, 3],
-      [1, 1, 5],
-    ],
-    2,
-    2,
-  );
-  expect(g[0]![0]).toBe(2);
-  expect(g[1]![1]).toBe(5);
-  expect(Number.isNaN(g[0]![1])).toBe(true);
-  expect(xs).toEqual([0, 1]);
-  expect(ys).toEqual([0, 1]);
-});
-
 // ── Scatter ──────────────────────────────────────────────────────────────────────────────
 
 const P = (x: number, y: number, z: number): Triple => [x, y, z];
@@ -327,6 +306,13 @@ test("a scatter draws one marker per point, exactly projected", () => {
     [180, 130],
     [286, 24],
   ]);
+});
+
+test("points colored by the gradient keep contrast with the page; a fixed color is drawn as given", () => {
+  const fills = (svg: string): string[] => [...svg.matchAll(/<circle[^>]* fill="([^"]+)"/g)].map(([, f]) => f!);
+  const pts = [P(0, 0, 0), P(1, 1, 1)];
+  expect(fills(scatter(pts, { axes: false }, flat))).toEqual(["#440154", "#fde725"].map(onPage));
+  expect(fills(scatter(pts, { axes: false, color: "#ff8800" }, flat))).toEqual(["#ff8800", "#ff8800"]);
 });
 
 test("depth cueing shrinks and fades the farthest marker", () => {

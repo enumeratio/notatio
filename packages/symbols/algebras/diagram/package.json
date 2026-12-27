@@ -34,18 +34,18 @@
     "@notatio/structures": "workspace:*"
   },
   "devDependencies": {
-    "@cortex-js/compute-engine": "^0.215.0",
+    "@cortex-js/compute-engine": "^0.232.1",
     "@notatio/config": "workspace:*",
     "@notatio/engine": "workspace:*",
     "@notatio/hypercomplex": "workspace:*",
     "@notatio/manifest": "workspace:*",
     "@notatio/structures": "workspace:*",
-    "typescript": "^7.0.2",
+    "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:"
   },
   "peerDependencies": {
-    "@cortex-js/compute-engine": "^0.215.0"
+    "@cortex-js/compute-engine": "^0.232.1"
   },
   "enumeratio": {
     "layer": "extension",

@@ -11,3 +11,5 @@ two-regions	RegionPlot[List[Less[Plus[Power[x, 2], Power[y, 2]], 4], Greater[x, 
 no-boundary	RegionPlot[Less[Plus[Power[x, 2], Power[y, 2]], 4], List[x, -3, 3], List[y, -3, 3], Rule[BoundaryStyle, None]]
 plot-style	RegionPlot[Less[Plus[Power[x, 2], Power[y, 2]], 4], List[x, -3, 3], List[y, -3, 3], Rule[PlotStyle, Opacity[0.4, "Orange"]]]
 plot-points	RegionPlot[Greater[Times[Sin[x], Sin[y]], 0.5], List[x, Times[-2, Pi], Times[2, Pi]], List[y, Times[-2, Pi], Times[2, Pi]], Rule[PlotPoints, 100]]
+exclusions	RegionPlot[Greater[Divide[1, x], y], List[x, -2, 2], List[y, -2, 2], Rule[Exclusions, List[(x == 0)]]]
+exclusions-automatic	RegionPlot[Greater[Tan[x], y], List[x, -3, 3], List[y, -3, 3], Rule[Exclusions, Automatic]]

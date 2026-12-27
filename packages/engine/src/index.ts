@@ -220,6 +220,8 @@ export type Arity = number | { readonly min: number; readonly max?: number };
 export interface WrapOptions {
   readonly arity?: Arity;
   readonly compile?: CompileStance;
+  /** `"inherit"`: attach through `extend`, keeping the library's `D`, `Series` and `Integrate` (`HeadPatch.calculus`). */
+  readonly calculus?: "inherit";
 }
 
 const fitsArity = (arity: Arity | undefined, n: number): boolean =>
@@ -251,8 +253,9 @@ const isWrapOptions = (stated: Arity | WrapOptions | undefined): stated is WrapO
  * declines. On a hot lazy head keep `applies` O(n) over operator names (`ops.some(op =>
  * op.operator === HEAD)`), never a walk into each operand.
  *
- * Layering is by capture: each attach takes whatever `evaluate` is current as its
- * fallback, so libraries chain in declaration order.
+ * Layering: each attach falls back to the `evaluate` current when it attached, so libraries chain
+ * in declaration order. Through `extend` (`calculus: "inherit"`) compute-engine passes that handler
+ * as `options.inherited`; a head set in place keeps the handler captured at attach.
  *
  * `compile` says how the head compiles now that its `evaluate` is ours (`CompileStance`): a
  * call that states nothing leaves an extended head failing to compile, as compute-engine
@@ -266,16 +269,22 @@ export function wrapOperator(
   build: (native: NativeEvaluate) => EvaluateHandler,
   stated?: Arity | WrapOptions,
 ): void {
-  const { arity, compile } = isWrapOptions(stated) ? stated : { arity: stated, compile: undefined };
+  const { arity, compile, calculus } = isWrapOptions(stated)
+    ? stated
+    : { arity: stated, compile: undefined, calculus: undefined };
   const definition = ce.lookupDefinition(probe[0]);
   const operator = definition !== undefined && "operator" in definition ? definition.operator : undefined;
   if (operator === undefined) return;
-  const native = operator.evaluate;
+  const captured = operator.evaluate;
+  // Through `extend` (`calculus: "inherit"`) compute-engine hands the extended handler over as `options.inherited`;
+  // a head set in place has none, and the handler it held when this wrapper attached answers.
+  const native: NativeEvaluate = (ops, options) => (options.inherited ?? captured)?.(ops, options);
   const handler = build(native);
   const lazy = operator.lazy === true;
   const foldsOperands = lazy && EVALUATES_OPERANDS.has(probe[0]);
   extendHead(ce, probe[0], {
     compile,
+    calculus,
     evaluate: (ops: readonly Expression[], options: EvaluateOptions) => {
       if (!fitsArity(arity, ops.length)) return native?.(ops, options);
       const values = lazy ? ops.map((op) => (options.numericApproximation ? op.N() : op.evaluate())) : ops;

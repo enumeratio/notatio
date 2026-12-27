@@ -39,7 +39,7 @@ test("a head we know: its summary, page, every overload, and the one it is decla
   expect(sin.overloads?.map((o) => o.package).toSorted()).toEqual(["analytic", "compute-engine"]);
   // Our overload is added to the native one, whatever order the overloads are in.
   expect((await describe("Floor")).signature).toBe(
-    "((any, any?) -> any) & ((x: real | signed_infinity | ~oo, step: real?) -> real | signed_infinity | ~oo)",
+    "((any, any?) -> any) & ((x: broadcastable<real | signed_infinity | ~oo>, step: real?) -> real | signed_infinity | ~oo)",
   );
   expect(await describe("Pi")).toMatchObject({ kind: "constant", type: expect.stringMatching(/^real/) });
 });

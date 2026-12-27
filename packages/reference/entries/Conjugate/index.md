@@ -9,8 +9,8 @@ signatures:
   - call: "Conjugate(T) -> T where T: number"
     description: Complex conjugate of a number, or the pointwise conjugate of a function.
     library: enumeratio-hypercomplex
-    type: "((T) -> T where T: number) & ((value) -> value)"
-    overrides: enumeratio-analytic
+    type: "(T) -> T where T: number"
+    overrides: compute-engine
   - call: Conjugate(x)
     description: holds when x isn't known to be a number, so `Conjugate(Transpose(m))` stays unevaluated instead of a type error.
     library: enumeratio-analytic

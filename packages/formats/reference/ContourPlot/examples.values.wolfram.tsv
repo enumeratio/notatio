@@ -14,3 +14,5 @@ region-function	ContourPlot[Times[Sin[x], Sin[y]], List[x, -3, 3], List[y, -3, 3
 color-bar-lines	ContourPlot[Plus[Power[x, 2], Power[y, 2]], List[x, -3, 3], List[y, -3, 3], Rule[PlotLegends, Automatic]]
 color-bar-bands	ContourPlot[Plus[Power[x, 2], Power[y, 2]], List[x, -3, 3], List[y, -3, 3], Rule[ContourShading, True], Rule[PlotLegends, Automatic]]
 color-function-value	ContourPlot[Plus[Cos[x], Cos[y]], List[x, 0, Times[4, Pi]], List[y, 0, Times[4, Pi]], Rule[ColorFunction, Hue[Times[0.7, z]]]]
+exclusions	ContourPlot[Plus[Tan[x], y], List[x, -3, 3], List[y, -3, 3], Rule[Exclusions, List[(x == Divide[Pi, 2]), (x == Minus[Divide[Pi, 2]])]]]
+exclusions-automatic	ContourPlot[Plus[Tan[x], y], List[x, -3, 3], List[y, -3, 3], Rule[Exclusions, Automatic]]

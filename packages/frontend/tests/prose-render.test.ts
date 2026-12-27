@@ -42,6 +42,11 @@ test("a setter keeps its anchor; the button-box around it names the variable and
   );
 });
 
+test("a setter and a bare-name selector take any letter", () => {
+  expect(markup(button(text("snap"), { ButtonFunction: "Set(_λ, 1)" }))).toContain('<button-box set="λ" to="1">');
+  expect(markup(paneSelector([["True", "yes"]], ["Dynamic", "θ"]))).toContain('selector="_θ"');
+});
+
 test("a TextCell is the block its style names", () => {
   expect(markup(textCell(textData(["Hello"]), "Text"))).toBe(
     '<p data-cell-style="Text"><span><span>Hello</span></span></p>',

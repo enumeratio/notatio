@@ -7,7 +7,7 @@ signatures:
   - call: Hypergeometric0F1(b, z)
     description: ${}_0F_1(b; z)$, by its defining series.
     library: "@notatio/analytic"
-    type: (number, number) -> number
+    type: (broadcastable<number>, broadcastable<number>) -> number
 primitive: numeric
 bindings:
   - origin: native

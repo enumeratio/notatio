@@ -93,22 +93,17 @@ const slowBigFamilies: readonly (readonly [head: string, first: readonly number[
 ];
 const familyOf = (head: string): EpsilFamily => allFamilies.filter(isEpsilFamily).find((f) => f.head === head)!;
 
-/**
- * The operations the build keeps BigInt code for, by family (compute-engine 0.204.3's `bigint` mode). The rest are
- * left to the interpreter, which the compiler declines: the rank and unrank of NonCrossingPartitions and
- * NonNestingPartitions (and the rank of ShiftedStandardTableaux) take an input "of type list<list<integer>>"; the
- * count of ParkingFunctions: "Power of an exponent that is not proved nonnegative, whose value can be a rational".
- */
+/** The operations the build keeps BigInt code for, by family (compute-engine 0.232.1's `bigint` mode). */
 const BIG_CODE: Readonly<Record<string, readonly string[]>> = {
   NonCrossingTrees: ["count", "rank", "tables", "unrank"],
   BinaryTreeParentArrays: ["count", "rank", "tables", "unrank"],
-  NonCrossingPartitions: ["count", "tables"],
-  NonNestingPartitions: ["count", "tables"],
+  NonCrossingPartitions: ["count", "rank", "tables", "unrank"],
+  NonNestingPartitions: ["count", "rank", "tables", "unrank"],
   PartCountBoundedCompositions: ["count", "rank", "tables", "unrank"],
   CarlitzCompositions: ["count", "rank", "tables", "unrank"],
   ZigzagCompositions: ["count", "rank", "tables", "unrank"],
-  ParkingFunctions: ["rank", "unrank"],
-  ShiftedStandardTableaux: ["count", "tables"],
+  ParkingFunctions: ["count", "rank", "unrank"],
+  ShiftedStandardTableaux: ["count", "rank", "tables", "unrank"],
   SchroederPaths: ["count", "rank", "tables", "unrank"],
   IntegerPartitions: ["count", "rank", "tables", "unrank"],
   RestrictedGrowthStrings: ["count", "rank", "tables", "unrank"],

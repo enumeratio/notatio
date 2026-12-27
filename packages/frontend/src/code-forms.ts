@@ -26,11 +26,18 @@ export function codeForms(ce: ComputeEngine, json: unknown): Partial<Record<Code
     ["glsl", "glsl"],
     ["javascript", "javascript"],
   ] as const) {
+    // GLSL has no complex type, so its free names are real; an undeclared `x` in `Abs(x)` would decline.
+    if (to === "glsl") ce.pushScope();
     try {
-      const code = (compile(expr, { to, fallback: false }) as { code?: unknown } | undefined)?.code;
+      if (to === "glsl") for (const name of expr.unknowns) ce.declare(name, "real");
+      const code = (
+        compile(to === "glsl" ? ce.box(json as never) : expr, { to, fallback: false }) as { code?: unknown } | undefined
+      )?.code;
       if (typeof code === "string" && code !== "") out[form] = code;
     } catch {
       // this target can't compile this expression
+    } finally {
+      if (to === "glsl") ce.popScope();
     }
   }
   return out;

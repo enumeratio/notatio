@@ -8,7 +8,7 @@ arcosh-positiveinfinity	ArcCosh[Infinity]	Infinity		\cosh ^{-1}(\infty )	\infty
 arcosh-1	ArcCosh[1]	0		\cosh ^{-1}(1)	0	
 integrate-arcosh-x-x-0-1	Integrate[ArcCosh[x], List[x, 0, 1]]	I		\int_0^1 \cosh ^{-1}(x) \, dx	i	
 d-arcosh-x-x	D[ArcCosh[x], x]	1/(Sqrt[-1 + x]*Sqrt[1 + x])		\frac{\partial \cosh ^{-1}(x)}{\partial x}	\frac{1}{\sqrt{x-1} \sqrt{x+1}}	disagree
-integrate-arcosh-x-x-nothing-nothing	Integrate[ArcCosh[x], x]	-(Sqrt[-1 + x]*Sqrt[1 + x]) + x*ArcCosh[x]		\int \cosh ^{-1}(x) \, dx	x \cosh ^{-1}(x)-\sqrt{x-1} \sqrt{x+1}	inconclusive
+integrate-arcosh-x-x-nothing-nothing	Integrate[ArcCosh[x], x]	-(Sqrt[-1 + x]*Sqrt[1 + x]) + x*ArcCosh[x]		\int \cosh ^{-1}(x) \, dx	x \cosh ^{-1}(x)-\sqrt{x-1} \sqrt{x+1}	
 arcosh-complexinfinity	ArcCosh[ComplexInfinity]	Infinity		\cosh ^{-1}(\text{ComplexInfinity})	\infty	disagree
 arcosh-neg-2	ArcCosh[-2]	ArcCosh[-2]		\cosh ^{-1}(-2)	\cosh ^{-1}(-2)	
 arcosh-3-over-5	ArcCosh[Rational[3, 5]]	ArcCosh[3/5]		\cosh ^{-1}\left(\frac{3}{5}\right)	\cosh ^{-1}\left(\frac{3}{5}\right)	

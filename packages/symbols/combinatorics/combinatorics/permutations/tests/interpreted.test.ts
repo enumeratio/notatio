@@ -7,8 +7,9 @@ import { COMPILED } from "../src/statistics.compiled.generated.js";
 // one that starts compiling should leave the list. A bound value read by `At`, `Count`, `Sum` or
 // `Min` needs a `list<…>` type on its `bind`: the default `collection` is not indexable to the compiler.
 //
-// At compute-engine 0.208.0 every one compiles (a `Fold` seeded with a tuple of a number and a list was the last).
-const INTERPRETED: string[] = [];
+// compute-engine 0.231 and 0.232 decline `RajchgotIndex` with an internal error ("IR verifier: if yield"): a `Fold` over a
+// list bound by `Apply`, whose accumulator an `If` either `Join`s to or `ReplaceAt`s.
+const INTERPRETED: string[] = ["RajchgotIndex"];
 
 // The compiled file is built, and empty until the package's build has run.
 test.skipIf(Object.keys(COMPILED).length === 0)(

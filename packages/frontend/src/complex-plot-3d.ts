@@ -253,8 +253,12 @@ export function complexSurfaceBox(surface: ComplexSurface, opts: Graphics3dOptio
   const unit = (t: number): [number, number] =>
     Number.isFinite(t) ? [Math.cos(2 * Math.PI * t), Math.sin(2 * Math.PI * t)] : [0, 0];
   const chosen = colorFunction && complexFaceColors(colorFunction, surface, gradient);
+  // |f| >= 0, and Wolfram's z range starts at 0, so `Filling -> Bottom` walls down to the zero plane.
+  const floored = opts.filling !== undefined && opts.plotRange?.z === undefined;
+  const top = Math.max(0, ...heights.flat().filter(Number.isFinite));
   return surfaceBox([heights], xs, ys, {
     ...opts,
+    ...(floored && { plotRange: { ...opts.plotRange, z: [0, top > 0 ? top : 1] as const } }),
     elevation: opts.elevation ?? 25,
     faceColor: (i, j) => {
       const picked = chosen?.(i, j);

@@ -30,6 +30,7 @@ import {
 import { MESH_LINE_OPACITY } from "./graphics-3d-frame.ts";
 import { type GraphicsLook, pixels } from "./directives.ts";
 import type { Vertex3 } from "./mesh.ts";
+import { curveCrossesCell } from "./surface-exclusions.ts";
 
 /** What a height field is drawn from. */
 export interface HeightField {
@@ -53,6 +54,8 @@ export interface HeightField {
   readonly meshShading?: Shading | undefined;
   /** `Exclusions`: each excluded curve's function at a node's point; a cell the curve crosses is left out. */
   readonly exclusions?: ((p: Vertex3) => readonly number[]) | undefined;
+  /** `Exclusions -> Automatic`: whether the cell whose first corner is node `(i, j)` is left out. */
+  readonly cellOut?: ((i: number, j: number) => boolean) | undefined;
   /** `ClippingStyle`: draw a flat cap where a face was cut at the `PlotRange`. */
   readonly caps?: boolean | undefined;
   /** `Filling`: the height of the plane the surface's boundary is walled down to. */
@@ -112,19 +115,16 @@ export function heightFieldParts(field: HeightField): HeightFieldParts {
   const colors: string[] = [];
   const caps: number[][] = [];
   const cells: LevelFace[] = [];
+  // The cells a face stands on; `Filling` walls the edges between these and what is not.
+  const present = new Uint8Array(Math.max(0, nx - 1) * Math.max(0, ny - 1));
   const crossed = field.exclusions && grid.map((p) => (finite(p) ? [...field.exclusions!(p)] : []));
   for (let j = 0; j < ny - 1; j++)
     for (let i = 0; i < nx - 1; i++) {
       const corners = [j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i];
-      if (corners.some((n) => !finite(grid[n]!))) continue;
+      if (corners.some((n) => !finite(grid[n]!)) || field.cellOut?.(i, j)) continue;
       // A cell an excluded curve crosses has its corners on both sides of it, or on it.
-      if (
-        crossed?.[corners[0]!]?.some((_, e) => {
-          const at = corners.map((n) => crossed[n]![e]!);
-          return at.every(Number.isFinite) && Math.min(...at) <= 0 && Math.max(...at) >= 0;
-        })
-      )
-        continue;
+      if (crossed?.[corners[0]!]?.some((_, e) => curveCrossesCell(corners.map((n) => crossed[n]![e]!)))) continue;
+      present[j * (nx - 1) + i] = 1;
       if (explicit)
         cells.push({ ids: corners, points: corners.map((n) => grid[n]!), values: corners.map((n) => values[n]![0]!) });
       const ring: Corner[] = corners.map((n) => ({ p: grid[n]!, v: [...values[n]!, margins ? margins[n]! : 0] }));
@@ -150,23 +150,22 @@ export function heightFieldParts(field: HeightField): HeightFieldParts {
       }
     }
 
-  // `Filling`: a wall from each edge of the grid's rim down to the plane, where both its nodes are on the surface.
+  // `Filling`: a wall from each edge of the surface's boundary down to the plane, where both its nodes are on the surface.
+  // The boundary is where a cell stands beside none: the grid's rim, a hole, or the edge of scattered data.
   const walls: number[][] = [];
   if (field.fillTo !== undefined) {
+    const stands = (i: number, j: number): boolean =>
+      i >= 0 && j >= 0 && i < nx - 1 && j < ny - 1 && present[j * (nx - 1) + i] === 1;
     const edge = (a: number, b: number): void => {
       const [p, q] = [grid[a]!, grid[b]!];
       if (!finite(p) || !finite(q) || !kept(a) || !kept(b)) return;
       const wall = clipPolygon([p, q, [q[0], q[1], field.fillTo!], [p[0], p[1], field.fillTo!]], bounds);
       if (wall.length > 0) walls.push(wall.map(add));
     };
-    for (let i = 0; i < nx - 1; i++) {
-      edge(i, i + 1);
-      edge((ny - 1) * nx + i, (ny - 1) * nx + i + 1);
-    }
-    for (let j = 0; j < ny - 1; j++) {
-      edge(j * nx, (j + 1) * nx);
-      edge(j * nx + nx - 1, (j + 1) * nx + nx - 1);
-    }
+    for (let j = 0; j < ny; j++)
+      for (let i = 0; i < nx - 1; i++) if (stands(i, j) !== stands(i, j - 1)) edge(j * nx + i, j * nx + i + 1);
+    for (let j = 0; j < ny - 1; j++)
+      for (let i = 0; i < nx; i++) if (stands(i, j) !== stands(i - 1, j)) edge(j * nx + i, (j + 1) * nx + i);
   }
 
   const lines: number[][] = [];

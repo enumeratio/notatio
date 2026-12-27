@@ -18,6 +18,7 @@ import {
   meshBox,
   type PlotRangeSetting,
   scatterBox,
+  triangleMeshBox,
   stemBox,
 } from "./graphics-3d-box.ts";
 import { type GraphicsLook, lookOf } from "./directives.ts";
@@ -106,44 +107,6 @@ function labelsOf(text: string | undefined): string[] | undefined {
         .map((s) => s.trim())
         .filter((s) => s.length > 0);
   return parts.length > 0 ? parts : undefined;
-}
-
-/**
- * Bin scattered `points` onto an `nx` by `ny` grid, each cell holding the mean z of the points that
- * fall in it (`NaN` where none do). Binning by position, rather than fitting an interpolant, keeps
- * the result an exact function of the input.
- */
-export function gridFromPoints(
-  points: readonly Triple[],
-  nx: number,
-  ny: number,
-): { grid: number[][]; xs: number[]; ys: number[] } {
-  const cols = Math.max(1, Math.round(nx));
-  const rows = Math.max(1, Math.round(ny));
-  const usable = points.filter((p) => p.every(Number.isFinite));
-  const span = (k: number): [number, number] => {
-    const values = usable.map((p) => p[k]!);
-    if (values.length === 0) return [0, 1];
-    const [lo, hi] = minMax(values);
-    return lo === hi ? [lo - 1, hi + 1] : [lo, hi];
-  };
-  const [xlo, xhi] = span(0);
-  const [ylo, yhi] = span(1);
-  const sums = Array.from({ length: rows }, () => Array.from({ length: cols }, () => 0));
-  const hits = Array.from({ length: rows }, () => Array.from({ length: cols }, () => 0));
-  const bin = (v: number, lo: number, hi: number, count: number): number =>
-    Math.max(0, Math.min(count - 1, Math.floor(((v - lo) / (hi - lo || 1)) * count)));
-  for (const p of usable) {
-    const i = bin(p[0], xlo, xhi, cols);
-    const j = bin(p[1], ylo, yhi, rows);
-    sums[j]![i]! += p[2];
-    hits[j]![i]! += 1;
-  }
-  return {
-    grid: sums.map((r, j) => r.map((s, i) => (hits[j]![i]! > 0 ? s / hits[j]![i]! : Number.NaN))),
-    xs: Array.from({ length: cols }, (_, i) => (cols > 1 ? xlo + ((xhi - xlo) * i) / (cols - 1) : xlo)),
-    ys: Array.from({ length: rows }, (_, j) => (rows > 1 ? ylo + ((yhi - ylo) * j) / (rows - 1) : ylo)),
-  };
 }
 
 const number = (v: string | undefined): number | undefined => {
@@ -386,18 +349,37 @@ function latticeStep(values: readonly number[]): number | undefined {
   return Math.abs(niceWidth(step) - step) < LATTICE_SLACK * step ? step : undefined;
 }
 
+/** Fewer values than this are too few for Wand's pilot estimate: the default takes Scott's width, as `HistogramList` does. */
+const WAND_MIN_COUNT = 10;
+
+/** Scott's normal-reference width, 3.49 s n^(-1/3), for spread `s`. */
+const scottWidth = (values: readonly number[]): number | undefined => {
+  const n = values.length;
+  const mean = values.reduce((a, b) => a + b, 0) / n;
+  const sd = Math.sqrt(values.reduce((a, v) => a + (v - mean) ** 2, 0) / (n - 1));
+  return sd > 0 ? (3.49 * sd) / Math.cbrt(n) : undefined;
+};
+
 /**
  * Where `Histogram3D`'s default puts a variable's edges, as `HistogramList` does: Wand's width rounded to a
- * nice one, or one lattice step where the values sit on a lattice and Wand's width is under
- * `LATTICE_CENTRED_RATIO` of them: that bin is centred on each value, so integer data bin on the half-integers.
+ * nice one (Scott's below `WAND_MIN_COUNT` values or where Wand's estimate fails), or one lattice step where the
+ * values sit on a lattice and Wand's width is under `LATTICE_CENTRED_RATIO` of them: that bin is centred on each
+ * value, so integer data bin on the half-integers. All values equal take one bin of a nice width at the value:
+ * from the value up when it is not positive, else from the multiple of the width at or below it.
  */
 export function automaticBinEdges(values: readonly number[]): number[] {
-  const wand = wandWidth(values);
-  if (wand === undefined) return binEdges(values, 1);
-  const step = latticeStep(values);
-  const centred = step !== undefined && wand < LATTICE_CENTRED_RATIO * step;
-  const width = centred ? step : niceWidth(wand);
   const [lo, hi] = minMax(values);
+  if (lo === hi) {
+    const width = lo > 0 ? niceWidth(lo) : 1;
+    const first = lo > 0 ? Math.floor(lo / width) * width : lo;
+    return [first, first + width].map((e) => Number(e.toPrecision(12)));
+  }
+  const wand = values.length < WAND_MIN_COUNT ? undefined : wandWidth(values);
+  const spread = wand ?? scottWidth(values);
+  if (spread === undefined) return binEdges(values, 1);
+  const step = latticeStep(values);
+  const centred = step !== undefined && spread < LATTICE_CENTRED_RATIO * step;
+  const width = centred ? step : niceWidth(spread);
   const first = centred ? lo - width / 2 : Math.floor(lo / width) * width;
   const bins = Math.floor((hi - first) / width + LATTICE_SLACK) + 1;
   return Array.from({ length: bins + 1 }, (_, k) => Number((first + k * width).toPrecision(12)));
@@ -443,43 +425,46 @@ export function histogramBoxOfSettings(settings: Graphics3dSettings): Box | unde
       : scale === "PDF"
         ? counts.map((row, j) => row.map((c, i) => c / pairs.length / area(i, j)))
         : counts;
-  return barChart3dBox(heights, { ...graphics3dOptionsOf(settings), gap: 0 });
+  // The bars stand on data axes, each centred on its bin.
+  const centres = (edges: readonly number[]): number[] => edges.slice(1).map((e, k) => (edges[k]! + e) / 2);
+  return barChart3dBox(heights, {
+    ...graphics3dOptionsOf(settings),
+    gap: 0,
+    places: { xs: centres(xs), ys: centres(ys), steps: [xs[1]! - xs[0]!, ys[1]! - ys[0]!] },
+  });
 }
 
-/** `ListPlot3D`: a height grid (or scattered triples, binned onto one) as a mesh, its `ColorFunction` and `MeshFunctions` as `functions` read them. */
+/** `ListPlot3D`: a height grid, or scattered triples as a triangulated surface, its `ColorFunction` and `MeshFunctions` as `functions` read them. */
 export function listBoxOfSettings(settings: Graphics3dSettings, functions: PointFunctions = {}): Box | undefined {
   const parsed = jsonOf(settings["data"]);
   const points = triplesOf(parsed);
   const view = graphics3dOptionsOf(settings);
   const zRange = pairOf(settings["z-range"] ?? settings["zrange"]);
-  const size = Math.max(2, Math.min(120, number((settings["plot-points"] ?? "").split(",")[0]) ?? 12));
+  const { colorFunction, meshFunctions } = functions;
   // Rows of three numbers are triples, except a 3 x 3 array, which is a small grid of heights: any
   // other count of triples would otherwise read as a tall grid with three columns.
   const triples =
     points !== undefined && points.length !== TRIPLE && (parsed as unknown[][]).every((r) => r.length === TRIPLE);
-  const heights = triples ? undefined : matrixOf(parsed);
-  const binned = heights ? undefined : points ? gridFromPoints(points, size, size) : undefined;
-  const grid = heights ?? binned?.grid;
-  if (grid === undefined) return undefined;
-  const origin = heights ? 1 : 0;
-  const index = (n: number): number[] => Array.from({ length: n }, (_, k) => k + origin);
-  // The functions see the data's coordinates: a data matrix's are its indices, scattered points' their bins' positions.
-  const xs = binned?.xs ?? index(grid[0]!.length);
-  const ys = binned?.ys ?? index(grid.length);
-  const at = (axis: readonly number[], t: number): number => {
-    const k = Math.max(0, Math.min(axis.length - 1, t - origin));
-    const lo = Math.min(Math.floor(k), axis.length - 2);
-    return axis.length < 2 ? axis[0]! : axis[lo]! + (k - lo) * (axis[lo + 1]! - axis[lo]!);
-  };
-  const { colorFunction, meshFunctions } = functions;
+  const grid = triples ? undefined : matrixOf(parsed);
+  if (grid === undefined)
+    return points === undefined
+      ? undefined
+      : triangleMeshBox(points, {
+          ...view,
+          zRange,
+          wireframe: on(settings["wireframe"]),
+          colorFunction,
+          meshFunctions,
+        });
+  // The functions see the data's indices, counted from 1.
+  const index = (n: number): number[] => Array.from({ length: n }, (_, k) => k + 1);
+  const [xs, ys] = [index(grid[0]!.length), index(grid.length)];
   return meshBox(grid, {
     ...view,
     zRange,
     wireframe: on(settings["wireframe"]),
-    origin,
-    ...(meshFunctions && {
-      meshFunctions: (raw: readonly number[]) => meshFunctions([at(xs, raw[0]!), at(ys, raw[1]!), raw[2]!]),
-    }),
+    origin: 1,
+    ...(meshFunctions && { meshFunctions }),
     ...(colorFunction && { faceColor: heightFaceColors(colorFunction, grid, xs, ys, view) }),
   });
 }

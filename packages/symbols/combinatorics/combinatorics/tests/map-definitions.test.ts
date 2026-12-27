@@ -67,6 +67,16 @@ const REFERENCE: Record<string, (contents: unknown) => unknown> = {
   "BinaryTree from binary_tree_parent_array": (x) => maybe(BinaryTreeOfParentArray(intsOf(x)), nested),
   "DyckPath from binary_tree": (x) => list(dyckOf(treeOf(x)!)),
   "BinaryTree from dyck_path": (x) => maybe(treeOfDyck(intsOf(x)), nested),
+  "RiseComposition from dyck_path": (x) =>
+    maybe(treeOfDyck(intsOf(x)) === undefined ? undefined : intsOf(x), (word) =>
+      list(
+        word
+          .join("")
+          .split("0")
+          .filter((run) => run !== "")
+          .map((run) => run.length),
+      ),
+    ),
   "CycleDecomposition from permutation": (x) => list(CycleDecomposition(intsOf(x)).map(list)),
   "Permutation from cycle_decomposition": (x) => maybe(PermutationOfCycleDecomposition(intsOf(x).map(intsOf)), list),
   "SubexcedantSeq from permutation": (x) => list(inversionSequence(intsOf(x))),

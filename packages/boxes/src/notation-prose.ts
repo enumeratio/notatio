@@ -11,16 +11,16 @@ import { parseProse, type ProsePart } from "./template.ts";
 type Json = MathJsonExpression;
 
 /** A hole that is a variable by name: `{_d}`, the control its declaration picks. */
-const VARIABLE = /^_([A-Za-z]\w*)$/;
+const VARIABLE = /^_(\p{L}[\p{L}\p{M}\p{N}_]*)$/u;
 
 /** A setter hole, Wolfram's `Setter(_e, value, "label")`: a link that sets the variable to the value. */
-const SETTER = /^Setter\(\s*_([A-Za-z]\w*)\s*,\s*(.+?)\s*,\s*"([^"]*)"\s*\)$/s;
+const SETTER = /^Setter\(\s*_(\p{L}[\p{L}\p{M}\p{N}_]*)\s*,\s*(.+?)\s*,\s*"([^"]*)"\s*\)$/su;
 
 /** `{InputField(Variables)}`: the scope's variables as one editable, copyable sentence. */
 const SETTINGS = /^InputField\(\s*Variables\s*\)$/;
 
 /** A variable standing alone in TeX (`\sqrt{_d}`), with nothing before it to subscript. */
-const TEX_VARIABLE = /(^|[\s{([,=+\-*/^|])_(?:\{([A-Za-z]\w*)\}|([A-Za-z]))/g;
+const TEX_VARIABLE = /(^|[\s{([,=+\-*/^|])_(?:\{(\p{L}[\p{L}\p{M}\p{N}_]*)\}|(\p{L}))/gu;
 
 /** A `$…$` island: held TeX, a row of fragments around a hole for each variable it names. */
 function island(latex: string): Box {

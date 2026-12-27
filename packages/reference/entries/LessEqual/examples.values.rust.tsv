@@ -4,9 +4,9 @@ n-pi-40-lt-eq-a-value-just-below-pi	less_equal(nfd(x(std::f64::consts::PI), 40),
 n-pi-7-lt-eq-pi	less_equal(nfd(x(std::f64::consts::PI), 7), x(std::f64::consts::PI))	false	
 n-pi-14-lt-eq-pi	less_equal(nfd(x(std::f64::consts::PI), 14), x(std::f64::consts::PI))	false	
 3-over-2-lt-eq-5-over-3	less_equal(rational(n(3), n(2)), rational(n(5), n(3)))	true	
-n-pi-20-lt-eq-pi	less_equal(nfd(x(std::f64::consts::PI), 20), x(std::f64::consts::PI))	true	
+n-pi-20-lt-eq-pi	less_equal(nfd(x(std::f64::consts::PI), 20), x(std::f64::consts::PI))	true	disagree
 sqrt-2-plus-sqrt-3-lt-eq-sqrt-5-plus-2-times	less_equal((sqrt(n(2)) + sqrt(n(3))), sqrt((n(5) + (n(2) * sqrt(n(6))))))	false	disagree
-n-pi-20-lt-eq-pi-times-1-minus-256-times-10-pow	less_equal(nfd(x(std::f64::consts::PI), 20), (x(std::f64::consts::PI) * (n(1) + (n(-256) * power(n(10), n(-20))))))	true	
+n-pi-20-lt-eq-pi-times-1-minus-256-times-10-pow	less_equal(nfd(x(std::f64::consts::PI), 20), (x(std::f64::consts::PI) * (n(1) + (n(-256) * power(n(10), n(-20))))))	true	disagree
 x-lt-eq-x			
 pi-pow-exponentiale-lt-eq-exponentiale-pow-pi	less_equal(power(x(std::f64::consts::PI), x(std::f64::consts::E)), power(x(std::f64::consts::E), x(std::f64::consts::PI)))	true	
 refine-sqrt-x-pow-2-x-lt-eq-0			

@@ -868,11 +868,8 @@ export const LATTICE_PATHS_MAPS: readonly CombinatorialMap[] = [
     body: bind(
       "starts",
       stepsWhere(1, ["Or", ["Equal", "p", 1], ["Equal", at(["Max", 1, ["Subtract", "p", 1]]), 0]]),
-      forEach(
-        ["Range", 1, ["Length", "starts"], 1],
-        ["Subtract", ["First", stepsWhere(0, true, ["Add", at("q", "starts"), 1])], at("q", "starts")],
-        "q",
-      ),
+      // Maps over the starts, not their indices: an index into the empty `starts` types as missing, and the interpreter errors on it.
+      ["Map", ["Function", ["Subtract", ["First", stepsWhere(0, true, ["Add", "q", 1])], "q"], "q"], "starts"],
       "list<integer>",
     ),
     guard: dyckGuard,

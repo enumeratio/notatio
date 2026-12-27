@@ -26,6 +26,9 @@ import {
 import { type GraphicsLook } from "./directives.ts";
 import { minMax, type Triple } from "./extent.ts";
 import { heightFieldParts, heightFieldPrimitives } from "./height-field.ts";
+import { triangleFaceColors, triangleFieldParts } from "./triangle-field.ts";
+import { delaunay } from "./triangulation.ts";
+import type { ColorAt } from "./point-function.ts";
 import { type MeshSetting } from "./mesh-lines.ts";
 import type { Shading } from "./mesh-levels.ts";
 import type { LightingScheme } from "./graphics-3d-lighting.ts";
@@ -35,6 +38,7 @@ import { type Gradient, sampleGradient } from "./palettes.ts";
 import { categoryColors, COLOR_SCALE, type ColorOptions, gradientOf, plotPalette, rampColor } from "./plot-color.ts";
 import { label, NOTE_LINE, noteLines } from "./plot-box.ts";
 import { scale } from "./scales.ts";
+import type { CellTest } from "./surface-exclusions.ts";
 
 const BG = "var(--notatio-bg, var(--vp-c-bg, #ffffff))";
 const n2 = (x: number): string => String(Math.round(x * 100) / 100);
@@ -85,6 +89,11 @@ export interface Graphics3dOptions extends ColorOptions {
   meshShading?: Shading;
   /** `Exclusions`: each excluded curve's function at a point's arguments (as `meshFunctions`'); a face the curve crosses is left out. */
   exclusions?: (raw: readonly number[]) => readonly number[];
+  /**
+   * `Exclusions -> Automatic`: for each surface, whether the cell spanning two parameter intervals is left out;
+   * undefined for a surface with no test.
+   */
+  cellExclusions?: readonly (CellTest | undefined)[];
   /** `ClippingStyle`: the look of the cap drawn where a face was cut at the `PlotRange`; absent draws none. */
   clipping?: GraphicsLook;
   /** `Lighting`: the named scheme the faces are lit by; absent is the neutral light. */
@@ -248,6 +257,7 @@ export function surfaceBox(
       bounds,
       margin: o.regionMargin,
       ...flatsOf(o, range),
+      cellOut: o.cellExclusions?.[s] && cellOutOf(o.cellExclusions[s]!, xs, ys),
     });
     const opacity = look?.opacity ?? (grids.length > 1 ? 0.85 : undefined);
     return graphicsComplex3d(
@@ -279,6 +289,12 @@ function flatsOf(o: Graphics3dOptions, range: readonly [Range, Range, Range]) {
     fillTo: level,
   };
 }
+
+/** `test` as a height field's `cellOut`: the cell at node `(i, j)` spans the grid's `xs` and `ys` to its next node. */
+const cellOutOf =
+  (test: CellTest, xs: readonly number[], ys: readonly number[]) =>
+  (i: number, j: number): boolean =>
+    test([xs[i]!, xs[i + 1]!], [ys[j]!, ys[j + 1]!]);
 
 /** The looks of a height field's caps and walls. */
 const flatLooks = (o: Graphics3dOptions) => ({ cap: o.clipping, filling: o.fillingStyle });
@@ -347,6 +363,92 @@ export function meshBox(grid: Grid, o: MeshOptions = {}): Box {
     mesh: o.mesh ?? "None",
     bounds: boundsOf(o.plotRange, range),
     ...flatsOf(o, range),
+  });
+  const options = chrome(o, range, "Fit", defaults, description);
+  if (o.colorLegend) {
+    const steps = Array.from({ length: KEY_STEPS }, (_, k) => heightShade(1 - k / KEY_STEPS, gradient));
+    options["PlotLegends"] = [steps, [label(zhi), label(zlo)]];
+  }
+  return graphics3d(
+    [
+      graphicsComplex3d(
+        parts.points,
+        heightFieldPrimitives(
+          parts,
+          {
+            ...(o.wireframe && { Wireframe: true }),
+            ...(look?.opacity !== undefined && { Opacity: look.opacity }),
+          },
+          o.meshStyles,
+          flatLooks(o),
+        ),
+      ),
+    ],
+    options,
+  );
+}
+
+/** What `ListPlot3D` of scattered triples is told beyond the grid's options. */
+export interface TriangleMeshOptions extends MeshOptions {
+  /** `ColorFunction`, read at each triangle's mean point. */
+  colorFunction?: ColorAt;
+}
+
+/**
+ * Scattered triples as a surface of the Delaunay triangles of their `(x, y)`, shaded by the mean height of a triangle's
+ * corners. Of triples that share a position the first stands. Fewer than three positions, or all on a line, draw nothing.
+ */
+export function triangleMeshBox(points: readonly Triple[], o: TriangleMeshOptions = {}): Box {
+  const description = "3-D surface plot";
+  const defaults = { azimuth: 30, elevation: 25 };
+  const seen = new Set<string>();
+  const vertices = points.filter((p) => {
+    const key = `${p[0]},${p[1]}`;
+    if (!p.every(Number.isFinite) || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const triangles = delaunay(vertices.map((p) => [p[0], p[1]] as const));
+  if (triangles.length === 0) return emptyBox(o, "Fit", defaults, description);
+  const heights = vertices.map((p) => p[2]);
+  const [zlo, zhi] =
+    typeof o.plotRange?.z === "object" || o.plotRange?.z === "Automatic"
+      ? zWindow(heights, o.plotRange.z, (z) => z)
+      : (o.zRange ?? extent(heights));
+  const sz = unitScale(zlo, zhi);
+  const gradient = gradientOf(o);
+  const range: readonly [Range, Range, Range] = [
+    o.plotRange?.x ?? extent(vertices.map((p) => p[0])),
+    o.plotRange?.y ?? extent(vertices.map((p) => p[1])),
+    [zlo, zhi],
+  ];
+  const look = o.plotStyle?.[0];
+  const colored =
+    o.colorFunction &&
+    triangleFaceColors(
+      o.colorFunction,
+      vertices,
+      triangles,
+      typeof o.plotRange?.z === "object" ? o.plotRange.z : undefined,
+      o,
+    );
+  const meshFunctions = o.meshFunctions;
+  const parts = triangleFieldParts({
+    points: vertices,
+    triangles,
+    faceColor: (t) => {
+      const chosen = colored?.(t);
+      if (chosen !== undefined) return chosen;
+      if (o.gradient === undefined && look?.color !== undefined) return look.color;
+      const mean = triangles[t]!.reduce((sum, c) => sum + sz(heights[c]!), 0) / 3;
+      return heightShade(Math.max(0, Math.min(1, mean)), gradient);
+    },
+    mesh: o.mesh ?? "None",
+    bounds: boundsOf(o.plotRange, range),
+    meshFunctions: meshFunctions && ((p) => meshFunctions([...p])),
+    meshShading: o.meshShading,
+    caps: o.clipping !== undefined,
+    fillTo: flatsOf(o, range).fillTo,
   });
   const options = chrome(o, range, "Fit", defaults, description);
   if (o.colorLegend) {
@@ -502,7 +604,12 @@ export interface BarOptions extends Graphics3dOptions {
    * Where the columns and rows sit in data coordinates (evenly spaced): each bar is centred on its place and
    * the frame's x and y axes are data axes, in place of unit cells with category labels.
    */
-  places?: { readonly xs: readonly number[]; readonly ys: readonly number[] };
+  places?: {
+    readonly xs: readonly number[];
+    readonly ys: readonly number[];
+    /** The spacing of the x and y places where they are not 1 and a side has one place only to say it by. */
+    readonly steps?: readonly [number, number];
+  };
 }
 
 /**
@@ -525,13 +632,17 @@ export function barChart3dBox(matrix: Grid, o: BarOptions = {}): Box {
   const gradient = gradientOf(o);
   const gap = Math.max(0, Math.min(0.9, o.gap ?? 0.2));
   const { places } = o;
-  const pitch = (axis: readonly number[] | undefined): number =>
-    axis !== undefined && axis.length > 1 ? axis[1]! - axis[0]! : 1;
+  const pitch = (axis: readonly number[] | undefined, step: number | undefined): number =>
+    axis !== undefined && axis.length > 1 ? axis[1]! - axis[0]! : (step ?? 1);
   // Cell `k` of a side spans [at(k), at(k + 1)]: the unit square's share, or centred on its place.
-  const side = (axis: readonly number[] | undefined, count: number): ((k: number) => number) =>
-    axis === undefined ? (k) => k / count : (k) => axis[0]! + (k - 0.5) * pitch(axis);
-  const atX = side(places?.xs, nx);
-  const atY = side(places?.ys, ny);
+  const side = (
+    axis: readonly number[] | undefined,
+    step: number | undefined,
+    count: number,
+  ): ((k: number) => number) =>
+    axis === undefined ? (k) => k / count : (k) => axis[0]! + (k - 0.5) * pitch(axis, step);
+  const atX = side(places?.xs, places?.steps?.[0], nx);
+  const atY = side(places?.ys, places?.steps?.[1], ny);
   const frameOf = (at: (k: number) => number, count: number): Range => [at(0), at(count)];
   const inset0 = gap / 2;
   // Bars stand on z = 0 where the data straddles it, and hang below it when negative.

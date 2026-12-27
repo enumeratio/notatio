@@ -470,7 +470,7 @@ export function declareExpressionOps(ce: Engine): void {
   // (outside the BMP) counts as one.
 
   ce.declare("StringLength", {
-    signature: "(string) -> integer",
+    signature: "(broadcastable<string>) -> integer",
     evaluate: (ops: readonly Expr[]): Expr | undefined => {
       const text = stringAt(ops[0]);
       return text === undefined ? undefined : ce.number(Array.from(text).length);

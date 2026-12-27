@@ -185,7 +185,7 @@ function declareNormalize(ce: Engine): void {
  *  negative `x` has no real root and is left unevaluated. */
 function declareSurd(ce: Engine): void {
   ce.declare("Surd", {
-    signature: "(number, number) -> number",
+    signature: "(broadcastable<number>, broadcastable<number>) -> number",
     evaluate: (ops: readonly Expr[]): Expr | undefined => {
       const x = ops[0];
       const nExpr = ops[1];
@@ -246,8 +246,7 @@ const isNumberLiteral = (x: Expr): boolean => (x as unknown as { isNumberLiteral
  *  only) generalizes via `Gamma(x+1)/Gamma(x-n+1)`. */
 function declareFactorialPower(ce: Engine): void {
   ce.declare("FactorialPower", {
-    signature: "(number, number, number?) -> number",
-    lazy: true,
+    signature: "(broadcastable<number>, broadcastable<number>, broadcastable<number>?) -> number",
     evaluate: (ops: readonly Expr[]): Expr | undefined => {
       const xExpr = ops[0];
       const nExpr = ops[1];
@@ -370,7 +369,7 @@ function pascalBinomial(n: number, m: number): number {
 
 function declarePascalBinomial(ce: Engine): void {
   ce.declare("PascalBinomial", {
-    signature: "(number, number) -> number",
+    signature: "(broadcastable<number>, broadcastable<number>) -> number",
     evaluate: (ops: readonly Expr[]): Expr | undefined => {
       const n = integerAt(ops[0]);
       const m = integerAt(ops[1]);

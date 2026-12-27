@@ -88,7 +88,7 @@
 - id: scattered-triples-surfaced
   caption: Scattered triples, surfaced
   category: Point clouds
-  notes: Given triples, the surface form bins them onto an *n*x*n* grid -- each cell the mean z of the points that land in it, a cell with no points a hole -- and meshes that.
+  notes: Given scattered triples, the surface is the Delaunay triangulation of their x-y positions, each triangle drawn flat between its three points.
   expr:
     [
       ListPlot3D,
@@ -106,7 +106,6 @@
         [List, 0.4, 0.4, 1.5],
         [List, 1.6, 1.4, 3],
       ],
-      [Rule, PlotPoints, 3],
     ]
 - id: heights-on-the-cool-gradient
   caption: Heights on the cool gradient

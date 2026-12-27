@@ -1,3 +1,3 @@
-id	in
-three-items	[[0, 0], 0]
-constructor-example	[0, 0, 0]
+id	in	out	verdict
+three-items	[[0, 0], 0]	failed to synthesize instance of type class	error
+constructor-example	[0, 0, 0]	[0, 0, 0]	

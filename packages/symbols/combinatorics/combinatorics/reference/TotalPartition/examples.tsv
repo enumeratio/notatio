@@ -1,3 +1,3 @@
-id	section	role	expr	expected	caption
-three-items	Basic		[TotalPartition, [List, [List, 0, 0], 0]]	[TotalPartition, [List, [List, 0, 0], 0]]	$((a\,b)\,c)$
-constructor-example		test	[TotalPartition, [List, 0, 0, 0]]	[TotalPartition, [List, 0, 0, 0]]	one bracket of three items
+id	section	role	expr	expected	caption	mathlib4.kind	mathlib4.note
+three-items	Basic		[TotalPartition, [List, [List, 0, 0], 0]]	[TotalPartition, [List, [List, 0, 0], 0]]	$((a\,b)\,c)$	emit	The constructor's nested list mixes numbers and lists, which Lean cannot type as one List, so the emitted input fails to elaborate.
+constructor-example		test	[TotalPartition, [List, 0, 0, 0]]	[TotalPartition, [List, 0, 0, 0]]	one bracket of three items		

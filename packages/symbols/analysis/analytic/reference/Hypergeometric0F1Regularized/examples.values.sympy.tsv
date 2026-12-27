@@ -23,7 +23,7 @@ a-small-value-inside-the-double-range	N(hyper([], [150], 1.5) / gamma(150))	2.65
 a-small-imaginary-part-is-kept	N(hyper([], [2.7], (0.5 + 1e-15*I)) / gamma(2.7))	0.775660166917146 + 2.73946947064706e-16*I	
 n-hypergeometric0f1regularized-0-neg-48-50	N(N(hyper([], [0], -48) / gamma(0)), 30)	0	disagree
 n-hypergeometric0f1regularized-4-0-25	N(N(hyper([], [4], 0) / gamma(4)), 30)	0.166666666666666657414808128124	
-matrixfunction-function	Matrix([[Rational(1, 2), 0], [0, Rational(1, 2)]]).analytic_func(N(hyper([], [Rational(1, 2)], Symbol("_mf")) / gamma(Rational(1, 2))), Symbol("_mf")).applyfunc(simplify).tolist()	[[0.564189583547756*cosh(sqrt(2)), 0], [0, 0.564189583547756*cosh(sqrt(2))]]	disagree
+matrixfunction-function	Matrix([[Rational(1, 2), 0], [0, Rational(1, 2)]]).analytic_func(N(hyper([], [Rational(1, 2)], Symbol("_mf")) / gamma(Rational(1, 2))), Symbol("_mf")).applyfunc(simplify).tolist()	[[0.564189583547756*cosh(sqrt(2)), 0], [0, 0.564189583547756*cosh(sqrt(2))]]	
 n-neg-1-over-2-times	N(((Rational(-1, 2) * (S(N(hyper([], [Rational(3, 2)], Rational(1, 2)) / gamma(Rational(3, 2))))**2)) + (S(N(hyper([], [Rational(1, 2)], Rational(1, 2)) / gamma(Rational(1, 2))))**2)), 30)	0.318309886183790746727595433185	
 n-neg-2-times-hypergeometric0f1regularized-3	N(((-2 * (S(N(hyper([], [Rational(3, 2)], 2) / gamma(Rational(3, 2))))**2)) + (S(N(hyper([], [Rational(1, 2)], 2) / gamma(Rational(1, 2))))**2)), 30)	0.318309886183786971969311707653	
 exact-arguments-stay-unevaluated-n-gives-the	N(hyper([], [-1], 2) / gamma(-1))	0	inconclusive

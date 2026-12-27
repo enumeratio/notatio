@@ -4,5 +4,5 @@ x-true-z	Or(Symbol("x"), True, Symbol("z"))	True
 replaceall-x-eq-0-y-eq-1-times-x-pow-neg-1-rule			
 replaceall-y-eq-1-times-x-pow-neg-1-x-eq-0-rule			
 refine-sqrt-x-pow-2-minus-1-pow-2-x-lt-eq-neg-1			
-integrate-boole-x-pow-2-plus-y-pow-2-lt-1-x	integrate(Piecewise((1, Or(Lt(((S(Symbol("x"))**2) + (S(Symbol("y"))**2)), 1), Lt(((S((Symbol("x") + -1))**2) + (S(Symbol("y"))**2)), 2))), (0, True)), (Symbol("y"), -oo, oo), (Symbol("x"), -oo, oo))	Integral(Piecewise((oo, (x**2 + y**2 < 1) | (y**2 + (x - 1)**2 < 2)), (0, True)), (x, -oo, oo))	disagree
+integrate-boole-x-pow-2-plus-y-pow-2-lt-1-x	integrate(Piecewise((1, Or(Lt(((S(Symbol("x"))**2) + (S(Symbol("y"))**2)), 1), Lt(((S((Symbol("x") + -1))**2) + (S(Symbol("y"))**2)), 2))), (0, True)), (Symbol("y"), -oo, oo), (Symbol("x"), -oo, oo))	Integral(Piecewise((oo, (x**2 + y**2 < 1) | (y**2 + (x - 1)**2 < 2)), (0, True)), (x, -oo, oo))	inconclusive
 booleanconvert-factorial-a-b-c			

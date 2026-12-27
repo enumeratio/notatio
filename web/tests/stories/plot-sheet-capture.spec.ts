@@ -79,7 +79,7 @@ test("a plot's canvas shows only its own drawing, shot right after the SVG plot 
   await expect(async () => {
     const n = await plots.count();
     expect(n).toBeGreaterThan(0);
-    await expect(page.locator(".ref-example graphics-box[data-rendered]")).toHaveCount(n, { timeout: 5_000 });
+    await expect(page.locator(".ref-example graphics-box[data-drawn]")).toHaveCount(n, { timeout: 5_000 });
   }).toPass();
   // The layout that shows the ghost: `trig-sum`, an SVG plot of many colored lines, directly above `elliptic-curve`,
   // a WebGL plot. Without it the walk below passes with or without the flag, so a moved or changed row fails here.

@@ -7,7 +7,7 @@ signatures:
   - call: KleinInvariantJ(tau)
     description: $J(\tau) = j(\tau)/1728$.
     library: "@notatio/analytic"
-    type: (number) -> number
+    type: (broadcastable<number>) -> number
 primitive: kernel
 bindings:
   - origin: native

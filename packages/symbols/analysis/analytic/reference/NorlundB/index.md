@@ -7,7 +7,7 @@ signatures:
   - call: NorlundB(n, a)
     description: $B_n^{(a)}$, exact.
     library: "@notatio/analytic"
-    type: (integer, number) -> number
+    type: (broadcastable<integer>, broadcastable<number>) -> number
 primitive: kernel
 bindings:
   - origin: native

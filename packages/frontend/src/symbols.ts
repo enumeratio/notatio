@@ -1234,12 +1234,14 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     head,
     tag: "graphics-box",
     attributes: (ops) => fieldVariables(head, ops),
-    options:
-      head === "DensityPlot"
+    options: {
+      ...(head === "DensityPlot"
         ? { ...DENSITY_OPTIONS, ...VALUE_COLOR }
         : head === "RegionPlot"
           ? REGION_OPTIONS
-          : { ...CONTOUR_OPTIONS, ...VALUE_COLOR },
+          : { ...CONTOUR_OPTIONS, ...VALUE_COLOR }),
+      Exclusions: surfaceExclusions,
+    },
   })),
   {
     // `ListContourPlot(grid)`: a pre-sampled grid contoured directly, no expression or
@@ -1567,22 +1569,23 @@ const surfaceMeshFunctions = (value: Json, head = "ParametricPlot3D"): Record<st
 };
 
 /**
- * A surface's `Exclusions -> None | [a == b, …]`: the faces an excluded curve crosses are left out, so a pole or a
- * branch cut is a gap and not a wall. Each equation is the function `a - b`, over the head's names, and its zero set
- * the curve. `Automatic`, which asks the interval compile, is not read yet and is said.
+ * A surface's or a 2-D field's `Exclusions -> None | Automatic | [a == b, …]`: the faces (cells) an excluded curve
+ * crosses are left out, so a pole or a branch cut is a gap and not a wall. Each equation is the function `a - b`, over the head's names, and its zero
+ * set the curve. `Automatic`, alone or among the equations, asks the interval compile to find the cells the surface is
+ * unbounded or undefined over (`surface-exclusions.ts`).
  */
-const surfaceExclusions = (value: Json): Record<string, string> => {
+function surfaceExclusions(value: Json): Record<string, string> {
   if (symOf(value) === "None") return {};
   const listed = headOf(value) === "List" ? opsOf(value) : (tupleOf(value) ?? [value]);
-  const levels = listed.map((e) => levelOf(plainJson(e as never)));
-  if (symOf(value) === "Automatic" || levels.length === 0 || levels.some((l) => l === undefined))
-    return unread(
-      "Exclusions",
-      value,
-      "read are None and equations, a == b, alone or in a list; Automatic waits for the interval compile",
-    );
-  return { exclusions: epsil(["List", ...levels] as Json) };
-};
+  const automatic = listed.some((e) => symOf(e) === "Automatic");
+  const equations = listed.filter((e) => symOf(e) !== "Automatic").map((e) => levelOf(plainJson(e as never)));
+  if (listed.length === 0 || equations.some((l) => l === undefined))
+    return unread("Exclusions", value, "read are None, Automatic and equations, a == b, alone or in a list");
+  return {
+    ...(equations.length > 0 && { exclusions: epsil(["List", ...equations] as Json) }),
+    ...(automatic && { "exclusions-automatic": "true" }),
+  };
+}
 
 /** A height field's `Filling -> Bottom | Top | Axis | z`: walls from the surface's boundary down to that height. */
 const surfaceFilling = (value: Json): Record<string, string> => {
@@ -1814,6 +1817,8 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
       Axes: GRAPHICS_3D_OPTIONS.Axes,
       ColorFunction: surfaceColorFunction,
       ColorFunctionScaling: colorScalingOption,
+      Filling: surfaceFilling,
+      FillingStyle: written("filling-style"),
     },
   },
   {
@@ -1824,7 +1829,6 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
       ...HEIGHT_FIELD_OPTIONS,
       ColorFunction: surfaceColorFunction,
       ColorFunctionScaling: colorScalingOption,
-      PlotPoints: plotPoints3Option,
       Mesh: meshOption(true),
       MeshFunctions: surfaceMeshFunctions,
     },

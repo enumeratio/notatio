@@ -261,7 +261,7 @@ function boxBig(ce: ComputeEngine, value: { re: BigDecimal; im: BigDecimal }, di
 
 export function declarePrimeZetaP(ce: ComputeEngine): void {
   ce.declare("PrimeZetaP", {
-    signature: "(number) -> number",
+    signature: "(broadcastable<number>) -> number",
     evaluate: (ops: readonly Expression[], options: EvalOptions) => {
       const [s] = ops;
       if (s === undefined || !isFiniteNum(s)) return undefined;

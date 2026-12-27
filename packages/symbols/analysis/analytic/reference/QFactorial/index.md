@@ -7,7 +7,7 @@ signatures:
   - call: QFactorial(n, q)
     description: the q-factorial $[n]_q!$.
     library: "@notatio/analytic"
-    type: (real, complex) -> number
+    type: (broadcastable<real>, broadcastable<complex>) -> number
 primitive: kernel
 bindings:
   - origin: native

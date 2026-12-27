@@ -394,17 +394,30 @@ const primeOf = ([trigger, order, precedence]: (typeof PRIMES)[number]): Entry =
   } as Entry;
 };
 
-/** `f^{\prime}`, `f^{\doubleprime}` or `f^{\tripleprime}` for a first to third order, bare or applied;
+/** The sign each of the first three orders writes: `f^{\prime}`, `f^{\doubleprime}`, `f^{\tripleprime}`. */
+const PRIME_SIGN: Readonly<Record<number, string>> = { 1: "\\prime", 2: "\\doubleprime", 3: "\\tripleprime" };
+
+/** `f^{\doubleprime}` for the derivative of a symbol of a first to third order, or undefined. Written here
+ *  because compute-engine 0.224 writes a derivative of a name that is not applied as a call, and our
+ *  `PRIMES` read the sign back as `Derivative(f, k)`. */
+const primeOfSymbol = (serializer: Serializer, args: readonly MathJsonExpression[]): string | undefined => {
+  const [symbol, order] = args;
+  if (args.length !== 2 || typeof symbol !== "string" || !primeOrder(order)) return undefined;
+  const n = typeof order === "number" ? order : Number((order as { num: string }).num);
+  return `${serializer.serialize(symbol)}^{${PRIME_SIGN[n]}}`;
+};
+
+/** `f^{\prime}`, `f^{\doubleprime}` or `f^{\tripleprime}` for a symbol's first to third order, bare or applied;
  *  any other order (`k`, a partial) is the call, since `f^{(k)}` and `f^{(0, 1)}` read as a power. */
 const derivative: Entry = {
   ...native("Derivative"),
   name: "Derivative",
   serialize: (serializer, expr) => {
     const args = operands(expr);
-    // Only a symbol's prime reads back with its order; the prime after anything else drops it.
+    const prime = primeOfSymbol(serializer, args);
+    if (prime !== undefined) return prime;
     // A bare `Derivative(f)` has no order, and `f^{\prime}` reads as `Derivative(f, 1)`: the call.
-    const symbol = typeof args[0] === "string";
-    return (args.length === 1 && !symbol) || (args.length === 2 && primeOrder(args[1]) && symbol)
+    return args.length === 1 && typeof args[0] !== "string"
       ? native("Derivative").serialize(serializer, expr)
       : asCall(serializer, "Derivative", args);
   },
@@ -419,10 +432,13 @@ const apply: Entry = {
     const [head, ...args] = operands(expr);
     if (!Array.isArray(head) || head[0] !== "Derivative") return native("Apply").serialize(serializer, expr);
     const orders = head.slice(2);
-    return orders.length === 1 && primeOrder(orders[0] as MathJsonExpression)
-      ? native("Derivative").serialize(serializer, head as MathJsonExpression) +
-          serializer.wrapArguments(["Apply", ...args] as unknown as MathJsonExpression)
-      : asCall(serializer, "Apply", operands(expr));
+    if (orders.length !== 1 || !primeOrder(orders[0] as MathJsonExpression))
+      return asCall(serializer, "Apply", operands(expr));
+    const prime = primeOfSymbol(serializer, head.slice(1) as MathJsonExpression[]);
+    return (
+      (prime ?? native("Derivative").serialize(serializer, head as MathJsonExpression)) +
+      serializer.wrapArguments(["Apply", ...args] as unknown as MathJsonExpression)
+    );
   },
 };
 

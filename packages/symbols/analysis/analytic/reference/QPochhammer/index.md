@@ -7,7 +7,7 @@ signatures:
   - call: QPochhammer(a, q, n)
     description: the q-Pochhammer symbol $(a; q)_n$.
     library: "@notatio/analytic"
-    type: (complex, complex, infinity | integer) -> number
+    type: (broadcastable<complex>, broadcastable<complex>, broadcastable<infinity | integer>) -> number
 primitive: kernel
 bindings:
   - origin: native

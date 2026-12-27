@@ -7,7 +7,7 @@ signatures:
   - call: NMaximize({f, cons}, x)
     description: the numeric global maximum of f over the bounded interval cons implies, for any real-valued f (not just the exact core [[Maximize]] covers).
     library: "@notatio/analytic"
-    type: (tuple<expression, expression>, list<symbol> | symbol) -> expression
+    type: (expression, list<symbol> | symbol) -> expression
 seeAlso:
   - NMinimize
   - Maximize
@@ -18,5 +18,5 @@ attributes:
   - HoldAll
 ---
 
-- [[NMinimize]]'s exact mirror image -- same method (201-point sampling plus a golden-section refinement, converged to a bracket width under 1e-11 relative to the interval), same requirement for an explicit bounded constraint, same declines. See its `details` for the full account.
+- [[NMinimize]]'s exact mirror image -- same method (201-point sampling plus a golden-section refinement, converged to a bracket width under 1e-11 relative to the interval), same fallback to the exact [[Maximize]] where there is no bounded interval, same declines. See its `details` for the full account.
 - When f has more than one point attaining the same global maximum, this reports whichever the sampling grid's basin of attraction happens to land on first -- a different, equally valid witness than another correct implementation (or Wolfram's own NMaximize) might report for the same value.

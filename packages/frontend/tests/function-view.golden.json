@@ -598,6 +598,204 @@
       }
     ]
   },
+  "BitAnd": {
+    "axis": {
+      "name": "n",
+      "position": 0
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "BitAnd(n)",
+    "params": "",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "(n, -10, 10)",
+        "body": "BitAnd(n)"
+      }
+    ]
+  },
+  "BitCount": {
+    "axis": {
+      "name": "n",
+      "position": 0
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "BitCount(n)",
+    "params": "",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "(n, -10, 10)",
+        "body": "BitCount(n)"
+      }
+    ]
+  },
+  "BitGet": {
+    "axis": {
+      "name": "n",
+      "position": 1
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "BitGet(p1, n)",
+    "params": "{{p1, 1}, -10, 10, 1, Slider}",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "(n, -10, 10)",
+        "body": "BitGet(p1, n)"
+      }
+    ]
+  },
+  "BitLength": {
+    "axis": {
+      "name": "n",
+      "position": 0
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "BitLength(n)",
+    "params": "",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "(n, -10, 10)",
+        "body": "BitLength(n)"
+      }
+    ]
+  },
+  "BitNot": {
+    "axis": {
+      "name": "n",
+      "position": 0
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "BitNot(n)",
+    "params": "",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "(n, -10, 10)",
+        "body": "BitNot(n)"
+      }
+    ]
+  },
+  "BitOr": {
+    "axis": {
+      "name": "n",
+      "position": 0
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "BitOr(n)",
+    "params": "",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "(n, -10, 10)",
+        "body": "BitOr(n)"
+      }
+    ]
+  },
+  "BitRotateLeft": {
+    "axis": {
+      "name": "n",
+      "position": 2
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "BitRotateLeft(p1, k, n)",
+    "params": "{{p1, 1}, -10, 10, 1, Slider}; {{k, 1}, -10, 10, 1, Slider}",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "(n, -10, 10)",
+        "body": "BitRotateLeft(p1, k, n)"
+      }
+    ]
+  },
+  "BitRotateRight": {
+    "axis": {
+      "name": "n",
+      "position": 2
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "BitRotateRight(p1, k, n)",
+    "params": "{{p1, 1}, -10, 10, 1, Slider}; {{k, 1}, -10, 10, 1, Slider}",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "(n, -10, 10)",
+        "body": "BitRotateRight(p1, k, n)"
+      }
+    ]
+  },
+  "BitShiftLeft": {
+    "axis": {
+      "name": "n",
+      "position": 1
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "BitShiftLeft(p1, n)",
+    "params": "{{p1, 1}, -10, 10, 1, Slider}",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "(n, -10, 10)",
+        "body": "BitShiftLeft(p1, n)"
+      }
+    ]
+  },
+  "BitShiftRight": {
+    "axis": {
+      "name": "n",
+      "position": 1
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "BitShiftRight(p1, n)",
+    "params": "{{p1, 1}, -10, 10, 1, Slider}",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "(n, -10, 10)",
+        "body": "BitShiftRight(p1, n)"
+      }
+    ]
+  },
+  "BitXor": {
+    "axis": {
+      "name": "n",
+      "position": 0
+    },
+    "axisDomain": "integer",
+    "window": [-10, 10],
+    "body": "BitXor(n)",
+    "params": "",
+    "views": [
+      {
+        "head": "DiscretePlot",
+        "variable": "n",
+        "window": "(n, -10, 10)",
+        "body": "BitXor(n)"
+      }
+    ]
+  },
   "CarlsonRC": {
     "axis": {
       "name": "x",
@@ -882,24 +1080,6 @@
         "variable": "x",
         "window": "(x, -10, 10)",
         "body": "Closed(x)"
-      }
-    ]
-  },
-  "Complex": {
-    "axis": {
-      "name": "x",
-      "position": 1
-    },
-    "axisDomain": "real",
-    "window": [-10, 10],
-    "body": "Complex(real, x)",
-    "params": "{{real, 1}, -10, 10, 0.05, Slider}",
-    "views": [
-      {
-        "head": "Plot",
-        "variable": "x",
-        "window": "(x, -10, 10)",
-        "body": "Complex(real, x)"
       }
     ]
   },
@@ -3521,6 +3701,18 @@
     "views": [],
     "reason": "argument f of type function has no control"
   },
+  "LinearRegression": {
+    "axis": {
+      "name": "x",
+      "position": 2
+    },
+    "axisDomain": "real",
+    "window": [-10, 10],
+    "body": "LinearRegression(x)",
+    "params": "",
+    "views": [],
+    "reason": "argument xs of type collection<number> has no control"
+  },
   "LiouvilleLambda": {
     "axis": {
       "name": "n",
@@ -4301,6 +4493,18 @@
         "body": "PolyLog(s, x)"
       }
     ]
+  },
+  "PolynomialFit": {
+    "axis": {
+      "name": "x",
+      "position": 3
+    },
+    "axisDomain": "real",
+    "window": [-10, 10],
+    "body": "PolynomialFit(degree, x)",
+    "params": "{{degree, 1}, -10, 10, 1, Slider}",
+    "views": [],
+    "reason": "argument xs of type collection<number> has no control"
   },
   "PolynomialRoot": {
     "axis": {

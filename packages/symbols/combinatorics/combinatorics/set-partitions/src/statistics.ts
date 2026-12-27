@@ -1046,8 +1046,7 @@ const FINDSTAT_PERFECT_MATCHING_STATISTICS_2: readonly Definition[] = [
           lasts,
           bindList(
             "form",
-            // Built a row at a time: `MatrixRank` takes a literal matrix, not a lazy `Map`. Seeded with a zero row, which
-            // leaves the rank alone: compute-engine 0.208 declines an empty seed of a typed list of rows.
+            // Built a row at a time: `MatrixRank` takes a literal matrix, not a lazy `Map`.
             typedFold(
               [
                 "Join",
@@ -1056,7 +1055,7 @@ const FINDSTAT_PERFECT_MATCHING_STATISTICS_2: readonly Definition[] = [
               ],
               "rows",
               "k",
-              ["List", forEach(positions, 0, "j")],
+              ["List"],
               positions,
               "list<list<integer>>",
             ) as MathJSON,
@@ -1097,6 +1096,55 @@ const FINDSTAT_PERFECT_MATCHING_STATISTICS_3: readonly Definition[] = [
     nonEmpty(["Sum", ["Map", ["Function", blockSpan("b"), "b"], "_x"]]),
     "FindStat's St000721, the weight of the matching: the sizes of the oscillating tableau's partitions, the pairs open after each point, summed. A pair is open after each point from its smaller point up to the one before its larger.",
   ),
+];
+
+// ── set compositions ─────────────────────────────────────────────────────────────────────
+//
+// A set composition is its blocks in order, each ascending: `_x` is the list of blocks, as for a set
+// partition, but the order of the blocks counts.
+
+/** The elements in order, block by block. */
+const compositionValues: MathJSON = ["Flatten", "_x"];
+/** For each element of `compositionValues`, the position of its block. */
+const compositionOwners: MathJSON = ["Flatten", forEach(["Range", 1, blockCount], forEach(at("k"), "k", "e"), "k")];
+/** Elements a < c < b in blocks of increasing position, read as the pattern 132 across blocks. */
+const compositionPattern132: MathJSON = nonEmpty(
+  bindList(
+    "values",
+    compositionValues,
+    bindList(
+      "owners",
+      compositionOwners,
+      floored(
+        sumOver(
+          ["Range", 1, ["Length", "values"]],
+          sumOver(
+            where(["Range", 1, ["Length", "values"]], greater(at("q", "owners"), at("p", "owners")), "q"),
+            count(
+              ["Range", 1, ["Length", "values"]],
+              and(
+                greater(at("r", "owners"), at("q", "owners")),
+                and(less(at("p", "values"), at("r", "values")), less(at("r", "values"), at("q", "values"))),
+              ),
+              "r",
+            ),
+            "q",
+          ),
+          "p",
+        ),
+      ),
+    ),
+  ),
+);
+
+const SET_COMPOSITION_STATISTICS: readonly Definition[] = [
+  {
+    head: "SetCompositionOccurrencesOf132",
+    on: "SetComposition",
+    summary: "The occurrences of the pattern 132 in a set composition.",
+    expr: compositionPattern132,
+    note: "FindStat's St001898. An occurrence is elements a < c < b taken from three blocks in this order, the first from the earliest block.",
+  },
 ];
 
 export const SET_PARTITION_STATISTICS: readonly Definition[] = [
@@ -1614,4 +1662,5 @@ export const SET_PARTITION_STATISTICS: readonly Definition[] = [
   ...FINDSTAT_PERFECT_MATCHING_STATISTICS,
   ...FINDSTAT_PERFECT_MATCHING_STATISTICS_2,
   ...FINDSTAT_PERFECT_MATCHING_STATISTICS_3,
+  ...SET_COMPOSITION_STATISTICS,
 ];

@@ -8,7 +8,7 @@ arcosh-positiveinfinity	acosh(oo)	oo
 arcosh-1	acosh(1)	0	
 integrate-arcosh-x-x-0-1	integrate(acosh(Symbol("x")), (Symbol("x"), 0, 1))	Integral(acosh(x), (x, 0, 1))	
 d-arcosh-x-x	diff(acosh(Symbol("x")), Symbol("x"))	1/(sqrt(x - 1)*sqrt(x + 1))	inconclusive
-integrate-arcosh-x-x-nothing-nothing	integrate(acosh(Symbol("x")), Symbol("x"))	Integral(acosh(x), x)	disagree
+integrate-arcosh-x-x-nothing-nothing	integrate(acosh(Symbol("x")), Symbol("x"))	Integral(acosh(x), x)	inconclusive
 arcosh-complexinfinity	acosh(zoo)	zoo	disagree
 arcosh-neg-2	acosh(-2)	acosh(-2)	
 arcosh-3-over-5	acosh(Rational(3, 5))	acosh(3/5)	

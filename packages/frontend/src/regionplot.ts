@@ -6,6 +6,7 @@
 import { type Box, type BoxNode, graphics, line, raster, style, tag } from "@notatio/boxes";
 import { fieldFrame, marchingSquares } from "./contour.ts";
 import { type ColorMixing, mixColors } from "./graphics-rules.ts";
+import type { CellOut } from "./field-exclusions.ts";
 import { renderPlot } from "./plot-box.ts";
 import { categoryColors, type ColorOptions, plotPalette } from "./plot-color.ts";
 
@@ -28,6 +29,8 @@ export interface RegionOptions extends ColorOptions {
   boundary?: string | null;
   /** How overlapping fills combine (`ColorMixing`; `"First"`, Wolfram's `Automatic`, paints each over the last). */
   mixing?: ColorMixing;
+  /** `Exclusions`: a cell left out holds no fill and no boundary. */
+  cellOut?: CellOut;
   xLabel?: string;
   yLabel?: string;
   title?: string;
@@ -107,6 +110,7 @@ export function regionPlotBox(
   // Rows run from the least y up, columns from the least x: a descending axis is turned round.
   let cells = Array.from({ length: ny - 1 }, (_, j) =>
     Array.from({ length: nx - 1 }, (_, i) => {
+      if (opts.cellOut?.(i, j)) return "";
       const layers = margins.flatMap((g, k): [string, number][] => {
         const share = coverage(g[j]![i]!, g[j]![i + 1]!, g[j + 1]![i + 1]!, g[j + 1]![i]!);
         return share > 0 ? [[fills[k]!.color, fills[k]!.opacity * share]] : [];
@@ -133,7 +137,7 @@ export function regionPlotBox(
   margins.forEach((g, k) => {
     const edge = edges[k];
     if (edge === null || edge === undefined) return;
-    const segments = marchingSquares(g, xs.slice(0, nx), ys.slice(0, ny), 0);
+    const segments = marchingSquares(g, xs.slice(0, nx), ys.slice(0, ny), 0, opts.cellOut);
     if (segments.length === 0) return;
     marks.push(
       style(

@@ -1,2 +1,2 @@
-id	section	role	expr	expected	caption
-constructor-example		test	[IncreasingBinaryTree, [List, 1, 0, [List, 2, 0, 0]]]	[IncreasingBinaryTree, [List, 1, 0, [List, 2, 0, 0]]]	The constructor on one of its elements
+id	section	role	expr	expected	caption	mathlib4.kind	mathlib4.note
+constructor-example		test	[IncreasingBinaryTree, [List, 1, 0, [List, 2, 0, 0]]]	[IncreasingBinaryTree, [List, 1, 0, [List, 2, 0, 0]]]	The constructor on one of its elements	emit	The constructor's nested list mixes numbers and lists, which Lean cannot type as one List, so the emitted input fails to elaborate.

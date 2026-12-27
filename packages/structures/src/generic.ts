@@ -1,5 +1,5 @@
 import type { Expression, ComputeEngine } from "@cortex-js/compute-engine";
-import { operandsOf, symbolNameOf, widenSignatureKeepingNative, wrapOperator } from "@notatio/engine";
+import { operandsOf, symbolNameOf, threadOverLists, widenSignatureKeepingNative, wrapOperator } from "@notatio/engine";
 import { compare, member } from "./conform.ts";
 
 // The generic heads: compute-engine's own `Min`, `Max`, `Clamp`, `Floor`, `Ceil`, `Round`,
@@ -135,10 +135,12 @@ function round(ce: ComputeEngine, x: Expression): Expression | undefined {
 
 export function declareGenericHeads(ce: ComputeEngine): void {
   // Wide enough to box a non-number; the native handlers still only see what they took.
-  // Min() stays native's missing-argument error, as compute-engine rules it; Max() is native's NaN.
+  // Min() and Max() are native's NaN (compute-engine#708).
   widenSignatureKeepingNative(ce, "Min", "(any+) -> any");
   widenSignatureKeepingNative(ce, "Max", "(any*) -> any");
   for (const head of ["Floor", "Ceil", "Round"]) widenSignatureKeepingNative(ce, head, "(any, any?) -> any");
+  // Widening ends the native mapping (0.218), so these say they thread, as Wolfram's Listable heads do.
+  threadOverLists(ce, ["Floor", "Ceil", "Round"]);
   widenSignatureKeepingNative(ce, "Clamp", "(any, any?, any?, any?, any?) -> any");
 
   for (const [head, side] of [

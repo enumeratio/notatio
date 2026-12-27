@@ -26,6 +26,7 @@ export { arrowhead, type DiagramDrawing, drawDiagram, isDiagramBox, renderDiagra
 export * from "./diagram-lowering.ts";
 export * from "./ipynb.ts";
 export * from "./heads.ts";
+export { symOf } from "./sym-of.ts";
 export * from "./highlight.ts";
 export * from "./manipulate.ts";
 export * from "./infer-controls.ts";
@@ -52,6 +53,8 @@ export * from "./palettes.ts";
 export * from "./plot-color.ts";
 export * from "./plot.ts";
 export * from "./plot-box.ts";
+export { fieldCellOut, fieldExclusionsOf } from "./field-exclusions.ts";
+export { cellTestOf, intervalOf } from "./surface-exclusions.ts";
 export * from "./plot-lowering.ts";
 export * from "./plot-sample.ts";
 export type { Triple } from "./extent.ts";

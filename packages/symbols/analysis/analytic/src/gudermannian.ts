@@ -102,7 +102,7 @@ function evaluateGudermannian(
 
 export function declareGudermannian(ce: ComputeEngine): void {
   ce.declare("Gudermannian", {
-    signature: "(number) -> number",
+    signature: "(broadcastable<number>) -> number",
     evaluate: (ops: readonly Expression[], options: EvalOptions) => evaluateGudermannian(ce, ops, options),
   });
 }

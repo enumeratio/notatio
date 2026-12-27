@@ -7,7 +7,7 @@ signatures:
   - call: PrimeZetaP(s)
     description: $P(s)$, for $\operatorname{Re}(s) > 0$.
     library: "@notatio/analytic"
-    type: (number) -> number
+    type: (broadcastable<number>) -> number
 primitive: kernel
 bindings:
   - origin: native

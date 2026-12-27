@@ -42,7 +42,7 @@ function roundTrip(json: MathJsonExpression): "exact" | "equivalent" | "declined
 // `Function(Block(…))` summand that compute-engine rejects as an argument. A change here is a fix
 // or a regression.
 const DECLINED = ["matrix no delimiters", "delimiter brackets", "error", "dictionary"];
-const MISMATCHED = ["product with a reciprocal", "superscript", "sum canonical", "derivative default order", "vee"];
+const MISMATCHED = ["product with a reciprocal", "superscript", "sum canonical", "vee"];
 
 test("round trip: makeBoxes then makeExpression reads the corpus back", () => {
   const rows: Record<string, string[]> = { exact: [], equivalent: [], declined: [], mismatched: [] };

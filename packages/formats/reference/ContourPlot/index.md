@@ -10,6 +10,7 @@ options:
   - ColorFunctionScaling
   - ContourShading
   - Contours
+  - Exclusions
   - FrameLabel
   - PlotLabel
   - PlotLegends
