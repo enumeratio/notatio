@@ -13,6 +13,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type Bounds, memoryCapMb, runBounded, withFile, wolframFileArgs } from "@notatio/utils/bounded";
+import { requireKernelAfterSilence } from "./kernel-availability.ts";
 import { SAGE_GROUPS } from "./sage-groups.ts";
 import { sageConversionsPython, sageStatsPython } from "./sage-stats.ts";
 import type { System } from "./systems.ts";
@@ -207,6 +208,9 @@ async function runWolfram(sources: readonly string[], itemSeconds: number, pream
       timeoutMs: Math.max(600_000, itemSeconds * 20_000),
     }),
   );
+  if (!("out" in run) || !/^<<\d+>>/m.test(run.out)) {
+    await requireKernelAfterSilence("out" in run ? run.out : run.reason);
+  }
   return "out" in run ? collectWolfram(run.out, sources.length) : failAll(sources.length, run.reason);
 }
 
