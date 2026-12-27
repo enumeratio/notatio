@@ -28,6 +28,11 @@ export interface PlotCompileSpec {
    */
   readonly fields?: boolean;
   readonly params?: readonly string[];
+  /**
+   * With `fields`: a `RegionFunction`'s margin, the unit's last field. `vars` names its own two arguments,
+   * which are passed the plot's variables by position. No unit comes back unless it compiles too.
+   */
+  readonly mask?: { readonly json: unknown; readonly vars: readonly [string, string] };
   /** `javascript`: also compile each item to `interval-js` (`CompiledItem.interval`), for `Exclusions -> Automatic`. */
   readonly interval?: boolean;
 }
@@ -161,17 +166,28 @@ export function toGlslFields(
   vx: string,
   vy: string,
   params: readonly string[] = [],
+  mask?: { readonly expr: Expression; readonly vars: readonly [string, string] },
 ): string | undefined {
   try {
     const helpers = new Set<string>();
     const fields: string[] = [];
     const signature = [vx, vy, ...params].map((name) => `float ${name}`).join(", ");
-    for (const [k, expr] of exprs.entries()) {
-      if (ce0204Decline(expr.json) !== undefined) return undefined;
+    const define = (name: string, args: string, expr: Expression): boolean => {
+      if (ce0204Decline(expr.json) !== undefined) return false;
       const shader = shaderOf(expr);
-      if (shader === undefined) return undefined;
+      if (shader === undefined) return false;
       for (const definition of definitionsOf(shader.preamble)) helpers.add(definition);
-      fields.push(`float field${k}(${signature}) { ${shader.body} }`);
+      fields.push(`float ${name}(${args}) { ${shader.body} }`);
+      return true;
+    };
+    for (const [k, expr] of exprs.entries()) if (!define(`field${k}`, signature, expr)) return undefined;
+    if (mask !== undefined) {
+      const bound = [...mask.vars, ...params];
+      // A name the margin reads that no argument carries has no value in a shader.
+      if (mask.expr.unknowns.some((name) => !bound.includes(name))) return undefined;
+      if (!define("regionMargin", bound.map((name) => `float ${name}`).join(", "), mask.expr)) return undefined;
+      const passed = [vx, vy, ...params].join(", ");
+      fields.push(`float field${exprs.length}(${signature}) { return regionMargin(${passed}); }`);
     }
     return withGLSL([...helpers, ...fields].join("\n"));
   } catch {
@@ -300,7 +316,8 @@ export function compilePlot(ce: ComputeEngine, source: unknown, spec: PlotCompil
   ce.pushScope();
   let names: string[];
   try {
-    names = [...ce.box(json as never).unknowns];
+    const mask = spec.mask === undefined ? [] : ce.box(lowerPiecewise(spec.mask.json) as never).unknowns;
+    names = [...new Set([...ce.box(json as never).unknowns, ...mask])];
   } finally {
     ce.popScope();
   }
@@ -335,6 +352,10 @@ function compileIn(ce: ComputeEngine, json: unknown, spec: PlotCompileSpec): Com
   const params = spec.params ?? [];
   const free = unknowns.filter((u) => !u.startsWith("_") && !params.includes(u));
   const [vx = free[0] ?? "x", vy = free.find((u) => u !== vx) ?? "y"] = spec.vars ?? [];
-  const unit = toGlslFields(items, vx, vy, params);
+  const mask = spec.mask && {
+    expr: ce.box(lowerPiecewise(spec.mask.json) as never),
+    vars: spec.mask.vars,
+  };
+  const unit = toGlslFields(items, vx, vy, params, mask);
   return unit === undefined ? compiled : { ...compiled, unit };
 }

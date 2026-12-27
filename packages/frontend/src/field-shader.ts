@@ -72,7 +72,11 @@ const callOf = (k: number, params: number): string =>
 /** The complete fragment shader for `unit` (`toGlslFields`' functions), drawn as `spec` says. */
 export function fieldShader(unit: string, spec: FieldShaderSpec): string {
   const lines: string[] = [];
-  if (spec.mask) lines.push(`  float inside = ${callOf(spec.count, spec.params)};`);
+  if (spec.mask) {
+    lines.push(`  float inside = ${callOf(spec.count, spec.params)};`);
+    // Inside is where the margin is positive, as the CPU masks its grid: zero and NaN are outside.
+    lines.push("  if (!(inside == inside && inside != 0.0)) { inside = -1e-30; }");
+  }
   for (let k = 0; k < spec.count; k++) lines.push(`  float m${k} = ${callOf(k, spec.params)};`);
   // Fills first, in order, then the edges over them: as the CPU box orders its marks.
   if (spec.kind === "regions")
