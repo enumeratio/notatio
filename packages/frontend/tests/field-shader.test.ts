@@ -1,7 +1,9 @@
 // A field shader's source and its uniforms: what the page's WebGL draws a region plot from.
 
+import { ComputeEngine } from "@cortex-js/compute-engine";
 import { expect, test } from "vite-plus/test";
 import { fieldShader, fieldUniform, fitsFieldShader, MAX_FIELDS, MAX_PARAMS } from "../src/field-shader.ts";
+import { compilePlot } from "../src/plot-compile.ts";
 import { fieldPaintsOf } from "../src/plot-lowering.ts";
 
 const unit = "float field0(float x, float y, float _a) { return _a - x * x - y * y; }\n";
@@ -72,4 +74,27 @@ test("a region plot's paints are its box's, and a plot only the box can paint ha
   expect(curves.fills).toBeUndefined();
   expect(curves.edges).toHaveLength(3);
   expect(fieldPaintsOf("ContourPlot", {}, 1)).toBeUndefined();
+});
+
+test("a RegionFunction that compiles is the unit's last field, over its own names by position", () => {
+  const spec = { target: "glsl", vars: ["x", "y"], each: true, fields: true, params: ["_a"] } as const;
+  const disk = ["Subtract", "_a", ["Add", ["Power", "x", 2], ["Power", "y", 2]]];
+  const mask = { json: ["Subtract", "b", "s"], vars: ["s", "b"] } as const;
+  const { unit } = compilePlot(new ComputeEngine(), disk, { ...spec, mask });
+  expect(unit).toContain("float regionMargin(float s, float b, float _a)");
+  expect(unit).toContain("float field1(float x, float y, float _a) { return regionMargin(x, y, _a); }");
+  const source = fieldShader(unit!, { kind: "regions", count: 1, params: 1, mask: true });
+  expect(source).toContain("float inside = field1(x, y, prm.k[0][0]);");
+  expect(source).toContain("cover(min(m0, inside))");
+});
+
+test("a RegionFunction with no shader gives no unit, so the box draws the plot", () => {
+  const spec = { target: "glsl", vars: ["x", "y"], each: true, fields: true } as const;
+  const vars = ["x", "y"] as const;
+  // No GLSL for the head, and a name no argument carries.
+  for (const json of [
+    ["Subtract", ["PrimeCount", "x"], "y"],
+    ["Subtract", "x", "q"],
+  ])
+    expect(compilePlot(new ComputeEngine(), "x", { ...spec, mask: { json, vars } }).unit).toBeUndefined();
 });

@@ -69,7 +69,14 @@ import {
   wheelZooms,
 } from "@notatio/frontend/core";
 import type { PlaneLayer } from "@notatio/frontend/symbols";
-import { canonicalOf, compilePlotText, type LoadedPlot, plotFunctions, readEpsil } from "./plot-kernel.ts";
+import {
+  canonicalOf,
+  compilePlotText,
+  type LoadedPlot,
+  type PlotCompileSpec,
+  plotFunctions,
+  readEpsil,
+} from "./plot-kernel.ts";
 
 const log = debug("plot");
 
@@ -104,6 +111,20 @@ interface FieldShader {
   readonly paints: FieldPaints;
   /** The wildcards the functions take, in argument order. */
   readonly params: readonly string[];
+}
+
+/** A field plot's `RegionFunction` as a shader compiles it, its own names first. */
+async function maskOf(
+  settings: Readonly<Record<string, string>>,
+  [vx, vy]: readonly [string, string],
+): Promise<PlotCompileSpec["mask"]> {
+  const json = await readEpsil(settings["region-function"]!);
+  if (json === undefined) return undefined;
+  const [first, second] = regionFunctionVars(settings, vx, vy);
+  const a = first?.[0] ?? vx;
+  const b = second?.[0] ?? vy;
+  // `Function(…, y)` takes x under the name y: the other argument then goes unread.
+  return { json, vars: [a, b === a ? "_unread" : b] };
 }
 
 /** A curve plot's series: over its whole domain, and over a window when sampled from an expression. */
@@ -726,11 +747,9 @@ export class PlotView {
     const whole = boxOver(settings);
     // A zoomed view keeps the whole plot's levels and colors.
     const scaled = fieldScaleOf(head, settings, whole.grids[0] ?? []);
-    // A `RegionFunction` is sampled on the grid, so its plot stays the box's.
     // `Exclusions` are the box's alone: a shader paints every cell.
     const unexcluded = !excluded.automatic && excluded.equations === undefined;
-    const shader =
-      region === undefined && unexcluded ? await this.#fieldShader(head, raw, settings, [vx, vy], loaded) : undefined;
+    const shader = unexcluded ? await this.#fieldShader(head, raw, settings, [vx, vy], loaded, region) : undefined;
     if (generation !== this.#generation) return;
     const drawIn = (window: PlotWindow | undefined): void => {
       this.#box =
@@ -755,7 +774,7 @@ export class PlotView {
 
   /**
    * The shader for a region plot or implicit curves, or undefined where the box draws them: no WebGL2,
-   * a function with no GLSL, more functions or wildcards than the shader's slots, a wildcard that is
+   * a function or `RegionFunction` with no GLSL, more functions or wildcards than the shader's slots, a wildcard that is
    * not a number, or paints only the box has (`fieldPaintsOf`).
    */
   async #fieldShader(
@@ -764,22 +783,27 @@ export class PlotView {
     settings: Readonly<Record<string, string>>,
     vars: readonly [string, string],
     loaded: LoadedPlot,
+    region: LoadedPlot | undefined,
   ): Promise<FieldShader | undefined> {
     const kind = settings["field"];
     if ((kind !== "regions" && kind !== "curves") || typeof document === "undefined") return undefined;
     const count = loaded.samplers.length;
-    const params = loaded.plot.unknowns.filter((u) => u.startsWith("_"));
+    const unknowns = [...loaded.plot.unknowns, ...(region?.plot.unknowns ?? [])];
+    const params = [...new Set(unknowns.filter((u) => u.startsWith("_")))];
     const paints = fieldPaintsOf(head, settings, count);
-    if (paints === undefined || !fitsFieldShader(count, params.length, false)) return undefined;
+    const masked = region !== undefined;
+    if (paints === undefined || !fitsFieldShader(count, params.length, masked)) return undefined;
     if (params.some((name) => typeof this.host.bindings?.[name] !== "number")) return undefined;
     try {
+      const mask = masked ? await maskOf(settings, vars) : undefined;
+      if (masked && mask === undefined) return undefined;
       const [gpu, compiled] = await Promise.all([
         getGpu(),
-        compilePlotText(raw, { target: "glsl", vars, each: true, fields: true, params }),
+        compilePlotText(raw, { target: "glsl", vars, each: true, fields: true, params, ...(mask && { mask }) }),
       ]);
       if (!gpu || compiled.unit === undefined) return undefined;
       const renderer = new FieldRenderer(gpu);
-      return renderer.setFields(compiled.unit, { kind, count, params: params.length, mask: false })
+      return renderer.setFields(compiled.unit, { kind, count, params: params.length, mask: masked })
         ? { renderer, paints, params }
         : undefined;
     } catch (error) {
