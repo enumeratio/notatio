@@ -8,7 +8,6 @@ names:
 signatures:
   - call: Triangle(any+) -> expression
     description: as compute-engine declares it
-catalogCarrier: true
 stub: engine
 ---
 
