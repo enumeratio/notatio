@@ -11,6 +11,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { requireWolframKernel } from "@notatio/oracle";
 import { concretise, loadCatalogue } from "../src/catalogue.ts";
 import { conditions } from "../src/machine.ts";
 import { buildPlan, SYSTEMS } from "../src/plan.ts";
@@ -48,6 +49,16 @@ const plan = buildPlan(cases, { suite });
 const systems = (values.systems?.split(",") ?? SYSTEMS).filter(
   (s): s is BenchSystem => HARNESSES[s as BenchSystem] !== undefined,
 );
+
+// A dead kernel would report every case as `error`, and the run would be published as data.
+if (!values.plan && systems.includes("wolfram")) {
+  try {
+    await requireWolframKernel();
+  } catch (error) {
+    console.error(`${String(error)}\nNothing measured; no run written.`);
+    process.exit(1);
+  }
+}
 
 const run = runInfo(process.env, new Date(), suite);
 const dir = resolve(values.out, run.id);

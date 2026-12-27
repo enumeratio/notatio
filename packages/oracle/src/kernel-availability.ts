@@ -1,4 +1,4 @@
-import { runBounded } from "@notatio/utils/bounded";
+import { type Bounds, runBounded, runWolframKernel } from "@notatio/utils/bounded";
 
 /** What one wolframscript run amounts to. A kernel that never answered (the license caps concurrent
  * kernels, or has lapsed) is unavailable, not a wrong answer. */
@@ -43,4 +43,14 @@ export async function requireWolframKernel(): Promise<void> {
 export async function requireKernelAfterSilence(said: string): Promise<void> {
   if (KERNEL_REFUSED.test(said)) throw new WolframUnavailable(said);
   await requireWolframKernel();
+}
+
+/** `runWolframKernel` for a script that writes what it reads: probes first, and throws, so
+ * nothing is written, unless the output holds a line `answer` matches. */
+export async function readFromWolfram(program: string, answer: RegExp, bounds: Bounds = {}): Promise<string> {
+  await requireWolframKernel();
+  const out = await runWolframKernel(program, bounds);
+  if (answer.test(out)) return out;
+  await requireKernelAfterSilence(out);
+  throw new Error(`Wolfram printed no answer: ${out.trim().slice(0, 200) || "no output"}`);
 }

@@ -79,6 +79,9 @@ const parseWlLines = (out: string): Map<number, number> => {
 };
 const wl = parseWlLines(await runKernel("wolframscript", ["-code", wlCode], { timeoutMs: 120_000 }));
 
+// An unlicensed kernel can exit 0 with only a message: writing then would drop the pinned column.
+if (wl.size !== cases.length) throw new Error(`Wolfram answered ${wl.size} of ${cases.length} cases; nothing written`);
+
 // --- Compare, report, write ------------------------------------------------------------
 const goldens: GoldenCase[] = [];
 const disagree: string[] = [];

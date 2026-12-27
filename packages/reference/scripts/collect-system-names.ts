@@ -11,10 +11,10 @@
 //   node packages/reference/scripts/collect-system-names.ts
 
 import { writeFileSync } from "node:fs";
-import { runWolframKernel } from "@notatio/utils/bounded";
+import { readFromWolfram } from "@notatio/oracle";
 
 const code = 'Print[StringRiffle[Names["System`*"], "\\n"]]; Print["$Version=", $Version]';
-const out = await runWolframKernel(code, { timeoutMs: 600_000 });
+const out = await readFromWolfram(code, /^\$Version=/m, { timeoutMs: 600_000 });
 
 const lines = out.split("\n").map((line) => line.trim());
 const version = lines.find((line) => line.startsWith("$Version="))?.slice("$Version=".length);

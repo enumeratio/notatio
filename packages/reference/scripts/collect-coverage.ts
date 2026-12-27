@@ -24,7 +24,8 @@
 // at the cost of a much heavier dependency for no extra coverage. We call mpmath directly.
 
 import { writeFormatted } from "@notatio/entry/node";
-import { runKernel, runWolframKernel } from "@notatio/utils/bounded";
+import { readFromWolfram } from "@notatio/oracle";
+import { runKernel } from "@notatio/utils/bounded";
 import { referenceEntries } from "../src/node.ts";
 
 const names = referenceEntries().map((entry) => entry.name);
@@ -34,10 +35,10 @@ async function askWolfram(heads: readonly string[]): Promise<Set<string>> {
   // A Wolfram list is {a, b, …} — a JSON array would parse as Part and quietly return one
   // match instead of the real answer, which is exactly what it did the first time.
   const list = `{${heads.map((head) => `"${head}"`).join(", ")}}`;
-  const code = `Print[StringRiffle[Select[${list}, Length[Names["System\`" <> #]] > 0 &], ","]]`;
-  // A missing or killed kernel throws: an empty column would overwrite the snapshot with a hole.
-  const out = await runWolframKernel(code, { timeoutMs: 120_000 });
-  return new Set(out.trim().split(",").filter(Boolean));
+  const code = `Print["heads=", StringRiffle[Select[${list}, Length[Names["System\`" <> #]] > 0 &], ","]]`;
+  // No answer throws: an empty column would overwrite the snapshot with a hole.
+  const out = await readFromWolfram(code, /^heads=/m, { timeoutMs: 120_000 });
+  return new Set(/^heads=(.*)$/m.exec(out)![1]!.trim().split(",").filter(Boolean));
 }
 
 /** Which names SymPy and mpmath expose, under our spelling or its snake_case form. */

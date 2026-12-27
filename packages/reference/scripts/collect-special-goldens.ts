@@ -30,7 +30,8 @@
 import { writeFileSync } from "node:fs";
 import { ComputeEngine } from "@cortex-js/compute-engine";
 import { applyAllPatches, character, eulerPhi } from "@notatio/ce-patches";
-import { runKernel, runWolframKernel } from "@notatio/utils/bounded";
+import { readFromWolfram } from "@notatio/oracle";
+import { runKernel } from "@notatio/utils/bounded";
 
 const ce = new ComputeEngine();
 applyAllPatches(ce);
@@ -369,7 +370,7 @@ const wlCode = pending
   .filter(Boolean)
   .join(";\n");
 const wlClean = (s: string): number => Number(s.replace(/`[\d.]+/g, "").replace(/\*\^/g, "e"));
-const wl = parseLines(await runWolframKernel(wlCode, { timeoutMs: 300_000 }), wlClean);
+const wl = parseLines(await readFromWolfram(wlCode, /^\d+\|.*\|/m, { timeoutMs: 300_000 }), wlClean);
 
 // --- Compare, report, write --------------------------------------------------------
 const relErr = (ours: Pair, ref: Pair): number =>
