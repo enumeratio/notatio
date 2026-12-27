@@ -10,14 +10,14 @@
 //   node packages/reference/scripts/collect-named-characters.ts
 
 import { writeFileSync } from "node:fs";
-import { runWolframKernel } from "@notatio/utils/bounded";
+import { readFromWolfram } from "@notatio/oracle";
 
 const code = [
   'Do[With[{f = StringTake[ToString[FromCharacterCode[c], InputForm, CharacterEncoding -> "ASCII"], {2, -2}]},',
   'If[StringStartsQ[f, "\\\\["], Print[c, " ", StringTake[f, {3, -2}]]]], {c, 128, 65535}];',
   'Print["$Version=", $Version]',
 ].join(" ");
-const out = await runWolframKernel(code, { timeoutMs: 900_000 });
+const out = await readFromWolfram(code, /^\$Version=/m, { timeoutMs: 900_000 });
 
 const names: [string, number][] = [];
 let version: string | undefined;

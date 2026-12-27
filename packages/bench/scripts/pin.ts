@@ -11,7 +11,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { emit, type MathJSON } from "@notatio/oracle";
+import { emit, type MathJSON, requireWolframKernel } from "@notatio/oracle";
 import { concretise, loadCatalogue, loadPins, PINS_FILE, type Pins } from "../src/catalogue.ts";
 import { numeric } from "../src/generators/wolfram.ts";
 import { formulaOf } from "../src/plan.ts";
@@ -56,6 +56,7 @@ for (const c of todo) {
 }
 
 if (lines.length > 0) {
+  await requireWolframKernel();
   const dir = mkdtempSync(join(tmpdir(), "bench-pin-"));
   try {
     const file = join(dir, "pin.wl");
