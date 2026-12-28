@@ -321,7 +321,7 @@ export interface MeshOptions extends Graphics3dOptions {
   zRange?: readonly [number, number];
   /** Quad outlines only, unfilled. */
   wireframe?: boolean;
-  /** The position of the first sample along each axis: 1 for an array of heights, 0 for scattered points binned onto a grid. */
+  /** The position of the first sample along each axis (default 1, as an array of heights is indexed). */
   origin?: number;
 }
 

@@ -25,6 +25,49 @@ test("eleven triples are scattered points: 12 triangles (2n - 2 - h for 8 on the
   expect(meshOf(SCATTERED)).toEqual({ quads: 12, x: [0, 2], y: [0, 2] });
 });
 
+/** Thirty fixed pseudo-random positions (a linear congruential sequence) under sin(x) cos(y), far too few to fill a grid. */
+function sparse(): { text: string; hull: number } {
+  let seed = 2024;
+  const next = (): number => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+  const round = (v: number): number => Math.round(v * 1000) / 1000;
+  const points = Array.from({ length: 30 }, () => {
+    const [x, y] = [round(next() * 6), round(next() * 4)];
+    return [x, y, round(Math.sin(x) * Math.cos(y))] as const;
+  });
+  // The hull's corners (Andrew's monotone chain).
+  const sorted = points.toSorted((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const chain = (list: typeof sorted): number => {
+    const kept: (typeof sorted)[number][] = [];
+    for (const p of list) {
+      while (kept.length >= 2) {
+        const [a, b] = [kept[kept.length - 2]!, kept[kept.length - 1]!];
+        if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break;
+        kept.pop();
+      }
+      kept.push(p);
+    }
+    return kept.length - 1;
+  };
+  return {
+    text: `ListPlot3D([${points.map((p) => `[${p.join(", ")}]`).join(", ")}])`,
+    hull: chain(sorted) + chain(sorted.toReversed()),
+  };
+}
+
+test("thirty sparse scattered points draw a whole surface: 2n - 2 - h triangles for h on the hull", () => {
+  const { text, hull } = sparse();
+  const { quads, x, y } = meshOf(text);
+  expect(hull).toBeGreaterThanOrEqual(3);
+  expect(quads).toBe(2 * 30 - 2 - hull);
+  expect(x[0]).toBeGreaterThanOrEqual(0);
+  expect(x[1]).toBeLessThanOrEqual(6);
+  expect(y[0]).toBeGreaterThanOrEqual(0);
+  expect(y[1]).toBeLessThanOrEqual(4);
+});
+
 test("a few points still draw a surface: a square and its middle make four triangles", () => {
   expect(meshOf("ListPlot3D([[0, 0, 0], [1, 0, 1], [0, 1, 1], [1, 1, 3], [0.4, 0.6, 2]])")).toEqual({
     quads: 4,
