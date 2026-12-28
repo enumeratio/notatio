@@ -28,7 +28,7 @@ import { GRAPH_LAYOUTS } from "./graph-layout.ts";
 import { describeDiagnostic, parseExpression, serializeExpression } from "@notatio/formats/expression";
 import { FRAME_HEIGHT, figureLayerOf, VALUE_FRAMES } from "./figure-frames.ts";
 import { renderBox } from "./box-render.ts";
-import { fieldSourcesOf, functionOptionOf, levelOf, regionMarginOf } from "./field-margin.ts";
+import { fieldSourcesOf, functionOptionOf, levelOf, marginOf, regionMarginOf, solidOf } from "./field-margin.ts";
 import { plainJson } from "./graphics-rules.ts";
 import { GRADIENTS } from "./palettes.ts";
 import { type Primitive, primitivesOf } from "./primitives.ts";
@@ -1865,8 +1865,8 @@ const plotPointsBoxOption = (value: Json): Record<string, string> => {
     : unread("PlotPoints", value, "read are a count of at least 2, or three of them");
 };
 
-/** What `ContourPlot3D` reads: the chrome, its levels and their styles, and its grid. */
-const CONTOUR_3D_OPTIONS = {
+/** What a figure meshed from a grid over a box reads: the chrome and the grid. */
+const BOX_GRID_3D_OPTIONS = {
   PlotLabel: "label",
   Lighting: lightingOption,
   Axes: GRAPHICS_3D_OPTIONS.Axes,
@@ -1874,12 +1874,6 @@ const CONTOUR_3D_OPTIONS = {
   Boxed: boxedOption,
   AxesLabel: axesLabel3,
   BoxRatios: boxRatiosOption,
-  Contours: contours3Option,
-  // One style for every surface, or a list or tuple of them, one each in order.
-  ContourStyle: (value: Json): Record<string, string> => {
-    const each = tupleOf(value);
-    return written("contour-style")(each === undefined ? value : (["List", ...each] as Json));
-  },
   PlotPoints: plotPointsBoxOption,
   // The grid is uniform: it is refined by `PlotPoints` alone.
   MaxRecursion: (value: Json): Record<string, string> =>
@@ -1887,8 +1881,49 @@ const CONTOUR_3D_OPTIONS = {
   Mesh: (value: Json): Record<string, string> =>
     (symOf(value) ?? strOf(value)) === "None"
       ? {}
-      : unread("Mesh", value, "a level surface draws no mesh lines; read is None"),
+      : unread("Mesh", value, "a surface meshed from a grid draws no mesh lines; read is None"),
 };
+
+/** What `ContourPlot3D` reads: the chrome, its levels and their styles, and its grid. */
+const CONTOUR_3D_OPTIONS = {
+  ...BOX_GRID_3D_OPTIONS,
+  Contours: contours3Option,
+  // One style for every surface, or a list or tuple of them, one each in order.
+  ContourStyle: (value: Json): Record<string, string> => {
+    const each = tupleOf(value);
+    return written("contour-style")(each === undefined ? value : (["List", ...each] as Json));
+  },
+};
+
+/**
+ * `RegionPlot3D(pred, (x, a, b), (y, c, d), (z, e, g))`: `value` is the predicate's margin, positive inside the
+ * region (`field-margin.ts`), and `region` the predicate as written. A predicate that holds on no volume (an
+ * equation, or one joined by `And`) or that has no margin leaves `no-region`, the sentence that says so.
+ */
+const region3Attributes = (ops: readonly Json[]): Record<string, string> => {
+  const out: Record<string, string> = {};
+  if (ops[0] !== undefined) {
+    const predicate = plainJson(ops[0] as never) as Json;
+    const solid = solidOf(predicate) as Json;
+    const margin = marginOf(solid) as Json | undefined;
+    out["region"] = epsil(predicate);
+    if (solid === "False")
+      out["no-region"] =
+        `${epsil(predicate)} holds on no volume: an equation holds on a surface at most, which ContourPlot3D draws`;
+    else if (margin === undefined)
+      out["no-region"] = `no region is read from ${epsil(predicate)}: read are comparisons joined by And, Or and Not`;
+    out["value"] = epsil(margin ?? -1);
+  }
+  (["x", "y", "z"] as const).forEach((axis, k) => {
+    const { variable, range } = iterator(ops[k + 1]);
+    if (variable) out[`${axis}var`] = variable;
+    if (range) out[`${axis}-domain`] = range;
+  });
+  return out;
+};
+
+/** What `RegionPlot3D` reads: the chrome, its grid, and one color and opacity for the region's surface. */
+const REGION_3D_OPTIONS = { ...BOX_GRID_3D_OPTIONS, PlotStyle: written("plot-style") };
 
 /**
  * The figures in space that lower to `<graphics-3d-box>`: the element reads the expression it holds
@@ -1930,6 +1965,13 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
     tag: "graphics-3d-box",
     attributes: contour3Attributes,
     options: CONTOUR_3D_OPTIONS,
+    closed: true,
+  },
+  {
+    head: "RegionPlot3D",
+    tag: "graphics-3d-box",
+    attributes: region3Attributes,
+    options: REGION_3D_OPTIONS,
     closed: true,
   },
   {

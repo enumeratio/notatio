@@ -232,6 +232,20 @@ const PROBES: Readonly<Record<string, Probe>> = {
       PlotPoints: "(5, 6, 7)",
     },
   },
+  RegionPlot3D: {
+    call: "RegionPlot3D(x^2 + y^2 + z^2 <= 1, (x, -1.3, 1.3), (y, -1.3, 1.3), (z, -1.3, 1.3))",
+    // The grid is not refined and no mesh lines are drawn: `MaxRecursion` and a `Mesh` other than `None` are said.
+    options: {
+      ...VIEW,
+      Axes: "False",
+      BoxRatios: "(1, 1, 3)",
+      MaxRecursion: "2",
+      Mesh: "5",
+      PlotLabel: '"title"',
+      PlotPoints: "(5, 6, 7)",
+      PlotStyle: "Red",
+    },
+  },
   ListPointPlot3D: {
     call: "ListPointPlot3D([[1, 1, 1], [2, 2, 2], [3, 1, 2]])",
     options: {

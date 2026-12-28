@@ -50,6 +50,30 @@ export function marginOf(json: Json): Json {
   return undefined;
 }
 
+/**
+ * A predicate as it holds on all but a set of no volume, for a region that is drawn by its volume: an equation
+ * holds on a surface at most, so it is `False` and an inequation `True`, and `And`, `Or` and `Not` take those as
+ * they take any constant. `False` is a predicate whose region has no volume because of its equations.
+ */
+export function solidOf(json: Json): Json {
+  const head = headOf(json);
+  const args = argsOf(json);
+  if (head === "Equal" && args.length >= 2) return "False";
+  if (head === "NotEqual" && args.length >= 2) return "True";
+  if (head === "And" || head === "Or") {
+    const [absorbing, neutral] = head === "And" ? ["False", "True"] : ["True", "False"];
+    const parts = args.map(solidOf);
+    if (parts.includes(absorbing)) return absorbing;
+    const kept = parts.filter((part) => part !== neutral);
+    return kept.length === 0 ? neutral : kept.length === 1 ? kept[0] : [head, ...kept];
+  }
+  if (head === "Not" && args.length === 1) {
+    const inner = solidOf(args[0]);
+    return inner === "True" ? "False" : inner === "False" ? "True" : ["Not", inner];
+  }
+  return json;
+}
+
 /** The function whose zero set an equation `a == b` is: `a - b`. Undefined for anything but an equation of two sides. */
 export function levelOf(json: Json): Json {
   const args = argsOf(json);

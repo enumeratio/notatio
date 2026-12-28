@@ -10,7 +10,7 @@ import { DEFAULT_PLOT_STYLE, graphics3dOptionsOf, gridAxis, looksOf } from "./gr
 import { type Isosurface, isosurface, type ScalarGrid } from "./isosurface.ts";
 import { categoryColors, plotPalette, rampColor } from "./plot-color.ts";
 import { spanOf } from "./plot-lowering.ts";
-import type { SurfacePlan } from "./plot-sample.ts";
+import type { SurfaceDrawn, SurfacePlan } from "./plot-sample.ts";
 
 /**
  * The samples along each variable where `PlotPoints` names none. A sphere filling the box is about 2,300 triangles
@@ -37,8 +37,8 @@ export function contourSurfaceBox(
   surfaces: readonly LevelSurface[],
   range: readonly [Range, Range, Range],
   o: Graphics3dOptions = {},
+  description = "3-D contour plot",
 ): Box {
-  const description = "3-D contour plot";
   const defaults = { azimuth: 40, elevation: 25 };
   const drawn = surfaces.filter((s) => s.mesh.triangles.length > 0);
   if (drawn.length === 0) return emptyBox(o, "Fixed", defaults, description);
@@ -115,22 +115,31 @@ function extentOf(values: ArrayLike<number>): Range | undefined {
 const evenLevels = ([lo, hi]: Range, count: number): number[] =>
   hi > lo ? Array.from({ length: count }, (_, k) => lo + ((hi - lo) * (k + 1)) / (count + 1)) : [];
 
+/** A function of three variables sampled over its box, and what the figure's settings say of its view. */
+export interface BoxSamples {
+  /** One grid per function of the source, in order. */
+  readonly grids: readonly ScalarGrid[];
+  readonly domains: readonly [Range, Range, Range];
+  readonly view: Graphics3dOptions;
+}
+
 /**
- * The plan for `ContourPlot3D` from its settings: `value` is the function whose levels are drawn (an equation's
- * difference of sides), or a list of them. Each is sampled over the three iterators' box on a `PlotPoints` grid,
- * and drawn at `Contours`' levels: the level 0 unless they are listed, or counted (evenly spaced over the values).
+ * A plan that samples `settings["value"]`, a function of the three iterators' variables or a list of them, at the
+ * nodes of a `PlotPoints` grid over their box, and hands the grids to `draw`.
  */
-export function contourPlan3dOf(settings: Readonly<Record<string, string>>): SurfacePlan {
+export function boxPlan3d(
+  head: string,
+  settings: Readonly<Record<string, string>>,
+  draw: (samples: BoxSamples) => SurfaceDrawn,
+): SurfacePlan {
   const names = [settings["xvar"] || "x", settings["yvar"] || "y", settings["zvar"] || "z"] as const;
   const domains = (["x-domain", "y-domain", "z-domain"] as const).map(
     (key) => spanOf(settings[key]) ?? ([-1, 1] as const),
   ) as unknown as readonly [Range, Range, Range];
   const sides = sidesOf(settings["plot-points"]);
   const view = graphics3dOptionsOf(settings);
-  const styles: readonly GraphicsLook[] | undefined = looksOf(settings["contour-style"]);
-  const contours = contoursOf(settings["contours"]);
   return {
-    head: "ContourPlot3D",
+    head,
     sources: [settings["value"] ?? ""],
     curve: false,
     gpu: undefined,
@@ -166,26 +175,39 @@ export function contourPlan3dOf(settings: Readonly<Record<string, string>>): Sur
         }
         return { xs, ys, zs, values };
       });
-      const leveled = grids.flatMap((grid) => {
-        const extent = extentOf(grid.values);
-        if (extent === undefined) return [];
-        const levels = "levels" in contours ? contours.levels : evenLevels(extent, contours.count);
-        return levels.map((level, k) => ({ grid, level, along: (k + 0.5) / levels.length }));
-      });
-      if (leveled.length === 0) return { empty: `no real value of ${settings["value"]} on the plotted domain` };
-      // One surface takes the plot's color; the levels of one function run along the gradient, and several functions are told apart.
-      const palette = plotPalette(view);
-      const categories = grids.length > 1 ? categoryColors(palette, leveled.length) : undefined;
-      const surfaces = leveled.map(({ grid, level, along }, k): LevelSurface => {
-        const style = styles?.[k % styles.length];
-        const fallback = leveled.length === 1 ? DEFAULT_PLOT_STYLE : (categories?.[k] ?? rampColor(palette, along));
-        return { mesh: isosurface(grid, level), color: style?.color ?? fallback, opacity: style?.opacity };
-      });
-      if (!surfaces.some((s) => s.mesh.triangles.length > 0)) {
-        const levels = [...new Set(leveled.map((l) => l.level))].join(", ");
-        return { empty: `${settings["value"]} does not reach ${levels} on the plotted domain` };
-      }
-      return { box: contourSurfaceBox(surfaces, domains, view) };
+      return draw({ grids, domains, view });
     },
   };
+}
+
+/**
+ * The plan for `ContourPlot3D` from its settings: `value` is the function whose levels are drawn (an equation's
+ * difference of sides), or a list of them. Each is sampled over the three iterators' box on a `PlotPoints` grid,
+ * and drawn at `Contours`' levels: the level 0 unless they are listed, or counted (evenly spaced over the values).
+ */
+export function contourPlan3dOf(settings: Readonly<Record<string, string>>): SurfacePlan {
+  const styles: readonly GraphicsLook[] | undefined = looksOf(settings["contour-style"]);
+  const contours = contoursOf(settings["contours"]);
+  return boxPlan3d("ContourPlot3D", settings, ({ grids, domains, view }) => {
+    const leveled = grids.flatMap((grid) => {
+      const extent = extentOf(grid.values);
+      if (extent === undefined) return [];
+      const levels = "levels" in contours ? contours.levels : evenLevels(extent, contours.count);
+      return levels.map((level, k) => ({ grid, level, along: (k + 0.5) / levels.length }));
+    });
+    if (leveled.length === 0) return { empty: `no real value of ${settings["value"]} on the plotted domain` };
+    // One surface takes the plot's color; the levels of one function run along the gradient, and several functions are told apart.
+    const palette = plotPalette(view);
+    const categories = grids.length > 1 ? categoryColors(palette, leveled.length) : undefined;
+    const surfaces = leveled.map(({ grid, level, along }, k): LevelSurface => {
+      const style = styles?.[k % styles.length];
+      const fallback = leveled.length === 1 ? DEFAULT_PLOT_STYLE : (categories?.[k] ?? rampColor(palette, along));
+      return { mesh: isosurface(grid, level), color: style?.color ?? fallback, opacity: style?.opacity };
+    });
+    if (!surfaces.some((s) => s.mesh.triangles.length > 0)) {
+      const levels = [...new Set(leveled.map((l) => l.level))].join(", ");
+      return { empty: `${settings["value"]} does not reach ${levels} on the plotted domain` };
+    }
+    return { box: contourSurfaceBox(surfaces, domains, view) };
+  });
 }

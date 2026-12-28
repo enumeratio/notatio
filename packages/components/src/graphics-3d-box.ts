@@ -84,6 +84,8 @@ const on = (v: string | undefined): boolean => v !== undefined && v !== "" && v 
  *   `PlotLegends -> True` draws a height key; `PlotLabel` titles it.
  * - `ContourPlot3D(f == g, (x, a, b), (y, c, d), (z, e, g))` is the surface where the equation holds (a function, where
  *   it is 0), meshed on the CPU from a `PlotPoints` grid; `Contours` lists other levels.
+ * - `RegionPlot3D(pred, (x, a, b), (y, c, d), (z, e, g))` is the surface of the region where the inequalities hold,
+ *   closed by its faces on the box's walls, meshed on the CPU from a `PlotPoints` grid.
  * - `ComplexPlot3D(f, (z, a + b i, c + d i))` is |f| as a surface over the rectangle, each face colored by arg f on
  *   the `ColorFunction` gradient (default `phase`, the hue wheel). The grid is sampled in a WebGL2 shader through
  *   the portrait's complex lowering, falling back to the CPU (the base package's evaluator, or the engine's own
