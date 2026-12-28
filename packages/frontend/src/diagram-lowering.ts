@@ -14,6 +14,7 @@ import {
   treeNodeOf,
   treePlotBox,
 } from "./graph.ts";
+import { isGraphLayout } from "./graph-layout.ts";
 import { torusSquareBox } from "./torussquare.ts";
 
 /** The heads whose figures are diagram `GraphicsBox`es, drawn by `<graphics-box>`. */
@@ -60,8 +61,10 @@ export function diagramBoxOf(settings: DiagramSettings, phase = 0): Box | undefi
   const problem = settings["graph-problem"];
   switch (settings["layout"]) {
     case "tree":
+      if (problem) return problemBox("tree plot", problem);
       return treePlotBox(treeNodeOf(jsonOf(settings["data"])), { title });
     case "dendrogram":
+      if (problem) return problemBox("dendrogram", problem);
       return dendrogramBox(treeNodeOf(jsonOf(settings["data"])), { title });
     case "graph":
       if (problem) return problemBox("graph plot", problem);
@@ -69,6 +72,7 @@ export function diagramBoxOf(settings: DiagramSettings, phase = 0): Box | undefi
         title,
         directed: truthy(settings["directed"]),
         vertexLabels,
+        ...(isGraphLayout(settings["graph-layout"]) && { layout: settings["graph-layout"] }),
       });
     case "layered":
       if (problem) return problemBox("layered graph plot", problem);

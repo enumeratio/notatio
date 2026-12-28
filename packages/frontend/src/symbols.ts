@@ -22,7 +22,9 @@ import {
 } from "@notatio/boxes";
 import { optionsOf, withOptions } from "@notatio/formats";
 import { flattenShow } from "./frame-json.ts";
-import { readGraph } from "./graph-input.ts";
+import { treeOfGraph } from "./graph.ts";
+import { type GraphReading, readGraph } from "./graph-input.ts";
+import { GRAPH_LAYOUTS } from "./graph-layout.ts";
 import { describeDiagnostic, parseExpression, serializeExpression } from "@notatio/formats/expression";
 import { FRAME_HEIGHT, figureLayerOf, VALUE_FRAMES } from "./figure-frames.ts";
 import { renderBox } from "./box-render.ts";
@@ -385,6 +387,21 @@ const directedOption =
     if (symOf(value) === "True" || strOf(value)?.toLowerCase() === "true") return { directed: "True" };
     return isOff(value) ? {} : unread(name, value, "read are True and False");
   };
+
+/** `GraphLayout -> "LayeredEmbedding"`: where the vertices go; `Automatic` layers a tree and puts any other graph on a circle. */
+const graphLayout = (value: Json): Record<string, string> => {
+  if (symOf(value) === "Automatic") return {};
+  const layout = Object.entries(GRAPH_LAYOUTS).find(([name]) => name === strOf(value))?.[1];
+  return layout === undefined
+    ? unread(
+        "GraphLayout",
+        value,
+        `read are Automatic, ${Object.keys(GRAPH_LAYOUTS)
+          .map((n) => `"${n}"`)
+          .join(", ")}`,
+      )
+    : { "graph-layout": layout };
+};
 
 /** `GraphPlot` and `LayeredGraphPlot`: graphs, which take only the options they declare. */
 const GRAPH_HEADS: readonly string[] = ["GraphPlot", "LayeredGraphPlot"];
@@ -1293,6 +1310,7 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
   graphPlot("GraphPlot", "graph", {
     Directed: directedOption("Directed"),
     DirectedEdges: directedOption("DirectedEdges"),
+    GraphLayout: graphLayout,
   }),
   graph("TreeGraph", "tree"),
   graphPlot("LayeredGraphPlot", "layered", {}),
@@ -2022,6 +2040,7 @@ export function plotSettingsOf(expr: Json): Record<string, string> | undefined {
   const symbol = head === undefined ? undefined : SETTINGS_BY_HEAD.get(head);
   if (symbol === undefined) return undefined;
   if (GRAPH_HEADS.includes(symbol.head)) return graphSettingsOf(symbol, expr);
+  if (TREE_HEADS.includes(symbol.head) && !isDictionary(opsOf(expr)[0])) return treeSettingsOf(symbol, expr);
   const { ops, options } = optionsOf(expr);
   const settings = { ...symbol.fixed, ...symbol.attributes(ops), ...settingsOf(lowerSettings(symbol, options)) };
   if (head === "ArrayPlot") return withTileIssues(settings, options);
@@ -2048,6 +2067,45 @@ function graphSettingsOf(symbol: VisualSymbol, expr: Json): Record<string, strin
     ...(read.data !== undefined && { data: JSON.stringify(read.data) }),
     ...lowered,
     ...(read.problem !== undefined && { "graph-problem": read.problem }),
+    ...(issues.length > 0 && { [OPTION_ISSUES]: issues.join("\n") }),
+  };
+}
+
+/** `TreeGraph` and `Dendrogram`: trees, drawn from a nested dictionary `{label, height, children}`. */
+const TREE_HEADS: readonly string[] = ["TreeGraph", "Dendrogram"];
+
+const isDictionary = (node: Json | undefined): boolean =>
+  node !== undefined && (headOf(node) === "Dictionary" || (node as { dict?: unknown }).dict !== undefined);
+
+/** The tree a first argument that is no dictionary spells, or why there is none. */
+function treeReadingOf(head: string, first: Json | undefined): GraphReading {
+  if (first === undefined) return { problem: "there is no tree to draw", notes: [] };
+  if (head === "Dendrogram")
+    return { problem: "data is not clustered; a merge tree is {label, height, children}", notes: [] };
+  if (headOf(first) !== "List" && headOf(first) !== "Graph")
+    return { problem: `${epsil(first)} is not a tree; give a list of edges, Graph(…) or {label, children}`, notes: [] };
+  return readGraph(first, true, toJsonData);
+}
+
+/**
+ * The settings of a tree written as its edges, as Wolfram's `TreeGraph` takes it: the nested tree
+ * hung from its root. What is no tree is said in place of the figure.
+ */
+function treeSettingsOf(symbol: VisualSymbol, expr: Json): Record<string, string> {
+  const [first, ...trailing] = opsOf(expr);
+  const { ops, options } = optionsOf([symbol.head, ...trailing] as unknown as Json);
+  const lowered = settingsOf(lowerSettings(symbol, options));
+  const read = treeReadingOf(symbol.head, first);
+  const tree = read.data && treeOfGraph(read.data);
+  const problem = read.problem ?? (tree ? undefined : "the edges do not make a tree: connected, with no cycle");
+  const said = [...read.notes, ...(problem ? [problem] : [])];
+  if (ops.length > 0) said.push(`${ops.map((op) => epsil(op)).join(", ")}: not read`);
+  const issues = [lowered[OPTION_ISSUES], ...said.map((s) => `${symbol.head}: ${s}`)].filter(Boolean);
+  return {
+    ...symbol.fixed,
+    ...(tree && { data: JSON.stringify(tree) }),
+    ...lowered,
+    ...(problem !== undefined && { "graph-problem": problem }),
     ...(issues.length > 0 && { [OPTION_ISSUES]: issues.join("\n") }),
   };
 }

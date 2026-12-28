@@ -13,3 +13,7 @@ signatures:
     library: enumeratio-formats
     type: (any*) -> any
 ---
+
+The tree is a nested dictionary, `{label: "root", children: […]}`, or its edges as `GraphPlot` reads them: a list,
+`[1 -> 2, 1 -> 3]`, or a `Graph(…)`. Edges hang from the one vertex none of them points to, else from the tree's
+center. Edges that make no tree are said in place of the figure.

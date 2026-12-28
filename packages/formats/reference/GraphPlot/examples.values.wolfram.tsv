@@ -10,5 +10,10 @@ tree
 isolated	
 loop	
 directed-loop	GraphPlot[List[Rule[1, 1], Rule[1, 2]], Rule[DirectedEdges, True]]
+tree-rules	GraphPlot[List[Rule[1, 2], Rule[1, 3], Rule[2, 4], Rule[2, 5]]]
 vertex-labels-name	GraphPlot[List[Rule["a", "b"], Rule["b", "c"]], Rule[VertexLabels, "Name"]]
 vertex-labels-none	GraphPlot[List[Rule[1, 2], Rule[2, 3]], Rule[VertexLabels, None]]
+layered-embedding	GraphPlot[List[Rule[1, 2], Rule[2, 3], Rule[3, 1], Rule[3, 4]], Rule[GraphLayout, "LayeredEmbedding"]]
+layered-digraph-embedding	GraphPlot[List[Rule[1, 2], Rule[1, 3], Rule[2, 4], Rule[3, 4], Rule[1, 4]], Rule[DirectedEdges, True], Rule[GraphLayout, "LayeredDigraphEmbedding"]]
+spring-electrical-embedding	GraphPlot[List[Rule[1, 2], Rule[2, 3], Rule[3, 1], Rule[3, 4]], Rule[GraphLayout, "SpringElectricalEmbedding"]]
+circular-embedding	GraphPlot[List[Rule[1, 2], Rule[1, 3], Rule[2, 4], Rule[2, 5]], Rule[GraphLayout, "CircularEmbedding"]]

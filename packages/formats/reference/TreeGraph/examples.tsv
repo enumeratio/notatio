@@ -1,2 +1,3 @@
 id	section	role	expr	expected	caption	boxes
 rooted	Basic		[TreeGraph, {dict: {label: "'root'", children: [List, {dict: {label: "'a'"}}, {dict: {label: "'b'"}}]}}]	[TreeGraph, {dict: {label: "'root'", children: [List, {dict: {label: {str: "'a'"}}}, {dict: {label: {str: "'b'"}}}]}}]	A rooted tree, laid out by depth	{head: GraphicsBox, marks: {LineBox: 2, DiskBox: 3, InsetBox: 3}, roles: {Edge: 2, Vertex: 3, Label: 3}}
+edges	Basic		[TreeGraph, [List, [Rule, 1, 2], [Rule, 1, 3], [Rule, 2, 4]]]	[TreeGraph, [List, [Rule, 1, 2], [Rule, 1, 3], [Rule, 2, 4]]]	A list of edges that make a tree, hung from 1, the vertex no edge points to	{head: GraphicsBox, marks: {LineBox: 3, DiskBox: 4, InsetBox: 4}, roles: {Edge: 3, Vertex: 4, Label: 4}}
