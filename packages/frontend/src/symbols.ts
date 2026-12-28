@@ -1747,8 +1747,25 @@ const surfaceFilling = (value: Json): Record<string, string> => {
 /** `ColorFunctionScaling -> False`: a `ColorFunction` gets the point's own coordinates, not scaled to 0..1. */
 const colorScalingOption = (value: Json): Record<string, string> => (isOff(value) ? { "color-scaling": "false" } : {});
 
+/**
+ * `Gpu`: `False` is `gpu="false"` (the CPU, where a head samples on the GPU by default), `True` is `gpu="true"`
+ * (the GPU, the CPU where there is none), a positive number is the GPU's grid side, and `Automatic` leaves the
+ * head's own choice.
+ */
+const gpuOption = (value: Json): Record<string, string> => {
+  if (isOff(value)) return { gpu: "false" };
+  const word = symOf(value) ?? strOf(value);
+  if (word === "Automatic") return {};
+  if (word === "True" || word?.toLowerCase() === "true") return { gpu: "true" };
+  const side = realOf(value);
+  return side !== undefined && side > 0
+    ? { gpu: String(side) }
+    : unread("Gpu", value, "read are True, False, Automatic and a grid side");
+};
+
 /** What a parametric surface or curve reads as options. */
 const PARAMETRIC_3D_OPTIONS = {
+  Gpu: gpuOption,
   PlotLabel: "label",
   Lighting: lightingOption,
   Axes: GRAPHICS_3D_OPTIONS.Axes,
@@ -2059,6 +2076,7 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
       ColorFunction: surfaceColorFunction,
       ColorFunctionScaling: colorScalingOption,
       RegionFunction: surfaceRegionFunction,
+      Gpu: gpuOption,
       PlotPoints: plotPoints3Option,
       Mesh: meshOption(false),
       MeshFunctions: surfaceMeshFunctions,
@@ -2111,6 +2129,7 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
       ColorFunction: surfaceColorFunction,
       ColorFunctionScaling: colorScalingOption,
       Filling: surfaceFilling,
+      Gpu: gpuOption,
       FillingStyle: written("filling-style"),
       RegionFunction: complexRegionFunction,
     },
@@ -2479,7 +2498,7 @@ const COMPLEX_PLOT_SYMBOL: VisualSymbol = {
     }
     return out;
   },
-  options: { ColorFunction: colorFunction, RegionFunction: complexRegionFunction },
+  options: { ColorFunction: colorFunction, Gpu: gpuOption, RegionFunction: complexRegionFunction },
   carriesIssues: true,
 };
 
