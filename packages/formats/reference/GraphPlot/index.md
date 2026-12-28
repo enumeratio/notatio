@@ -64,3 +64,8 @@ names an edge as `(a -> b)`, `DirectedEdge(a, b)` or `UndirectedEdge(a, b)`: an 
 directed one the way it points. `VertexSize -> s` makes each disk `s` of the least distance between two vertices
 across, so at 1 the nearest two touch; `[v -> s]` sizes some. `EdgeLabels -> "Name"` writes each edge's name beside its
 middle, and `[edge -> label]` labels some. A rule that names no vertex or edge, and any value not read, is said.
+
+An edge of the list may be wrapped: `Style(edge, style…)` is that edge's style and `Labeled(edge, label)` its label,
+and `Style(vertex, style…)` styles a vertex of `Graph`'s list. A `Graph` may give `EdgeStyle`, `VertexStyle`,
+`VertexSize`, `EdgeLabels` and `VertexLabels` itself. A wrapper is its own edge's or vertex's setting; for the rest, an
+option the plot gives stands in place of the `Graph`'s.
