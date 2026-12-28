@@ -221,11 +221,11 @@ export class PlotView {
   async recompute(): Promise<void> {
     const generation = ++this.#generation;
     const text = this.host.value.trim();
-    const { plotOfText, planeShowOf, optionIssuesOf, syntaxIssuesOf } = await import("@notatio/frontend/symbols");
+    const { plotOfText, planeShowOf, optionIssuesOf, figureIssuesOf } = await import("@notatio/frontend/symbols");
     const plot = plotOfText(text);
     if (generation !== this.#generation) return;
     if (plot === undefined) {
-      const unread = text ? syntaxIssuesOf(text) : [];
+      const unread = text ? figureIssuesOf(text, "plane") : [];
       this.#reportIssues(unread);
       // The first is the cause; the rest usually follow from it.
       return unread.length > 0 ? this.#say({ unread: unread[0]! }) : this.#clear();
@@ -420,7 +420,7 @@ export class PlotView {
   }
 
   /**
-   * Say why nothing is drawn: the text does not parse, a symbol that is neither the plot variable nor
+   * Say why nothing is drawn: the text does not parse or is no plot, a symbol that is neither the plot variable nor
    * bound would sample to nothing, or an item neither compiled nor interpreted has no samples.
    */
   #say(why: { readonly unbound: string[] } | { readonly failed: string } | { readonly unread: string }): void {
