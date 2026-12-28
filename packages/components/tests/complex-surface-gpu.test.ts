@@ -20,7 +20,11 @@ vi.mock("../src/plot-kernel.ts", () => ({
   bindWildcards: (json: unknown) => json,
 }));
 
-const { sampleComplexSettings } = await import("../src/complex-surface.ts");
+// The surface loads the frontend lazily, about a second cold. Loaded here, the first test does not pay for it.
+const [{ sampleComplexSettings }] = await Promise.all([
+  import("../src/complex-surface.ts"),
+  import("@notatio/frontend"),
+]);
 
 const settingsOf = (gpu: string | undefined): Record<string, string> => ({
   value: "z^2",
