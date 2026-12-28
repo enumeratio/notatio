@@ -2,11 +2,20 @@
 // `EdgeStyle`, `VertexStyle`, `VertexSize` and `EdgeLabels`. A style is the directives a plot's
 // `PlotStyle` reads (`directives.ts`); each option is one setting for every vertex or edge, or a
 // list of rules for some of them. What a value says that is not read is a note, a sentence each,
-// for the options' issues.
+// for the options' issues. A graph's own text says the same of itself, in the `Style` and `Labeled`
+// wrapped round an edge or vertex and in `Graph`'s options (`readWritten`).
 
 import { type GraphicsLook, lookOf } from "./directives.ts";
-import { isRule, vertexOf } from "./graph-input.ts";
-import { EDGE_NAME, type EdgeKey, type GraphStyleOption, type Keyed } from "./graph-style.ts";
+import { type GraphWritten, isRule, vertexOf } from "./graph-input.ts";
+import {
+  EDGE_NAME,
+  GRAPH_STYLE_MEMBERS,
+  type EdgeKey,
+  type GraphStyleOption,
+  type GraphStyling,
+  type Keyed,
+  type OwnStyling,
+} from "./graph-style.ts";
 import { epsil, headOf, numOf, opsOf, strOf, symOf } from "./mathjson.ts";
 
 type Json = Parameters<typeof epsil>[0];
@@ -91,6 +100,8 @@ const sizeOf = (value: Json): Reading<number> => {
 
 const isWord = (value: Json, word: string): boolean => symOf(value) === word;
 
+const labelOf = (label: Json): string => strOf(label) ?? epsil(label);
+
 /** `EdgeStyle`: a style for every edge, or `edge -> style` rules. */
 export const readEdgeStyle = (value: Json): Reading<Keyed<EdgeKey, GraphicsLook>> =>
   isWord(value, "Automatic") ? { notes: [] } : keyed(value, edgeKeyOf, edgeStyleOf, EDGE_KEY_FORMS);
@@ -109,7 +120,7 @@ export function readEdgeLabels(value: Json): Reading<Keyed<EdgeKey, string>> {
   if (strOf(value) === EDGE_NAME) return { read: { all: EDGE_NAME, rules: [] }, notes: [] };
   if (rulesOf(value) === undefined)
     return { notes: [`${epsil(value)} is not read; read are "Name", None and edge -> label rules`] };
-  return keyed(value, edgeKeyOf, (label) => ({ read: strOf(label) ?? epsil(label), notes: [] }), EDGE_KEY_FORMS);
+  return keyed(value, edgeKeyOf, (label) => ({ read: labelOf(label), notes: [] }), EDGE_KEY_FORMS);
 }
 
 const READERS = {
@@ -121,3 +132,62 @@ const READERS = {
 
 /** What one of the four options reads from its value. */
 export const readGraphStyle = (option: GraphStyleOption, value: Json): Reading<unknown> => READERS[option](value);
+
+/** The rules a graph's wrappers make: each wrapped edge or vertex, with what its wrapper reads as. */
+function wrapped<K, V>(
+  pairs: readonly (readonly [K, Json])[],
+  valueOf: (node: Json) => Reading<V>,
+  notes: string[],
+): Keyed<K, V> | undefined {
+  const rules: [K, V][] = [];
+  for (const [key, value] of pairs) {
+    const one = valueOf(value);
+    notes.push(...one.notes);
+    if (one.read !== undefined) rules.push([key, one.read]);
+  }
+  return rules.length > 0 ? { rules } : undefined;
+}
+
+/** `VertexLabels` as `Graph` gives it: whether the names show; undefined where it does not say. */
+function vertexLabelsOf(value: Json, notes: string[]): boolean | undefined {
+  if (strOf(value) === "Name" || isWord(value, "Automatic")) return true;
+  if (isWord(value, "None")) return false;
+  notes.push(`Graph's VertexLabels -> ${epsil(value)}: read are "Name", Automatic and None`);
+  return undefined;
+}
+
+/**
+ * How a graph's own text says it looks: its wrappers' rules, and what `Graph`'s options read as. An
+ * option `Graph` gives twice is read from the first, as Wolfram reads it.
+ */
+export function readWritten(written: GraphWritten): OwnStyling & { readonly notes: readonly string[] } {
+  const notes: string[] = [];
+  const edgeStyle = wrapped(written.edgeStyles, edgeStyleOf, notes);
+  const edgeLabels = wrapped(written.edgeLabels, (label) => ({ read: labelOf(label), notes: [] }), notes);
+  const vertexStyle = wrapped(written.vertexStyles, vertexStyleOf, notes);
+  const options: Record<string, unknown> = {};
+  let vertexLabels: boolean | undefined;
+  const seen = new Set<string>();
+  for (const [name, value] of written.options) {
+    if (seen.has(name)) continue;
+    seen.add(name);
+    if (name === "VertexLabels") {
+      vertexLabels = vertexLabelsOf(value, notes);
+      continue;
+    }
+    const option = name as GraphStyleOption;
+    const { read, notes: said } = readGraphStyle(option, value);
+    if (said.length > 0) notes.push(`Graph's ${name} -> ${epsil(value)}: ${said.join("; ")}`);
+    if (read !== undefined) options[GRAPH_STYLE_MEMBERS[option]] = read;
+  }
+  return {
+    wrapped: {
+      ...(edgeStyle && { edgeStyle }),
+      ...(vertexStyle && { vertexStyle }),
+      ...(edgeLabels && { edgeLabels }),
+    },
+    options: options as GraphStyling,
+    ...(vertexLabels !== undefined && { vertexLabels }),
+    notes,
+  };
+}

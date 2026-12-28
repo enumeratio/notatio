@@ -237,9 +237,10 @@ const radiusOf =
     return size === undefined ? plain : (size * least!) / 2;
   };
 
-/** An edge's `EdgeLabels` text: its rule's label, or under `"Name"` its ends as the edge is drawn. */
+/** An edge's `EdgeLabels` text: its rule's label, else under `"Name"` its ends as the edge is drawn. */
 function edgeLabelOf(labels: GraphStyling["edgeLabels"], a: string, b: string, directed: boolean): string | undefined {
-  return labels?.all === EDGE_NAME ? `${a} ${directed ? "→" : "—"} ${b}` : edgeSetting(labels, a, b, directed);
+  const ruled = edgeSetting(labels && { rules: labels.rules }, a, b, directed);
+  return ruled ?? (labels?.all === EDGE_NAME ? `${a} ${directed ? "→" : "—"} ${b}` : labels?.all);
 }
 
 const LABEL_GAP = 5;
@@ -276,6 +277,8 @@ const TREE_R = 9;
 
 export interface TreePlotOptions {
   title?: string;
+  /** `VertexLabels -> None` hides the names. */
+  vertexLabels?: boolean;
   /** `EdgeStyle`, `VertexStyle`, `VertexSize` and `EdgeLabels`; a vertex is named by its label. */
   styling?: GraphStyling;
 }
@@ -363,7 +366,7 @@ export function treePlotBox(root: TreeNode | undefined, opts: TreePlotOptions = 
   for (const p of nodes) {
     const at = disk(p);
     sketch.disk([at.x, at.y], at.r, vertexLook(vertexSetting(styling.vertexStyle, p.label)));
-    vertexLabel(sketch, at.x, at.y + at.r + 11, p.label);
+    if (opts.vertexLabels !== false) vertexLabel(sketch, at.x, at.y + at.r + 11, p.label);
   }
   return sketch.box();
 }

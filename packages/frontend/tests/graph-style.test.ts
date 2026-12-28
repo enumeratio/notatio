@@ -197,3 +197,131 @@ test("what a styling option says that is not read is an issue, and the rest of i
   // Unread whole, an option leaves the plot as it was.
   expect(lowered(`GraphPlot(${TRIANGLE}, EdgeStyle -> Sideways)`).box).toEqual(PLAIN_EDGE.box);
 });
+
+const names = (box: Box): string[] => items(box, "Label").map((i) => i.prim[1] as string);
+
+test("TreeGraph reads VertexLabels as GraphPlot does: None hides the names, which show by default", () => {
+  for (const tree of ["[1 -> 2, 1 -> 3]", '{label: "1", children: [{label: "2"}, {label: "3"}]}']) {
+    const plain = lowered(`TreeGraph(${tree})`);
+    expect(names(plain.box), tree).toEqual(["1", "2", "3"]);
+    const hidden = lowered(`TreeGraph(${tree}, VertexLabels -> None)`);
+    expect(hidden.issues, tree).toEqual([]);
+    expect(names(hidden.box), tree).toEqual([]);
+    expect(disks(hidden.box), tree).toEqual(disks(plain.box));
+    expect(plotOfText(`TreeGraph(${tree}, VertexLabels -> None)`)!.settings["vertex-labels"], tree).toBe("false");
+    for (const shown of ['"Name"', "Automatic"])
+      expect(lowered(`TreeGraph(${tree}, VertexLabels -> ${shown})`), shown).toEqual(plain);
+    expect(lowered(`TreeGraph(${tree}, VertexLabels -> Sideways)`).issues, tree).toEqual([
+      'VertexLabels -> Sideways: read are "Name", Automatic and None',
+    ]);
+  }
+});
+
+test("Style and Labeled round an edge of the list are that edge's style and label", () => {
+  const styled = lowered('GraphPlot([Style(1 -> 2, Red, Dashed), Labeled(2 -> 3, "b"), 3 -> 1])');
+  expect(styled.issues).toEqual([]);
+  expect(strokes(styled.box)).toEqual([
+    [RED, WIDTH, 1, [6, 4]],
+    [RULE, WIDTH, 1, []],
+    [RULE, WIDTH, 1, []],
+  ]);
+  expect(edgeLabels(styled.box).map((l) => l.text)).toEqual(["b"]);
+  // The wrappers say what the options' rules do.
+  expect(styled.box).toEqual(
+    lowered(
+      `GraphPlot(${TRIANGLE}, EdgeStyle -> [UndirectedEdge(1, 2) -> [Red, Dashed]], EdgeLabels -> [UndirectedEdge(2, 3) -> "b"])`,
+    ).box,
+  );
+  // One inside the other, either way round; a Style inside a Style is read first.
+  const both = lowered("GraphPlot([Labeled(Style(Style(1 -> 2, Blue, Thick), Red), x ^ 2), 2 -> 3])");
+  expect(both.issues).toEqual([]);
+  expect(strokes(both.box)[0]).toEqual([RED, 2.5, 1, []]);
+  expect(edgeLabels(both.box).map((l) => l.text)).toEqual(["x ^ 2"]);
+  expect(lowered('GraphPlot([Style(Labeled(1 -> 2, "a"), Red), 2 -> 3])').box).toEqual(
+    lowered('GraphPlot([Labeled(Style(1 -> 2, Red), "a"), 2 -> 3])').box,
+  );
+
+  for (const head of ["LayeredGraphPlot", "TreeGraph"]) {
+    const other = lowered(`${head}([1 -> 2, Labeled(Style(1 -> 3, Red), "c")])`);
+    expect(other.issues, head).toEqual([]);
+    expect(
+      items(other.box, "Edge").map((i) => i.look.FaceForm === RED),
+      head,
+    ).toEqual([false, true]);
+    expect(
+      edgeLabels(other.box).map((l) => l.text),
+      head,
+    ).toEqual(["c"]);
+  }
+  // A vertex of Graph's list takes a Style too.
+  const vertex = lowered("GraphPlot(Graph([Style(1, Red), 2, 3], [UndirectedEdge(1, 2), UndirectedEdge(2, 3)]))");
+  expect(vertex.issues).toEqual([]);
+  expect(vertex.box).toEqual(lowered("GraphPlot([1 -> 2, 2 -> 3], VertexStyle -> [1 -> Red])").box);
+
+  // What a wrapper says that is not read is said, and its edge drawn.
+  const unread = lowered('GraphPlot([Style(1 -> 2, Sideways), Labeled(2 -> 3, "b", Above)])');
+  expect(unread.issues).toEqual([
+    "GraphPlot: Labeled(…): where a label goes is not read",
+    "GraphPlot: Sideways is not a style; read are a color, Opacity, Thickness and Dashing",
+  ]);
+  expect(strokes(unread.box)).toHaveLength(2);
+});
+
+test("Graph's own options are read, and the plot's option stands in place of Graph's", () => {
+  const edges = "[UndirectedEdge(1, 2), UndirectedEdge(2, 3), UndirectedEdge(3, 1)]";
+  const options =
+    'EdgeStyle -> [UndirectedEdge(1, 2) -> Red], VertexStyle -> Blue, VertexSize -> 0.5, EdgeLabels -> "Name"';
+  const own = lowered(`GraphPlot(Graph(${edges}, ${options}))`);
+  expect(own.issues).toEqual([]);
+  expect(own.box).toEqual(lowered(`GraphPlot(${TRIANGLE}, ${options})`).box);
+  expect(lowered(`TreeGraph(Graph([1 -> 2, 1 -> 3], ${options}))`).box).toEqual(
+    lowered(`TreeGraph([1 -> 2, 1 -> 3], ${options})`).box,
+  );
+  expect(lowered(`LayeredGraphPlot(Graph([1 -> 2, 1 -> 3], ${options}))`).box).toEqual(
+    lowered(`LayeredGraphPlot([1 -> 2, 1 -> 3], ${options})`).box,
+  );
+
+  // VertexLabels -> None hides the names, unless the plot says they show.
+  const hidden = lowered(`GraphPlot(Graph(${edges}, VertexLabels -> None))`);
+  expect(hidden.issues).toEqual([]);
+  expect(names(hidden.box)).toEqual([]);
+  expect(names(lowered(`TreeGraph(Graph([1 -> 2], VertexLabels -> None))`).box)).toEqual([]);
+  expect(lowered(`GraphPlot(Graph(${edges}, VertexLabels -> None), VertexLabels -> "Name")`).box).toEqual(
+    PLAIN_EDGE.box,
+  );
+  expect(names(lowered(`GraphPlot(Graph(${edges}, VertexLabels -> "Name"), VertexLabels -> None)`).box)).toEqual([]);
+
+  // The plot's option is read whole in place of Graph's: its rules and its one-for-all both go.
+  const over = lowered(`GraphPlot(Graph(${edges}, ${options}), EdgeStyle -> Thick, EdgeLabels -> None)`);
+  expect(over.issues).toEqual([]);
+  expect(over.box).toEqual(
+    lowered(`GraphPlot(${TRIANGLE}, VertexStyle -> Blue, VertexSize -> 0.5, EdgeStyle -> Thick)`).box,
+  );
+  expect(lowered(`GraphPlot(Graph(${edges}, VertexStyle -> Blue), VertexStyle -> Automatic)`).box).toEqual(
+    PLAIN_EDGE.box,
+  );
+  // A wrapper is its own edge's, whichever option is for the rest.
+  const wrapped = lowered(
+    `GraphPlot(Graph([Style(UndirectedEdge(1, 2), Red), UndirectedEdge(2, 3)], EdgeStyle -> Thick), EdgeStyle -> Dashed)`,
+  );
+  expect(strokes(wrapped.box)).toEqual([
+    [RED, WIDTH, 1, []],
+    [RULE, WIDTH, 1, [6, 4]],
+  ]);
+  const named = lowered(
+    `GraphPlot(Graph([Labeled(UndirectedEdge(1, 2), "a"), UndirectedEdge(2, 3)]), EdgeLabels -> "Name")`,
+  );
+  expect(edgeLabels(named.box).map((l) => l.text)).toEqual(["a", "2 — 3"]);
+
+  // What Graph's option says that is not read is said as Graph's, and so is an option not read at all.
+  expect(
+    lowered(`GraphPlot(Graph(${edges}, EdgeStyle -> Sideways, VertexLabels -> [1 -> "a"], VertexShape -> x))`).issues,
+  ).toEqual([
+    "GraphPlot: Graph's VertexShape -> x is not read",
+    "GraphPlot: Graph's EdgeStyle -> Sideways: Sideways is not a style; read are a color, Opacity, Thickness and Dashing",
+    'GraphPlot: Graph\'s VertexLabels -> [1 -> "a"]: read are "Name", Automatic and None',
+  ]);
+  expect(lowered(`GraphPlot(Graph(${edges}, EdgeStyle -> [UndirectedEdge(4, 5) -> Red]))`).issues).toEqual([
+    "GraphPlot: EdgeStyle: 4 -> 5 is not an edge",
+  ]);
+});

@@ -35,6 +35,41 @@ export const GRAPH_STYLE_SETTINGS = {
 
 export type GraphStyleOption = keyof typeof GRAPH_STYLE_SETTINGS;
 
+/** Each option's member of a `GraphStyling`. */
+export const GRAPH_STYLE_MEMBERS = {
+  EdgeStyle: "edgeStyle",
+  VertexStyle: "vertexStyle",
+  VertexSize: "vertexSize",
+  EdgeLabels: "edgeLabels",
+} as const satisfies Record<GraphStyleOption, keyof GraphStyling>;
+
+/** How a graph's own text says it looks: its wrappers' rules, and what `Graph`'s options read as. */
+export interface OwnStyling {
+  readonly wrapped: GraphStyling;
+  readonly options: GraphStyling;
+  /** `Graph`'s `VertexLabels`: whether the names show. */
+  readonly vertexLabels?: boolean;
+}
+
+/**
+ * A graph's styling under its plot's. A wrapper round an edge or vertex is that one's setting; for
+ * the rest an option the plot gives (`given`) stands in place of `Graph`'s, as Wolfram reads it.
+ */
+export function stylingUnder(
+  plot: GraphStyling,
+  given: (option: GraphStyleOption) => boolean,
+  own: OwnStyling,
+): GraphStyling {
+  const out: Record<string, Keyed<unknown, unknown>> = {};
+  for (const [option, member] of Object.entries(GRAPH_STYLE_MEMBERS) as [GraphStyleOption, keyof GraphStyling][]) {
+    const base: Keyed<unknown, unknown> | undefined = given(option) ? plot[member] : own.options[member];
+    const rules = [...(own.wrapped[member]?.rules ?? []), ...(base?.rules ?? [])];
+    if (rules.length > 0 || base?.all !== undefined)
+      out[member] = { ...(base?.all !== undefined && { all: base.all }), rules };
+  }
+  return out as GraphStyling;
+}
+
 function keyedOf(text: string | undefined): Keyed<never, never> | undefined {
   try {
     const value: unknown = text?.trim() ? JSON.parse(text) : undefined;

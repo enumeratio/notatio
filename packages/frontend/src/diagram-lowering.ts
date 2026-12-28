@@ -64,7 +64,7 @@ export function diagramBoxOf(settings: DiagramSettings, phase = 0): Box | undefi
   switch (settings["layout"]) {
     case "tree":
       if (problem) return problemBox("tree plot", problem);
-      return treePlotBox(treeNodeOf(jsonOf(settings["data"])), { title, styling });
+      return treePlotBox(treeNodeOf(jsonOf(settings["data"])), { title, vertexLabels, styling });
     case "dendrogram":
       if (problem) return problemBox("dendrogram", problem);
       return dendrogramBox(treeNodeOf(jsonOf(settings["data"])), { title });

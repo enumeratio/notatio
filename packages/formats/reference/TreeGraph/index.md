@@ -10,6 +10,7 @@ options:
   - EdgeStyle
   - GraphLayout
   - PlotLabel
+  - VertexLabels
   - VertexSize
   - VertexStyle
 optionValues:
@@ -19,6 +20,10 @@ optionValues:
   GraphLayout:
     - Automatic
     - LayeredEmbedding
+  VertexLabels:
+    - Name
+    - Automatic
+    - None
 signatures:
   - call: TreeGraph(...)
     description: A tree drawn as nodes and edges, with the root on top; it takes a graph or a list of edges.
@@ -33,4 +38,5 @@ center; `GraphLayout -> ["LayeredEmbedding", "RootVertex" -> v]` hangs them from
 line. Edges that make no tree are said in place of the figure, and so is a root that is no vertex.
 
 `EdgeStyle`, `VertexStyle`, `VertexSize` and `EdgeLabels` are read as `GraphPlot` reads them; a vertex is named by its
-label, and an edge by its ends, parent first unless its arrow is written the other way.
+label, and an edge by its ends, parent first unless its arrow is written the other way. So are `VertexLabels` (the
+names show unless it is `None`), the `Style` and `Labeled` wrapped round an edge, and a `Graph`'s own options.

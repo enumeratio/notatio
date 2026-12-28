@@ -26,13 +26,15 @@ import { collectNodes, graphOf, namedGraph, namedTree, treeNodeOf, treeOfGraph }
 import { type GraphReading, isRule, readGraph, vertexOf } from "./graph-input.ts";
 import { GRAPH_LAYOUTS } from "./graph-layout.ts";
 import {
+  GRAPH_STYLE_MEMBERS,
   GRAPH_STYLE_SETTINGS,
   type GraphStyleOption,
   graphStylingOf,
   type Named,
+  stylingUnder,
   unmatchedRules,
 } from "./graph-style.ts";
-import { readGraphStyle } from "./graph-style-input.ts";
+import { readGraphStyle, readWritten } from "./graph-style-input.ts";
 import { describeDiagnostic, parseExpression, serializeExpression } from "@notatio/formats/expression";
 import { FRAME_HEIGHT, figureLayerOf, VALUE_FRAMES } from "./figure-frames.ts";
 import { renderBox } from "./box-render.ts";
@@ -382,11 +384,14 @@ const graph = (head: string, layout: string): VisualSymbol => ({
   options: { PlotLabel: "label" },
 });
 
+/** The setting that hides a graph's vertex names. */
+const VERTEX_LABELS = "vertex-labels";
+
 /** `VertexLabels -> "Name"` or `Automatic` draws the names, the default; `None` hides them. */
 const vertexLabels = (value: Json): Record<string, string> => {
   if (strOf(value) === "Name" || symOf(value) === "Automatic") return {};
   return symOf(value) === "None"
-    ? { "vertex-labels": "false" }
+    ? { [VERTEX_LABELS]: "false" }
     : unread("VertexLabels", value, 'read are "Name", Automatic and None');
 };
 
@@ -467,6 +472,27 @@ const GRAPH_STYLE_OPTIONS = {
 /** The styling rules that name no vertex or edge of `graph`, said: such a rule styles nothing. */
 const strayRules = (settings: Readonly<Record<string, string>>, graph: Named | undefined): string[] =>
   graph === undefined ? [] : unmatchedRules(graphStylingOf(settings), graph);
+
+/**
+ * A graph plot's lowered options with what the graph's own text says of its look (its wrappers and
+ * `Graph`'s options) under them, and what of that text is not read.
+ */
+function withOwnStyling(
+  lowered: Readonly<Record<string, string>>,
+  options: Readonly<Record<string, Json>>,
+  written: GraphReading["written"],
+): { settings: Record<string, string>; said: readonly string[] } {
+  if (written === undefined) return { settings: { ...lowered }, said: [] };
+  const own = readWritten(written);
+  const styling = stylingUnder(graphStylingOf(lowered), (option) => options[option] !== undefined, own);
+  const settings: Record<string, string> = { ...lowered };
+  for (const [option, member] of Object.entries(GRAPH_STYLE_MEMBERS) as [GraphStyleOption, keyof typeof styling][]) {
+    if (styling[member] === undefined) delete settings[GRAPH_STYLE_SETTINGS[option]];
+    else settings[GRAPH_STYLE_SETTINGS[option]] = JSON.stringify(styling[member]);
+  }
+  if (options["VertexLabels"] === undefined && own.vertexLabels === false) settings[VERTEX_LABELS] = "false";
+  return { settings, said: own.notes };
+}
 
 /** `GraphPlot` and `LayeredGraphPlot`: graphs, which take only the options they declare. */
 const GRAPH_HEADS: readonly string[] = ["GraphPlot", "LayeredGraphPlot"];
@@ -1397,7 +1423,10 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     DirectedEdges: directedOption("DirectedEdges"),
     GraphLayout: graphLayout,
   }),
-  { ...graph("TreeGraph", "tree"), options: { PlotLabel: "label", GraphLayout: treeLayout, ...GRAPH_STYLE_OPTIONS } },
+  {
+    ...graph("TreeGraph", "tree"),
+    options: { PlotLabel: "label", GraphLayout: treeLayout, VertexLabels: vertexLabels, ...GRAPH_STYLE_OPTIONS },
+  },
   graphPlot("LayeredGraphPlot", "layered", {}),
   graph("Dendrogram", "dendrogram"),
   {
@@ -2247,11 +2276,12 @@ export function plotSettingsOf(expr: Json): Record<string, string> | undefined {
 function graphSettingsOf(symbol: VisualSymbol, expr: Json): Record<string, string> {
   const [first, ...trailing] = opsOf(expr);
   const { ops, options } = optionsOf([symbol.head, ...trailing] as unknown as Json);
-  const { [ROOT_VERTEX]: root, ...lowered } = settingsOf(lowerSettings(symbol, options));
+  const { [ROOT_VERTEX]: root, ...plain } = settingsOf(lowerSettings(symbol, options));
   // A layered plot is directed; `GraphPlot` reads bare rules as undirected, as Wolfram does.
-  const read = readGraph(first, symbol.head === "LayeredGraphPlot" || lowered["directed"] !== undefined, toJsonData);
+  const read = readGraph(first, symbol.head === "LayeredGraphPlot" || plain["directed"] !== undefined, toJsonData);
+  const { settings: lowered, said: own } = withOwnStyling(plain, options, read.written);
   const rooted = rootIn(root, read.data);
-  const said = [...read.notes, ...(read.problem ? [read.problem] : []), ...rooted.said];
+  const said = [...read.notes, ...own, ...(read.problem ? [read.problem] : []), ...rooted.said];
   if (ops.length > 0) said.push(`${ops.map((op) => epsil(op)).join(", ")}: not read`);
   if (lowered["directed"] !== undefined && headOf(first) === "Graph")
     said.push("DirectedEdges reads the rules of a list; a Graph's edges already have their direction");
@@ -2300,12 +2330,13 @@ function treeReadingOf(head: string, first: Json | undefined): GraphReading {
 function treeSettingsOf(symbol: VisualSymbol, expr: Json): Record<string, string> {
   const [first, ...trailing] = opsOf(expr);
   const { ops, options } = optionsOf([symbol.head, ...trailing] as unknown as Json);
-  const { [ROOT_VERTEX]: root, ...lowered } = settingsOf(lowerSettings(symbol, options));
+  const { [ROOT_VERTEX]: root, ...plain } = settingsOf(lowerSettings(symbol, options));
   const read = treeReadingOf(symbol.head, first);
+  const { settings: lowered, said: own } = withOwnStyling(plain, options, read.written);
   const rooted = rootIn(root, read.data);
   const tree = read.data && treeOfGraph(read.data, rooted.root);
   const problem = read.problem ?? (tree ? undefined : "the edges do not make a tree: connected, with no cycle");
-  const said = [...read.notes, ...(problem ? [problem] : []), ...rooted.said];
+  const said = [...read.notes, ...own, ...(problem ? [problem] : []), ...rooted.said];
   if (ops.length > 0) said.push(`${ops.map((op) => epsil(op)).join(", ")}: not read`);
   said.push(...strayRules(lowered, tree && namedTree(tree)));
   const issues = [lowered[OPTION_ISSUES], ...said.map((s) => `${symbol.head}: ${s}`)].filter(Boolean);
