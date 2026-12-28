@@ -19,6 +19,9 @@ test.use({
  * the share of the canvas's inner area where a drawn pixel is not what the shot shows, or an undrawn
  * pixel is not the background around it. Another plot's tiles showing through the canvas read as a share
  * of a few percent; the canvas's own antialiasing, under 0.1%.
+ *
+ * A canvas may hold lines on a clear ground or a fill over all of it (a density plot, a filled contour plot), so
+ * the background is read where the canvas drew nothing, and a pixel inside a fill must show that fill's color.
  */
 async function departure(page: Page, cell: Locator, png: Buffer): Promise<{ share: number; area: number }> {
   const canvas = cell.locator("canvas.graphics-box-field").first();
@@ -37,17 +40,7 @@ async function departure(page: Page, cell: Locator, png: Buffer): Promise<{ shar
       const w = Math.round((kb as any).width) - 2 * inset;
       const h = Math.round((kb as any).height) - 2 * inset;
       const px = seen.getImageData(x0, y0, w, h).data;
-      // Background: the most common color in the region (a curve may start in any corner).
-      const tally = new Map<number, number>();
-      for (let i = 0; i < px.length; i += 4) {
-        const key = (px[i] << 16) | (px[i + 1] << 8) | px[i + 2];
-        tally.set(key, (tally.get(key) ?? 0) + 1);
-      }
-      const top = [...tally].toSorted((a, b) => b[1] - a[1])[0][0];
-      const bg = [top >> 16, (top >> 8) & 255, top & 255];
       // The canvas sits at a fractional position, so a line may land a pixel off: each check looks one pixel around.
-      const isBg = (i: number) =>
-        Math.abs(px[i] - bg[0]) <= 12 && Math.abs(px[i + 1] - bg[1]) <= 12 && Math.abs(px[i + 2] - bg[2]) <= 12;
       const around = (x: number, y: number, test: (xx: number, yy: number) => boolean) => {
         for (let dy = -1; dy <= 1; dy++)
           for (let dx = -1; dx <= 1; dx++) {
@@ -57,14 +50,43 @@ async function departure(page: Page, cell: Locator, png: Buffer): Promise<{ shar
           }
         return false;
       };
-      const ownAlpha = (x: number, y: number) =>
-        own[(Math.round((y + inset) * scale) * c.width + Math.round((x + inset) * scale)) * 4 + 3];
+      /** The canvas's own pixel under the shot's (x, y), as an index into `own`. */
+      const ownAt = (x: number, y: number) =>
+        (Math.round((y + inset) * scale) * c.width + Math.round((x + inset) * scale)) * 4;
+      const ownAlpha = (x: number, y: number) => own[ownAt(x, y) + 3];
+      const near = (a: Uint8ClampedArray, i: number, b: ArrayLike<number>, j: number, by: number) =>
+        Math.abs(a[i] - b[j]) <= by && Math.abs(a[i + 1] - b[j + 1]) <= by && Math.abs(a[i + 2] - b[j + 2]) <= by;
+      // Background: the most common color where the canvas drew nothing, here or a pixel around.
+      const tally = new Map<number, number>();
+      for (let y = 0; y < h; y++)
+        for (let x = 0; x < w; x++) {
+          if (around(x, y, (xx, yy) => ownAlpha(xx, yy) > 0)) continue;
+          const i = (y * w + x) * 4;
+          const key = (px[i] << 16) | (px[i + 1] << 8) | px[i + 2];
+          tally.set(key, (tally.get(key) ?? 0) + 1);
+        }
+      // A canvas filled edge to edge has no background to read: every pixel of it is then held to its fill.
+      const top = [...tally].toSorted((a, b) => b[1] - a[1])[0]?.[0];
+      const bg = top === undefined ? undefined : [top >> 16, (top >> 8) & 255, top & 255];
+      const isBg = (i: number) => bg !== undefined && near(px, i, bg, 0, 12);
+      /** Inside a fill: solid, as is every pixel around it, in one color (a ramp turns slowly). */
+      const filled = (x: number, y: number) => {
+        const at = ownAt(x, y);
+        return !around(x, y, (xx, yy) => own[ownAt(xx, yy) + 3] !== 255 || !near(own, at, own, ownAt(xx, yy), 12));
+      };
       let off = 0;
       for (let y = 0; y < h; y++)
         for (let x = 0; x < w; x++) {
-          // Something shown where the canvas drew nothing, or nothing shown where it drew solid.
+          // Something shown where the canvas drew nothing, nothing shown where it drew solid, or another
+          // color shown inside a fill.
           if (!isBg((y * w + x) * 4) && !around(x, y, (xx, yy) => ownAlpha(xx, yy) > 0)) off++;
-          else if (ownAlpha(x, y) === 255 && !around(x, y, (xx, yy) => !isBg((yy * w + xx) * 4))) off++;
+          else if (ownAlpha(x, y) !== 255) continue;
+          else if (
+            filled(x, y)
+              ? !near(px, (y * w + x) * 4, own, ownAt(x, y), 16)
+              : !around(x, y, (xx, yy) => !isBg((yy * w + xx) * 4))
+          )
+            off++;
         }
       return { share: off / (w * h), area: w * h };
     },
