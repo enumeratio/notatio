@@ -659,7 +659,7 @@ export class PlotView {
   /** A vector field's color function, compiled beside the field. */
   async #vectorColor(settings: Readonly<Record<string, string>>) {
     const colors = functionOptionsOf(settings, COLOR_KIND);
-    const loaded = await Promise.all(colors.sources.map((text) => plotFunctions(text.trim())));
+    const loaded = await Promise.all(colors.sources.map((text) => plotFunctions(text.trim(), { each: true })));
     return colors.read(loaded, vectorColorNames(settings), this.host.bindings);
   }
 
@@ -710,7 +710,7 @@ export class PlotView {
         ...(excluded.automatic && { each: true, interval: true }),
       }),
       settings["region-function"] ? plotFunctions(settings["region-function"]) : undefined,
-      Promise.all(colors.sources.map((text) => plotFunctions(text.trim()))),
+      Promise.all(colors.sources.map((text) => plotFunctions(text.trim(), { each: true }))),
       excluded.equations ? plotFunctions(excluded.equations, { each: true }) : undefined,
     ]);
     // The interval runtime comes on demand: a page loads no engine up front.
