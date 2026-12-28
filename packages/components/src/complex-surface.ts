@@ -1,8 +1,9 @@
 import { emitComplexGLSL } from "@notatio/ce-patches/glsl-complex";
-import type { ComplexFunction } from "@notatio/frontend";
+import type { ComplexFunction, ComplexMargin } from "@notatio/frontend";
 import {
   type ComplexSurface,
   complexGrid,
+  complexRegionOf,
   complexSurfaceOf,
   debug,
   evalComplexGridGPU,
@@ -55,4 +56,29 @@ export async function sampleComplexSettings(
   const { complexFunction } = await import("@notatio/frontend");
   const f = complexFunction(json, variable) ?? (await engineFunction(json, variable));
   return { surface: sampleComplexSurface(f, { domain, samples, maxHeight }), gpu: false };
+}
+
+/**
+ * A `ComplexPlot3D`'s `RegionFunction` as the margin of a point and the value there, positive inside. One that
+ * does not parse or has no complex evaluation is an issue, and no margin: the surface is drawn whole.
+ */
+export async function complexRegionOfSettings(
+  settings: Readonly<Record<string, string>>,
+  bindings: Readonly<Record<string, number>> | undefined,
+): Promise<{ margin?: ComplexMargin; issues: string[] }> {
+  const text = settings["region-function"]?.trim();
+  if (!text) return { issues: [] };
+  const variable = settings["var"] || "z";
+  try {
+    const region = complexRegionOf(
+      bindWildcards(await canonicalOf(text), bindings),
+      variable,
+      (settings["region-function-vars"] ?? "").split(",").filter(Boolean),
+    );
+    const { complexMargin } = await import("@notatio/frontend");
+    const margin = complexMargin(region, variable);
+    return margin ? { margin, issues: [] } : { issues: [`RegionFunction: no complex lowering for ${text}`] };
+  } catch (error) {
+    return { issues: [`RegionFunction: ${error instanceof Error ? error.message : String(error)}`] };
+  }
 }

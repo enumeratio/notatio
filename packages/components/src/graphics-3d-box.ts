@@ -2,6 +2,7 @@ import type { Box } from "@notatio/boxes";
 import {
   argumentNames,
   barBoxOfSettings,
+  COLOR_KIND,
   type Clock,
   complexSurfaceBox,
   complexSurfaceOptionsOf,
@@ -40,7 +41,7 @@ import {
 } from "@notatio/frontend/core";
 import { html, LitElement, nothing, type PropertyValues } from "lit";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
-import { sampleComplexSettings } from "./complex-surface.ts";
+import { complexRegionOfSettings, sampleComplexSettings } from "./complex-surface.ts";
 import { pointsOfJson } from "./curve-points.ts";
 import { paletteBytes, watchPageColors } from "./page-colors.ts";
 import { compilePlotText, numericValueOf, plotFunctions } from "./plot-kernel.ts";
@@ -91,6 +92,7 @@ const on = (v: string | undefined): boolean => v !== undefined && v !== "" && v 
  *   the portrait's complex lowering, falling back to the CPU (the base package's evaluator, or the engine's own
  *   numeric evaluation for a head it lacks); `Gpu -> False` forces the CPU, a number sets the GPU grid. `Samples`
  *   sets the CPU's, and `MaxHeight` cuts |f| where a pole would flatten the rest.
+ *   `RegionFunction -> pred` keeps it to where a predicate of the point and the value holds, as the portrait's does.
  * - `ListPlot3D(grid)` is a mesh of a height grid (or of `[x, y, z]` points, binned onto one),
  *   `Type -> "points"` a scatter, `Wireframe -> True` outlines only.
  * - `BarChart3D(matrix)` is bars, one row of a flat list; `Gap`, `ZRange`, `RowLabels`, `ColLabels`.
@@ -402,22 +404,28 @@ export class Graphics3DBoxElement extends LitElement {
 
   /**
    * |f| over a rectangle of the plane, each face colored by arg f or by `ColorFunction`: sampled on the GPU where
-   * it can be, else on the CPU.
+   * it can be, else on the CPU. A `RegionFunction` trims it; one that is not read is said on the element, and
+   * the surface drawn whole.
    */
   async #complex(settings: Settings, generation: number): Promise<Box | undefined> {
     const sampled = await sampleComplexSettings(settings, this.bindings);
     if (generation !== this.#generation || sampled === undefined) return undefined;
     this.#usedGpu = sampled.gpu;
     const options = complexSurfaceOptionsOf(settings);
-    const plan = functionOptionsOf(settings);
-    const loaded = await Promise.all(plan.sources.map((text) => plotFunctions(text.trim(), { each: true })));
+    // The region is of the complex point and value, read apart from the functions of the eight real arguments.
+    const plan = functionOptionsOf(settings, COLOR_KIND);
+    const [region, ...loaded] = await Promise.all([
+      complexRegionOfSettings(settings, this.bindings),
+      ...plan.sources.map((text) => plotFunctions(text.trim(), { each: true })),
+    ]);
     if (generation !== this.#generation) return undefined;
+    if (region.issues.length > 0) this.setAttribute("data-option-issues", region.issues.join("; "));
     const read = plan.read(loaded, argumentNames("ComplexPlot3D"), this.bindings);
     if ("unbound" in read) throw new Error(`no value for ${read.unbound.join(", ")}`);
     const { surface } = sampled;
     if (surface.xs.length > MAX_SURFACE_SAMPLES || surface.ys.length > MAX_SURFACE_SAMPLES)
-      this.#coarse = () => complexSurfaceBox(thinSurface(surface), options, read.colorFunction);
-    return complexSurfaceBox(surface, options, read.colorFunction);
+      this.#coarse = () => complexSurfaceBox(thinSurface(surface), options, read.colorFunction, region.margin);
+    return complexSurfaceBox(surface, options, read.colorFunction, region.margin);
   }
 
   /** A curve: its expression evaluated to a list of points. */

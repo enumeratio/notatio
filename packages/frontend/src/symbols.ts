@@ -711,7 +711,7 @@ const regionFunction = (value: Json, head = "ContourPlot"): Record<string, strin
 /**
  * A portrait's `RegionFunction -> pred`: drawn only where the predicate of the point and the value holds
  * (`complex-region.ts`). An expression over the plot's variable and `f`, or a `Function` of the two; a
- * predicate with no margin is reported, and the portrait drawn whole.
+ * predicate with no margin is reported, and the portrait drawn whole. `ComplexPlot3D`'s is the same two.
  */
 const complexRegionFunction = (value: Json): Record<string, string> => {
   const region = regionMarginOf("ComplexPlot", plainJson(value as never));
@@ -2072,6 +2072,7 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
       ColorFunctionScaling: colorScalingOption,
       Filling: surfaceFilling,
       FillingStyle: written("filling-style"),
+      RegionFunction: complexRegionFunction,
     },
   },
   {
@@ -2314,12 +2315,14 @@ export function syntaxIssuesOf(text: string): string[] {
 
 /**
  * What a plot element (`<graphics-box value>`) makes of its text: the expression as plain MathJSON
- * and its settings, or undefined when the text does not parse or is no plot head.
+ * and its settings, or undefined when the text does not parse or is no plot head of the plane.
  */
 export function plotOfText(text: string): { json: Json; settings: Record<string, string> } | undefined {
   const { json, errors } = parseExpression(text);
   if (errors.length > 0) return undefined;
   const plain = plainJson(json as never) as Json;
+  // A figure in space has settings too, and they are `<graphics-3d-box>`'s to draw.
+  if (GRAPHICS_3D_HEADS.includes(headOf(plain) ?? "")) return undefined;
   // A `Show` of plots and graphics has no settings of its own: its layers carry theirs (`planeShowOf`).
   const settings = plotSettingsOf(plain) ?? (planeShowOf(plain) && {});
   return settings && { json: plain, settings };
