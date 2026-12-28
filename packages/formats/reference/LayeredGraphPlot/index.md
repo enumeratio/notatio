@@ -16,6 +16,7 @@ options:
 optionValues:
   EdgeLabels:
     - Name
+    - Index
     - None
   VertexLabels:
     - Name

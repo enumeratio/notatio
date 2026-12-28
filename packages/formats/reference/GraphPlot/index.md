@@ -25,6 +25,7 @@ optionValues:
     - false
   EdgeLabels:
     - Name
+    - Index
     - None
   GraphLayout:
     - Automatic
@@ -62,10 +63,14 @@ of rules for some, `[UndirectedEdge(1, 2) -> Red]` and `[1 -> Red]`. An edge's s
 `Thickness` and `Dashing`; a vertex's a color and `Opacity` for the disk, `EdgeForm` for its rim and `FaceForm`. A rule
 names an edge as `(a -> b)`, `DirectedEdge(a, b)` or `UndirectedEdge(a, b)`: an undirected edge either way round, a
 directed one the way it points. `VertexSize -> s` makes each disk `s` of the least distance between two vertices
-across, so at 1 the nearest two touch; `[v -> s]` sizes some. `EdgeLabels -> "Name"` writes each edge's name beside its
-middle, and `[edge -> label]` labels some. A rule that names no vertex or edge, and any value not read, is said.
+across, so at 1 the nearest two touch; `[v -> s]` sizes some, and `Tiny`, `Small`, `Medium` and `Large` are 0.1, 0.2,
+0.4 and 0.7 (ours: Wolfram gives the words no numbers). `EdgeLabels -> "Name"` writes each edge's name beside its
+middle, `"Index"` its place in the list of edges, from 1, and `[edge -> label]` labels some. A rule that names no vertex or edge, and any value not read, is said.
 
 An edge of the list may be wrapped: `Style(edge, style…)` is that edge's style and `Labeled(edge, label)` its label,
 and `Style(vertex, style…)` styles a vertex of `Graph`'s list. A `Graph` may give `EdgeStyle`, `VertexStyle`,
-`VertexSize`, `EdgeLabels` and `VertexLabels` itself. A wrapper is its own edge's or vertex's setting; for the rest, an
-option the plot gives stands in place of the `Graph`'s.
+`VertexSize`, `EdgeLabels` and `VertexLabels` itself. These sources merge, the more specific over the less:
+a wrapper, then a rule of the plot's option, then the plot's one for all, then the `Graph`'s rule and its one for all.
+A style merges by attribute (color, thickness, dashing, opacity, `EdgeForm`, `FaceForm`), so a red wrapper under
+`EdgeStyle -> Thick` draws red and thick; a size or a label is the most specific source's. An option the plot gives as
+`Automatic` or `None` stands in place of the `Graph`'s.

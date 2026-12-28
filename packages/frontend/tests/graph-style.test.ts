@@ -3,6 +3,15 @@ import { expect, test } from "vite-plus/test";
 import { diagramBoxOf } from "../src/diagram-lowering.ts";
 import { plotItems } from "../src/plot-box.ts";
 import { optionIssuesOf, plotOfText } from "../src/symbols.ts";
+import type { GraphicsLook } from "../src/directives.ts";
+import {
+  edgeSetting,
+  type GraphStyling,
+  lookOver,
+  type OwnStyling,
+  stylingUnder,
+  vertexSetting,
+} from "../src/graph-style.ts";
 
 const lowered = (text: string): { box: Box; issues: string[] } => {
   const plot = plotOfText(text)!;
@@ -118,6 +127,13 @@ test("VertexSize is a vertex's diameter as a fraction of the least distance betw
   expect(disks(some.box).map((d) => d.radius)).toEqual([10, 10, expect.closeTo(least / 10, 9)]);
   expect(size(some.box)).toEqual(size(PLAIN_EDGE.box));
 
+  // The size words are fractions too.
+  for (const [word, fraction] of Object.entries({ Tiny: 0.1, Small: 0.2, Medium: 0.4, Large: 0.7 })) {
+    const worded = lowered(`GraphPlot(${TRIANGLE}, VertexSize -> [1 -> ${word}])`);
+    expect(worded.issues, word).toEqual([]);
+    expect(worded.box, word).toEqual(lowered(`GraphPlot(${TRIANGLE}, VertexSize -> [1 -> ${fraction}])`).box);
+  }
+
   // Layers are 64 apart and a tree's levels 54, the least distance in each.
   expect(disks(lowered("LayeredGraphPlot([1 -> 2], VertexSize -> 0.5)").box).map((d) => d.radius)).toEqual([16, 16]);
   expect(disks(lowered("TreeGraph([1 -> 2], VertexSize -> 0.5)").box).map((d) => d.radius)).toEqual([13.5, 13.5]);
@@ -144,6 +160,22 @@ test('EdgeLabels -> "Name" names each edge at its middle; rules label the edges 
   expect(plotItems(named.box as BoxNode).filter((i) => i.role !== "EdgeLabel")).toEqual(
     plotItems(PLAIN_EDGE.box as BoxNode),
   );
+
+  // "Index" is an edge's place in the list as written, from 1: a tree draws 1 -> 3, 1 -> 2, then 2 -> 4.
+  const indexed = lowered(`GraphPlot(${TRIANGLE}, EdgeLabels -> "Index")`);
+  expect(indexed.issues).toEqual([]);
+  expect(edgeLabels(indexed.box).map((l) => l.text)).toEqual(["1", "2", "3"]);
+  expect(
+    edgeLabels(lowered('LayeredGraphPlot([1 -> 2, 1 -> 3], EdgeLabels -> "Index")').box).map((l) => l.text),
+  ).toEqual(["1", "2"]);
+  expect(
+    edgeLabels(lowered('TreeGraph([2 -> 4, 1 -> 3, 1 -> 2], EdgeLabels -> "Index")').box).map((l) => l.text),
+  ).toEqual(["2", "3", "1"]);
+  expect(
+    edgeLabels(
+      lowered('TreeGraph({label: "1", children: [{label: "2"}, {label: "3"}]}, EdgeLabels -> "Index")').box,
+    ).map((l) => l.text),
+  ).toEqual(["1", "2"]);
 
   const ruled = lowered(`GraphPlot(${TRIANGLE}, EdgeLabels -> [(1 -> 2) -> "ab", UndirectedEdge(1, 3) -> x^2])`);
   expect(ruled.issues).toEqual([]);
@@ -177,12 +209,12 @@ test("what a styling option says that is not read is an issue, and the rest of i
     "EdgeStyle -> [1 -> Red]: 1 -> Red is not read; an edge is written (a -> b), DirectedEdge(a, b) or UndirectedEdge(a, b)",
   ]);
   expect(unread("VertexStyle -> Dashed")).toHaveLength(1);
-  expect(unread("VertexSize -> Large")).toEqual([
-    "VertexSize -> Large: Large is not a size; read is a positive number, a fraction of the least vertex distance",
+  expect(unread("VertexSize -> Huge")).toEqual([
+    "VertexSize -> Huge: Huge is not a size; read are a positive number, a fraction of the least vertex distance, and Tiny, Small, Medium and Large",
   ]);
   expect(unread("VertexSize -> -1")).toHaveLength(1);
   expect(unread('EdgeLabels -> "EdgeWeight"')).toEqual([
-    'EdgeLabels -> "EdgeWeight": "EdgeWeight" is not read; read are "Name", None and edge -> label rules',
+    'EdgeLabels -> "EdgeWeight": "EdgeWeight" is not read; read are "Name", "Index", None and edge -> label rules',
   ]);
   expect(unread("EdgeLabels -> [(4 -> 5) -> 1]")).toEqual(["GraphPlot: EdgeLabels: 4 -> 5 is not an edge"]);
   for (const option of ["EdgeStyle", "VertexStyle", "VertexSize"])
@@ -191,7 +223,7 @@ test("what a styling option says that is not read is an issue, and the rest of i
   // The red of a style with more in it than is read still draws, and a rule that is read still applies.
   const partly = lowered(`GraphPlot(${TRIANGLE}, EdgeStyle -> Directive(Red, PointSize(0.1)))`);
   expect(strokes(partly.box)[0]).toEqual([RED, WIDTH, 1, []]);
-  const mixed = lowered(`GraphPlot(${TRIANGLE}, VertexSize -> [1 -> Large, 2 -> 0.2])`);
+  const mixed = lowered(`GraphPlot(${TRIANGLE}, VertexSize -> [1 -> Huge, 2 -> 0.2])`);
   expect(mixed.issues).toHaveLength(1);
   expect(disks(mixed.box).map((d) => d.radius === 10)).toEqual([true, false, true]);
   // Unread whole, an option leaves the plot as it was.
@@ -267,7 +299,7 @@ test("Style and Labeled round an edge of the list are that edge's style and labe
   expect(strokes(unread.box)).toHaveLength(2);
 });
 
-test("Graph's own options are read, and the plot's option stands in place of Graph's", () => {
+test("Graph's own options are read, under the plot's", () => {
   const edges = "[UndirectedEdge(1, 2), UndirectedEdge(2, 3), UndirectedEdge(3, 1)]";
   const options =
     'EdgeStyle -> [UndirectedEdge(1, 2) -> Red], VertexStyle -> Blue, VertexSize -> 0.5, EdgeLabels -> "Name"';
@@ -291,23 +323,30 @@ test("Graph's own options are read, and the plot's option stands in place of Gra
   );
   expect(names(lowered(`GraphPlot(Graph(${edges}, VertexLabels -> "Name"), VertexLabels -> None)`).box)).toEqual([]);
 
-  // The plot's option is read whole in place of Graph's: its rules and its one-for-all both go.
+  // The plot's option lies over Graph's: Thick for every edge, with the red of Graph's rule. None stands in place of Graph's labels.
   const over = lowered(`GraphPlot(Graph(${edges}, ${options}), EdgeStyle -> Thick, EdgeLabels -> None)`);
   expect(over.issues).toEqual([]);
-  expect(over.box).toEqual(
-    lowered(`GraphPlot(${TRIANGLE}, VertexStyle -> Blue, VertexSize -> 0.5, EdgeStyle -> Thick)`).box,
-  );
+  expect(strokes(over.box)).toEqual([
+    [RED, 2.5, 1, []],
+    [RULE, 2.5, 1, []],
+    [RULE, 2.5, 1, []],
+  ]);
+  expect(edgeLabels(over.box)).toEqual([]);
+  expect(disks(over.box)).toEqual(disks(own.box));
   expect(lowered(`GraphPlot(Graph(${edges}, VertexStyle -> Blue), VertexStyle -> Automatic)`).box).toEqual(
     PLAIN_EDGE.box,
   );
-  // A wrapper is its own edge's, whichever option is for the rest.
+  // A wrapper lies over both options: its edge is red, and thick and dashed as the rest are.
   const wrapped = lowered(
     `GraphPlot(Graph([Style(UndirectedEdge(1, 2), Red), UndirectedEdge(2, 3)], EdgeStyle -> Thick), EdgeStyle -> Dashed)`,
   );
   expect(strokes(wrapped.box)).toEqual([
-    [RED, WIDTH, 1, []],
-    [RULE, WIDTH, 1, [6, 4]],
+    [RED, 2.5, 1, [6, 4]],
+    [RULE, 2.5, 1, [6, 4]],
   ]);
+  // A size or a label is the most specific source's: the plot's rule, then Graph's one for all.
+  const sized = lowered(`GraphPlot(Graph(${edges}, VertexSize -> 0.5), VertexSize -> [3 -> 0.2])`);
+  expect(sized.box).toEqual(lowered(`GraphPlot(${TRIANGLE}, VertexSize -> [3 -> 0.2, 1 -> 0.5, 2 -> 0.5])`).box);
   const named = lowered(
     `GraphPlot(Graph([Labeled(UndirectedEdge(1, 2), "a"), UndirectedEdge(2, 3)]), EdgeLabels -> "Name")`,
   );
@@ -323,5 +362,76 @@ test("Graph's own options are read, and the plot's option stands in place of Gra
   ]);
   expect(lowered(`GraphPlot(Graph(${edges}, EdgeStyle -> [UndirectedEdge(4, 5) -> Red]))`).issues).toEqual([
     "GraphPlot: EdgeStyle: 4 -> 5 is not an edge",
+  ]);
+});
+
+test("styles merge by attribute, the more specific source over the less", () => {
+  const RED: GraphicsLook = { color: "red" };
+  const thick = (px: number): GraphicsLook => ({ thickness: { px } });
+  const dashed = (px: number): GraphicsLook => ({ dashing: [{ px }] });
+  const look = (color: string, px: number, dash: number, opacity: number): GraphicsLook => ({
+    color,
+    ...thick(px),
+    ...dashed(dash),
+    opacity,
+  });
+  // Each source sets every attribute the ones over it leave unset, and one more of its own.
+  const plot: GraphStyling = {
+    edgeStyle: { rules: [[["1", "2"], { ...thick(2) }]], all: { ...thick(3), ...dashed(3) } },
+    vertexStyle: { rules: [["1", { color: "plot rule" }]], all: { color: "plot all", opacity: 0.3 } },
+  };
+  const own: OwnStyling = {
+    wrapped: { edgeStyle: { rules: [[["1", "2"], RED]] }, vertexStyle: { rules: [["1", { edge: null }]] } },
+    options: {
+      edgeStyle: { rules: [[["1", "2"], look("graph rule", 4, 4, 0.4)]], all: look("graph all", 5, 5, 0.5) },
+      vertexStyle: {
+        rules: [["1", { color: "graph rule", face: null }]],
+        all: { color: "graph all", glow: "graph all" },
+      },
+    },
+  };
+  const styling = stylingUnder(plot, () => true, own);
+  const edge = (a: string, b: string) => edgeSetting(styling.edgeStyle, a, b, false, lookOver);
+  // 1. the wrapper's color; 2. the plot's rule's thickness; 3. the plot's dashing for all; 4. the opacity of Graph's rule.
+  expect(edge("1", "2")).toEqual({ ...RED, ...thick(2), ...dashed(3), opacity: 0.4 });
+  // An edge only the ones for all name: the plot's, then Graph's.
+  expect(edge("2", "3")).toEqual({ color: "graph all", ...thick(3), ...dashed(3), opacity: 0.5 });
+  expect(vertexSetting(styling.vertexStyle, "1", lookOver)).toEqual({
+    edge: null,
+    color: "plot rule",
+    opacity: 0.3,
+    face: null,
+    glow: "graph all",
+  });
+  // 5. What no source sets is left to the drawer's default.
+  expect(
+    edgeSetting(stylingUnder({}, () => false, { wrapped: {}, options: {} }).edgeStyle, "1", "2", false, lookOver),
+  ).toBe(undefined);
+  // Without the merge, the most specific source's setting is the whole of it.
+  expect(edgeSetting(styling.edgeStyle, "1", "2", false)).toEqual(RED);
+
+  // An option the plot gives that sets nothing stands in place of Graph's; one it does not give leaves Graph's.
+  expect(stylingUnder({}, () => true, own).edgeStyle).toEqual(own.wrapped.edgeStyle);
+  expect(edgeSetting(stylingUnder({}, () => false, own).edgeStyle, "2", "3", false, lookOver)).toEqual(
+    look("graph all", 5, 5, 0.5),
+  );
+
+  // Drawn: a red wrapper under EdgeStyle -> Thick is red and thick, and under Graph's Dashed dashed too.
+  const merged = lowered("GraphPlot([Style(1 -> 2, Red), 2 -> 3, 3 -> 1], EdgeStyle -> Thick)");
+  expect(merged.issues).toEqual([]);
+  expect(strokes(merged.box)).toEqual([
+    ["#ff5a5f", 2.5, 1, []],
+    [RULE, 2.5, 1, []],
+    [RULE, 2.5, 1, []],
+  ]);
+  const vertex = lowered(
+    "GraphPlot(Graph([Style(1, Red), 2], [UndirectedEdge(1, 2)], VertexStyle -> Opacity(0.5)), VertexStyle -> [1 -> EdgeForm(Thick)])",
+  );
+  expect(vertex.issues).toEqual([]);
+  const [first, second] = disks(vertex.box).map((d) => d.look);
+  expect([first!.FaceForm, first!.Opacity, (first!.EdgeForm as unknown[][])[0]![1]]).toEqual(["#ff5a5f", 0.5, 2.5]);
+  expect([second!.Opacity, (second!.EdgeForm as unknown[][])[0]![1]]).toEqual([
+    0.5,
+    (disks(PLAIN_EDGE.box)[0]!.look.EdgeForm as unknown[][])[0]![1],
   ]);
 });

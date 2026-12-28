@@ -20,7 +20,15 @@ import {
   type Placement,
   springPlacement,
 } from "./graph-layout.ts";
-import { EDGE_NAME, edgeSetting, type GraphStyling, type Named, vertexSetting } from "./graph-style.ts";
+import {
+  EDGE_INDEX,
+  EDGE_NAME,
+  edgeSetting,
+  type GraphStyling,
+  lookOver,
+  type Named,
+  vertexSetting,
+} from "./graph-style.ts";
 
 const EDGE_STROKE: Stroke = { color: RULE, width: 1.5 };
 const VERTEX_STROKE: Stroke = { color: ACCENT, width: 1.5 };
@@ -237,10 +245,25 @@ const radiusOf =
     return size === undefined ? plain : (size * least!) / 2;
   };
 
-/** An edge's `EdgeLabels` text: its rule's label, else under `"Name"` its ends as the edge is drawn. */
-function edgeLabelOf(labels: GraphStyling["edgeLabels"], a: string, b: string, directed: boolean): string | undefined {
-  const ruled = edgeSetting(labels && { rules: labels.rules }, a, b, directed);
-  return ruled ?? (labels?.all === EDGE_NAME ? `${a} ${directed ? "→" : "—"} ${b}` : labels?.all);
+/**
+ * An edge's `EdgeLabels` text, from the most specific source that gives one: its rule's label, else
+ * under `"Name"` its ends as the edge is drawn and under `"Index"` its place in the list, from 1.
+ */
+function edgeLabelOf(
+  labels: GraphStyling["edgeLabels"],
+  a: string,
+  b: string,
+  directed: boolean,
+  index: number,
+): string | undefined {
+  for (let source = labels; source !== undefined; source = source.under) {
+    const ruled = edgeSetting({ rules: source.rules }, a, b, directed);
+    if (ruled !== undefined) return ruled;
+    if (source.all === EDGE_NAME) return `${a} ${directed ? "→" : "—"} ${b}`;
+    if (source.all === EDGE_INDEX) return String(index);
+    if (source.all !== undefined) return source.all;
+  }
+  return undefined;
 }
 
 const LABEL_GAP = 5;
@@ -342,11 +365,14 @@ export function treePlotBox(root: TreeNode | undefined, opts: TreePlotOptions = 
   const h = mT + depth * TREE_UNIT_Y + 2 * room + mB;
   const sketch = new Sketch(w, h, { label: "tree plot", title: opts.title });
 
+  // A nested tree's edges are listed as the walk comes to them.
+  let walked = 0;
   const walk = (p: TreePlaced): void => {
     for (const k of p.children) {
+      walked += 1;
       const [from, to] = k.arrow === "up" ? [k, p] : [p, k];
       const directed = k.arrow !== undefined;
-      const look = edgeLook(edgeSetting(styling.edgeStyle, from.label, to.label, directed), directed);
+      const look = edgeLook(edgeSetting(styling.edgeStyle, from.label, to.label, directed, lookOver), directed);
       if (directed) arrowEdge(sketch, disk(from), disk(to), look);
       // A line runs center to center under its disks, and rim to rim where a style may show through them.
       else if (styling.vertexStyle) lineEdge(sketch, disk(from), disk(to), look);
@@ -358,14 +384,14 @@ export function treePlotBox(root: TreeNode | undefined, opts: TreePlotOptions = 
           ],
           look,
         );
-      edgeLabel(sketch, disk(from), disk(to), edgeLabelOf(styling.edgeLabels, from.label, to.label, directed));
+      edgeLabel(sketch, disk(from), disk(to), edgeLabelOf(styling.edgeLabels, from.label, to.label, directed, walked));
       walk(k);
     }
   };
   walk(placed);
   for (const p of nodes) {
     const at = disk(p);
-    sketch.disk([at.x, at.y], at.r, vertexLook(vertexSetting(styling.vertexStyle, p.label)));
+    sketch.disk([at.x, at.y], at.r, vertexLook(vertexSetting(styling.vertexStyle, p.label, lookOver)));
     if (opts.vertexLabels !== false) vertexLabel(sketch, at.x, at.y + at.r + 11, p.label);
   }
   return sketch.box();
@@ -468,8 +494,8 @@ export function graphPlotBox(data: GraphData | undefined, opts: GraphPlotOptions
     const pb = disk(b);
     if (!pa || !pb) continue;
     const arrowed = (data?.arrows?.[i] ?? opts.directed) === true;
-    const look = edgeLook(edgeSetting(styling.edgeStyle, a, b, arrowed), arrowed);
-    const label = edgeLabelOf(styling.edgeLabels, a, b, arrowed);
+    const look = edgeLook(edgeSetting(styling.edgeStyle, a, b, arrowed, lookOver), arrowed);
+    const label = edgeLabelOf(styling.edgeLabels, a, b, arrowed, i + 1);
     if (a === b) {
       selfLoop(sketch, pa, arrowed, look, label);
       continue;
@@ -481,7 +507,7 @@ export function graphPlotBox(data: GraphData | undefined, opts: GraphPlotOptions
   for (const id of ids) {
     const p = disk(id);
     if (!p) continue;
-    sketch.disk([p.x, p.y], p.r, vertexLook(vertexSetting(styling.vertexStyle, id)));
+    sketch.disk([p.x, p.y], p.r, vertexLook(vertexSetting(styling.vertexStyle, id, lookOver)));
     if (opts.vertexLabels !== false) vertexLabel(sketch, p.x, p.y + 3, id);
   }
   return sketch.box();
@@ -562,15 +588,15 @@ export function layeredGraphPlotBox(data: GraphData | undefined, opts: LayeredGr
     const pb = disk(b);
     if (!pa || !pb || a === b) continue;
     const arrowed = data?.arrows?.[i] !== false;
-    const look = edgeLook(edgeSetting(styling.edgeStyle, a, b, arrowed), arrowed);
+    const look = edgeLook(edgeSetting(styling.edgeStyle, a, b, arrowed, lookOver), arrowed);
     if (arrowed) arrowEdge(sketch, pa, pb, look);
     else lineEdge(sketch, pa, pb, look);
-    edgeLabel(sketch, pa, pb, edgeLabelOf(styling.edgeLabels, a, b, arrowed));
+    edgeLabel(sketch, pa, pb, edgeLabelOf(styling.edgeLabels, a, b, arrowed, i + 1));
   }
   for (const id of ids) {
     const p = disk(id);
     if (!p) continue;
-    sketch.disk([p.x, p.y], p.r, vertexLook(vertexSetting(styling.vertexStyle, id)));
+    sketch.disk([p.x, p.y], p.r, vertexLook(vertexSetting(styling.vertexStyle, id, lookOver)));
     if (opts.vertexLabels !== false) vertexLabel(sketch, p.x, p.y + 3, id);
   }
   return sketch.box();

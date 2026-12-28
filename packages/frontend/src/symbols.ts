@@ -30,6 +30,7 @@ import {
   GRAPH_STYLE_SETTINGS,
   type GraphStyleOption,
   graphStylingOf,
+  indexSpelled,
   type Named,
   stylingUnder,
   unmatchedRules,
@@ -2333,6 +2334,10 @@ function treeSettingsOf(symbol: VisualSymbol, expr: Json): Record<string, string
   const { [ROOT_VERTEX]: root, ...plain } = settingsOf(lowerSettings(symbol, options));
   const read = treeReadingOf(symbol.head, first);
   const { settings: lowered, said: own } = withOwnStyling(plain, options, read.written);
+  // The nested tree does not keep the order its edges are written in, which `"Index"` labels by.
+  const edges = graphOf(read.data)?.edges;
+  const labels = edges && indexSpelled(graphStylingOf(lowered).edgeLabels, edges);
+  if (labels) lowered[GRAPH_STYLE_SETTINGS.EdgeLabels] = JSON.stringify(labels);
   const rooted = rootIn(root, read.data);
   const tree = read.data && treeOfGraph(read.data, rooted.root);
   const problem = read.problem ?? (tree ? undefined : "the edges do not make a tree: connected, with no cycle");
