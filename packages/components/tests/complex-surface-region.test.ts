@@ -21,7 +21,11 @@ vi.mock("../src/plot-kernel.ts", () => ({
     ),
 }));
 
-const { complexRegionOfSettings } = await import("../src/complex-surface.ts");
+// The surface loads the frontend lazily, about a second cold. Loaded here, the first test does not pay for it.
+const [{ complexRegionOfSettings }] = await Promise.all([
+  import("../src/complex-surface.ts"),
+  import("@notatio/frontend"),
+]);
 
 test("a region of the point is its margin, positive inside", async () => {
   const { margin, issues } = await complexRegionOfSettings({ "region-function": "1 - abs(z)" }, undefined);
