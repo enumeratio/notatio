@@ -93,8 +93,8 @@ const on = (v: string | undefined): boolean => v !== undefined && v !== "" && v 
  *   numeric evaluation for a head it lacks); `Gpu -> False` forces the CPU, a number sets the GPU grid. `Samples`
  *   sets the CPU's, and `MaxHeight` cuts |f| where a pole would flatten the rest.
  *   `RegionFunction -> pred` keeps it to where a predicate of the point and the value holds, as the portrait's does.
- * - `ListPlot3D(grid)` is a mesh of a height grid (or of `[x, y, z]` points, binned onto one),
- *   `Type -> "points"` a scatter, `Wireframe -> True` outlines only.
+ * - `ListPlot3D(grid)` is a mesh of a height grid, or of scattered `[x, y, z]` points the Delaunay triangles of
+ *   their `(x, y)`; `Type -> "points"` a scatter, `Wireframe -> True` outlines only.
  * - `BarChart3D(matrix)` is bars, one row of a flat list; `Gap`, `ZRange`, `RowLabels`, `ColLabels`.
  * - `Graphics3D(Line(points), Closed -> True)` is a curve in space, `points` an expression the page
  *   evaluates (`KnotCurve(TorusKnot(2, 3))`). The nearer strand passes in front of the farther,
