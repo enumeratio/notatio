@@ -337,10 +337,6 @@ export const FRONTIER: readonly FrontierEntry[] = [
     uses: 22,
   },
   {
-    head: "RegionPlot3D",
-    uses: 22,
-  },
-  {
     head: "Spacer",
     uses: 22,
   },

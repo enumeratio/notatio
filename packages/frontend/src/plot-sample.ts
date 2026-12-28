@@ -23,6 +23,7 @@ import {
 } from "./plot-lowering.ts";
 import { barChart3dBox, curveBox, surfaceBox } from "./graphics-3d-box.ts";
 import { contourPlan3dOf } from "./contour-plot-3d.ts";
+import { regionPlan3dOf } from "./region-plot-3d.ts";
 import { plotPalette, rampColor } from "./plot-color.ts";
 import { colorOf } from "./graphics-rules.ts";
 import { DEFAULT_PLOT_STYLE, graphics3dOptionsOf, gridAxis, stemBoxOfPoints } from "./graphics-3d-lowering.ts";
@@ -598,10 +599,12 @@ function discreteAxis(domain: string | undefined, step: string | undefined): num
  * heads that rewrite onto a parametric form give `value` as the three components already). `Plot3D` is a
  * height field: each expression of its list is a surface `z = f(x, y)`. Two parameters are a surface, on a
  * `PlotPoints` grid; one is a space curve, sampled by bisection on bend. `ContourPlot3D` has a plan of its own
- * (`contourPlan3dOf`): a function of three variables, drawn where it is at a level.
+ * (`contourPlan3dOf`): a function of three variables, drawn where it is at a level; so has `RegionPlot3D`
+ * (`regionPlan3dOf`): a predicate of three, drawn as the surface of where it holds.
  */
 export function surfacePlanOf(head: string, settings: Readonly<Record<string, string>>): SurfacePlan {
   if (head === "ContourPlot3D") return contourPlan3dOf(settings);
+  if (head === "RegionPlot3D") return regionPlan3dOf(settings);
   const discrete = head === "DiscretePlot3D";
   const height = head === "Plot3D" || discrete;
   const curve = !height && settings["vvar"] === undefined && settings["v-domain"] === undefined;

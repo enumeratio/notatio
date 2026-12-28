@@ -37,6 +37,7 @@ export const GRAPHICS_3D_HEADS: readonly string[] = [
   "RevolutionPlot3D",
   "SphericalPlot3D",
   "ContourPlot3D",
+  "RegionPlot3D",
   "ComplexPlot3D",
   "ListPlot3D",
   "ListPointPlot3D",
@@ -52,13 +53,14 @@ export const PARAMETRIC_3D_HEADS: readonly string[] = ["ParametricPlot3D", "Revo
 
 /**
  * The heads the one surface plan samples and draws (`surfacePlanOf`): `Plot3D`'s height fields, `DiscretePlot3D`'s
- * integer grid, the parametric heads and `ContourPlot3D`'s level surfaces.
+ * integer grid, the parametric heads, `ContourPlot3D`'s level surfaces and `RegionPlot3D`'s region.
  */
 export const SURFACE_PLAN_HEADS: readonly string[] = [
   "Plot3D",
   "DiscretePlot3D",
   ...PARAMETRIC_3D_HEADS,
   "ContourPlot3D",
+  "RegionPlot3D",
 ];
 
 const spellings = (heads: readonly string[]): string =>

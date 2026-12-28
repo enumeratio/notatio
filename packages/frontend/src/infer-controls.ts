@@ -133,6 +133,7 @@ const ITERATOR_HEADS = new Set([
   "SphericalPlot3D",
   "RevolutionPlot3D",
   "ContourPlot3D",
+  "RegionPlot3D",
   "Sum",
   "Product",
   "Integrate",
