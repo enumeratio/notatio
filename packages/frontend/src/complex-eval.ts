@@ -10,6 +10,7 @@ import {
   polyLog,
   zetaGeneralizedChecked,
 } from "@notatio/analytic";
+import { type ComplexRegion, type MarginTree, PORTRAIT_VALUE } from "./complex-region.ts";
 import { Uncertain } from "./uncertain.ts";
 
 export { Uncertain };
@@ -177,12 +178,16 @@ const capitalize = (name: string): string => name.charAt(0).toUpperCase() + name
 
 class Unsupported extends Error {}
 
-function compile(j: Json, variable: string): ComplexFunction {
+/** Names besides the variable, each read when the function is called. */
+export type ComplexScope = Readonly<Record<string, () => Complex>>;
+
+function compile(j: Json, variable: string, scope: ComplexScope): ComplexFunction {
   const n = numberOf(j);
   if (n !== undefined) return () => [n, 0];
   const sym = symbolOf(j);
   if (sym !== undefined) {
     if (sym === variable) return (z) => z;
+    if (Object.hasOwn(scope, sym)) return scope[sym]!;
     const k = CONSTANTS[sym];
     if (k) return () => k;
     throw new Unsupported(`unbound symbol ${sym}`);
@@ -197,7 +202,7 @@ function compile(j: Json, variable: string): ComplexFunction {
     if (re === undefined || im === undefined) throw new Unsupported("non-literal Complex");
     return () => [re, im];
   }
-  const fs = args.map((a) => compile(a, variable));
+  const fs = args.map((a) => compile(a, variable, scope));
   const f = (i: number): ComplexFunction => fs[i];
   switch (head) {
     case "Add":
@@ -282,13 +287,48 @@ function compile(j: Json, variable: string): ComplexFunction {
 /**
  * Compile canonical MathJSON to a complex-valued function of `variable`, or `undefined`
  * if it uses anything without a complex lowering here (an unbound symbol, an unknown
- * head) -- the caller falls back to the engine's own numeric evaluation.
+ * head) -- the caller falls back to the engine's own numeric evaluation. A name in `scope` is
+ * read from it at each call.
  */
-export function complexFunction(json: unknown, variable = "z"): ComplexFunction | undefined {
+export function complexFunction(json: unknown, variable = "z", scope: ComplexScope = {}): ComplexFunction | undefined {
   try {
-    return compile(json as Json, variable);
+    return compile(json as Json, variable, scope);
   } catch (error) {
     if (error instanceof Unsupported) return undefined;
     throw error;
   }
+}
+
+/** A portrait's `RegionFunction` at a point and the value there: its margin, positive inside. */
+export type ComplexMargin = (z: Complex, value: Complex) => number;
+
+/**
+ * `region`'s margin as a function of the point and the value, or `undefined` where a gap has no complex
+ * lowering here. A region that reads no value (`usesValue`) may be given any.
+ */
+export function complexMargin(region: ComplexRegion, variable = "z"): ComplexMargin | undefined {
+  let value: Complex = [Number.NaN, Number.NaN];
+  const scope = { [PORTRAIT_VALUE]: () => value };
+  let failed = false;
+  const compiled = (tree: MarginTree): ((z: Complex) => number) => {
+    if (tree.op === "gap") {
+      const gap = complexFunction(tree.json, variable, scope);
+      if (gap === undefined) failed = true;
+      return gap === undefined ? () => Number.NaN : (z) => gap(z)[0];
+    }
+    if (tree.op === "negate") {
+      const inner = compiled(tree.part);
+      return (z) => -inner(z);
+    }
+    const parts = tree.parts.map(compiled);
+    // `Math.min` and `Math.max` keep a NaN, so a point where any gap is NaN is outside, as in the shader.
+    const pick = tree.op === "min" ? Math.min : Math.max;
+    return (z) => parts.reduce((acc, part) => pick(acc, part(z)), tree.op === "min" ? Infinity : -Infinity);
+  };
+  const margin = compiled(region.tree);
+  if (failed) return undefined;
+  return (z, w) => {
+    value = w;
+    return margin(z);
+  };
 }

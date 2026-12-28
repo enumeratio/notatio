@@ -69,6 +69,8 @@ const NAMES: Readonly<Record<string, FunctionNames>> = {
   Plot: { coordinates: ["y"], args: ["x", "y"] },
   Plot3D: HEIGHT,
   ListPlot3D: HEIGHT,
+  // The point and the value there, both complex, in Wolfram's order; the point's own name is the call's variable.
+  ComplexPlot: { coordinates: ["f"], args: ["z", "f"] },
   // `z` and `f(z)` as Re, Im, Abs, Arg: the point's `(x, y, r, θ)` and the value's `(u, v, ρ, φ)`.
   ComplexPlot3D: {
     coordinates: ["x", "y", "r", "θ", "u", "v", "ρ", "φ"],

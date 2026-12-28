@@ -115,6 +115,10 @@ const HEIGHT_FIELD = {
 const CHART_LABELS = '["a", "b", "c"]';
 
 const PROBES: Readonly<Record<string, Probe>> = {
+  ComplexPlot: {
+    call: "ComplexPlot(z^3 - 1, (z, -2 - 2i, 2 + 2i))",
+    options: { ColorFunction: '"Turbo"', RegionFunction: "Abs(z) < 1" },
+  },
   Plot: {
     call: "Plot([Sin(x) + 2, Cos(x) + 2], (x, 0, 3))",
     options: {

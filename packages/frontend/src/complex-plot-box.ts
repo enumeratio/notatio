@@ -14,7 +14,7 @@ import { parseNumeric } from "./manipulate.ts";
 import { DEFAULT_PHASE_GRADIENT, type Gradient, rgbToHex } from "./palettes.ts";
 import { type ColorOptions, gradientOf } from "./plot-color.ts";
 import { hatchColor, maskColor, polarColor } from "./portrait-color.ts";
-import { gradientRamp } from "./portrait-cpu.ts";
+import { gradientRamp, outsideAtValue, outsideBeforeValue, type PortraitRegion } from "./portrait-cpu.ts";
 import { Uncertain } from "./uncertain.ts";
 
 /** A portrait's view (`extent` is the plane's height, its width the same for a square frame) and how it is drawn. */
@@ -23,6 +23,8 @@ export interface ComplexPlotBoxOptions extends ColorOptions, Partial<ComplexPlot
   readonly resolution?: number;
   /** A title centered above the frame (`PlotLabel`). */
   readonly title?: string;
+  /** A `RegionFunction`: cells outside it are clear. */
+  readonly region?: PortraitRegion;
 }
 
 const DEFAULT_VIEW: ComplexPlotView = { center: [0, 0], extent: 2.4, mask: 0 };
@@ -113,8 +115,9 @@ const definedOnly = <T extends object>(o: T): Partial<T> =>
 
 /**
  * `f` evaluated over the plane as a `GraphicsBox`: one raster cell per sample, at the cell's center,
- * rows from the least imaginary part up. A sample that throws is clear, except one the kernel declines
- * for lost digits (`Uncertain`), which is hatched as the shader hatches it. A pure function of its inputs.
+ * rows from the least imaginary part up. A cell outside `options.region` is clear. A sample that throws is
+ * clear, except one the kernel declines for lost digits (`Uncertain`), which is hatched as the shader hatches
+ * it. A pure function of its inputs.
  */
 export function complexPlotBox(f: ComplexFunction, options: ComplexPlotBoxOptions = {}): Box {
   const view = { ...DEFAULT_VIEW, ...definedOnly(options) };
@@ -128,7 +131,9 @@ export function complexPlotBox(f: ComplexFunction, options: ComplexPlotBoxOption
       const y = y0 + ((y1 - y0) * (j + 0.5)) / n;
       if (view.mask > 0 && x * x + y * y >= view.mask * view.mask) return maskCell(x, y);
       try {
-        return portraitColor(f([x, y]), gradient);
+        if (outsideBeforeValue(options.region, [x, y])) return "";
+        const value = f([x, y]);
+        return outsideAtValue(options.region, [x, y], value) ? "" : portraitColor(value, gradient);
       } catch (error) {
         return error instanceof Uncertain ? hatchCell(i, j) : "";
       }

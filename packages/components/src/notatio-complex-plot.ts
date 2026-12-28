@@ -6,10 +6,14 @@ import type { ComplexFunction } from "@notatio/frontend";
 import {
   ComplexPlotRenderer,
   type ComplexPlotView,
+  type ComplexRegion,
+  complexRegionOf,
   getGpu,
   gradientOf,
   gradientRamp,
   parseNumeric,
+  type PortraitRegion,
+  regionGLSL,
   renderPortrait,
   WHEEL_HINT,
   wheelZooms,
@@ -50,6 +54,11 @@ import {
  * own color mapping: coarse first, then refined, at one pixel per CSS pixel. A point the evaluator declines
  * is hatched, as on the GPU. A render that runs past its time budget stops refining and says so.
  * `gpu="false"` forces the CPU.
+ *
+ * `RegionFunction -> pred` (`region-function`, the predicate's margin) draws the portrait only where a predicate of
+ * the point and the value holds: `Abs(z) < 1`, `1 <= Abs(f) <= 2` with `f` the value, or a `Function` of the two.
+ * The shader masks by it; a predicate with no GPU lowering draws on the CPU, and one neither reads is said on the
+ * element (`data-option-issues`) and the portrait drawn whole.
  */
 export class NotatioComplexPlot extends LitElement {
   static properties = {
@@ -64,6 +73,12 @@ export class NotatioComplexPlot extends LitElement {
     extent: { type: Number },
     /** Dim everything outside this radius; 0 masks nothing. */
     mask: { type: Number },
+    /** A `RegionFunction`'s margin, in Epsil: the portrait is drawn where it is positive. */
+    regionFunction: { type: String, attribute: "region-function" },
+    /** The names a `Function`-valued `RegionFunction` gives the point and the value, comma-separated. */
+    regionFunctionVars: { type: String, attribute: "region-function-vars" },
+    /** What the lowering could not read of the options, a line each. */
+    optionIssues: { type: String, attribute: "option-issues" },
     /** The gradient the argument is colored with: `phase` (the hue wheel), `sinebow`, `turbo`, `viridis`, …. */
     gradient: { type: String },
     /** Run the gradient from its last color to its first. */
@@ -90,6 +105,9 @@ export class NotatioComplexPlot extends LitElement {
   declare center: string;
   declare extent: number;
   declare mask: number;
+  declare regionFunction: string;
+  declare regionFunctionVars: string;
+  declare optionIssues: string;
   declare gradient: string;
   declare reverse: boolean;
   declare height: number;
@@ -123,6 +141,7 @@ export class NotatioComplexPlot extends LitElement {
   #last = 0;
   #queued = false;
   #f: ComplexFunction | undefined;
+  #region: PortraitRegion | undefined;
   #ramp = gradientRamp(gradientOf({}, "phase"));
   /** A newer CPU render replaces the one running: it ends at its next yield. */
   #cpuRender = 0;
@@ -136,6 +155,9 @@ export class NotatioComplexPlot extends LitElement {
     this.center = "0,0";
     this.extent = 2.4;
     this.mask = 0;
+    this.regionFunction = "";
+    this.regionFunctionVars = "";
+    this.optionIssues = "";
     this.gradient = "phase";
     this.reverse = false;
     this.height = 460;
@@ -243,31 +265,43 @@ export class NotatioComplexPlot extends LitElement {
       return;
     }
     if (mine !== this.#compiling) return;
-    this.removeAttribute("data-option-issues");
+    const unread = this.optionIssues ? this.optionIssues.split("\n") : [];
+    let region = await this.#readRegion(unread);
+    if (mine !== this.#compiling) return;
     await this.#backend;
     if (mine !== this.#compiling) return;
     if (!this.#renderer) {
       await this.#show(true);
       if (mine !== this.#compiling) return;
     }
-    if (this.#renderer) {
-      const emitted = emitComplexGLSL(canonical as never, this.var);
-      if (emitted && this.#renderer.setExpression(emitted) !== "failed") {
-        this._status = "";
-        this._note = "";
-        if (this.#onCpu) {
-          this.#cpuRender++;
-          await this.#show(false);
-          if (mine !== this.#compiling) return;
-        }
-        this.#draw();
-        return;
+    const emitted = this.#renderer ? emitComplexGLSL(canonical as never, this.var) : undefined;
+    const onGpu = async (masked: ComplexRegion | undefined): Promise<boolean> => {
+      const mask = emitted && masked ? regionGLSL(masked, this.var, emitted.literals.length) : undefined;
+      if (!emitted || (masked && !mask) || this.#renderer?.setExpression(emitted, mask) === "failed") return false;
+      this.#reportIssues(unread);
+      this._status = "";
+      this._note = "";
+      if (this.#onCpu) {
+        this.#cpuRender++;
+        await this.#show(false);
+        if (mine !== this.#compiling) return true;
       }
-    }
+      this.#draw();
+      return true;
+    };
+    if (await onGpu(region)) return;
     // No GPU lowering (or no GPU): the CPU takes this expression, and the GPU canvas stays for the next.
-    const { complexFunction } = await import("@notatio/frontend");
+    const evaluator = await import("@notatio/frontend");
     if (mine !== this.#compiling) return;
-    const f = complexFunction(canonical, this.var);
+    const margin = region && evaluator.complexMargin(region, this.var);
+    if (region && !margin) {
+      // Neither path reads the region: said, and the portrait drawn whole, on the GPU where it lowers.
+      unread.push(`RegionFunction: no complex lowering for ${this.regionFunction}`);
+      region = undefined;
+      if (await onGpu(undefined)) return;
+    }
+    this.#reportIssues(unread);
+    const f = evaluator.complexFunction(canonical, this.var);
     if (!f) {
       // Neither path draws it: a status line, and no swap.
       this._status = `No complex lowering for: ${value}`;
@@ -276,12 +310,32 @@ export class NotatioComplexPlot extends LitElement {
       return;
     }
     this.#f = f;
+    this.#region = region && margin ? { margin, usesValue: region.usesValue } : undefined;
     this._status = "";
     if (!this.#onCpu) {
       await this.#show(true);
       if (mine !== this.#compiling) return;
     }
     this.#draw();
+  }
+
+  /** The `RegionFunction` as a region over the plot's variable; one that does not parse is added to `unread`. */
+  async #readRegion(unread: string[]): Promise<ComplexRegion | undefined> {
+    const text = this.regionFunction.trim();
+    if (!text) return undefined;
+    try {
+      const margin = bindWildcards(await canonicalOf(text), this.bindings);
+      return complexRegionOf(margin, this.var, this.regionFunctionVars.split(",").filter(Boolean));
+    } catch (error) {
+      unread.push(`RegionFunction: ${error instanceof Error ? error.message : String(error)}`);
+      return undefined;
+    }
+  }
+
+  /** What could not be read, on the element for a reader or a test to find. */
+  #reportIssues(issues: readonly string[]): void {
+    if (issues.length > 0) this.setAttribute("data-option-issues", issues.join("; "));
+    else this.removeAttribute("data-option-issues");
   }
 
   #resize(): void {
@@ -346,6 +400,7 @@ export class NotatioComplexPlot extends LitElement {
     const { step, complete } = await renderPortrait(
       {
         f,
+        region: this.#region,
         view: { center: [...this.#view.center], extent: this.#view.extent, mask: this.#view.mask },
         width,
         height,
@@ -366,7 +421,12 @@ export class NotatioComplexPlot extends LitElement {
   }
 
   protected override updated(changed: PropertyValues): void {
-    if (changed.has("value") || changed.has("var") || changed.has("bindings")) void this.#compile();
+    if (
+      ["value", "var", "bindings", "regionFunction", "regionFunctionVars", "optionIssues"].some((name) =>
+        changed.has(name),
+      )
+    )
+      void this.#compile();
     if (changed.has("gradient") || changed.has("reverse")) {
       this.#renderer?.setGradient(gradientOf(this, "phase"));
       this.#ramp = gradientRamp(gradientOf(this, "phase"));

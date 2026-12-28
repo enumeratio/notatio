@@ -134,7 +134,7 @@ test("the hatch alternates along the diagonals", () => {
 test("mask dims outside its radius and leaves the inside to the value", () => {
   const s = settings({ view: { center: [0, 0], extent: 2.4, mask: 1 } });
   const inside = portraitPixel(s, 10, 6); // near the origin
-  const outside = portraitPixel(s, 0, 0); // |z| > 1 at the corner
+  const outside = portraitPixel(s, 0, 0)!; // |z| > 1 at the corner
   expect(outside[0]).toBeLessThan(0.1);
   expect(outside).toEqual(maskColor((0.5 / 20 - 0.5) * 2.4 * (20 / 12), ((12 - 0.5) / 12 - 0.5) * 2.4));
   expect(inside).not.toEqual(maskColor(0, 0));
@@ -161,7 +161,7 @@ test("the progressive render ends with every pixel the one-pass render gives", a
     [20, 3],
   ] as const) {
     const o = (y * 37 + x) * 4;
-    const want = portraitPixel(s, x, y).map((v) => Math.round(v * 255));
+    const want = portraitPixel(s, x, y)!.map((v) => Math.round(v * 255));
     expect([...rgba.subarray(o, o + 4)]).toEqual([...want, 255]);
   }
 });

@@ -37,6 +37,14 @@ export interface ComplexGLSL {
 /** Max literal slots; a portrait with more than this many constants is rejected. */
 export const MAX_SLOTS = 16;
 
+/** What an expression is emitted beside, when it shares a shader with another. */
+export interface ComplexGLSLOptions {
+  /** Names besides `variable` that are `vec2`s in scope, emitted as themselves. */
+  readonly names?: readonly string[];
+  /** The first literal slot this expression takes: the slots before it are another expression's. */
+  readonly firstSlot?: number;
+}
+
 const asArray = (j: Json): Json[] | undefined => (Array.isArray(j) ? j : undefined);
 
 /** A MathJSON symbol name, whatever encoding it arrived in. */
@@ -173,16 +181,20 @@ class Emitter {
   // A plain field rather than a constructor parameter property: those are not
   // strip-only TypeScript, so they break `node script.ts` for the analysis scripts.
   private readonly variable: string;
+  private readonly names: readonly string[];
+  private readonly firstSlot: number;
   private readonly shapeParts: string[] = [];
 
-  constructor(variable: string) {
+  constructor(variable: string, options: ComplexGLSLOptions = {}) {
     this.variable = variable;
+    this.names = options.names ?? [];
+    this.firstSlot = options.firstSlot ?? 0;
   }
 
   /** Record a literal and return the GLSL that reads its slot. */
   private slot(re: number, im: number): string {
-    if (this.literals.length >= MAX_SLOTS) throw new Error("too many literals");
-    const i = this.literals.length;
+    const i = this.firstSlot + this.literals.length;
+    if (i >= MAX_SLOTS) throw new Error("too many literals");
     this.literals.push([re, im]);
     return `prm.p[${i}].xy`;
   }
@@ -203,6 +215,10 @@ class Emitter {
       if (sym === this.variable) {
         this.shapeParts.push("$");
         return this.variable;
+      }
+      if (this.names.includes(sym)) {
+        this.shapeParts.push(`$${sym}`);
+        return sym;
       }
       const k = CONSTANTS[sym];
       if (k) {
@@ -305,9 +321,10 @@ class Emitter {
  * Compile `json` to a complex-valued GLSL expression over `variable`, or `undefined`
  * if it uses anything the emitter has no complex lowering for (an unbound symbol, an
  * unsupported head, too many literals) — callers fall back to the CPU sampler.
+ * `literals` are this expression's own, the first of them in slot `options.firstSlot`.
  */
-export function emitComplexGLSL(json: Json, variable = "z"): ComplexGLSL | undefined {
-  const emitter = new Emitter(variable);
+export function emitComplexGLSL(json: Json, variable = "z", options: ComplexGLSLOptions = {}): ComplexGLSL | undefined {
+  const emitter = new Emitter(variable, options);
   try {
     const code = emitter.emit(json);
     return {
