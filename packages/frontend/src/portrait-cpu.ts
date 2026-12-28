@@ -1,4 +1,4 @@
-import type { Complex, ComplexFunction } from "./complex-eval.ts";
+import type { Complex, ComplexFunction, ComplexMargin } from "./complex-eval.ts";
 import { type ComplexPlotView, gradientUniform, MAX_STOPS } from "./complex-plot.ts";
 import type { Gradient } from "./palettes.ts";
 import { hatchColor, maskColor, polarColor, type Rgb, uniformRampColor } from "./portrait-color.ts";
@@ -22,8 +22,26 @@ export const BUDGET_MS = 6000;
 /** Points evaluated between clock reads. */
 const CLOCK_EVERY = 16;
 
+/** A `RegionFunction` as the CPU reads it: nothing is drawn where `margin` is not positive (zero and NaN are outside). */
+export interface PortraitRegion {
+  readonly margin: ComplexMargin;
+  /** Whether the margin reads the value: where it does not, a point outside is never evaluated. */
+  readonly usesValue: boolean;
+}
+
+const NO_VALUE: Complex = [Number.NaN, Number.NaN];
+
+/** Whether `z` is outside a region that reads the point alone. */
+export const outsideBeforeValue = (region: PortraitRegion | undefined, z: Complex): boolean =>
+  region !== undefined && !region.usesValue && !(region.margin(z, NO_VALUE) > 0);
+
+/** Whether `z`, where the plot's value is `w`, is outside a region that reads the value. */
+export const outsideAtValue = (region: PortraitRegion | undefined, z: Complex, w: Complex): boolean =>
+  region !== undefined && region.usesValue && !(region.margin(z, w) > 0);
+
 export interface PortraitSettings {
   f: ComplexFunction;
+  region?: PortraitRegion;
   view: ComplexPlotView;
   width: number;
   height: number;
@@ -44,8 +62,11 @@ export function gradientRamp(g: Gradient): (t: number) => Rgb {
 
 const ramps = new WeakMap<Gradient, (t: number) => Rgb>();
 
-/** The pixel at column `x`, row `y` (top row first), as RGB in [0, 1]; the plane point it samples is its center's. */
-export function portraitPixel(s: PortraitSettings, x: number, y: number): Rgb {
+/**
+ * The pixel at column `x`, row `y` (top row first), as RGB in [0, 1]; the plane point it samples is its center's.
+ * Undefined outside the settings' region, where nothing is drawn.
+ */
+export function portraitPixel(s: PortraitSettings, x: number, y: number): Rgb | undefined {
   const { view, width, height } = s;
   const asp = width / height;
   const u = (x + 0.5) / width;
@@ -56,13 +77,15 @@ export function portraitPixel(s: PortraitSettings, x: number, y: number): Rgb {
   if (view.mask > 0 && re * re + im * im >= view.mask * view.mask) return maskColor(re, im);
   let w: Complex;
   try {
+    if (outsideBeforeValue(s.region, [re, im])) return undefined;
     w = s.f([re, im]);
+    // NaN is a value the evaluator has no answer for; an infinity is a pole and drawn as one.
+    if (Number.isNaN(w[0]) || Number.isNaN(w[1])) return hatchColor(x + 0.5, height - y - 0.5);
+    if (outsideAtValue(s.region, [re, im], w)) return undefined;
   } catch (error) {
     if (error instanceof Uncertain) return hatchColor(x + 0.5, height - y - 0.5);
     throw error;
   }
-  // NaN is a value the evaluator has no answer for; an infinity is a pole and drawn as one.
-  if (Number.isNaN(w[0]) || Number.isNaN(w[1])) return hatchColor(x + 0.5, height - y - 0.5);
   return polarColor(Math.atan2(w[1], w[0]), Math.log(Math.hypot(w[0], w[1])), s.ramp);
 }
 
@@ -107,15 +130,15 @@ export async function renderPortrait(
       for (let x = 0; x < width; x += step) {
         // Pass `done` drew every pixel on its lattice, and this pass's block origin is on it.
         if (step < FIRST_STEP && x % done === 0 && y % done === 0) continue;
-        const [r, g, b] = portraitPixel(s, x, y);
-        const [R, G, B] = [byte(r), byte(g), byte(b)];
+        const pixel = portraitPixel(s, x, y);
+        const [R, G, B, A] = pixel === undefined ? [0, 0, 0, 0] : [...pixel.map(byte), 255];
         for (let j = y; j < Math.min(y + step, height); j++) {
           for (let i = x; i < Math.min(x + step, width); i++) {
             const o = (j * width + i) * 4;
-            rgba[o] = R;
-            rgba[o + 1] = G;
-            rgba[o + 2] = B;
-            rgba[o + 3] = 255;
+            rgba[o] = R!;
+            rgba[o + 1] = G!;
+            rgba[o + 2] = B!;
+            rgba[o + 3] = A!;
           }
         }
         // The clock is read every few points: a point can cost milliseconds, but a cheap one is a microsecond.

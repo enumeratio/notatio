@@ -51,7 +51,9 @@ import {
 import { type Primitive, primitivesOf } from "../src/primitives.ts";
 import { parseExpression } from "@notatio/formats/expression";
 import { FIGURE_NOTATION } from "../src/show-box.ts";
-import { complexFunction } from "../src/complex-eval.ts";
+import { complexFunction, complexMargin } from "../src/complex-eval.ts";
+import { complexRegionOf } from "../src/complex-region.ts";
+import type { PortraitRegion } from "../src/portrait-cpu.ts";
 import { COMPLEX_PART_HEADS, complexContourBoxOf, complexPartSeries } from "../src/complex-parts.ts";
 import { complexPlotBox, complexPlotOptionsOf } from "../src/complex-plot-box.ts";
 import { complexPlotSettingsOf, graphics3dSettingsOf, planeShowOf, plotSettingsOf } from "../src/symbols.ts";
@@ -134,9 +136,28 @@ export function sampledSurface(ce: ComputeEngine, held: readonly unknown[]): Box
 /** A portrait, evaluated pixel by pixel on the CPU: the raster the page's shader would paint. */
 function sampledPortrait(ce: ComputeEngine, held: readonly unknown[]): Box {
   const settings = complexPlotSettingsOf(held as never)!;
-  const f = complexFunction(ce.box(held[1] as never).json, settings["var"] || "z");
+  const variable = settings["var"] || "z";
+  const f = complexFunction(ce.box(held[1] as never).json, variable);
   if (f === undefined) throw new Error(`no CPU evaluation of ${JSON.stringify(held[1])}`);
-  return complexPlotBox(f, complexPlotOptionsOf(settings));
+  return complexPlotBox(f, { ...complexPlotOptionsOf(settings), region: portraitRegionOf(ce, settings, variable) });
+}
+
+/** A portrait's `RegionFunction`, its margin canonical as the page's kernel makes it. */
+function portraitRegionOf(
+  ce: ComputeEngine,
+  settings: Readonly<Record<string, string>>,
+  variable: string,
+): PortraitRegion | undefined {
+  const text = settings["region-function"];
+  if (text === undefined) return undefined;
+  const region = complexRegionOf(
+    ce.box(parseExpression(text, { ce }).json as never).json,
+    variable,
+    (settings["region-function-vars"] ?? "").split(",").filter(Boolean),
+  );
+  const margin = complexMargin(region, variable);
+  if (margin === undefined) throw new Error(`no CPU evaluation of the region ${text}`);
+  return { margin, usesValue: region.usesValue };
 }
 
 /** A complex surface, evaluated on the CPU grid: |f| for heights, arg f for the faces' hues. */

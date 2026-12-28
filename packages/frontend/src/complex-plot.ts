@@ -11,6 +11,7 @@ import {
   rgbToOklab,
   sampleGradient,
 } from "./palettes.ts";
+import { PORTRAIT_VALUE, type RegionGLSL } from "./complex-region.ts";
 import { glslFloat as f, PORTRAIT as P } from "./portrait-color.ts";
 
 // WebGL2 domain-coloring of a complex-valued expression: one fragment-shader
@@ -87,7 +88,7 @@ void main() {
   }
   uncertain = 0.0;
   dfOne = prm.one;
-  vec3 polar = VALUE;
+VALUE
   // A value whose digits the kernel cannot vouch for is hatched, not colored: noise there reads as structure.
   if (uncertain > 0.5) {
     fragColor = vec4(vec3(${f(P.hatchGround)} + ${f(P.hatchStripe)} * step(0.5, fract((frag.x + frag.y) / ${f(P.hatchPeriod)}))), 1.0);
@@ -106,9 +107,37 @@ void main() {
 }
 `;
 
-/** The complete domain-coloring fragment shader for a complex-valued GLSL expression `code`. */
-export const portraitShader = (code: string, df64: Df64Mode = "plain"): string =>
-  GLSL_HEADER + withDf64(withGLSL(HOST.replace("VALUE", `clogPolar(${code})`)), df64);
+/**
+ * The lines that leave the value's `polar` form. With a `RegionFunction`, nothing is drawn where its margin is
+ * not positive: zero is outside, and so is a point where a gap is NaN. A region of the point alone is decided
+ * before the value is evaluated; one that reads the value waits for it, and leaves a value the kernel cannot
+ * vouch for to its hatch.
+ */
+function valueLines(code: string, region: RegionGLSL | undefined): string {
+  if (region === undefined) return `  vec3 polar = clogPolar(${code});`;
+  const gaps = region.gaps.map((gap, k) => `  float regionGap${k} = ${gap};`);
+  const outside = [`!(${region.code} > 0.0)`, ...region.gaps.map((_, k) => `regionGap${k} != regionGap${k}`)];
+  const cut = `{ fragColor = vec4(0.0); return; }`;
+  return (
+    region.usesValue
+      ? [
+          `  vec2 ${PORTRAIT_VALUE} = ${code};`,
+          `  if (uncertain < 0.5) {`,
+          ...gaps.map((line) => `  ${line}`),
+          `    if (${outside.join(" || ")}) ${cut}`,
+          `  }`,
+          `  vec3 polar = clogPolar(${PORTRAIT_VALUE});`,
+        ]
+      : [...gaps, `  if (${outside.join(" || ")}) ${cut}`, `  vec3 polar = clogPolar(${code});`]
+  ).join("\n");
+}
+
+/**
+ * The complete domain-coloring fragment shader for a complex-valued GLSL expression `code`, drawn only inside
+ * `region` where there is one.
+ */
+export const portraitShader = (code: string, df64: Df64Mode = "plain", region?: RegionGLSL): string =>
+  GLSL_HEADER + withDf64(withGLSL(HOST.replace("VALUE", () => valueLines(code, region))), df64);
 
 /** Bytes before the literal slots: center, res, extent, mask, pad. */
 const SLOTS_OFFSET = 32;
@@ -185,7 +214,8 @@ export class ComplexPlotRenderer {
   /** A renderer on `canvas`, or null where it can't make a WebGL2 context with float targets. */
   static create(gpu: Gpu, canvas: HTMLCanvasElement): ComplexPlotRenderer | null {
     // preserveDrawingBuffer: the frame stays readable (a screenshot, a test) after it is composited.
-    const gl = createContext(canvas, { alpha: false, preserveDrawingBuffer: true });
+    // alpha: outside a `RegionFunction` nothing is drawn, and the stage shows through.
+    const gl = createContext(canvas, { alpha: true, preserveDrawingBuffer: true });
     return gl ? new ComplexPlotRenderer(gl, gpu.df64) : null;
   }
 
@@ -199,19 +229,21 @@ export class ComplexPlotRenderer {
   /**
    * Point the renderer at an emitted expression. Returns "rebuilt" when the shape
    * changed and a program had to be compiled, "slots" when only the literals moved
-   * (the cheap path a slider takes), or "failed" if the shader would not compile.
+   * (the cheap path a slider takes), or "failed" if the shader would not compile. `region` is the
+   * `RegionFunction`'s margin, its literals in the slots after the expression's.
    */
-  setExpression(e: ComplexGLSL): "rebuilt" | "slots" | "failed" {
-    this.#literals = e.literals;
-    const cached = this.#programs.get(e.shape);
+  setExpression(e: ComplexGLSL, region?: RegionGLSL): "rebuilt" | "slots" | "failed" {
+    this.#literals = region === undefined ? e.literals : [...e.literals, ...region.literals];
+    const shape = region === undefined ? e.shape : `${e.shape}|${region.shape}`;
+    const cached = this.#programs.get(shape);
     if (cached) {
       const rebuilt = cached !== this.#program;
       this.#program = cached;
       return rebuilt ? "rebuilt" : "slots";
     }
-    const program = compileProgram(this.#gl, portraitShader(e.code, this.#df64));
+    const program = compileProgram(this.#gl, portraitShader(e.code, this.#df64, region));
     if (!program) return "failed";
-    this.#programs.set(e.shape, program);
+    this.#programs.set(shape, program);
     this.#program = program;
     return "rebuilt";
   }

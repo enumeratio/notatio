@@ -22,6 +22,19 @@ const canon = (expr: unknown): Json => ce.box(expr as Parameters<typeof ce.box>[
 
 const emit = (expr: unknown) => emitComplexGLSL(canon(expr));
 
+test("an expression beside another reads its names, and takes the slots after the other's", () => {
+  const json = canon(["Subtract", ["Abs", "w"], ["Multiply", 2, ["Abs", "z"]]]);
+  expect(emitComplexGLSL(json)).toBeUndefined();
+  const beside = emitComplexGLSL(json, "z", { names: ["w"], firstSlot: 3 });
+  expect(beside?.code).toContain("cabs(w)");
+  expect(beside?.code).toContain("prm.p[3].xy");
+  expect(beside?.literals).toHaveLength(1);
+  expect(beside?.shape).not.toBe(
+    emitComplexGLSL(canon(["Subtract", ["Abs", "z"], ["Multiply", 2, ["Abs", "z"]]]))?.shape,
+  );
+  expect(emitComplexGLSL(json, "z", { names: ["w"], firstSlot: MAX_SLOTS })).toBeUndefined();
+});
+
 test("the variable passes through and literals become uniform slots", () => {
   const r = emit(["PolyLog", 2.5, "z"]);
   expect(r?.code).toBe("polyLog(prm.p[0].xy, z)");

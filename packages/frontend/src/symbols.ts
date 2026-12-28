@@ -106,6 +106,8 @@ export interface VisualSymbol {
   >;
   /** The head reads only the `options` it names: another name is reported, not read as its kebab-cased attribute. */
   readonly closed?: true;
+  /** Its element is told what the options left unread (`OPTION_ISSUES`, a line each), having no expression to read them from. */
+  readonly carriesIssues?: true;
   /** For a control: the shape of what it binds, which is how `reduce` reads it statically. */
   readonly control?: ControlKind;
 }
@@ -700,6 +702,20 @@ const regionFunction = (value: Json, head = "ContourPlot"): Record<string, strin
   const region = regionMarginOf(head, plainJson(value as never));
   // A third parameter is the field's value, which a region is not sampled over.
   if (region === undefined || region.params.length > 2) return { ...unreadRegion(value), declined: "RegionFunction" };
+  return {
+    "region-function": epsil(region.margin as Json),
+    ...(region.params.length > 0 && { "region-function-vars": region.params.join(",") }),
+  };
+};
+
+/**
+ * A portrait's `RegionFunction -> pred`: drawn only where the predicate of the point and the value holds
+ * (`complex-region.ts`). An expression over the plot's variable and `f`, or a `Function` of the two; a
+ * predicate with no margin is reported, and the portrait drawn whole.
+ */
+const complexRegionFunction = (value: Json): Record<string, string> => {
+  const region = regionMarginOf("ComplexPlot", plainJson(value as never));
+  if (region === undefined) return unreadRegion(value);
   return {
     "region-function": epsil(region.margin as Json),
     ...(region.params.length > 0 && { "region-function-vars": region.params.join(",") }),
@@ -2268,7 +2284,7 @@ export function optionIssuesOf(expr: Json): string[] {
   const show = planeShowOf(expr);
   const all = show
     ? [...show.layers.map((layer) => layer.settings), show.frame]
-    : [plotSettingsOf(expr) ?? graphics3dSettingsOf(expr)];
+    : [plotSettingsOf(expr) ?? graphics3dSettingsOf(expr) ?? complexPlotSettingsOf(expr)];
   return all.flatMap((settings) => settings?.[OPTION_ISSUES]?.split("\n") ?? []);
 }
 
@@ -2407,14 +2423,15 @@ const COMPLEX_PLOT_SYMBOL: VisualSymbol = {
     }
     return out;
   },
-  options: { ColorFunction: colorFunction },
+  options: { ColorFunction: colorFunction, RegionFunction: complexRegionFunction },
+  carriesIssues: true,
 };
 
-/** A portrait's settings: the attributes its element reads (`value`, `var`, `extent`, `center`, `mask`, `gradient`), or undefined for another head. */
+/** A portrait's settings: the attributes its element reads (`value`, `var`, `extent`, `center`, `mask`, `gradient`, `region-function`), or undefined for another head. */
 export function complexPlotSettingsOf(expr: Json): Record<string, string> | undefined {
   if (headOf(expr) !== COMPLEX_PLOT_SYMBOL.head) return undefined;
   const { ops, options } = optionsOf(expr);
-  return { ...COMPLEX_PLOT_SYMBOL.attributes(ops), ...lowerOptions(COMPLEX_PLOT_SYMBOL, options).attributes };
+  return { ...COMPLEX_PLOT_SYMBOL.attributes(ops), ...settingsOf(lowerOptions(COMPLEX_PLOT_SYMBOL, options)) };
 }
 
 /** A plot head as a visual symbol: the whole expression, options and all, in the element's `value`. */
@@ -2953,7 +2970,12 @@ function render(expr: Json, inScope: boolean): Rendering | undefined {
   const { ops, options } = optionsOf(expr);
   const { lowerable, held } = splitHeldOptions(symbol, options);
   const lowered = lowerOptions(symbol, lowerable);
-  const attributes = { ...symbol.fixed, ...symbol.attributes([...ops, ...held]), ...lowered.attributes };
+  const attributes = {
+    ...symbol.fixed,
+    ...symbol.attributes([...ops, ...held]),
+    ...lowered.attributes,
+    ...(symbol.carriesIssues && lowered.issues.length > 0 && { [OPTION_ISSUES]: lowered.issues.join("\n") }),
+  };
   const children = [
     ...(symbol.children?.(ops).map(
       (c) =>

@@ -11,3 +11,4 @@ sqrt-branch	ComplexPlot[Sqrt[z], List[z, Subtract[-2, Times[2, I]], Plus[2, Time
 log-branch	ComplexPlot[Log[10, z], List[z, Subtract[-3, Times[3, I]], Plus[3, Times[3, I]]]]
 essential-singularity	ComplexPlot[Exp[Divide[1, z]], List[z, Subtract[-1, I], Plus[1, I]]]
 color-function	ComplexPlot[Subtract[Power[z, 3], 1], List[z, Subtract[-2, Times[2, I]], Plus[2, Times[2, I]]], Rule[ColorFunction, "Turbo"]]
+region-function	ComplexPlot[Subtract[Power[z, 3], 1], List[z, Subtract[-2, Times[2, I]], Plus[2, Times[2, I]]], Rule[RegionFunction, Less[Abs[z], 1]]]
