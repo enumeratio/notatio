@@ -308,15 +308,129 @@ test("a self-loop's ring stays inside the frame in a layered or spring layout", 
 test("TreeGraph draws a list of edges or a Graph as the tree hung from its root", () => {
   const nested = lowered('TreeGraph({"label": "1", "children": [{"label": "2"}, {"label": "3"}]})').box;
   for (const text of [
-    "TreeGraph([1 -> 2, 1 -> 3])",
-    "TreeGraph([DirectedEdge(1, 2), UndirectedEdge(1, 3)])",
-    "TreeGraph(Graph([1 -> 2, 1 -> 3]))",
+    "TreeGraph([UndirectedEdge(1, 2), UndirectedEdge(1, 3)])",
+    "TreeGraph(Graph([1 -> 2, 1 -> 3], DirectedEdges -> False))",
   ]) {
     const { box, issues } = lowered(text);
     expect(issues).toEqual([]);
     expect(box).toEqual(nested);
   }
+  for (const text of ["TreeGraph([1 -> 2, 1 -> 3])", "TreeGraph(Graph([1 -> 2, 1 -> 3]))"]) {
+    const { box, issues } = lowered(text);
+    expect(issues).toEqual([]);
+    expect(centers(box)).toEqual(centers(nested));
+    expect(labels(box)).toEqual(labels(nested));
+  }
   expect(labels(lowered("TreeGraph([2 -> 1, 3 -> 1, 1 -> 4])").box)).toEqual(["1", "2", "3", "4"]);
+});
+
+const edgePoints = (box: Box, mark: "ArrowBox" | "LineBox"): [number, number][][] =>
+  plotItems(box as BoxNode)
+    .filter((i) => i.prim[0] === mark && i.role === "Edge")
+    .map((i) => (optionsOfBox(i.prim) as { Points: [number, number][] }).Points);
+
+test("TreeGraph draws a directed edge as an arrow the way it is written, an undirected one as a line", () => {
+  const { box } = lowered("TreeGraph([DirectedEdge(1, 2), UndirectedEdge(1, 3), DirectedEdge(4, 3)])");
+  const [one, two, three, four] = centers(box) as [number, number][];
+  expect(edgePoints(box, "LineBox")).toEqual([[one, three]]);
+  const arrows = edgePoints(box, "ArrowBox");
+  expect(arrows).toHaveLength(2);
+  // An arrow runs between the rims of its two disks (radius 9), its last point at the head.
+  const along = ([from, to]: [number, number][], a: [number, number], b: [number, number]): void => {
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    for (const [end, center] of [
+      [from, a],
+      [to, b],
+    ] as const)
+      expect(Math.hypot(end[0] - center[0], end[1] - center[1])).toBeCloseTo(9, 9);
+    expect(Math.hypot(to![0] - from![0], to![1] - from![1])).toBeCloseTo(length - 18, 9);
+  };
+  along(arrows[0]!, one!, two!);
+  // 4 -> 3 is written toward the root: the head is on 3, the upper of the two.
+  along(arrows[1]!, four!, three!);
+  expect(four![1]).toBeLessThan(three![1]);
+});
+
+// ---------------------------------------------------------------------------
+// "RootVertex"
+// ---------------------------------------------------------------------------
+
+test("a root vertex is the root of its own part, and the other parts keep theirs", () => {
+  const edges: Edges = [
+    ["a", "b"],
+    ["b", "c"],
+    ["x", "y"],
+  ];
+  const layers = breadthFirstLayers(idsOf(edges), edges, "c");
+  expect(layers.roots).toEqual(["c", "x"]);
+  expect(Object.fromEntries(layers.depth)).toEqual({ a: 2, b: 1, c: 0, x: 0, y: 1 });
+  // The path a - b - c hung from its middle: b on top, its neighbors a column apart below it.
+  const path = edges.slice(0, 2);
+  expect(points(layeredPlacement(idsOf(path), path, "b"))).toEqual({ a: [0, 54], b: [23, 0], c: [46, 54] });
+  // The binary tree from a: a's neighbors r, c, d in the order the edges name them, r's subtree first.
+  const rooted = layeredPlacement(idsOf(binary), binary, "a");
+  expect(["r", "c", "d"].map((id) => rooted.at.get(id))).toEqual([
+    { x: 23, y: 54 },
+    { x: 92, y: 54 },
+    { x: 138, y: 54 },
+  ]);
+  expect(rooted.at.get("a")).toEqual({ x: (23 + 92 + 138) / 3, y: 0 });
+  expect(layeredPlacement(idsOf(binary), binary, "nowhere")).toEqual(layeredPlacement(idsOf(binary), binary));
+});
+
+test('GraphLayout -> ["LayeredEmbedding", "RootVertex" -> v] hangs the layers from v', () => {
+  const rules = "[1 -> 2, 2 -> 3, 3 -> 1, 3 -> 4]";
+  const rooted = lowered(`GraphPlot(${rules}, GraphLayout -> ["LayeredEmbedding", "RootVertex" -> 4])`);
+  expect(rooted.issues).toEqual([]);
+  // 4 on top, 3 below it, then 2 and 1 side by side: the box is y-up.
+  expect(centers(rooted.box)).toEqual([
+    [72, 26],
+    [26, 26],
+    [49, 80],
+    [49, 134],
+  ]);
+  const bare = lowered(`GraphPlot(${rules}, GraphLayout -> ["LayeredEmbedding"])`);
+  expect(bare.issues).toEqual([]);
+  expect(bare.box).toEqual(lowered(`GraphPlot(${rules}, GraphLayout -> "LayeredEmbedding")`).box);
+
+  const tree = lowered('TreeGraph([1 -> 2, 1 -> 3], GraphLayout -> ["LayeredEmbedding", "RootVertex" -> 2])');
+  expect(tree.issues).toEqual([]);
+  expect(labels(tree.box)).toEqual(["2", "1", "3"]);
+  const [two, one] = centers(tree.box) as [number, number][];
+  // 1 -> 2 now points up, into the root.
+  expect(edgePoints(tree.box, "ArrowBox")[0]!.at(-1)![1]).toBeGreaterThan(one![1]);
+  expect(two![1]).toBeGreaterThan(one![1]);
+});
+
+test("a root that is no vertex, or a sub-option that is not read, is said and the figure drawn without it", () => {
+  const rules = "[1 -> 2, 2 -> 3, 3 -> 1, 3 -> 4]";
+  const layered = lowered(`GraphPlot(${rules}, GraphLayout -> "LayeredEmbedding")`).box;
+  const missing = lowered(`GraphPlot(${rules}, GraphLayout -> ["LayeredEmbedding", "RootVertex" -> 9])`);
+  expect(missing.issues).toEqual(["GraphPlot: RootVertex -> 9 is not a vertex"]);
+  expect(missing.box).toEqual(layered);
+  for (const layout of [
+    '["LayeredEmbedding", "Orientation" -> Left]',
+    '["LayeredEmbedding", "RootVertex" -> 1, "RootVertex" -> 2]',
+  ]) {
+    const unread = lowered(`GraphPlot(${rules}, GraphLayout -> ${layout})`);
+    expect(unread.issues, layout).toHaveLength(1);
+    expect(unread.box, layout).toEqual(layered);
+  }
+  const spring = lowered(`GraphPlot(${rules}, GraphLayout -> ["SpringElectricalEmbedding", "RootVertex" -> 1])`);
+  expect(spring.issues).toHaveLength(1);
+  expect(spring.box).toEqual(lowered(`GraphPlot(${rules}, GraphLayout -> "SpringElectricalEmbedding")`).box);
+
+  const plain = lowered("TreeGraph([1 -> 2, 1 -> 3])").box;
+  for (const layout of ['["LayeredEmbedding", "RootVertex" -> 9]', '"CircularEmbedding"']) {
+    const tree = lowered(`TreeGraph([1 -> 2, 1 -> 3], GraphLayout -> ${layout})`);
+    expect(tree.issues, layout).toHaveLength(1);
+    expect(tree.box, layout).toEqual(plain);
+  }
+  expect(lowered('TreeGraph([1 -> 2, 1 -> 3], GraphLayout -> "LayeredEmbedding")')).toEqual({ box: plain, issues: [] });
+  const nested = 'TreeGraph({"label": "1", "children": [{"label": "2"}]}';
+  const dictionary = lowered(`${nested}, GraphLayout -> ["LayeredEmbedding", "RootVertex" -> 2])`);
+  expect(dictionary.issues).toHaveLength(1);
+  expect(dictionary.box).toEqual(lowered(`${nested})`).box);
 });
 
 test("what is no tree is said, in the frame and as an issue", () => {

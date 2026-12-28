@@ -97,12 +97,17 @@ export interface Layering {
   readonly roots: readonly string[];
 }
 
-/** Breadth-first layers, edges read as undirected: a vertex's depth is its distance from the root. */
-export function breadthFirstLayers(ids: readonly string[], edges: Edges): Layering {
+/**
+ * Breadth-first layers, edges read as undirected: a vertex's depth is its distance from the root.
+ * `root` (`"RootVertex"`) is the root of the component it is in; the others keep their own.
+ */
+export function breadthFirstLayers(ids: readonly string[], edges: Edges, root?: string): Layering {
   const near = neighborsOf(ids, edges);
   const depth = new Map<string, number>();
   const parent = new Map<string, string>();
-  const roots = componentsOf(ids, near).map((part) => rootOf(part, near, edges));
+  const roots = componentsOf(ids, near).map((part) =>
+    root !== undefined && part.includes(root) ? root : rootOf(part, near, edges),
+  );
   for (const root of roots) {
     depth.set(root, 0);
     const queue = [root];
@@ -163,8 +168,8 @@ function placementOf(points: ReadonlyMap<string, { x: number; y: number }>): Pla
  * left to right and a parent sits at the mean of its children, so two vertices of a layer are at
  * least a column apart; an edge off the tree joins vertices already placed.
  */
-export function layeredPlacement(ids: readonly string[], edges: Edges): Placement {
-  const { depth, parent, roots } = breadthFirstLayers(ids, edges);
+export function layeredPlacement(ids: readonly string[], edges: Edges, root?: string): Placement {
+  const { depth, parent, roots } = breadthFirstLayers(ids, edges, root);
   const children = new Map<string, string[]>(ids.map((id) => [id, []]));
   for (const [child, above] of parent) children.get(above)!.push(child);
   const column = new Map<string, number>();

@@ -22,8 +22,8 @@ import {
 } from "@notatio/boxes";
 import { optionsOf, withOptions } from "@notatio/formats";
 import { flattenShow } from "./frame-json.ts";
-import { treeOfGraph } from "./graph.ts";
-import { type GraphReading, readGraph } from "./graph-input.ts";
+import { collectNodes, graphOf, treeOfGraph } from "./graph.ts";
+import { type GraphReading, isRule, readGraph, vertexOf } from "./graph-input.ts";
 import { GRAPH_LAYOUTS } from "./graph-layout.ts";
 import { describeDiagnostic, parseExpression, serializeExpression } from "@notatio/formats/expression";
 import { FRAME_HEIGHT, figureLayerOf, VALUE_FRAMES } from "./figure-frames.ts";
@@ -388,19 +388,48 @@ const directedOption =
     return isOff(value) ? {} : unread(name, value, "read are True and False");
   };
 
-/** `GraphLayout -> "LayeredEmbedding"`: where the vertices go; `Automatic` layers a tree and puts any other graph on a circle. */
+/** The setting that carries `"RootVertex"`: a vertex's name. */
+const ROOT_VERTEX = "root-vertex";
+
+/** The vertex a layout's sub-options root it at: the `v` of a lone `"RootVertex" -> v`. */
+const rootVertexOf = (subOptions: readonly Json[]): string | undefined => {
+  const [key, vertex, ...rest] = subOptions.length === 1 && isRule(subOptions[0]) ? opsOf(subOptions[0]!) : [];
+  const named = key !== undefined && (strOf(key) ?? symOf(key)) === "RootVertex";
+  return named && vertex !== undefined && rest.length === 0 ? vertexOf(vertex) : undefined;
+};
+
+/**
+ * `GraphLayout -> "LayeredEmbedding"`: where the vertices go; `Automatic` layers a tree and puts
+ * any other graph on a circle. `["LayeredEmbedding", "RootVertex" -> v]` hangs the layers from `v`.
+ */
 const graphLayout = (value: Json): Record<string, string> => {
   if (symOf(value) === "Automatic") return {};
-  const layout = Object.entries(GRAPH_LAYOUTS).find(([name]) => name === strOf(value))?.[1];
-  return layout === undefined
-    ? unread(
-        "GraphLayout",
-        value,
-        `read are Automatic, ${Object.keys(GRAPH_LAYOUTS)
-          .map((n) => `"${n}"`)
-          .join(", ")}`,
-      )
-    : { "graph-layout": layout };
+  const [named, ...subOptions] = headOf(value) === "List" ? opsOf(value) : [value];
+  const layout = Object.entries(GRAPH_LAYOUTS).find(([name]) => named !== undefined && name === strOf(named))?.[1];
+  if (layout === undefined)
+    return unread(
+      "GraphLayout",
+      value,
+      `read are Automatic, ${Object.keys(GRAPH_LAYOUTS)
+        .map((n) => `"${n}"`)
+        .join(", ")}`,
+    );
+  if (subOptions.length === 0) return { "graph-layout": layout };
+  const root = layout === "layered" ? rootVertexOf(subOptions) : undefined;
+  return root === undefined
+    ? {
+        "graph-layout": layout,
+        ...unread("GraphLayout", value, 'the sub-option read is "RootVertex" -> v, of "LayeredEmbedding"'),
+      }
+    : { "graph-layout": layout, [ROOT_VERTEX]: root };
+};
+
+/** `TreeGraph`'s `GraphLayout`: a tree is drawn layered, so what is read is its root. */
+const treeLayout = (value: Json): Record<string, string> => {
+  const { "graph-layout": layout, ...read } = graphLayout(value);
+  return layout === undefined || layout === "layered"
+    ? read
+    : unread("GraphLayout", value, 'a tree is drawn as "LayeredEmbedding"');
 };
 
 /** `GraphPlot` and `LayeredGraphPlot`: graphs, which take only the options they declare. */
@@ -1312,7 +1341,7 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     DirectedEdges: directedOption("DirectedEdges"),
     GraphLayout: graphLayout,
   }),
-  graph("TreeGraph", "tree"),
+  { ...graph("TreeGraph", "tree"), options: { PlotLabel: "label", GraphLayout: treeLayout } },
   graphPlot("LayeredGraphPlot", "layered", {}),
   graph("Dendrogram", "dendrogram"),
   {
@@ -2044,6 +2073,11 @@ export function plotSettingsOf(expr: Json): Record<string, string> | undefined {
   const { ops, options } = optionsOf(expr);
   const settings = { ...symbol.fixed, ...symbol.attributes(ops), ...settingsOf(lowerSettings(symbol, options)) };
   if (head === "ArrayPlot") return withTileIssues(settings, options);
+  if (settings[ROOT_VERTEX] !== undefined) {
+    const { [ROOT_VERTEX]: root, ...rest } = settings;
+    const said = `${symbol.head}: RootVertex -> ${root} is read for a tree written as edges; a dictionary's root is its top`;
+    return { ...rest, [OPTION_ISSUES]: [rest[OPTION_ISSUES], said].filter(Boolean).join("\n") };
+  }
   return head === "Chart" ? chosenType(settings) : settings;
 }
 
@@ -2054,10 +2088,11 @@ export function plotSettingsOf(expr: Json): Record<string, string> | undefined {
 function graphSettingsOf(symbol: VisualSymbol, expr: Json): Record<string, string> {
   const [first, ...trailing] = opsOf(expr);
   const { ops, options } = optionsOf([symbol.head, ...trailing] as unknown as Json);
-  const lowered = settingsOf(lowerSettings(symbol, options));
+  const { [ROOT_VERTEX]: root, ...lowered } = settingsOf(lowerSettings(symbol, options));
   // A layered plot is directed; `GraphPlot` reads bare rules as undirected, as Wolfram does.
   const read = readGraph(first, symbol.head === "LayeredGraphPlot" || lowered["directed"] !== undefined, toJsonData);
-  const said = [...read.notes, ...(read.problem ? [read.problem] : [])];
+  const rooted = rootIn(root, read.data);
+  const said = [...read.notes, ...(read.problem ? [read.problem] : []), ...rooted.said];
   if (ops.length > 0) said.push(`${ops.map((op) => epsil(op)).join(", ")}: not read`);
   if (lowered["directed"] !== undefined && headOf(first) === "Graph")
     said.push("DirectedEdges reads the rules of a list; a Graph's edges already have their direction");
@@ -2066,9 +2101,17 @@ function graphSettingsOf(symbol: VisualSymbol, expr: Json): Record<string, strin
     ...symbol.fixed,
     ...(read.data !== undefined && { data: JSON.stringify(read.data) }),
     ...lowered,
+    ...(rooted.root !== undefined && { [ROOT_VERTEX]: rooted.root }),
     ...(read.problem !== undefined && { "graph-problem": read.problem }),
     ...(issues.length > 0 && { [OPTION_ISSUES]: issues.join("\n") }),
   };
+}
+
+/** A `"RootVertex"` kept where it names a vertex of the graph read; one that names none is said. */
+function rootIn(root: string | undefined, data: GraphReading["data"]): { root?: string; said: string[] } {
+  const graph = graphOf(data);
+  if (root === undefined || graph === undefined) return { said: [] };
+  return collectNodes(graph).includes(root) ? { root, said: [] } : { said: [`RootVertex -> ${root} is not a vertex`] };
 }
 
 /** `TreeGraph` and `Dendrogram`: trees, drawn from a nested dictionary `{label, height, children}`. */
@@ -2094,11 +2137,12 @@ function treeReadingOf(head: string, first: Json | undefined): GraphReading {
 function treeSettingsOf(symbol: VisualSymbol, expr: Json): Record<string, string> {
   const [first, ...trailing] = opsOf(expr);
   const { ops, options } = optionsOf([symbol.head, ...trailing] as unknown as Json);
-  const lowered = settingsOf(lowerSettings(symbol, options));
+  const { [ROOT_VERTEX]: root, ...lowered } = settingsOf(lowerSettings(symbol, options));
   const read = treeReadingOf(symbol.head, first);
-  const tree = read.data && treeOfGraph(read.data);
+  const rooted = rootIn(root, read.data);
+  const tree = read.data && treeOfGraph(read.data, rooted.root);
   const problem = read.problem ?? (tree ? undefined : "the edges do not make a tree: connected, with no cycle");
-  const said = [...read.notes, ...(problem ? [problem] : [])];
+  const said = [...read.notes, ...(problem ? [problem] : []), ...rooted.said];
   if (ops.length > 0) said.push(`${ops.map((op) => epsil(op)).join(", ")}: not read`);
   const issues = [lowered[OPTION_ISSUES], ...said.map((s) => `${symbol.head}: ${s}`)].filter(Boolean);
   return {
