@@ -9,6 +9,16 @@
 
 import type { Box } from "@notatio/boxes";
 import { ACCENT, GROUND, INK, RULE, Sketch, type Look, type TextStyle } from "./diagram.ts";
+import {
+  breadthFirstLayers,
+  type GraphLayout,
+  isTree,
+  layeredDigraphPlacement,
+  layeredPlacement,
+  longestPathLayers,
+  type Placement,
+  springPlacement,
+} from "./graph-layout.ts";
 
 const EDGE: Look = { stroke: { color: RULE, width: 1.5 } };
 const ARROW: Look = { fill: ACCENT, stroke: { color: RULE, width: 1.5 } };
@@ -68,6 +78,16 @@ function collectNodes(data: GraphData): string[] {
         out.push(id);
       }
   return out;
+}
+
+/** A tree's graph as the nested tree `TreeGraph` draws, hung from its root; undefined for a graph that is no tree. */
+export function treeOfGraph(data: GraphData): TreeNode | undefined {
+  const ids = collectNodes(data);
+  if (!isTree(ids, data.edges)) return undefined;
+  const { parent, roots } = breadthFirstLayers(ids, data.edges);
+  const nodes = new Map(ids.map((id): [string, TreeNode] => [id, { label: id }]));
+  for (const [child, above] of parent) (nodes.get(above)!.children ??= []).push(nodes.get(child)!);
+  return nodes.get(roots[0]!);
 }
 
 /** A line trimmed at both ends by `r` (node radius) so it meets the node's boundary, not its center. */
@@ -179,7 +199,18 @@ export interface GraphPlotOptions {
   directed?: boolean;
   /** `VertexLabels -> None` hides the names. */
   vertexLabels?: boolean;
+  /** `GraphLayout`; left out (`Automatic`), a tree is layered and any other graph circular. */
+  layout?: GraphLayout;
 }
+
+const PLACEMENTS: Record<
+  Exclude<GraphLayout, "circular">,
+  (ids: readonly string[], edges: GraphData["edges"]) => Placement
+> = {
+  layered: layeredPlacement,
+  "layered-digraph": layeredDigraphPlacement,
+  spring: springPlacement,
+};
 
 /** A deterministic circular layout: node i of n sits at angle (i/n)*2*PI, starting at the top. */
 function circularPositions(
@@ -201,7 +232,7 @@ function circularPositions(
   return pos;
 }
 
-/** Undirected (or directed) graph: nodes on a deterministic circle, edges as lines. */
+/** A graph's vertices where its layout puts them, edges as lines, or arrows where directed. */
 export function graphPlotBox(data: GraphData | undefined, opts: GraphPlotOptions = {}): Box {
   const edges = data?.edges ?? [];
   const ids = data ? collectNodes(data) : [];
@@ -209,14 +240,25 @@ export function graphPlotBox(data: GraphData | undefined, opts: GraphPlotOptions
 
   const mT = opts.title ? 24 : 12;
   const labelPad = 16;
-  const R = Math.max(50, ids.length * 13);
-  const size = 2 * (R + GRAPH_R + labelPad);
-  const cx = size / 2;
-  const cy = mT + size / 2;
-
-  const pos = circularPositions(ids, R, cx, cy);
-  const hasSelfLoop = edges.some(([a, b]) => a === b && pos.has(a));
-  const sketch = new Sketch(size, mT + size + (hasSelfLoop ? 4 : 0), { label: "graph plot", title: opts.title });
+  const layout = opts.layout ?? (isTree(ids, edges) ? "layered" : "circular");
+  let pos: Map<string, { x: number; y: number }>;
+  let sketch: Sketch;
+  if (layout === "circular") {
+    const R = Math.max(50, ids.length * 13);
+    const size = 2 * (R + GRAPH_R + labelPad);
+    pos = circularPositions(ids, R, size / 2, mT + size / 2);
+    const hasSelfLoop = edges.some(([a, b]) => a === b && pos.has(a));
+    sketch = new Sketch(size, mT + size + (hasSelfLoop ? 4 : 0), { label: "graph plot", title: opts.title });
+  } else {
+    // The same room around the vertices as the circle leaves: a self-loop's ring fits above the top row.
+    const pad = GRAPH_R + labelPad;
+    const placed = PLACEMENTS[layout](ids, edges);
+    pos = new Map([...placed.at].map(([id, p]) => [id, { x: pad + p.x, y: mT + pad + p.y }]));
+    sketch = new Sketch(placed.width + 2 * pad, mT + placed.height + 2 * pad, {
+      label: "graph plot",
+      title: opts.title,
+    });
+  }
 
   for (const [i, [a, b]] of edges.entries()) {
     const pa = pos.get(a);
@@ -266,37 +308,6 @@ function selfLoop(sketch: Sketch, node: { x: number; y: number }, arrowed: boole
 const LAYER_UNIT_X = 70;
 const LAYER_UNIT_Y = 64;
 
-/**
- * Longest-path layering via Kahn's algorithm: layer(v) = 1 + max(layer(u)) over
- * in-edges u -> v, sources at layer 0. A cycle leaves its members stalled at
- * whatever layer they last reached (never revisited) -- deterministic, no
- * infinite loop, and malformed/cyclic input still renders instead of throwing.
- */
-function computeLayers(ids: readonly string[], edges: readonly (readonly [string, string])[]): Map<string, number> {
-  const adj = new Map<string, string[]>(ids.map((id) => [id, []]));
-  const indeg = new Map<string, number>(ids.map((id) => [id, 0]));
-  for (const [a, b] of edges) {
-    if (!adj.has(a) || !indeg.has(b)) continue;
-    adj.get(a)!.push(b);
-    indeg.set(b, (indeg.get(b) ?? 0) + 1);
-  }
-  const layer = new Map<string, number>(ids.map((id) => [id, 0]));
-  const remaining = new Map(indeg);
-  const visited = new Set<string>();
-  const queue = ids.filter((id) => indeg.get(id) === 0);
-  let qi = 0;
-  while (qi < queue.length) {
-    const u = queue[qi++];
-    visited.add(u);
-    for (const v of adj.get(u) ?? []) {
-      layer.set(v, Math.max(layer.get(v) ?? 0, (layer.get(u) ?? 0) + 1));
-      remaining.set(v, (remaining.get(v) ?? 0) - 1);
-      if (remaining.get(v) === 0 && !visited.has(v)) queue.push(v);
-    }
-  }
-  return layer;
-}
-
 export interface LayeredGraphPlotOptions {
   title?: string;
   vertexLabels?: boolean;
@@ -308,7 +319,7 @@ export function layeredGraphPlotBox(data: GraphData | undefined, opts: LayeredGr
   const ids = data ? collectNodes(data) : [];
   if (ids.length === 0) return emptyFrame("layered graph plot");
 
-  const layer = computeLayers(ids, edges);
+  const layer = longestPathLayers(ids, edges);
   const maxLayer = Math.max(0, ...ids.map((id) => layer.get(id) ?? 0));
 
   const byLayer: string[][] = Array.from({ length: maxLayer + 1 }, () => []);
