@@ -56,9 +56,9 @@ const BOX = "(x, -1.3, 1.3), (y, -1.3, 1.3), (z, -1.3, 1.3)";
 const radius = (p: readonly number[]): number => Math.hypot(p[0]!, p[1]!, p[2]!);
 /**
  * How far x² + y² + z² may be from its level at a vertex on the default grid over `BOX`: the function is off its chord
- * along an edge of length L by L²/4, and a cell of side h has diagonals of √3 h, so 3h²/4 to first order.
+ * along an edge of length L by L²/4, and a vertex is on a cell's edge of length h, so h²/4.
  */
-const OFF_LEVEL = (2.6 / (CONTOUR_3D_POINTS - 1)) ** 2;
+const OFF_LEVEL = (2.6 / (CONTOUR_3D_POINTS - 1)) ** 2 / 3;
 /** The same as a distance from the sphere of radius `r`, where the function's slope is 2r. */
 const offSphere = (r: number): number => OFF_LEVEL / (2 * r);
 
@@ -70,6 +70,7 @@ test("a function draws where it is 0: one surface polygon over a complex with no
   expect(shape.roles).toEqual({ Surface: 1 });
   const [sphere] = surfacesOf(box);
   expect(sphere!.triangles.length).toBeGreaterThan(1000);
+  expect(sphere!.triangles.length).toBeLessThan(2500);
   expect(sphere!.normals.length).toBe(sphere!.vertices.length);
   expect(sphere!.colors.length).toBe(sphere!.triangles.length);
   for (const p of sphere!.vertices) expect(Math.abs(radius(p) - 1)).toBeLessThan(offSphere(1));
@@ -136,9 +137,11 @@ test("Contours lists levels: a surface each, on its own level", () => {
 test("Contours counts levels, evenly spaced inside the function's values", () => {
   const surfaces = surfacesOf(boxOf(`ContourPlot3D(x^2 + y^2 + z^2, ${BOX}, Contours -> 3)`));
   expect(surfaces.length).toBe(3);
-  // The function runs from 0 to 3 * 1.3² over the box: its levels are a quarter, a half and three quarters of that.
+  // The samples run from 3 (h/2)², at the nodes nearest the origin (none is on it), to 3 * 1.3² at the corners:
+  // the levels are a quarter, a half and three quarters of the way.
+  const [least, most] = [3 * (1.3 / (CONTOUR_3D_POINTS - 1)) ** 2, 3 * 1.3 ** 2];
   surfaces.forEach((surface, k) => {
-    const level = (3 * 1.3 ** 2 * (k + 1)) / 4;
+    const level = least + ((most - least) * (k + 1)) / 4;
     for (const p of surface.vertices) expect(Math.abs(radius(p) ** 2 - level)).toBeLessThan(OFF_LEVEL);
   });
 });

@@ -13,8 +13,9 @@ import { spanOf } from "./plot-lowering.ts";
 import type { SurfacePlan } from "./plot-sample.ts";
 
 /**
- * The samples along each variable where `PlotPoints` names none. A sphere filling the box is about 7,000 triangles
- * at 20 a side and twice that at 28, and the painter is handed every one as a polygon.
+ * The samples along each variable where `PlotPoints` names none. A sphere filling the box is about 2,300 triangles
+ * at 20 a side and twice that at 28, and the painter is handed every one as a polygon: about half a megabyte of
+ * SVG at 20.
  */
 export const CONTOUR_3D_POINTS = 20;
 /** The most samples a side: the grid is cubic in it. */
