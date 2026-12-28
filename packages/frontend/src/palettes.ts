@@ -264,18 +264,19 @@ export const reverseGradient = (g: Gradient): Gradient => ({
   stops: g.stops.map((s) => ({ at: 1 - s.at, color: s.color })).toReversed(),
 });
 
-const LUT_SIZE = 256;
+/** How many colors a gradient is sampled to: a position takes the nearest. */
+export const GRADIENT_COLORS = 256;
 const luts = new WeakMap<Gradient, string[]>();
 
 /** The gradient at t ∈ [0, 1] (clamped; a cyclic gradient wraps), from a 256-entry table. */
 export function sampleGradient(g: Gradient, t: number): string {
   let lut = luts.get(g);
   if (lut === undefined) {
-    lut = Array.from({ length: LUT_SIZE }, (_, k) => blend(g, k / (LUT_SIZE - 1)));
+    lut = Array.from({ length: GRADIENT_COLORS }, (_, k) => blend(g, k / (GRADIENT_COLORS - 1)));
     luts.set(g, lut);
   }
   const u = g.cyclic ? t - Math.floor(t) : clamp01(t);
-  return lut[Math.round(u * (LUT_SIZE - 1))]!;
+  return lut[Math.round(u * (GRADIENT_COLORS - 1))]!;
 }
 
 function blend(g: Gradient, t: number): string {

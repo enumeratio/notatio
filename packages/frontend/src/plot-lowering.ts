@@ -8,10 +8,18 @@
 
 import { type Box, type BoxNode, graphics, graphicsOf, interpretation, optionsOfBox } from "@notatio/boxes";
 import { chartBox, type ChartBoxOptions, isChartKind, isNumber } from "./chart.ts";
-import { autoLevels, type ContourOptions, contourPlotBox, implicitPlotBox, LINE_WIDTH } from "./contour.ts";
-import { type DensityOptions, densityPlotBox } from "./densityplot.ts";
+import {
+  autoLevels,
+  type ContourOptions,
+  contourPlotBox,
+  contourScale,
+  implicitPlotBox,
+  LINE_WIDTH,
+} from "./contour.ts";
+import { type DensityOptions, densityPlotBox, densityScale } from "./densityplot.ts";
 import { DIAGRAM_HEADS } from "./diagram-lowering.ts";
-import type { FieldPaints } from "./field-shader.ts";
+import { type FieldPaints, type FieldScale, MAX_LEVELS } from "./field-shader.ts";
+import { GRADIENT_COLORS } from "./palettes.ts";
 import { colorMixingOf, colorOf, paintOf } from "./graphics-rules.ts";
 import { type GraphicsLook, lookOf } from "./directives.ts";
 import {
@@ -755,6 +763,69 @@ export function fieldPaintsOf(head: string, settings: PlotSettings, count: numbe
   return fills.every((fill) => hex(fill.color)) && edges.every(hex)
     ? { fills, edges, width: BOUNDARY_WIDTH }
     : undefined;
+}
+
+/** The colors of a density's ramp under a `ColorFunction`, which may turn faster than the gradient's own colors do. */
+const FUNCTION_RAMP_COLORS = 1024;
+/**
+ * The least share of its largest end a value plot's range may be for a shader: its single floats carry about seven
+ * digits, and a color's place in a narrower range is lost to rounding.
+ */
+const SHADER_RANGE_SHARE = 1e-4;
+
+/** What kind of value plot a shader draws for `head`: a density, a filled contour's bands, or neither. */
+export const fieldValueKind = (head: string, settings: PlotSettings): "density" | "bands" | undefined =>
+  settings["field"] !== undefined
+    ? undefined
+    : head === "DensityPlot"
+      ? "density"
+      : head === "ContourPlot" && on(settings["contour-shading"])
+        ? "bands"
+        : undefined;
+
+/**
+ * How a shader colors a `DensityPlot`'s values or a filled `ContourPlot`'s bands, from `grid`: the plot's
+ * samples as its box draws them (masked by any `RegionFunction`), whose scale this reads as the box does
+ * (`densityScale`, `contourScale`). Undefined where only the box draws the plot: another head or unfilled
+ * contours, no finite sample, a `ColorFunction` of the value unscaled (it reads past the range's ends, where a
+ * ramp only repeats its end colors), a constant contour plot (the box shades none), more levels than the shader's
+ * slots, a range too narrow for single floats, or a color that is not `#rrggbb`.
+ */
+export function fieldScalePaintsOf(
+  head: string,
+  settings: PlotSettings,
+  grid: readonly (readonly number[])[],
+  colorFunction?: ColorAt,
+): FieldPaints | undefined {
+  const kind = fieldValueKind(head, settings);
+  if (kind === undefined) return undefined;
+  if (colorFunction !== undefined && settings["color-scaling"] === "false") return undefined;
+  const finite = grid.flat().filter(Number.isFinite);
+  if (finite.length === 0) return undefined;
+  const options = { ...fieldOptionsOf(head, settings), ...(colorFunction && { colorFunction }) };
+  const wide = (min: number, max: number): boolean =>
+    Number.isFinite(min) &&
+    Number.isFinite(max) &&
+    max - min >= SHADER_RANGE_SHARE * Math.max(Math.abs(min), Math.abs(max));
+  let scale: FieldScale;
+  if (kind === "density") {
+    const { zmin, zmax, paint } = densityScale(finite, options);
+    if (zmax !== zmin && !wide(zmin, zmax)) return undefined;
+    // The gradient's own colors, one each; a color function is sampled finer.
+    const count = colorFunction === undefined ? GRADIENT_COLORS : FUNCTION_RAMP_COLORS;
+    const colors = Array.from({ length: count }, (_, k) => {
+      const t = k / (count - 1);
+      return paint(t, zmin + t * (zmax - zmin));
+    });
+    scale = { colors, range: [zmin, zmax] };
+  } else {
+    const { zmin, zmax, levels, paint, bandAt } = contourScale(finite, options);
+    if (!(zmax > zmin) || !wide(zmin, zmax) || levels.length > MAX_LEVELS) return undefined;
+    // A band's color is its place among the bands: the value itself is read only unscaled.
+    const colors = Array.from({ length: levels.length + 1 }, (_, k) => paint(bandAt(k), levels[k - 1] ?? zmin));
+    scale = { colors, levels };
+  }
+  return scale.colors.every((color) => HEX_COLOR.test(color)) ? { edges: [], width: 0, scale } : undefined;
 }
 
 /** Samples per side when `PlotPoints` gives none, and the most it may ask for, by head. */

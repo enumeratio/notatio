@@ -2,9 +2,19 @@
 
 import { ComputeEngine } from "@cortex-js/compute-engine";
 import { expect, test } from "vite-plus/test";
-import { fieldShader, fieldUniform, fitsFieldShader, MAX_FIELDS, MAX_PARAMS } from "../src/field-shader.ts";
+import { contourPlotBox } from "../src/contour.ts";
+import { densityPlotBox, normalize } from "../src/densityplot.ts";
+import {
+  fieldShader,
+  fieldUniform,
+  fitsFieldShader,
+  MAX_FIELDS,
+  MAX_LEVELS,
+  MAX_PARAMS,
+  rampBytes,
+} from "../src/field-shader.ts";
 import { compilePlot } from "../src/plot-compile.ts";
-import { fieldPaintsOf } from "../src/plot-lowering.ts";
+import { fieldOptionsOf, fieldPaintsOf, fieldScalePaintsOf, fieldValueKind } from "../src/plot-lowering.ts";
 
 const unit = "float field0(float x, float y, float _a) { return _a - x * x - y * y; }\n";
 
@@ -97,4 +107,121 @@ test("a RegionFunction with no shader gives no unit, so the box draws the plot",
     ["Subtract", "x", "q"],
   ])
     expect(compilePlot(new ComputeEngine(), "x", { ...spec, mask: { json, vars } }).unit).toBeUndefined();
+});
+
+// ── Value plots: a density's colors and a filled contour's bands ─────────────────────────
+
+const valueSpec = { target: "glsl", vars: ["x", "y"], fields: true } as const;
+const saddle = ["Subtract", ["Power", "x", 2], ["Power", "y", 2]];
+const filled = { "contour-shading": "true" };
+
+/** `x^2 - y^2` on a grid of `n` a side over [-2, 2]^2. */
+const sampled = (n = 9): { grid: number[][]; axis: number[] } => {
+  const axis = Array.from({ length: n }, (_, k) => -2 + (4 * k) / (n - 1));
+  return { grid: axis.map((y) => axis.map((x) => x * x - y * y)), axis };
+};
+
+/** The colors of a box's `RasterBox`, row by row. */
+const cellsOf = (box: unknown): string[][] =>
+  (box as [string, [[string, [string, { Colors: string[][] }]]]])[1][0][1][1].Colors;
+
+test("a density's shader reads the value's color from the ramp, and leaves no fill or edge", () => {
+  const { unit } = compilePlot(new ComputeEngine(), saddle, valueSpec);
+  expect(unit).toContain("float field0(float x, float y)");
+  const source = fieldShader(unit!, { kind: "density", count: 1, params: 0, mask: false });
+  expect(source).toContain("uniform highp sampler2D ramp;");
+  expect(source).toContain("float v = field0(x, y);");
+  expect(source).toContain("texelFetch(ramp, ivec2(int(floor(t * last + 0.5)), 0), 0)");
+  expect(source).toContain("float shown = v == v && abs(v) < 3.0e38 ? 1.0 : 0.0;");
+  expect(source).not.toContain("prm.fill[0]");
+  expect(source).not.toContain("stroke(m0");
+});
+
+test("a filled contour's shader steps through the levels, and a mask clears the outside", () => {
+  const mask = { json: ["Subtract", 1, "x"], vars: ["x", "y"] } as const;
+  const { unit } = compilePlot(new ComputeEngine(), saddle, { ...valueSpec, mask });
+  const source = fieldShader(unit!, { kind: "bands", count: 1, params: 0, mask: true });
+  expect(source).toContain("float inside = field1(x, y);");
+  expect(source).toContain("coverBy(v - prm.level[k >> 2][k & 3], w)");
+  expect(source).toContain("? cover(inside) : 0.0;");
+  // A region shader declares no sampler: it has no texture to read.
+  expect(fieldShader(unit!, { kind: "regions", count: 1, params: 0, mask: true })).not.toContain("sampler2D");
+});
+
+test("a value plot whose function has no shader gives no unit, so the box draws the plot", () => {
+  expect(compilePlot(new ComputeEngine(), ["PrimeCount", ["Add", "x", "y"]], valueSpec).unit).toBeUndefined();
+});
+
+test("which value plots a shader draws", () => {
+  expect(fieldValueKind("DensityPlot", {})).toBe("density");
+  expect(fieldValueKind("ContourPlot", filled)).toBe("bands");
+  expect(fieldValueKind("ContourPlot", {})).toBeUndefined();
+  expect(fieldValueKind("ContourPlot", { ...filled, field: "curves" })).toBeUndefined();
+  expect(fieldValueKind("ListDensityPlot", {})).toBeUndefined();
+});
+
+test("a density's ramp gives each sample the color its box's cell has", () => {
+  const { grid, axis } = sampled();
+  for (const settings of [{}, { zrange: "-1,2" }, { gradient: "magma", reverse: "true" }] as Record<string, string>[]) {
+    const { scale } = fieldScalePaintsOf("DensityPlot", settings, grid)!;
+    const [zmin, zmax] = scale!.range!;
+    // The shader's pick: the nearest of the ramp's colors to the value's place in the range.
+    const picked = grid.map((row) =>
+      row.map((v) => scale!.colors[Math.floor(normalize(v, zmin, zmax) * (scale!.colors.length - 1) + 0.5)]),
+    );
+    expect(picked).toEqual(cellsOf(densityPlotBox(grid, axis, axis, fieldOptionsOf("DensityPlot", settings))));
+  }
+});
+
+test("a filled contour's bands are its box's, by the levels at or under a value", () => {
+  // Cells of one value each, so a cell's mean is the value the shader reads there.
+  const values = [-3.5, -2, -0.5, 0, 0.7, 1, 2.2, 3.9];
+  const grid = [0, 1].map(() => values.flatMap((v) => [v, v]));
+  const xs = grid[0]!.map((_, k) => k);
+  for (const settings of [filled, { ...filled, contours: "[-2, 0, 1]" }, { ...filled, contours: "3" }]) {
+    const { scale } = fieldScalePaintsOf("ContourPlot", settings, grid)!;
+    expect(scale!.colors).toHaveLength(scale!.levels!.length + 1);
+    const band = (v: number): string => scale!.colors[scale!.levels!.filter((level) => v >= level).length]!;
+    const cells = cellsOf(contourPlotBox(grid, xs, [0, 1], fieldOptionsOf("ContourPlot", settings)))[0]!;
+    expect(values.map(band)).toEqual(values.map((_, k) => cells[2 * k]));
+  }
+});
+
+test("a ColorFunction of the scaled value shapes the ramp; one of the value itself is the box's alone", () => {
+  const { grid } = sampled();
+  const red = (scaled: readonly number[]): string => (scaled[0]! > 0.5 ? "#ff0000" : "#0000ff");
+  const { scale } = fieldScalePaintsOf("DensityPlot", {}, grid, red)!;
+  expect(scale!.colors.at(0)).toBe("#0000ff");
+  expect(scale!.colors.at(-1)).toBe("#ff0000");
+  expect(fieldScalePaintsOf("ContourPlot", filled, grid, red)!.scale!.colors.at(-1)).toBe("#ff0000");
+  expect(fieldScalePaintsOf("DensityPlot", { "color-scaling": "false" }, grid, red)).toBeUndefined();
+  // A color only CSS reads has no bytes for a texture.
+  expect(fieldScalePaintsOf("DensityPlot", {}, grid, () => "tomato")).toBeUndefined();
+});
+
+test("a value plot only the box can color has no paints", () => {
+  const { grid } = sampled();
+  const flat = grid.map((row) => row.map(() => 2));
+  expect(fieldScalePaintsOf("ContourPlot", {}, grid)).toBeUndefined();
+  expect(fieldScalePaintsOf("DensityPlot", {}, [[Number.NaN]])).toBeUndefined();
+  // The box shades no band of a constant; a density of one is the gradient's middle.
+  expect(fieldScalePaintsOf("ContourPlot", filled, flat)).toBeUndefined();
+  expect(fieldScalePaintsOf("DensityPlot", {}, flat)!.scale!.range).toEqual([2, 2]);
+  const many = JSON.stringify(Array.from({ length: MAX_LEVELS + 1 }, (_, k) => k / 100));
+  expect(fieldScalePaintsOf("ContourPlot", { ...filled, contours: many }, grid)).toBeUndefined();
+  // Single floats cannot place a color in a range this narrow about its values.
+  const narrow = grid.map((row) => row.map((v) => 1e6 + v));
+  expect(fieldScalePaintsOf("DensityPlot", {}, narrow)).toBeUndefined();
+});
+
+test("the uniform block ends with a value plot's range and levels, and the ramp is one opaque row", () => {
+  const f = fieldUniform({ x: [0, 1], y: [0, 1] }, 10, 10, [], {
+    edges: [],
+    width: 0,
+    scale: { colors: ["#ff0000", "#00ff80"], range: [-1, 3], levels: [0.5, 1.5] },
+  });
+  const at = 8 + MAX_PARAMS + 2 * MAX_FIELDS * 4;
+  expect(Array.from(f.slice(at, at + 6))).toEqual([-1, 3, 2, 0, 0.5, 1.5]);
+  expect(f).toHaveLength(at + 4 + MAX_LEVELS);
+  expect(Array.from(rampBytes(["#ff0000", "#00ff80"]))).toEqual([255, 0, 0, 255, 0, 255, 128, 255]);
 });
