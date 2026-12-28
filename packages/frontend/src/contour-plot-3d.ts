@@ -1,7 +1,8 @@
 // `ContourPlot3D`: the level surfaces of a function of three variables. The function is sampled on a box grid
 // by the compiled code every surface uses, each level is meshed (`isosurface.ts`), and the meshes lower to the
 // boxes a parametric surface does: a `GraphicsComplex3DBox` of vertices with their normals and a `Polygon3DBox`
-// of triangles (role `Surface`), so a drawer needs nothing new.
+// of triangles (role `Surface`), so a drawer needs nothing new. What a figure meshed over a box shares is here too,
+// for `RegionPlot3D`: the plan that samples the box, its `PlotRange` and its `ColorFunction`.
 
 import { type Box, graphics3d, graphicsComplex3d, polygon3d, tag } from "@notatio/boxes";
 import type { GraphicsLook } from "./directives.ts";
@@ -10,7 +11,9 @@ import { DEFAULT_PLOT_STYLE, graphics3dOptionsOf, gridAxis, looksOf } from "./gr
 import { type Isosurface, isosurface, type ScalarGrid } from "./isosurface.ts";
 import { categoryColors, plotPalette, rampColor } from "./plot-color.ts";
 import { spanOf } from "./plot-lowering.ts";
-import type { SurfaceDrawn, SurfacePlan } from "./plot-sample.ts";
+import type { FunctionOptions, PointFunctions, SurfaceDrawn, SurfacePlan } from "./plot-sample.ts";
+import type { ColorAt, NameAt } from "./point-function.ts";
+import { trimSurface } from "./surface-trim.ts";
 
 /**
  * The samples along each variable where `PlotPoints` names none. A sphere filling the box is about 2,300 triangles
@@ -25,17 +28,58 @@ const CONTOUR_3D_LEVELS_MAX = 12;
 
 type Range = readonly [number, number];
 
+type Box3 = readonly [Range, Range, Range];
+
+/** A surface's colors where it has more than one: a color at each vertex, and each triangle's at its middle. */
+export interface SurfacePaint {
+  readonly vertices: readonly string[];
+  readonly faces: readonly string[];
+}
+
 /** One level surface as it is drawn. */
 export interface LevelSurface {
   readonly mesh: Isosurface;
   readonly color: string;
   readonly opacity?: number | undefined;
+  /** `ColorFunction`'s colors, in place of `color`. */
+  readonly paint?: SurfacePaint | undefined;
+}
+
+/**
+ * `mesh` colored by `ColorFunction` at each point of it in `box`: the function is given `(x, y, z)`, then `value`
+ * where the head has a fourth argument (`ContourPlot3D`'s `f`), scaled to 0..1 over the box and as they are. A
+ * color is itself and a number is placed on `view`'s gradient; with no function (a gradient's name alone), or where
+ * it has no value, the point takes the gradient at its argument `place`, scaled. A drawer that shades reads the
+ * vertices' colors, and one that fills flat (the SVG painter) the triangles'.
+ */
+export function surfacePaint(
+  mesh: Isosurface,
+  box: Box3,
+  view: Graphics3dOptions,
+  place: number,
+  colorFunction?: ColorAt,
+  value?: { readonly raw: number; readonly scaled: number },
+): SurfacePaint {
+  const palette = plotPalette(view);
+  const unit = (v: number, [lo, hi]: Range): number => (hi > lo ? Math.max(0, Math.min(1, (v - lo) / (hi - lo))) : 0.5);
+  const colorAt = (p: readonly number[]): string => {
+    const raw = value === undefined ? [...p] : [...p, value.raw];
+    const scaled = [unit(p[0]!, box[0]), unit(p[1]!, box[1]), unit(p[2]!, box[2])];
+    if (value !== undefined) scaled.push(value.scaled);
+    const chosen = colorFunction?.(scaled, raw);
+    if (typeof chosen === "string") return chosen;
+    const at = chosen !== undefined && Number.isFinite(chosen) ? chosen : scaled[place]!;
+    return rampColor(palette, Math.max(0, Math.min(1, at)));
+  };
+  const middle = (triangle: readonly number[]): number[] =>
+    [0, 1, 2].map((axis) => triangle.reduce((sum, v) => sum + mesh.vertices[v]![axis]!, 0) / triangle.length);
+  return { vertices: mesh.vertices.map(colorAt), faces: mesh.triangles.map((t) => colorAt(middle(t))) };
 }
 
 /** Level surfaces in the box of `range`, each a complex of its own; none with a triangle is an empty frame. */
 export function contourSurfaceBox(
   surfaces: readonly LevelSurface[],
-  range: readonly [Range, Range, Range],
+  range: Box3,
   o: Graphics3dOptions = {},
   description = "3-D contour plot",
 ): Box {
@@ -46,14 +90,14 @@ export function contourSurfaceBox(
   // The box is a cube unless `BoxRatios` says otherwise, as Wolfram's is.
   options["BoxRatios"] = typeof o.boxRatios === "object" ? [...o.boxRatios] : [1, 1, 1];
   return graphics3d(
-    drawn.map(({ mesh, color, opacity }) =>
+    drawn.map(({ mesh, color, opacity, paint }) =>
       graphicsComplex3d(
         mesh.vertices.map((p) => [...p]),
         [
           tag(
             polygon3d({
               Indices: mesh.triangles.map((t) => [...t]),
-              FaceColors: mesh.triangles.map(() => color),
+              FaceColors: paint === undefined ? mesh.triangles.map(() => color) : [...paint.faces],
               // A face seen through is not stroked: the strokes of the faces behind it would show as a net.
               EdgeWidth: opacity === undefined ? 0.5 : 0,
               Role: "Surface",
@@ -62,7 +106,10 @@ export function contourSurfaceBox(
             "Surface",
           ),
         ],
-        { VertexNormals: mesh.normals.map((n) => [...n]), VertexColors: mesh.vertices.map(() => color) },
+        {
+          VertexNormals: mesh.normals.map((n) => [...n]),
+          VertexColors: paint === undefined ? mesh.vertices.map(() => color) : [...paint.vertices],
+        },
       ),
     ),
     options,
@@ -115,32 +162,76 @@ function extentOf(values: ArrayLike<number>): Range | undefined {
 const evenLevels = ([lo, hi]: Range, count: number): number[] =>
   hi > lo ? Array.from({ length: count }, (_, k) => lo + ((hi - lo) * (k + 1)) / (count + 1)) : [];
 
+/** `PlotRange` along one axis: its ends, `Automatic` (what the surface spans), or undefined for the iterator's own. */
+type AxisRange = Range | "Automatic" | undefined;
+
+/** `plot-range` as the settings write it: `{"x": [lo, hi] | "Automatic", …}`, an axis left out being the iterator's. */
+function boxRangeOf(text: string | undefined): readonly [AxisRange, AxisRange, AxisRange] {
+  let stated: Record<string, unknown> = {};
+  try {
+    const read: unknown = JSON.parse(text?.trim() || "{}");
+    if (typeof read === "object" && read !== null) stated = read as Record<string, unknown>;
+  } catch {
+    // Not a range: the iterators' box.
+  }
+  const axis = (entry: unknown): AxisRange => {
+    if (entry === "Automatic") return entry;
+    return Array.isArray(entry) && entry.length === 2 && entry.every(Number.isFinite) && entry[0] < entry[1]
+      ? [entry[0] as number, entry[1] as number]
+      : undefined;
+  };
+  return [axis(stated["x"]), axis(stated["y"]), axis(stated["z"])];
+}
+
 /** A function of three variables sampled over its box, and what the figure's settings say of its view. */
 export interface BoxSamples {
   /** One grid per function of the source, in order. */
   readonly grids: readonly ScalarGrid[];
-  readonly domains: readonly [Range, Range, Range];
+  /** The box sampled: the iterators', less what `PlotRange` cuts off. */
+  readonly domains: Box3;
   readonly view: Graphics3dOptions;
+  /** The function-valued options at a point's arguments: `(x, y, z)`, then the head's own. */
+  readonly functions: PointFunctions;
+  /** The box drawn around `meshes`: `PlotRange`'s along each axis it names, the iterator's along the rest. */
+  readonly frame: (meshes: readonly Isosurface[]) => Box3;
 }
 
 /**
  * A plan that samples `settings["value"]`, a function of the three iterators' variables or a list of them, at the
- * nodes of a `PlotPoints` grid over their box, and hands the grids to `draw`.
+ * nodes of a `PlotPoints` grid over their box, and hands the grids to `draw`. `PlotRange`'s ends cut the box
+ * before it is sampled, so the grid is spent on what is drawn and a region is closed on the walls drawn; an axis it
+ * leaves to the surface (`Automatic`) is framed by what was meshed. `functions` are the head's function-valued
+ * options (`functionOptionsOf`), compiled beside the function.
  */
 export function boxPlan3d(
   head: string,
   settings: Readonly<Record<string, string>>,
+  functions: FunctionOptions,
   draw: (samples: BoxSamples) => SurfaceDrawn,
 ): SurfacePlan {
   const names = [settings["xvar"] || "x", settings["yvar"] || "y", settings["zvar"] || "z"] as const;
-  const domains = (["x-domain", "y-domain", "z-domain"] as const).map(
+  const iterated = (["x-domain", "y-domain", "z-domain"] as const).map(
     (key) => spanOf(settings[key]) ?? ([-1, 1] as const),
-  ) as unknown as readonly [Range, Range, Range];
+  ) as unknown as Box3;
+  const stated = boxRangeOf(settings["plot-range"]);
+  const domains = iterated.map((domain, k): Range => {
+    const range = stated[k];
+    return typeof range === "object" ? [Math.max(domain[0], range[0]), Math.min(domain[1], range[1])] : domain;
+  }) as unknown as Box3;
   const sides = sidesOf(settings["plot-points"]);
   const view = graphics3dOptionsOf(settings);
+  const frame = (meshes: readonly Isosurface[]): Box3 =>
+    iterated.map((domain, k): Range => {
+      const range = stated[k];
+      if (range === undefined) return domain;
+      if (range !== "Automatic") return range;
+      const spanned = extentOf(meshes.flatMap((mesh) => mesh.vertices.map((p) => p[k]!)));
+      // A surface flat along an axis spans no box there: the iterator's.
+      return spanned !== undefined && spanned[0] < spanned[1] ? spanned : domain;
+    }) as unknown as Box3;
   return {
     head,
-    sources: [settings["value"] ?? ""],
+    sources: [settings["value"] ?? "", ...functions.sources],
     curve: false,
     gpu: undefined,
     interval: false,
@@ -155,11 +246,18 @@ export function boxPlan3d(
       const unbound = main.plot.unknowns.filter((n) => !n.startsWith("_") && !names.includes(n) && !(n in scope));
       if (unbound.length > 0) return { unbound };
       if (main.failed !== undefined) return { failed: main.failed };
-      const [xs, ys, zs] = [0, 1, 2].map((k) => gridAxis(domains[k]![0], domains[k]![1], sides[k]!)) as [
-        number[],
-        number[],
-        number[],
-      ];
+      // The names an option reads: the coordinates, then the call's own variables, which stand for the same three.
+      const bound: NameAt[] = [["x", 0], ["y", 1], ["z", 2], ...names.map((name, k): NameAt => [name, k])];
+      const read = functions.read(loaded.slice(1), bound, look.bindings);
+      if ("unbound" in read) return read;
+      if (domains.some(([lo, hi]) => !(lo < hi)))
+        return { empty: `PlotRange -> ${settings["plot-range"]} leaves none of the plotted box` };
+      const [xs, ys, zs] = [0, 1, 2].map((k) => {
+        const axis = gridAxis(domains[k]![0], domains[k]![1], sides[k]!);
+        // The last node of an axis `PlotRange` cuts is its end itself, not a rounding of it: a face there is on the box's wall.
+        if (typeof stated[k] === "object") axis[axis.length - 1] = domains[k]![1];
+        return axis;
+      }) as [number[], number[], number[]];
       const grids: ScalarGrid[] = main.samplers.map((sampler) => {
         const values = new Float64Array(xs.length * ys.length * zs.length);
         let n = 0;
@@ -175,7 +273,7 @@ export function boxPlan3d(
         }
         return { xs, ys, zs, values };
       });
-      return draw({ grids, domains, view });
+      return draw({ grids, domains, view, functions: read, frame });
     },
   };
 }
@@ -184,30 +282,53 @@ export function boxPlan3d(
  * The plan for `ContourPlot3D` from its settings: `value` is the function whose levels are drawn (an equation's
  * difference of sides), or a list of them. Each is sampled over the three iterators' box on a `PlotPoints` grid,
  * and drawn at `Contours`' levels: the level 0 unless they are listed, or counted (evenly spaced over the values).
+ * `RegionFunction`'s margin, of `(x, y, z, f)`, trims each surface where it is zero. `ColorFunction`, of the same
+ * four, colors a surface along it and wins over `ContourStyle`'s color; a gradient's name alone colors each surface
+ * by its level's place among the function's values in the box.
  */
-export function contourPlan3dOf(settings: Readonly<Record<string, string>>): SurfacePlan {
+export function contourPlan3dOf(settings: Readonly<Record<string, string>>, functions: FunctionOptions): SurfacePlan {
   const styles: readonly GraphicsLook[] | undefined = looksOf(settings["contour-style"]);
   const contours = contoursOf(settings["contours"]);
-  return boxPlan3d("ContourPlot3D", settings, ({ grids, domains, view }) => {
+  return boxPlan3d("ContourPlot3D", settings, functions, ({ grids, view, functions: read, frame }) => {
     const leveled = grids.flatMap((grid) => {
       const extent = extentOf(grid.values);
       if (extent === undefined) return [];
       const levels = "levels" in contours ? contours.levels : evenLevels(extent, contours.count);
-      return levels.map((level, k) => ({ grid, level, along: (k + 0.5) / levels.length }));
+      return levels.map((level, k) => ({ grid, level, extent, along: (k + 0.5) / levels.length }));
     });
     if (leveled.length === 0) return { empty: `no real value of ${settings["value"]} on the plotted domain` };
+    const said = [...new Set(leveled.map((l) => l.level))].join(", ");
+    const whole = leveled.map(({ grid, level }) => isosurface(grid, level));
+    if (!whole.some((mesh) => mesh.triangles.length > 0))
+      return { empty: `${settings["value"]} does not reach ${said} on the plotted domain` };
+    const { regionMargin, colorFunction } = read;
+    const meshes =
+      regionMargin === undefined
+        ? whole
+        : whole.map((mesh, k) =>
+            trimSurface(
+              mesh,
+              mesh.vertices.map((p) => regionMargin([...p, leveled[k]!.level])),
+            ),
+          );
+    if (!meshes.some((mesh) => mesh.triangles.length > 0))
+      return { empty: `RegionFunction holds nowhere ${settings["value"]} is ${said} on the plotted domain` };
+    const box = frame(meshes);
     // One surface takes the plot's color; the levels of one function run along the gradient, and several functions are told apart.
     const palette = plotPalette(view);
     const categories = grids.length > 1 ? categoryColors(palette, leveled.length) : undefined;
-    const surfaces = leveled.map(({ grid, level, along }, k): LevelSurface => {
+    const painted = colorFunction !== undefined || settings["gradient"] !== undefined;
+    const surfaces = leveled.map(({ level, extent: [lo, hi], along }, k): LevelSurface => {
       const style = styles?.[k % styles.length];
       const fallback = leveled.length === 1 ? DEFAULT_PLOT_STYLE : (categories?.[k] ?? rampColor(palette, along));
-      return { mesh: isosurface(grid, level), color: style?.color ?? fallback, opacity: style?.opacity };
+      const value = { raw: level, scaled: hi > lo ? Math.max(0, Math.min(1, (level - lo) / (hi - lo))) : 0.5 };
+      return {
+        mesh: meshes[k]!,
+        color: style?.color ?? fallback,
+        opacity: style?.opacity,
+        ...(painted && { paint: surfacePaint(meshes[k]!, box, view, 3, colorFunction, value) }),
+      };
     });
-    if (!surfaces.some((s) => s.mesh.triangles.length > 0)) {
-      const levels = [...new Set(leveled.map((l) => l.level))].join(", ");
-      return { empty: `${settings["value"]} does not reach ${levels} on the plotted domain` };
-    }
-    return { box: contourSurfaceBox(surfaces, domains, view) };
+    return { box: contourSurfaceBox(surfaces, box, view) };
   });
 }

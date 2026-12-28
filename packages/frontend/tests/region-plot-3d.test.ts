@@ -1,6 +1,7 @@
 // `RegionPlot3D` through the surface plan every host shares (`surfacePlanOf`, by `boxOfExample`): the region's
 // surface is one complex of vertices with their normals and one role-tagged polygon of triangles, closed, with
-// every vertex on the boundary (the predicate's margin is 0 there) or on a wall of the box.
+// every vertex on the boundary (the predicate's margin is 0 there) or on a wall of the box. `ColorFunction` colors
+// it and `PlotRange` cuts and frames its box.
 
 import { optionsOfBox } from "@notatio/boxes";
 import { parseExpression } from "@notatio/formats/expression";
@@ -13,8 +14,8 @@ import { gridAxis } from "../src/graphics-3d-lowering.ts";
 import { drawsOnGpu, sceneOfBox } from "../src/graphics-3d-scene.ts";
 import { plainJson } from "../src/graphics-rules.ts";
 import { compilePlot, engineRuntime } from "../src/plot-compile.ts";
-import { spanOf } from "../src/plot-lowering.ts";
 import { CURVE_SPEC, loadCompiled } from "../src/plot-sample.ts";
+import { colorOfHead } from "../src/point-function.ts";
 import { graphics3dSettingsOf, optionIssuesOf } from "../src/symbols.ts";
 import { readEntries } from "@notatio/entry/node";
 
@@ -34,6 +35,7 @@ interface Surface {
   readonly normals: number[][];
   readonly triangles: number[][];
   readonly colors: string[];
+  readonly vertexColors: string[];
   readonly opacity: unknown;
 }
 
@@ -51,6 +53,7 @@ const surfaceOf = (box: unknown): Surface => {
     normals: options["VertexNormals"] as number[][],
     triangles: drawn.Indices as number[][],
     colors: drawn.FaceColors as string[],
+    vertexColors: options["VertexColors"] as string[],
     opacity: drawn.Opacity,
   };
 };
@@ -216,6 +219,68 @@ test("PlotStyle is the surface's color and opacity", () => {
   expect(surfaceOf(boxOf(call(", PlotStyle -> Opacity(0.4)"))).colors[0]).toBe(plain.colors[0]);
 });
 
+test("ColorFunction colors by the point, of (x, y, z) scaled over the box, and wins over PlotStyle's color", () => {
+  const call = (option: string): string => `RegionPlot3D(x^2 + y^2 + z^2 <= 1, ${BOX}${option})`;
+  const scaled = (v: number): number => (v + 1.3) / 2.6;
+  expect(issuesOf(call(", ColorFunction -> Hue(z)"))).toEqual([]);
+  const plain = surfaceOf(boxOf(call("")));
+  const hued = surfaceOf(boxOf(call(", ColorFunction -> Hue(z)")));
+  expect(hued.triangles).toEqual(plain.triangles);
+  hued.vertices.forEach((p, k) => expect(hued.vertexColors[k]).toBe(colorOfHead("hue", [scaled(p[2]!)])));
+  hued.triangles.forEach((t, k) => {
+    const middle = t.reduce((sum, v) => sum + hued.vertices[v]![2]!, 0) / 3;
+    expect(hued.colors[k]).toBe(colorOfHead("hue", [scaled(middle)]));
+  });
+  expect(surfaceOf(boxOf(call(", ColorFunction -> Function(Hue(c), a, b, c)"))).vertexColors).toEqual(
+    hued.vertexColors,
+  );
+  const raw = surfaceOf(boxOf(call(", ColorFunction -> Hue(x), ColorFunctionScaling -> False")));
+  raw.vertices.forEach((p, k) => expect(raw.vertexColors[k]).toBe(colorOfHead("hue", [p[0]!])));
+  // A gradient's name alone colors by height, as a number placed on that gradient does.
+  expect(surfaceOf(boxOf(call(', ColorFunction -> "Magma"'))).vertexColors).toEqual(
+    surfaceOf(boxOf(call(', ColorFunction -> ColorData("Magma", z)'))).vertexColors,
+  );
+  const styled = surfaceOf(boxOf(call(", ColorFunction -> Hue(z), PlotStyle -> Opacity(0.4, Red)")));
+  expect(styled.vertexColors).toEqual(hued.vertexColors);
+  expect(styled.opacity).toBe(0.4);
+  // A region has no fourth argument, and no value to cut by.
+  expect(issuesOf(call(", ColorFunction -> Function(Hue(d), a, b, c, d)"))[0]).toMatch(/^ColorFunction ->/);
+  expect(issuesOf(call(", RegionFunction -> z > 0"))[0]).toMatch(/^RegionFunction ->/);
+  expect(new Set(sceneOfBox(boxOf(call(", ColorFunction -> Hue(z)")) as never)!.colors).size).toBeGreaterThan(20);
+});
+
+test("PlotRange's ends cut the box: the region is closed on the walls drawn; Automatic frames what it spans", () => {
+  const call = (option: string): string => `RegionPlot3D(x^2 + y^2 + z^2 <= 1, ${BOX}${option})`;
+  const upper = call(", PlotRange -> (Full, (-2, 2), (0, 1.3))");
+  expect(issuesOf(upper)).toEqual([]);
+  const box = boxOf(upper);
+  expect(optionsOfBox(box as never)["PlotRange"]).toEqual([
+    [-1.3, 1.3],
+    [-2, 2],
+    [0, 1.3],
+  ]);
+  const dome = surfaceOf(box);
+  expect(closedEuler(dome)).toBe(2);
+  expect(Math.min(...dome.vertices.map((p) => p[2]!))).toBe(0);
+  // Half the ball, and its flat face on the wall z = 0, whose normals point down out of it.
+  expect(volume(dome)).toBeGreaterThan(0.95 * (BALL / 2));
+  expect(volume(dome)).toBeLessThan(BALL / 2);
+  expect(dome.normals.filter((n) => n[2] === -1).length).toBeGreaterThan(50);
+
+  const whole = surfaceOf(boxOf(call("")));
+  for (const word of ["Automatic", "All"]) {
+    const fitted = boxOf(call(`, PlotRange -> ${word}`));
+    expect(surfaceOf(fitted).triangles).toEqual(whole.triangles);
+    for (const [lo, hi] of optionsOfBox(fitted as never)["PlotRange"] as number[][]) {
+      expect(lo).toBeCloseTo(-1, 1);
+      expect(hi).toBeCloseTo(1, 1);
+    }
+  }
+  expect(boxOf(call(", PlotRange -> Full"))).toEqual(boxOf(call("")));
+  expect(issuesOf(call(", PlotRange -> (0, 1)"))[0]).toMatch(/^PlotRange ->/);
+  expect(() => boxOf(call(", PlotRange -> ((2, 3), Full, Full)"))).toThrow(/leaves none/);
+});
+
 test("PlotPoints sets the grid: a count, or one for each variable", () => {
   const faces = (option: string): number =>
     surfaceOf(boxOf(`RegionPlot3D(x^2 + y^2 + z^2 <= 1, ${BOX}${option})`)).triangles.length;
@@ -278,10 +343,20 @@ const EULER: Readonly<Record<string, number>> = {
   "box-less-ball": 4,
   "plot-style": 2,
   "plot-points": 0,
+  // The four octants where the product is positive: a solid in each.
+  "color-function": 8,
+  "plot-range": 2,
 };
 
 /** The examples whose region reaches the box. */
-const WALLED: ReadonlySet<string> = new Set(["capped-ball", "frame", "slab", "box-less-ball"]);
+const WALLED: ReadonlySet<string> = new Set([
+  "capped-ball",
+  "frame",
+  "slab",
+  "box-less-ball",
+  "color-function",
+  "plot-range",
+]);
 /**
  * How far the margin may be from 0 at a vertex inside the box. A ball's margin is off its chord along a cell's edge
  * by a quarter of the edge squared: under 0.01 for these, whose edges are 0.18 at most. Where two conditions meet
@@ -303,17 +378,15 @@ test.each(examples.map((example) => [example.id, example] as const))(
       compilePlot(ce, parseExpression(settings["value"]!, { ce }).json, CURVE_SPEC),
       engineRuntime(ce),
     );
-    const surface = surfaceOf(boxOfExample(ce, example.expr as never));
+    const box = boxOfExample(ce, example.expr as never);
+    const surface = surfaceOf(box);
     expect(closedEuler(surface)).toBe(EULER[id]);
     expect(surface.triangles.length).toBeGreaterThan(50);
     expect(surface.vertices.flat().every(Number.isFinite)).toBe(true);
     expect(surface.normals.flat().every((c) => Number.isFinite(c))).toBe(true);
     const names = [settings["xvar"]!, settings["yvar"]!, settings["zvar"]!];
-    const sides = (settings["plot-points"] ?? String(CONTOUR_3D_POINTS)).split(",").map(Number);
-    const axes = (["x-domain", "y-domain", "z-domain"] as const).map((key, k) => {
-      const [lo, hi] = spanOf(settings[key])!;
-      return gridAxis(lo, hi, sides[k] ?? sides[0]!);
-    });
+    // The walls are the drawn box's: the iterators', or where `PlotRange` cuts them.
+    const walls = optionsOfBox(box as never)["PlotRange"] as number[][];
     const scope = loaded.scope();
     const margin = (p: readonly number[]): number => {
       names.forEach((name, axis) => (scope[name] = p[axis]!));
@@ -322,7 +395,7 @@ test.each(examples.map((example) => [example.id, example] as const))(
     const tolerance = CREASED[id] ?? SMOOTH;
     let [onWalls, most] = [0, 0];
     for (const p of surface.vertices) {
-      if (p.some((c, axis) => c === axes[axis]![0] || c === axes[axis]!.at(-1))) {
+      if (p.some((c, axis) => walls[axis]!.includes(c))) {
         onWalls++;
         // A cap is inside the region, to the error of its rim.
         expect(margin(p)).toBeGreaterThan(-tolerance);

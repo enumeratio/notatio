@@ -1894,8 +1894,40 @@ const plotPointsBoxOption = (value: Json): Record<string, string> => {
     : unread("PlotPoints", value, "read are a count of at least 2, or three of them");
 };
 
-/** What a figure meshed from a grid over a box reads: the chrome and the grid. */
+/**
+ * `PlotRange` of a figure meshed over a box: `(x, y, z)`, each `(lo, hi)`, `Full` (the iterator's range), or
+ * `Automatic` or `All` (what the surface spans); one of those words alone is all three. A fourth entry is the
+ * function's values, which the levels already choose: only a word is read there. The setting is JSON,
+ * `{"x": [lo, hi] | "Automatic", …}`, an axis left out being `Full`.
+ */
+const boxRange = (value: Json): Record<string, string> => {
+  const entry = (node: Json | undefined): [number, number] | "Automatic" | "Full" | undefined => {
+    const word = symOf(node);
+    if (word === "Full") return word;
+    const read = rangeEntry(node);
+    if (read === "All") return "Automatic";
+    return read === undefined || read === "Automatic" || read[0] < read[1] ? read : undefined;
+  };
+  const whole = symOf(value) === undefined ? undefined : entry(value);
+  const parts = headOf(value) === "Set" ? undefined : entriesOf(value);
+  const three = parts?.length === 3 || (parts?.length === 4 && typeof entry(parts[3]) === "string");
+  const entries = whole !== undefined ? [whole, whole, whole] : three ? parts!.slice(0, 3).map(entry) : undefined;
+  if (entries === undefined || entries.some((e) => e === undefined))
+    return unread(
+      "PlotRange",
+      value,
+      "read are Full, Automatic, All and three such entries or (lo, hi) for x, y and z",
+    );
+  const [x, y, z] = entries;
+  const named = Object.fromEntries(Object.entries({ x, y, z }).filter(([, e]) => e !== "Full"));
+  return Object.keys(named).length > 0 ? { "plot-range": JSON.stringify(named) } : {};
+};
+
+/** What a figure meshed from a grid over a box reads: the chrome, the grid, its box and its color. */
 const BOX_GRID_3D_OPTIONS = {
+  ColorFunction: surfaceColorFunction,
+  ColorFunctionScaling: colorScalingOption,
+  PlotRange: boxRange,
   PlotLabel: "label",
   Lighting: lightingOption,
   Axes: GRAPHICS_3D_OPTIONS.Axes,
@@ -1913,10 +1945,11 @@ const BOX_GRID_3D_OPTIONS = {
       : unread("Mesh", value, "a surface meshed from a grid draws no mesh lines; read is None"),
 };
 
-/** What `ContourPlot3D` reads: the chrome, its levels and their styles, and its grid. */
+/** What `ContourPlot3D` reads: a box figure's options, its levels and their styles, and where it is trimmed. */
 const CONTOUR_3D_OPTIONS = {
   ...BOX_GRID_3D_OPTIONS,
   Contours: contours3Option,
+  RegionFunction: surfaceRegionFunction,
   // One style for every surface, or a list or tuple of them, one each in order.
   ContourStyle: (value: Json): Record<string, string> => {
     const each = tupleOf(value);
@@ -1951,7 +1984,7 @@ const region3Attributes = (ops: readonly Json[]): Record<string, string> => {
   return out;
 };
 
-/** What `RegionPlot3D` reads: the chrome, its grid, and one color and opacity for the region's surface. */
+/** What `RegionPlot3D` reads: a box figure's options, and one color and opacity for the region's surface. */
 const REGION_3D_OPTIONS = { ...BOX_GRID_3D_OPTIONS, PlotStyle: written("plot-style") };
 
 /**

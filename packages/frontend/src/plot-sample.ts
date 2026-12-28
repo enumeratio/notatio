@@ -494,6 +494,9 @@ export interface FunctionOptions {
 /** The function-valued options `functionOptionsOf` reads: `ColorFunction`, `RegionFunction`, `MeshFunctions`, `Exclusions`. */
 const ALL_KINDS: ReadonlySet<string> = new Set(["color", "region", "mesh", "exclusions"]);
 
+/** A level surface's options: its `ColorFunction` and the `RegionFunction` that trims it. */
+const TRIMMED_KINDS: ReadonlySet<string> = new Set(["color", "region"]);
+
 /** A field plot's `ColorFunction` alone: its `RegionFunction` is sampled by the plot itself, on its grid. */
 export const COLOR_KIND: ReadonlySet<string> = new Set(["color"]);
 
@@ -603,8 +606,8 @@ function discreteAxis(domain: string | undefined, step: string | undefined): num
  * (`regionPlan3dOf`): a predicate of three, drawn as the surface of where it holds.
  */
 export function surfacePlanOf(head: string, settings: Readonly<Record<string, string>>): SurfacePlan {
-  if (head === "ContourPlot3D") return contourPlan3dOf(settings);
-  if (head === "RegionPlot3D") return regionPlan3dOf(settings);
+  if (head === "ContourPlot3D") return contourPlan3dOf(settings, functionOptionsOf(settings, TRIMMED_KINDS));
+  if (head === "RegionPlot3D") return regionPlan3dOf(settings, functionOptionsOf(settings, COLOR_KIND));
   const discrete = head === "DiscretePlot3D";
   const height = head === "Plot3D" || discrete;
   const curve = !height && settings["vvar"] === undefined && settings["v-domain"] === undefined;

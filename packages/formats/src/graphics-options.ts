@@ -77,6 +77,10 @@ const NAMES: Readonly<Record<string, FunctionNames>> = {
   ParametricPlot3D: { coordinates: ["x", "y", "z"], args: ["x", "y", "z", "u", "v"] },
   SphericalPlot3D: { coordinates: ["x", "y", "z", "r"], args: ["x", "y", "z", "θ", "φ", "r"] },
   RevolutionPlot3D: { coordinates: ["x", "y", "z", "r"], args: ["x", "y", "z", "t", "θ", "r"] },
+  // A level surface's point and the function's value there. The value has no name an expression can use (the function
+  // is the call's own argument), so it is a `Function`'s fourth argument only.
+  ContourPlot3D: { coordinates: ["x", "y", "z"], args: ["x", "y", "z", "f"] },
+  RegionPlot3D: { coordinates: ["x", "y", "z"], args: ["x", "y", "z"] },
   ContourPlot: FIELD,
   DensityPlot: FIELD,
   RegionPlot: FIELD,

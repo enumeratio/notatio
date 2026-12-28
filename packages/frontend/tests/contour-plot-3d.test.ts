@@ -1,6 +1,7 @@
 // `ContourPlot3D` through the surface plan every host shares (`surfacePlanOf`, by `boxOfExample`): a level
 // surface is a complex of vertices on the level with their normals and one role-tagged polygon of triangles,
-// an equation is the level 0 of its sides' difference, and `Contours`, `ContourStyle` and `PlotPoints` are read.
+// an equation is the level 0 of its sides' difference, and `Contours`, `ContourStyle`, `PlotPoints`, `ColorFunction`,
+// `PlotRange` and `RegionFunction` are read.
 
 import { optionsOfBox } from "@notatio/boxes";
 import { parseExpression } from "@notatio/formats/expression";
@@ -13,6 +14,7 @@ import { plainJson } from "../src/graphics-rules.ts";
 import { CONTOUR_3D_POINTS } from "../src/contour-plot-3d.ts";
 import { compilePlot, engineRuntime } from "../src/plot-compile.ts";
 import { CURVE_SPEC, loadCompiled } from "../src/plot-sample.ts";
+import { colorOfHead } from "../src/point-function.ts";
 import { graphics3dSettingsOf, optionIssuesOf } from "../src/symbols.ts";
 import { readEntries } from "@notatio/entry/node";
 
@@ -32,6 +34,7 @@ interface Surface {
   readonly normals: number[][];
   readonly triangles: number[][];
   readonly colors: string[];
+  readonly vertexColors: string[];
   readonly opacity: unknown;
 }
 
@@ -48,6 +51,7 @@ const surfacesOf = (box: unknown): Surface[] =>
       normals: options["VertexNormals"] as number[][],
       triangles: drawn.Indices as number[][],
       colors: drawn.FaceColors as string[],
+      vertexColors: options["VertexColors"] as string[],
       opacity: drawn.Opacity,
     };
   });
@@ -184,6 +188,152 @@ test("a level the function does not reach, and a free symbol, are said", () => {
   expect(() => boxOf(`ContourPlot3D(x^2 + y^2 + z^2 == a, ${BOX})`)).toThrow(/no value for a/);
 });
 
+const SPHERE = `ContourPlot3D(x^2 + y^2 + z^2 == 1, ${BOX}`;
+/** A coordinate's place in `BOX`, 0 to 1. */
+const scaled = (v: number): number => (v + 1.3) / 2.6;
+const middleOf = (surface: Surface, triangle: readonly number[]): number[] =>
+  [0, 1, 2].map((axis) => triangle.reduce((sum, v) => sum + surface.vertices[v]![axis]!, 0) / 3);
+
+test("ColorFunction colors each vertex by its point, scaled over the box, and each triangle at its middle", () => {
+  const box = boxOf(`${SPHERE}, ColorFunction -> Hue(z))`);
+  expect(issuesOf(`${SPHERE}, ColorFunction -> Hue(z))`)).toEqual([]);
+  const [sphere] = surfacesOf(box);
+  sphere!.vertices.forEach((p, k) => expect(sphere!.vertexColors[k]).toBe(colorOfHead("hue", [scaled(p[2]!)])));
+  sphere!.triangles.forEach((t, k) =>
+    expect(sphere!.colors[k]).toBe(colorOfHead("hue", [scaled(middleOf(sphere!, t)[2]!)])),
+  );
+  expect(new Set(sphere!.vertexColors).size).toBeGreaterThan(20);
+  // The mesh is the plain call's: the option colors it and no more.
+  const [plain] = surfacesOf(boxOf(`${SPHERE})`));
+  expect(sphere!.triangles).toEqual(plain!.triangles);
+  expect(new Set(plain!.vertexColors).size).toBe(1);
+  // Both drawers show it: the painter fills each triangle with its own color, the scene holds one per vertex.
+  const fills = (drawn: unknown): number => new Set(graphics3dSvg(drawn as never).match(/fill="[^"]+"/g)).size;
+  expect(fills(box)).toBeGreaterThan(10 * fills(boxOf(`${SPHERE})`)));
+  const scene = sceneOfBox(box as never)!;
+  expect(new Set(scene.colors).size).toBeGreaterThan(20);
+});
+
+test("a Function's arguments are (x, y, z, f), and ColorFunctionScaling -> False gives them as they are", () => {
+  const byPosition = surfacesOf(boxOf(`${SPHERE}, ColorFunction -> Function(Hue(c), a, b, c))`))[0]!;
+  const byName = surfacesOf(boxOf(`${SPHERE}, ColorFunction -> Hue(z))`))[0]!;
+  expect(byPosition.vertexColors).toEqual(byName.vertexColors);
+  const raw = surfacesOf(boxOf(`${SPHERE}, ColorFunction -> Hue(z), ColorFunctionScaling -> False)`))[0]!;
+  raw.vertices.forEach((p, k) => expect(raw.vertexColors[k]).toBe(colorOfHead("hue", [p[2]!])));
+  // The fourth argument is the function's value: one color a level, the value's place among those sampled.
+  const levels = `ContourPlot3D(x^2 + y^2 + z^2, ${BOX}, Contours -> (0.25, 1)`;
+  const byValue = surfacesOf(boxOf(`${levels}, ColorFunction -> Function(Hue(f), x, y, z, f))`));
+  const [least, most] = [3 * (1.3 / (CONTOUR_3D_POINTS - 1)) ** 2, 3 * 1.3 ** 2];
+  byValue.forEach((surface, k) => {
+    const at = ([0.25, 1][k]! - least) / (most - least);
+    expect(new Set([...surface.vertexColors, ...surface.colors])).toEqual(new Set([colorOfHead("hue", [at])]));
+  });
+  const asWritten = surfacesOf(
+    boxOf(`${levels}, ColorFunction -> Function(Hue(f), x, y, z, f), ColorFunctionScaling -> False)`),
+  );
+  expect(asWritten.map((surface) => surface.colors[0])).toEqual([colorOfHead("hue", [0.25]), colorOfHead("hue", [1])]);
+  expect(issuesOf(`${SPHERE}, ColorFunction -> Function(Hue(e), a, b, c, d, e))`)[0]).toMatch(/^ColorFunction ->/);
+});
+
+test("a number is placed on the gradient, a gradient's name colors by level, and ContourStyle keeps its opacity", () => {
+  const byHeight = surfacesOf(boxOf(`${SPHERE}, ColorFunction -> z)`))[0]!;
+  const named = surfacesOf(boxOf(`${SPHERE}, ColorFunction -> ColorData("Magma", z))`))[0]!;
+  expect(new Set(byHeight.vertexColors).size).toBeGreaterThan(20);
+  expect(named.vertexColors).not.toEqual(byHeight.vertexColors);
+  const levels = `ContourPlot3D(x^2 + y^2 + z^2, ${BOX}, Contours -> (0.25, 1)`;
+  const gradient = surfacesOf(boxOf(`${levels}, ColorFunction -> "Magma")`));
+  const byValue = surfacesOf(boxOf(`${levels}, ColorFunction -> Function(ColorData("Magma", f), x, y, z, f))`));
+  expect(gradient.map((surface) => [...new Set(surface.colors)])).toEqual(
+    byValue.map((surface) => [surface.colors[0]]),
+  );
+  expect(gradient[0]!.colors[0]).not.toBe(gradient[1]!.colors[0]);
+  const styled = surfacesOf(boxOf(`${levels}, ColorFunction -> Hue(z), ContourStyle -> (Red, Opacity(0.4, Blue)))`));
+  expect(styled.map((surface) => surface.opacity)).toEqual([undefined, 0.4]);
+  expect(new Set(styled[1]!.vertexColors).size).toBeGreaterThan(20);
+  expect(() => boxOf(`${SPHERE}, ColorFunction -> Hue(a))`)).toThrow(/no value for a/);
+});
+
+test("PlotRange's ends cut the box sampled and drawn; Automatic and All frame what the surface spans", () => {
+  const upper = `${SPHERE}, PlotRange -> ((-1.3, 1.3), (-2, 2), (0, 1.3)))`;
+  expect(issuesOf(upper)).toEqual([]);
+  const box = boxOf(upper);
+  // The box is the range, wider than the iterator's along y; the surface is sampled where both are.
+  expect(optionsOfBox(box as never)["PlotRange"]).toEqual([
+    [-1.3, 1.3],
+    [-2, 2],
+    [0, 1.3],
+  ]);
+  const [dome] = surfacesOf(box);
+  expect(Math.min(...dome!.vertices.map((p) => p[2]!))).toBe(0);
+  expect(Math.max(...dome!.vertices.map((p) => p[2]!))).toBeGreaterThan(0.99);
+  for (const p of dome!.vertices) expect(Math.abs(radius(p) - 1)).toBeLessThan(offSphere(1));
+  const whole = surfacesOf(boxOf(`${SPHERE})`))[0]!;
+  expect(dome!.triangles.length).toBeGreaterThan(whole.triangles.length / 2);
+
+  for (const word of ["Automatic", "All"]) {
+    const fitted = boxOf(`${SPHERE}, PlotRange -> ${word})`);
+    expect(issuesOf(`${SPHERE}, PlotRange -> ${word})`)).toEqual([]);
+    expect(surfacesOf(fitted)[0]!.triangles).toEqual(whole.triangles);
+    for (const [lo, hi] of optionsOfBox(fitted as never)["PlotRange"] as number[][]) {
+      expect(lo).toBeCloseTo(-1, 1);
+      expect(hi).toBeCloseTo(1, 1);
+      expect(lo).toBeGreaterThan(-1.3);
+    }
+  }
+  expect(boxOf(`${SPHERE}, PlotRange -> Full)`)).toEqual(boxOf(`${SPHERE})`));
+  expect(boxOf(`${SPHERE}, PlotRange -> (Full, Full, (0, 1.3), Automatic))`)).toEqual(
+    boxOf(`${SPHERE}, PlotRange -> (Full, Full, (0, 1.3)))`),
+  );
+  // A color scaled over the box follows the range.
+  const colored = surfacesOf(boxOf(`${SPHERE}, PlotRange -> (Full, Full, (0, 1.3)), ColorFunction -> Hue(z))`))[0]!;
+  colored.vertices.forEach((p, k) => expect(colored.vertexColors[k]).toBe(colorOfHead("hue", [p[2]! / 1.3])));
+  expect(issuesOf(`${SPHERE}, PlotRange -> (0, 1))`)[0]).toMatch(/^PlotRange ->/);
+  expect(issuesOf(`${SPHERE}, PlotRange -> (Full, Full, (1, 0)))`)[0]).toMatch(/^PlotRange ->/);
+  expect(() => boxOf(`${SPHERE}, PlotRange -> (Full, Full, (2, 3)))`)).toThrow(/leaves none/);
+});
+
+test("RegionFunction trims the surface where its margin is zero, of (x, y, z, f)", () => {
+  const wedge = `${SPHERE}, RegionFunction -> Function(a < 0 || b > 0, a, b, c))`;
+  expect(issuesOf(wedge)).toEqual([]);
+  const [trimmed] = surfacesOf(boxOf(wedge));
+  const [whole] = surfacesOf(boxOf(`${SPHERE})`));
+  expect(trimmed!.triangles.length).toBeGreaterThan(whole!.triangles.length * 0.7);
+  expect(trimmed!.triangles.length).toBeLessThan(whole!.triangles.length * 0.85);
+  expect(trimmed!.normals.length).toBe(trimmed!.vertices.length);
+  // Every vertex is in the region, some on its edge (a cut triangle's new corners), and all still on the sphere:
+  // a cut is along a triangle's edge, a chord no longer than a cell's diagonal.
+  const margin = (p: readonly number[]): number => Math.max(-p[0]!, p[1]!);
+  for (const p of trimmed!.vertices) expect(margin(p)).toBeGreaterThan(-1e-12);
+  expect(trimmed!.vertices.filter((p) => Math.abs(margin(p)) < 1e-12).length).toBeGreaterThan(20);
+  for (const p of trimmed!.vertices) expect(Math.abs(radius(p) - 1)).toBeLessThan(3 * offSphere(1));
+  trimmed!.vertices.forEach((p, k) => {
+    const n = trimmed!.normals[k]!;
+    expect((n[0]! * p[0]! + n[1]! * p[1]! + n[2]! * p[2]!) / radius(p)).toBeGreaterThan(0.98);
+  });
+  // No cracks: an edge inside the trimmed surface is two triangles', and only the trim's own edges are one's.
+  const edges = new Map<string, number>();
+  for (const t of trimmed!.triangles)
+    t.forEach((a, n) => {
+      const key = [a, t[(n + 1) % 3]!].toSorted((x, y) => x - y).join(",");
+      edges.set(key, (edges.get(key) ?? 0) + 1);
+    });
+  expect([...edges.values()].every((count) => count <= 2)).toBe(true);
+  for (const [key, count] of edges) {
+    if (count !== 1) continue;
+    for (const v of key.split(",")) expect(Math.abs(margin(trimmed!.vertices[Number(v)]!))).toBeLessThan(1e-12);
+  }
+
+  const byName = surfacesOf(boxOf(`${SPHERE}, RegionFunction -> z < x/2)`))[0]!;
+  for (const p of byName.vertices) expect(p[0]! / 2 - p[2]!).toBeGreaterThan(-1e-12);
+  // The fourth argument is the level: a surface the predicate fails on is not drawn.
+  const levels = `ContourPlot3D(x^2 + y^2 + z^2, ${BOX}, Contours -> (0.25, 1)`;
+  const outer = surfacesOf(boxOf(`${levels}, RegionFunction -> Function(f > 0.5, x, y, z, f))`));
+  expect(outer.length).toBe(1);
+  for (const p of outer[0]!.vertices) expect(Math.abs(radius(p) - 1)).toBeLessThan(offSphere(1));
+  expect(() => boxOf(`${SPHERE}, RegionFunction -> z > 2)`)).toThrow(/RegionFunction holds nowhere/);
+  expect(issuesOf(`${SPHERE}, RegionFunction -> x^2)`)[0]).toMatch(/^RegionFunction ->/);
+});
+
 // The record's examples: every vertex of every surface is where its function is at one level, to the grid's error.
 const examples = readEntries(new URL("../../formats/reference", import.meta.url)).find(
   (entry) => entry.name === "ContourPlot3D",
@@ -195,6 +345,9 @@ const LEVELS: Readonly<Record<string, readonly number[]>> = {
   "contour-style-each": [0.25, 1],
   // A quarter, a half and three quarters of the way from 0 to 3 * 1.5².
   "contours-count": [1.6875, 3.375, 5.0625],
+  // Fifths of the way from 0 to 3 * 1.5².
+  "color-function-gradient": [1.35, 2.7, 4.05, 5.4],
+  "region-function": [0.25, 1],
 };
 
 test("the record has the sphere, the torus, two contours and an implicit equation", () => {
