@@ -7,9 +7,16 @@ names:
   wolframIdentity: true
 options:
   - Caption
+  - EdgeLabels
+  - EdgeStyle
   - PlotLabel
   - VertexLabels
+  - VertexSize
+  - VertexStyle
 optionValues:
+  EdgeLabels:
+    - Name
+    - None
   VertexLabels:
     - Name
     - Automatic
@@ -20,3 +27,5 @@ signatures:
     library: enumeratio-formats
     type: (any*) -> any
 ---
+
+`EdgeStyle`, `VertexStyle`, `VertexSize` and `EdgeLabels` are read as `GraphPlot` reads them.

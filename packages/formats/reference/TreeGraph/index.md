@@ -6,9 +6,16 @@ summary: A tree drawn as nodes and edges, with the root on top; it takes a graph
 names:
   wolframIdentity: true
 options:
+  - EdgeLabels
+  - EdgeStyle
   - GraphLayout
   - PlotLabel
+  - VertexSize
+  - VertexStyle
 optionValues:
+  EdgeLabels:
+    - Name
+    - None
   GraphLayout:
     - Automatic
     - LayeredEmbedding
@@ -24,3 +31,6 @@ The tree is a nested dictionary, `{label: "root", children: […]}`, or its edge
 center; `GraphLayout -> ["LayeredEmbedding", "RootVertex" -> v]` hangs them from `v` instead. A directed edge
 (`a -> b`, `DirectedEdge(a, b)`) is an arrow the way it is written, whichever end is higher; an `UndirectedEdge` is a
 line. Edges that make no tree are said in place of the figure, and so is a root that is no vertex.
+
+`EdgeStyle`, `VertexStyle`, `VertexSize` and `EdgeLabels` are read as `GraphPlot` reads them; a vertex is named by its
+label, and an edge by its ends, parent first unless its arrow is written the other way.

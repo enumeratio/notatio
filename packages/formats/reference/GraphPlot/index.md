@@ -9,9 +9,13 @@ options:
   - Caption
   - Directed
   - DirectedEdges
+  - EdgeLabels
+  - EdgeStyle
   - GraphLayout
   - PlotLabel
   - VertexLabels
+  - VertexSize
+  - VertexStyle
 optionValues:
   Directed:
     - true
@@ -19,6 +23,9 @@ optionValues:
   DirectedEdges:
     - true
     - false
+  EdgeLabels:
+    - Name
+    - None
   GraphLayout:
     - Automatic
     - CircularEmbedding
@@ -49,3 +56,11 @@ below it: the root is the one vertex no edge is written into, else a tree's cent
 `"LayeredDigraphEmbedding"` reads the edges as written, `a -> b` putting `b` below `a`, each vertex under the longest
 path into it. `"SpringElectricalEmbedding"` is a force layout, edges pulling and vertices repelling; it starts from
 the circle and runs a fixed number of steps, so a graph always draws the same.
+
+`EdgeStyle` and `VertexStyle` take the directives a plot's `PlotStyle` does: one for every edge or vertex, or a list
+of rules for some, `[UndirectedEdge(1, 2) -> Red]` and `[1 -> Red]`. An edge's style reads a color, `Opacity`,
+`Thickness` and `Dashing`; a vertex's a color and `Opacity` for the disk, `EdgeForm` for its rim and `FaceForm`. A rule
+names an edge as `(a -> b)`, `DirectedEdge(a, b)` or `UndirectedEdge(a, b)`: an undirected edge either way round, a
+directed one the way it points. `VertexSize -> s` makes each disk `s` of the least distance between two vertices
+across, so at 1 the nearest two touch; `[v -> s]` sizes some. `EdgeLabels -> "Name"` writes each edge's name beside its
+middle, and `[edge -> label]` labels some. A rule that names no vertex or edge, and any value not read, is said.

@@ -1,0 +1,123 @@
+// What a graph plot's styling options say, read from each option's value as written: Wolfram's
+// `EdgeStyle`, `VertexStyle`, `VertexSize` and `EdgeLabels`. A style is the directives a plot's
+// `PlotStyle` reads (`directives.ts`); each option is one setting for every vertex or edge, or a
+// list of rules for some of them. What a value says that is not read is a note, a sentence each,
+// for the options' issues.
+
+import { type GraphicsLook, lookOf } from "./directives.ts";
+import { isRule, vertexOf } from "./graph-input.ts";
+import { EDGE_NAME, type EdgeKey, type GraphStyleOption, type Keyed } from "./graph-style.ts";
+import { epsil, headOf, numOf, opsOf, strOf, symOf } from "./mathjson.ts";
+
+type Json = Parameters<typeof epsil>[0];
+
+/** What a value reads as, and what it says that is not read. */
+export interface Reading<T> {
+  readonly read?: T;
+  readonly notes: readonly string[];
+}
+
+const EDGE_KEY_FORMS = "an edge is written (a -> b), DirectedEdge(a, b) or UndirectedEdge(a, b)";
+
+const edgeKeyOf = (node: Json): EdgeKey | undefined => {
+  const head = headOf(node);
+  const [a, b, ...rest] = opsOf(node);
+  const edge =
+    isRule(node) || head === "DirectedEdge" || head === "UndirectedEdge" || head === "TwoWayRule" || head === "List";
+  return edge && a !== undefined && b !== undefined && rest.length === 0 ? [vertexOf(a), vertexOf(b)] : undefined;
+};
+
+/** A list of rules; undefined for one setting, which a list of directives is. */
+const rulesOf = (value: Json): Json[] | undefined => {
+  const items = opsOf(value);
+  return headOf(value) === "List" && items.length > 0 && items.every(isRule) ? items : undefined;
+};
+
+function keyed<K, V>(
+  value: Json,
+  keyOf: (node: Json) => K | undefined,
+  valueOf: (node: Json) => Reading<V>,
+  keyForms: string,
+): Reading<Keyed<K, V>> {
+  const rules = rulesOf(value);
+  if (rules === undefined) {
+    const one = valueOf(value);
+    return { ...(one.read !== undefined && { read: { all: one.read, rules: [] } }), notes: one.notes };
+  }
+  const read: [K, V][] = [];
+  const notes: string[] = [];
+  for (const rule of rules) {
+    const [left, right] = opsOf(rule);
+    const key = left === undefined ? undefined : keyOf(left);
+    if (key === undefined || right === undefined) {
+      notes.push(`${epsil(rule)} is not read; ${keyForms}`);
+      continue;
+    }
+    const one = valueOf(right);
+    notes.push(...one.notes);
+    if (one.read !== undefined) read.push([key, one.read]);
+  }
+  return { ...(read.length > 0 && { read: { rules: read } }), notes };
+}
+
+/** A style whose look has only the `members` a graph's drawer reads; another member is a note. */
+const styleOf =
+  (members: readonly (keyof GraphicsLook)[], reads: string) =>
+  (value: Json): Reading<GraphicsLook> => {
+    const look = lookOf(value);
+    if (look === undefined) return { notes: [`${epsil(value)} is not a style; read are ${reads}`] };
+    const others = Object.keys(look).some((member) => !members.includes(member as keyof GraphicsLook));
+    return { read: look, notes: others ? [`of ${epsil(value)}, read are ${reads}`] : [] };
+  };
+
+const edgeStyleOf = styleOf(["color", "opacity", "thickness", "dashing"], "a color, Opacity, Thickness and Dashing");
+const vertexStyleOf = styleOf(["color", "opacity", "edge", "face"], "a color, Opacity, EdgeForm and FaceForm");
+
+const fractionOf = (node: Json): number | undefined => {
+  const [p, q] = headOf(node) === "Rational" || headOf(node) === "Divide" ? opsOf(node).map(numOf) : [numOf(node), 1];
+  const value = p !== undefined && q ? p / q : undefined;
+  return value !== undefined && Number.isFinite(value) && value > 0 ? value : undefined;
+};
+
+/** A size `s`, or Wolfram's own name for the same, `["Nearest", s]`. */
+const sizeOf = (value: Json): Reading<number> => {
+  const [named, inner, ...rest] = headOf(value) === "List" ? opsOf(value) : [];
+  const nearest = named !== undefined && strOf(named) === "Nearest" && inner !== undefined && rest.length === 0;
+  const size = fractionOf(nearest ? inner : value);
+  return size === undefined
+    ? { notes: [`${epsil(value)} is not a size; read is a positive number, a fraction of the least vertex distance`] }
+    : { read: size, notes: [] };
+};
+
+const isWord = (value: Json, word: string): boolean => symOf(value) === word;
+
+/** `EdgeStyle`: a style for every edge, or `edge -> style` rules. */
+export const readEdgeStyle = (value: Json): Reading<Keyed<EdgeKey, GraphicsLook>> =>
+  isWord(value, "Automatic") ? { notes: [] } : keyed(value, edgeKeyOf, edgeStyleOf, EDGE_KEY_FORMS);
+
+/** `VertexStyle`: a style for every vertex, or `vertex -> style` rules. */
+export const readVertexStyle = (value: Json): Reading<Keyed<string, GraphicsLook>> =>
+  isWord(value, "Automatic") ? { notes: [] } : keyed(value, vertexOf, vertexStyleOf, "a rule is vertex -> style");
+
+/** `VertexSize`: a size for every vertex, or `vertex -> size` rules. */
+export const readVertexSize = (value: Json): Reading<Keyed<string, number>> =>
+  isWord(value, "Automatic") ? { notes: [] } : keyed(value, vertexOf, sizeOf, "a rule is vertex -> size");
+
+/** `EdgeLabels`: `"Name"` for each edge's own name, or `edge -> label` rules. */
+export function readEdgeLabels(value: Json): Reading<Keyed<EdgeKey, string>> {
+  if (isWord(value, "None")) return { notes: [] };
+  if (strOf(value) === EDGE_NAME) return { read: { all: EDGE_NAME, rules: [] }, notes: [] };
+  if (rulesOf(value) === undefined)
+    return { notes: [`${epsil(value)} is not read; read are "Name", None and edge -> label rules`] };
+  return keyed(value, edgeKeyOf, (label) => ({ read: strOf(label) ?? epsil(label), notes: [] }), EDGE_KEY_FORMS);
+}
+
+const READERS = {
+  EdgeStyle: readEdgeStyle,
+  VertexStyle: readVertexStyle,
+  VertexSize: readVertexSize,
+  EdgeLabels: readEdgeLabels,
+} satisfies Record<GraphStyleOption, (value: Json) => Reading<unknown>>;
+
+/** What one of the four options reads from its value. */
+export const readGraphStyle = (option: GraphStyleOption, value: Json): Reading<unknown> => READERS[option](value);

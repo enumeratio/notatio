@@ -15,6 +15,7 @@ import {
   treePlotBox,
 } from "./graph.ts";
 import { isGraphLayout } from "./graph-layout.ts";
+import { graphStylingOf } from "./graph-style.ts";
 import { torusSquareBox } from "./torussquare.ts";
 
 /** The heads whose figures are diagram `GraphicsBox`es, drawn by `<graphics-box>`. */
@@ -59,10 +60,11 @@ export function diagramBoxOf(settings: DiagramSettings, phase = 0): Box | undefi
   const title = settings["label"] || undefined;
   const vertexLabels = settings["vertex-labels"] !== "false";
   const problem = settings["graph-problem"];
+  const styling = graphStylingOf(settings);
   switch (settings["layout"]) {
     case "tree":
       if (problem) return problemBox("tree plot", problem);
-      return treePlotBox(treeNodeOf(jsonOf(settings["data"])), { title });
+      return treePlotBox(treeNodeOf(jsonOf(settings["data"])), { title, styling });
     case "dendrogram":
       if (problem) return problemBox("dendrogram", problem);
       return dendrogramBox(treeNodeOf(jsonOf(settings["data"])), { title });
@@ -72,12 +74,13 @@ export function diagramBoxOf(settings: DiagramSettings, phase = 0): Box | undefi
         title,
         directed: truthy(settings["directed"]),
         vertexLabels,
+        styling,
         ...(isGraphLayout(settings["graph-layout"]) && { layout: settings["graph-layout"] }),
         ...(settings["root-vertex"] !== undefined && { root: settings["root-vertex"] }),
       });
     case "layered":
       if (problem) return problemBox("layered graph plot", problem);
-      return layeredGraphPlotBox(graphOf(jsonOf(settings["data"])), { title, vertexLabels });
+      return layeredGraphPlotBox(graphOf(jsonOf(settings["data"])), { title, vertexLabels, styling });
     case "torus":
       return torusSquareBox(Math.round(Number(settings["p"])) || 1, Math.round(Number(settings["q"])) || 1, {
         phase: pinnedPhase(settings) ?? (followsClock(settings) ? phase : undefined),
