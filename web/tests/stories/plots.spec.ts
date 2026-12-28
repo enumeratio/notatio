@@ -150,9 +150,29 @@ test("the tangle's sine curve is drawn over [-3.1416, 3.1416] (S#11)", async ({ 
 // --- Field plot frames (E#8) ---------------------------------------------------------------------
 // The default AspectRatio of a contour, density, vector or stream plot is 1, so its plot area is square.
 
-/** The ratio of the plot area's width to its height, from the clip rectangle the marks sit in. */
+/**
+ * The ratio of the plot area's width to its height as drawn: the canvas a field shader paints the marks on, which
+ * is laid over the plot area, else the clip rectangle the SVG's marks sit in (3 px wider than the area a side).
+ */
 async function frameRatio(card: Locator): Promise<number> {
-  const rect = card.locator("graphics-box svg clipPath rect").first();
+  const box = card.locator("graphics-box").first();
+  await expect(box).toHaveAttribute("data-drawn", "", { timeout: 60_000 });
+  const canvas = box.locator("canvas.graphics-box-field");
+  if ((await canvas.count()) > 0) {
+    await expect(canvas).toBeVisible();
+    // Its frame is still the SVG's, and the canvas holds the marks: some pixel of it is painted.
+    await expect(box.locator("svg text")).not.toHaveCount(0);
+    const painted = await canvas.evaluate((node) => {
+      const c = node as HTMLCanvasElement;
+      const data = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
+      for (let i = 3; i < data.length; i += 4) if (data[i]! > 0) return true;
+      return false;
+    });
+    expect(painted, "the shader's canvas holds the plot's marks").toBe(true);
+    const { width, height } = (await canvas.boundingBox())!;
+    return width / height;
+  }
+  const rect = box.locator("svg clipPath rect").first();
   await expect(rect).toBeAttached({ timeout: 60_000 });
   const [w, h] = await rect.evaluate((r) => [Number(r.getAttribute("width")), Number(r.getAttribute("height"))]);
   return (w! - 6) / h!;
