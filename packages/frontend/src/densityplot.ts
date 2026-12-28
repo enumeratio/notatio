@@ -45,6 +45,19 @@ export interface DensityOptions extends ColorOptions {
   title?: string;
 }
 
+/**
+ * How a density plot colors a value: the range its colors span (`zRange`, else the extent of `finite`, its finite
+ * samples) and the color at a position in it. The box's cells and the shader's ramp both read this.
+ */
+export function densityScale(
+  finite: readonly number[],
+  opts: DensityOptions,
+): { zmin: number; zmax: number; paint: (t: number, value: number) => string } {
+  const [zmin, zmax] = opts.zRange ?? minMax(finite);
+  const gradient = gradientOf(opts);
+  return { zmin, zmax, paint: colorAtValue((t) => densityColor(t, gradient), opts.colorFunction) };
+}
+
 /** The bands of a color bar, from the least value up. */
 const BAR_BANDS = 16;
 
@@ -67,11 +80,7 @@ export function densityPlotBox(
   const options = fieldFrame(grid, xs, ys, opts, ready);
   if (!ready) return graphics([], options);
 
-  const [flatLo, flatHi] = minMax(flat);
-  const zmin = opts.zRange ? opts.zRange[0] : flatLo;
-  const zmax = opts.zRange ? opts.zRange[1] : flatHi;
-  const gradient = gradientOf(opts);
-  const paint = colorAtValue((t) => densityColor(t, gradient), opts.colorFunction);
+  const { zmin, zmax, paint } = densityScale(flat, opts);
   let cells = grid.map((r) =>
     r.map((v) => {
       const t = normalize(v, zmin, zmax);

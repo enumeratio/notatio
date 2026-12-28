@@ -249,6 +249,27 @@ export interface ContourOptions extends ColorOptions {
   title?: string;
 }
 
+/**
+ * How a contour plot colors a value: the extent of `finite` (its finite samples), the levels in rising order
+ * (`levels`, else automatic ones inside the extent), and a band's color. The box and the shader's bands both read this.
+ */
+export function contourScale(finite: readonly number[], opts: ContourOptions) {
+  const [zmin, zmax] = minMax(finite);
+  const levels =
+    opts.levels && opts.levels.length > 0
+      ? [...opts.levels].toSorted((a, b) => a - b)
+      : autoLevels(zmin, zmax, opts.count ?? 8);
+  const palette = plotPalette(opts);
+  const paint = colorAtValue((t) => rampColor(palette, t), opts.colorFunction);
+  const bands = levels.length + 1;
+  /** The position on the gradient of the band over `under` levels. */
+  const bandAt = (under: number): number => (bands > 1 ? under / (bands - 1) : 0.5);
+  // A band's color, by how many levels lie at or under a value.
+  const bandColor = (value: number): string =>
+    paint(bandAt(levels.reduce((k, level) => (value >= level ? k + 1 : k), 0)), value);
+  return { zmin, zmax, levels, palette, paint, bandAt, bandColor };
+}
+
 /** The rows of a filled contour's color bar: enough that a band's edge lands within a px of its level. */
 const BAR_ROWS = 96;
 
@@ -310,17 +331,7 @@ export function contourPlotBox(
   const options = fieldFrame(grid, xs, ys, opts, ready);
   if (!ready) return graphics([], options);
 
-  const [zmin, zmax] = minMax(flat);
-  const levels =
-    opts.levels && opts.levels.length > 0
-      ? [...opts.levels].toSorted((a, b) => a - b)
-      : autoLevels(zmin, zmax, opts.count ?? 8);
-  const palette = plotPalette(opts);
-  const paint = colorAtValue((t) => rampColor(palette, t), opts.colorFunction);
-  // A band's color, by how many levels lie at or under a value.
-  const bands = levels.length + 1;
-  const bandColor = (value: number): string =>
-    paint(bands > 1 ? levels.reduce((k, level) => (value >= level ? k + 1 : k), 0) / (bands - 1) : 0.5, value);
+  const { zmin, zmax, levels, palette, paint, bandColor } = contourScale(flat, opts);
   const barRows = (rows: number): string[] =>
     Array.from({ length: rows }, (_, k) => paint((k + 0.5) / rows, zmin + ((k + 0.5) / rows) * (zmax - zmin)));
   if (opts.legend && zmax > zmin)

@@ -33,6 +33,10 @@ import {
   fieldPaintsOf,
   FieldRenderer,
   fieldScaleOf,
+  fieldScalePaintsOf,
+  type FieldShaderSpec,
+  fieldValueKind,
+  maskGrid,
   fitsFieldShader,
   getGpu,
   diagramBoxOf,
@@ -107,6 +111,7 @@ const MAX_CANVAS = 4096;
 
 /** A field plot's shader: its renderer, pointed at the plot's functions, and how they are painted. */
 interface FieldShader {
+  readonly kind: FieldShaderSpec["kind"];
   readonly renderer: FieldRenderer;
   readonly paints: FieldPaints;
   /** The wildcards the functions take, in argument order. */
@@ -654,7 +659,7 @@ export class PlotView {
   /** A vector field's color function, compiled beside the field. */
   async #vectorColor(settings: Readonly<Record<string, string>>) {
     const colors = functionOptionsOf(settings, COLOR_KIND);
-    const loaded = await Promise.all(colors.sources.map((text) => plotFunctions(text.trim())));
+    const loaded = await Promise.all(colors.sources.map((text) => plotFunctions(text.trim(), { each: true })));
     return colors.read(loaded, vectorColorNames(settings), this.host.bindings);
   }
 
@@ -705,7 +710,7 @@ export class PlotView {
         ...(excluded.automatic && { each: true, interval: true }),
       }),
       settings["region-function"] ? plotFunctions(settings["region-function"]) : undefined,
-      Promise.all(colors.sources.map((text) => plotFunctions(text.trim()))),
+      Promise.all(colors.sources.map((text) => plotFunctions(text.trim(), { each: true }))),
       excluded.equations ? plotFunctions(excluded.equations, { each: true }) : undefined,
     ]);
     // The interval runtime comes on demand: a page loads no engine up front.
@@ -741,7 +746,7 @@ export class PlotView {
       );
     };
     // The plot over `over`'s ranges: the same compiled code, sampled again at the same density.
-    const boxOver = (over: Readonly<Record<string, string>>): { box: BoxNode; grids: number[][][] } => {
+    const boxOver = (over: Readonly<Record<string, string>>): { box: BoxNode; shown: number[][] } => {
       const { xs, ys } = fieldAxes(head, over);
       const grids = loaded.samplers.map((sampler) => sampled(loaded, sampler, xs, ys));
       const inside = region?.samplers[0] && sampled(region, region.samplers[0], xs, ys);
@@ -752,16 +757,22 @@ export class PlotView {
       const cellOut = fieldCellOut(xs, ys, curves, test);
       return {
         box: fieldBoxOfGrids(head, over, grids, xs, ys, inside, colorFunction, cellOut) as BoxNode,
-        grids,
+        // A value plot's samples as the box scales them: none outside the `RegionFunction`.
+        shown: inside === undefined ? (grids[0] ?? []) : maskGrid(grids[0] ?? [], inside),
       };
     };
     const whole = boxOver(settings);
     // A zoomed view keeps the whole plot's levels and colors.
-    const scaled = fieldScaleOf(head, settings, whole.grids[0] ?? []);
+    const scaled = fieldScaleOf(head, settings, whole.shown);
     // `Exclusions` are the box's alone: a shader paints every cell.
     const unexcluded = !excluded.automatic && excluded.equations === undefined;
-    const shader = unexcluded ? await this.#fieldShader(head, raw, settings, [vx, vy], loaded, region) : undefined;
+    const shader = unexcluded
+      ? await this.#fieldShader(head, raw, settings, [vx, vy], loaded, region, whole.shown, colorFunction)
+      : undefined;
     if (generation !== this.#generation) return;
+    // Under a shader the box is only the frame, its marks the canvas's: two samples a side, unless a contour
+    // plot's color bar reads the window's samples for its range.
+    const frameOnly = shader !== undefined && !(shader.kind === "bands" && (settings["legend"] ?? "false") !== "false");
     const drawIn = (window: PlotWindow | undefined): void => {
       this.#box =
         window === undefined
@@ -770,8 +781,7 @@ export class PlotView {
               ...scaled,
               xrange: window.x.join(","),
               ...(window.y && { yrange: window.y.join(",") }),
-              // Under a shader the box is only the frame: its marks are the canvas's.
-              ...(this.#shader && { "plot-points": "2" }),
+              ...(this.#shader && frameOnly && { "plot-points": "2" }),
             }).box;
       this.#draw();
     };
@@ -784,9 +794,10 @@ export class PlotView {
   }
 
   /**
-   * The shader for a region plot or implicit curves, or undefined where the box draws them: no WebGL2,
-   * a function or `RegionFunction` with no GLSL, more functions or wildcards than the shader's slots, a wildcard that is
-   * not a number, or paints only the box has (`fieldPaintsOf`).
+   * The shader for a region plot, implicit curves, a density plot or a filled contour plot, or undefined where the
+   * box draws them: no WebGL2, a function or `RegionFunction` with no GLSL, more functions or wildcards than the
+   * shader's slots, a wildcard that is not a number, or paints only the box has (`fieldPaintsOf`,
+   * `fieldScalePaintsOf`). `shown` is a value plot's samples over the whole plot, which set its colors' scale.
    */
   async #fieldShader(
     head: string,
@@ -795,13 +806,20 @@ export class PlotView {
     vars: readonly [string, string],
     loaded: LoadedPlot,
     region: LoadedPlot | undefined,
+    shown: readonly (readonly number[])[],
+    colorFunction: Parameters<typeof fieldScalePaintsOf>[3],
   ): Promise<FieldShader | undefined> {
-    const kind = settings["field"];
-    if ((kind !== "regions" && kind !== "curves") || typeof document === "undefined") return undefined;
-    const count = loaded.samplers.length;
+    const field = settings["field"];
+    const kind = field === "regions" || field === "curves" ? field : fieldValueKind(head, settings);
+    if (kind === undefined || typeof document === "undefined") return undefined;
+    const valued = kind === "density" || kind === "bands";
+    // A value plot draws its one function.
+    const count = valued ? 1 : loaded.samplers.length;
     const unknowns = [...loaded.plot.unknowns, ...(region?.plot.unknowns ?? [])];
     const params = [...new Set(unknowns.filter((u) => u.startsWith("_")))];
-    const paints = fieldPaintsOf(head, settings, count);
+    const paints = valued
+      ? fieldScalePaintsOf(head, settings, shown, colorFunction)
+      : fieldPaintsOf(head, settings, count);
     const masked = region !== undefined;
     if (paints === undefined || !fitsFieldShader(count, params.length, masked)) return undefined;
     if (params.some((name) => typeof this.host.bindings?.[name] !== "number")) return undefined;
@@ -810,12 +828,12 @@ export class PlotView {
       if (masked && mask === undefined) return undefined;
       const [gpu, compiled] = await Promise.all([
         getGpu(),
-        compilePlotText(raw, { target: "glsl", vars, each: true, fields: true, params, ...(mask && { mask }) }),
+        compilePlotText(raw, { target: "glsl", vars, each: !valued, fields: true, params, ...(mask && { mask }) }),
       ]);
       if (!gpu || compiled.unit === undefined) return undefined;
       const renderer = new FieldRenderer(gpu);
       return renderer.setFields(compiled.unit, { kind, count, params: params.length, mask: masked })
-        ? { renderer, paints, params }
+        ? { kind, renderer, paints, params }
         : undefined;
     } catch (error) {
       log("no shader for", raw, error);

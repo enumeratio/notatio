@@ -1,6 +1,14 @@
-import { type BoxNode, optionsOfBox } from "@notatio/boxes";
+import { type BoxNode, graphicsOf, optionsOfBox } from "@notatio/boxes";
+import { parseExpression } from "@notatio/formats/expression";
 import { expect, test } from "vite-plus/test";
+import { declaredEngine } from "../../reference/scripts/engines.ts";
+import { boxOfExample } from "../scripts/example-boxes.ts";
 import { densityColor, densityPlotBox, densitySvg, normalize } from "../src/densityplot.ts";
+import { hexToRgb } from "../src/palettes.ts";
+import { compilePlot, engineRuntime } from "../src/plot-compile.ts";
+import { fieldAxes, fieldScalePaintsOf } from "../src/plot-lowering.ts";
+import { COLOR_KIND, CURVE_SPEC, functionOptionsOf, loadCompiled } from "../src/plot-sample.ts";
+import { plotOfText } from "../src/symbols.ts";
 import { imagesIn } from "./png.ts";
 
 const count = (s: string, tag: string): number => s.split(`<${tag}`).length - 1;
@@ -159,4 +167,73 @@ test("determinism: the same grid renders byte-identical SVG twice", () => {
   const { grid, xs, ys } = rampGrid(12);
   const opts = { legend: true, title: "z" };
   expect(densitySvg(grid, xs, ys, opts)).toBe(densitySvg(grid, xs, ys, opts));
+});
+
+// ---------------------------------------------------------------------------
+// ColorFunction, from the plot as written
+// ---------------------------------------------------------------------------
+
+const ce = declaredEngine();
+const WRITTEN = "DensityPlot(Sin(x)*Cos(y), (x, -Pi, Pi), (y, -Pi, Pi), PlotPoints -> 4";
+const COLORED = {
+  none: "",
+  hue: ", ColorFunction -> Hue(z)",
+  gray: ", ColorFunction -> Function(GrayLevel(c), c)",
+  magma: ', ColorFunction -> "Magma"',
+};
+const written = (option: string): string => `${WRITTEN}${option})`;
+
+/** The colors of the plot's `RasterBox`, as a page with a kernel draws it. */
+const cellsOf = (text: string): string[][] => {
+  const box = boxOfExample(ce, parseExpression(text, { ce }).json as never);
+  const raster = ((graphicsOf(box)?.box ?? box) as BoxNode)[1] as unknown as [[string, BoxNode]];
+  return optionsOfBox(raster[0][1]).Colors as string[][];
+};
+
+const byte = (v: number): string =>
+  Math.round(v * 255)
+    .toString(16)
+    .padStart(2, "0");
+
+test("a ColorFunction colors a density's cells: a hue, a gray level, a named gradient", () => {
+  const cells = Object.fromEntries(Object.entries(COLORED).map(([name, option]) => [name, cellsOf(written(option))]));
+  const all = Object.values(cells).map((rows) => rows.flat().join());
+  expect(new Set(all).size).toBe(all.length);
+  // The sample at (-Pi, -Pi) is 0, the middle of the range: half a turn of hue, and half gray.
+  expect(cells["none"]![0]![0]).toBe(densityColor(0.5));
+  expect(cells["hue"]![0]![0]).toBe("#00ffff");
+  expect(cells["gray"]![0]![0]).toBe("#808080");
+  expect(cells["magma"]![0]![0]).not.toBe(cells["none"]![0]![0]);
+  // A gray level is the value's place in the range, cell by cell.
+  const { xs, ys } = fieldAxes("DensityPlot", plotOfText(written(""))!.settings);
+  const grid = ys.map((y) => xs.map((x) => Math.sin(x) * Math.cos(y)));
+  const [min, max] = [Math.min(...grid.flat()), Math.max(...grid.flat())];
+  expect(cells["gray"]).toEqual(grid.map((row) => row.map((v) => `#${byte(normalize(v, min, max)).repeat(3)}`)));
+});
+
+test("a shader's ramp gives each sample the color its ColorFunction gives the cell", () => {
+  for (const option of Object.values(COLORED)) {
+    const { settings } = plotOfText(written(option))!;
+    const colors = functionOptionsOf(settings, COLOR_KIND);
+    // A color function's parts are a list, each compiled on its own (`CURVE_SPEC`), as a page compiles them.
+    const loaded = colors.sources.map((text) =>
+      loadCompiled(compilePlot(ce, parseExpression(text, { ce }).json, CURVE_SPEC), engineRuntime(ce)),
+    );
+    const read = colors.read(loaded, [["z", 0]]);
+    if ("unbound" in read) throw new Error(`no value for ${read.unbound.join(", ")}`);
+    expect(read.colorFunction === undefined).toBe(colors.sources.length === 0);
+    const { xs, ys } = fieldAxes("DensityPlot", settings);
+    const grid = ys.map((y) => xs.map((x) => Math.sin(x) * Math.cos(y)));
+    const { scale } = fieldScalePaintsOf("DensityPlot", settings, grid, read.colorFunction)!;
+    const [zmin, zmax] = scale!.range!;
+    const last = scale!.colors.length - 1;
+    // The shader's pick: the nearest of the ramp's colors to the value's place in the range.
+    const picked = grid.map((row) => row.map((v) => scale!.colors[Math.floor(normalize(v, zmin, zmax) * last + 0.5)]!));
+    const cells = cellsOf(written(option));
+    // The gradient's own colors are the ramp's, one each; a function is sampled along it, to within a channel's step.
+    const apart = picked.flatMap((row, j) =>
+      row.flatMap((color, i) => hexToRgb(color).map((c, k) => Math.abs(c - hexToRgb(cells[j]![i]!)[k]!) * 255)),
+    );
+    expect(Math.max(...apart)).toBeLessThanOrEqual(read.colorFunction === undefined ? 0 : 1 + 1e-9);
+  }
 });
