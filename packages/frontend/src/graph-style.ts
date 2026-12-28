@@ -7,10 +7,14 @@ import type { GraphicsLook } from "./directives.ts";
 /** An edge a rule names, by its ends as written. */
 export type EdgeKey = readonly [string, string];
 
-/** One setting for all, or rules for some: the first rule that names a vertex or edge is its setting. */
+/**
+ * One setting for all, or rules for some: the first rule that names a vertex or edge is its setting,
+ * before the one for all. `under` is a less specific source, which sets what this one leaves unset.
+ */
 export interface Keyed<K, V> {
   readonly all?: V;
   readonly rules: readonly (readonly [K, V])[];
+  readonly under?: Keyed<K, V>;
 }
 
 export interface GraphStyling {
@@ -18,12 +22,14 @@ export interface GraphStyling {
   readonly vertexStyle?: Keyed<string, GraphicsLook>;
   /** A vertex's diameter, as a fraction of the least distance between two vertices. */
   readonly vertexSize?: Keyed<string, number>;
-  /** An edge's label; `all` is `"Name"`, each edge labelled with its own name. */
+  /** An edge's label; `all` is `"Name"` or `"Index"`, each edge labelled with its own. */
   readonly edgeLabels?: Keyed<EdgeKey, string>;
 }
 
 /** The label `EdgeLabels -> "Name"` gives every edge. */
 export const EDGE_NAME = "Name";
+/** The label `EdgeLabels -> "Index"` gives every edge: its place in the list of edges, from 1. */
+export const EDGE_INDEX = "Index";
 
 /** The settings that carry the four options, each what its option reads as, in JSON. */
 export const GRAPH_STYLE_SETTINGS = {
@@ -52,8 +58,9 @@ export interface OwnStyling {
 }
 
 /**
- * A graph's styling under its plot's. A wrapper round an edge or vertex is that one's setting; for
- * the rest an option the plot gives (`given`) stands in place of `Graph`'s, as Wolfram reads it.
+ * A graph's styling under its plot's, each source under the more specific one: a wrapper round an
+ * edge or vertex, then the plot's option, then `Graph`'s. An option the plot gives (`given`) that
+ * sets nothing (`Automatic`, `None`) still stands in place of `Graph`'s.
  */
 export function stylingUnder(
   plot: GraphStyling,
@@ -62,13 +69,24 @@ export function stylingUnder(
 ): GraphStyling {
   const out: Record<string, Keyed<unknown, unknown>> = {};
   for (const [option, member] of Object.entries(GRAPH_STYLE_MEMBERS) as [GraphStyleOption, keyof GraphStyling][]) {
-    const base: Keyed<unknown, unknown> | undefined = given(option) ? plot[member] : own.options[member];
-    const rules = [...(own.wrapped[member]?.rules ?? []), ...(base?.rules ?? [])];
-    if (rules.length > 0 || base?.all !== undefined)
-      out[member] = { ...(base?.all !== undefined && { all: base.all }), rules };
+    const sources: (Keyed<unknown, unknown> | undefined)[] = [
+      own.wrapped[member],
+      plot[member],
+      given(option) && plot[member] === undefined ? undefined : own.options[member],
+    ];
+    const layered = sources
+      .filter((source) => source !== undefined)
+      .reduceRight<Keyed<unknown, unknown> | undefined>(
+        (under, source) => ({ ...source, ...(under && { under }) }),
+        undefined,
+      );
+    if (layered) out[member] = layered;
   }
   return out as GraphStyling;
 }
+
+/** A style over a less specific one: each attribute is `look`'s where it sets one, else `under`'s. */
+export const lookOver = (look: GraphicsLook, under: GraphicsLook): GraphicsLook => ({ ...under, ...look });
 
 function keyedOf(text: string | undefined): Keyed<never, never> | undefined {
   try {
@@ -99,19 +117,75 @@ export function graphStylingOf(settings: Readonly<Record<string, string | undefi
 const namesEdge = (key: EdgeKey, a: string, b: string, directed: boolean): boolean =>
   (key[0] === a && key[1] === b) || (!directed && key[0] === b && key[1] === a);
 
-/** An edge's setting: the first rule that names it, else the one for all. */
+/** What each source sets for the vertex or edge `names` picks out, the most specific first. */
+function settingsOf<K, V>(keyed: Keyed<K, V> | undefined, names: (key: K) => boolean): V[] {
+  const found: V[] = [];
+  for (let source = keyed; source !== undefined; source = source.under) {
+    const ruled = source.rules.find(([key]) => names(key))?.[1];
+    if (ruled !== undefined) found.push(ruled);
+    if (source.all !== undefined) found.push(source.all);
+  }
+  return found;
+}
+
+const settled = <V>(found: readonly V[], over: ((setting: V, under: V) => V) | undefined): V | undefined =>
+  over === undefined
+    ? found[0]
+    : found.length > 0
+      ? found.reduceRight((under, setting) => over(setting, under))
+      : undefined;
+
+/**
+ * An edge's setting: the most specific source's, a rule that names it before the one for all. With
+ * `over`, every source's, each laid over the less specific ones (`lookOver`).
+ */
 export function edgeSetting<V>(
   keyed: Keyed<EdgeKey, V> | undefined,
   a: string,
   b: string,
   directed: boolean,
+  over?: (setting: V, under: V) => V,
 ): V | undefined {
-  return keyed?.rules.find(([key]) => namesEdge(key, a, b, directed))?.[1] ?? keyed?.all;
+  return settled(
+    settingsOf(keyed, (key) => namesEdge(key, a, b, directed)),
+    over,
+  );
 }
 
-/** A vertex's setting: the first rule that names it, else the one for all. */
-export function vertexSetting<V>(keyed: Keyed<string, V> | undefined, id: string): V | undefined {
-  return keyed?.rules.find(([key]) => key === id)?.[1] ?? keyed?.all;
+/** A vertex's setting, as `edgeSetting` reads an edge's. */
+export function vertexSetting<V>(
+  keyed: Keyed<string, V> | undefined,
+  id: string,
+  over?: (setting: V, under: V) => V,
+): V | undefined {
+  return settled(
+    settingsOf(keyed, (key) => key === id),
+    over,
+  );
+}
+
+/** A setting's rules, with those of the sources under it. */
+function rulesOf<K, V>(keyed: Keyed<K, V> | undefined): (readonly [K, V])[] {
+  return keyed === undefined ? [] : [...keyed.rules, ...rulesOf(keyed.under)];
+}
+
+/**
+ * `labels` with `"Index"` spelled out as a rule for each of `edges`, its place in that list from 1:
+ * for a drawer that does not hold the edges in the order they are written (a tree's).
+ */
+export function indexSpelled(
+  labels: Keyed<EdgeKey, string> | undefined,
+  edges: readonly EdgeKey[],
+): Keyed<EdgeKey, string> | undefined {
+  if (labels === undefined) return undefined;
+  const { all, rules, under } = labels;
+  const below = indexSpelled(under, edges);
+  const indexed = all === EDGE_INDEX;
+  return {
+    ...(all !== undefined && !indexed && { all }),
+    rules: indexed ? [...rules, ...edges.map((edge, i): [EdgeKey, string] => [edge, String(i + 1)])] : rules,
+    ...(below && { under: below }),
+  };
 }
 
 /** A graph as the rules are held to it: its vertices, and its edges with whether each is directed. */
@@ -123,11 +197,11 @@ export interface Named {
 /** The rules that name no vertex or edge of the graph, a sentence each. */
 export function unmatchedRules(styling: GraphStyling, graph: Named): string[] {
   const edges = (option: string, keyed: Keyed<EdgeKey, unknown> | undefined): string[] =>
-    (keyed?.rules ?? [])
+    rulesOf(keyed)
       .filter(([key]) => !graph.edges.some(([a, b, directed]) => namesEdge(key, a, b, directed)))
       .map(([key]) => `${option}: ${key[0]} -> ${key[1]} is not an edge`);
   const vertices = (option: string, keyed: Keyed<string, unknown> | undefined): string[] =>
-    (keyed?.rules ?? [])
+    rulesOf(keyed)
       .filter(([key]) => !graph.vertices.includes(key))
       .map(([key]) => `${option}: ${key} is not a vertex`);
   return [

@@ -8,6 +8,7 @@
 import { type GraphicsLook, lookOf } from "./directives.ts";
 import { type GraphWritten, isRule, vertexOf } from "./graph-input.ts";
 import {
+  EDGE_INDEX,
   EDGE_NAME,
   GRAPH_STYLE_MEMBERS,
   type EdgeKey,
@@ -88,13 +89,22 @@ const fractionOf = (node: Json): number | undefined => {
   return value !== undefined && Number.isFinite(value) && value > 0 ? value : undefined;
 };
 
-/** A size `s`, or Wolfram's own name for the same, `["Nearest", s]`. */
+/** Wolfram's size words, as fractions of the least vertex distance. Ours: Wolfram gives them no numbers. */
+const SIZE_WORDS: Readonly<Record<string, number>> = { Tiny: 0.1, Small: 0.2, Medium: 0.4, Large: 0.7 };
+
+/** A size `s`, Wolfram's own name for the same, `["Nearest", s]`, or one of its size words. */
 const sizeOf = (value: Json): Reading<number> => {
   const [named, inner, ...rest] = headOf(value) === "List" ? opsOf(value) : [];
   const nearest = named !== undefined && strOf(named) === "Nearest" && inner !== undefined && rest.length === 0;
-  const size = fractionOf(nearest ? inner : value);
+  const word = symOf(value);
+  const size =
+    word !== undefined && Object.hasOwn(SIZE_WORDS, word) ? SIZE_WORDS[word] : fractionOf(nearest ? inner : value);
   return size === undefined
-    ? { notes: [`${epsil(value)} is not a size; read is a positive number, a fraction of the least vertex distance`] }
+    ? {
+        notes: [
+          `${epsil(value)} is not a size; read are a positive number, a fraction of the least vertex distance, and Tiny, Small, Medium and Large`,
+        ],
+      }
     : { read: size, notes: [] };
 };
 
@@ -114,12 +124,13 @@ export const readVertexStyle = (value: Json): Reading<Keyed<string, GraphicsLook
 export const readVertexSize = (value: Json): Reading<Keyed<string, number>> =>
   isWord(value, "Automatic") ? { notes: [] } : keyed(value, vertexOf, sizeOf, "a rule is vertex -> size");
 
-/** `EdgeLabels`: `"Name"` for each edge's own name, or `edge -> label` rules. */
+/** `EdgeLabels`: `"Name"` for each edge's own name, `"Index"` for its place in the list, or `edge -> label` rules. */
 export function readEdgeLabels(value: Json): Reading<Keyed<EdgeKey, string>> {
   if (isWord(value, "None")) return { notes: [] };
-  if (strOf(value) === EDGE_NAME) return { read: { all: EDGE_NAME, rules: [] }, notes: [] };
+  const word = strOf(value);
+  if (word === EDGE_NAME || word === EDGE_INDEX) return { read: { all: word, rules: [] }, notes: [] };
   if (rulesOf(value) === undefined)
-    return { notes: [`${epsil(value)} is not read; read are "Name", None and edge -> label rules`] };
+    return { notes: [`${epsil(value)} is not read; read are "Name", "Index", None and edge -> label rules`] };
   return keyed(value, edgeKeyOf, (label) => ({ read: labelOf(label), notes: [] }), EDGE_KEY_FORMS);
 }
 
