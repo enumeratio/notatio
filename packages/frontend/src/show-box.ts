@@ -14,7 +14,7 @@ import { type Box, makeBoxes, type Notation, type NotationRule, optionsOfBox } f
 import { cameraSpecOf, throughCamera } from "./camera-frame.ts";
 import { loadEngineFor } from "./engine.ts";
 import { FIGURE_HEADS, type FigureHead, figureLayerOf, VALUE_FRAMES } from "./figure-frames.ts";
-import { argsOf, headOf, type Json } from "./frame-json.ts";
+import { argsOf, flattenShow, headOf, type Json } from "./frame-json.ts";
 import { displayListOfBox, graphicsBoxOf, graphicsOf } from "./graphics-box.ts";
 import { plainJson, ruleNameOf, splitOptions } from "./graphics-rules.ts";
 import { latticeLayerOf, loadLatticeModules, type ShowLayer } from "./lattice-layers.ts";
@@ -214,7 +214,7 @@ export interface LoweredShow {
  * otherwise.
  */
 export async function loweredShow(source: Json, bound: Json): Promise<LoweredShow | string> {
-  const shown = await evaluatedShow(source, bound);
+  const shown = await evaluatedShow(flattenShow(source), flattenShow(bound));
   await loadLatticeModules(specOf(shown).tiles);
   return lowerShow(shown);
 }

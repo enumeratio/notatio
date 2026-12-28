@@ -18,6 +18,15 @@ const NAME: TextStyle = { size: 9, color: INK, anchor: "middle", mono: true, opa
 /** A minimal empty frame for missing/invalid input. */
 const emptyFrame = (label: string): Box => new Sketch(80, 40, { label }).box();
 
+/** A frame saying why a figure is not drawn. */
+export function problemBox(label: string, why: string): Box {
+  // Mono text at NAME's size is about 5.4px a character.
+  const width = Math.max(80, Math.ceil(why.length * 5.4) + 16);
+  const sketch = new Sketch(width, 40, { label });
+  sketch.text([width / 2, 23], why, NAME);
+  return sketch.box();
+}
+
 const vertexLabel = (sketch: Sketch, x: number, y: number, text: string): void => {
   sketch.text([x, y], text, NAME);
 };
@@ -39,6 +48,8 @@ export interface GraphData {
   /** Explicit node id list (kept even if disconnected); inferred from edges when omitted. */
   nodes?: readonly string[];
   edges: readonly (readonly [string, string])[];
+  /** Per edge, whether it is directed; left out, the plot's `directed` decides. */
+  arrows?: readonly boolean[];
 }
 
 /** Union of `nodes` (in order) and every id appearing in `edges` (first-seen order). */
@@ -166,6 +177,8 @@ export interface GraphPlotOptions {
   title?: string;
   /** Draw arrowheads a -> b (Wolfram's `DirectedEdge`). */
   directed?: boolean;
+  /** `VertexLabels -> None` hides the names. */
+  vertexLabels?: boolean;
 }
 
 /** A deterministic circular layout: node i of n sits at angle (i/n)*2*PI, starting at the top. */
@@ -205,12 +218,13 @@ export function graphPlotBox(data: GraphData | undefined, opts: GraphPlotOptions
   const hasSelfLoop = edges.some(([a, b]) => a === b && pos.has(a));
   const sketch = new Sketch(size, mT + size + (hasSelfLoop ? 4 : 0), { label: "graph plot", title: opts.title });
 
-  for (const [a, b] of edges) {
+  for (const [i, [a, b]] of edges.entries()) {
     const pa = pos.get(a);
     const pb = pos.get(b);
     if (!pa || !pb) continue;
+    const arrowed = data?.arrows?.[i] ?? opts.directed;
     if (a === b) {
-      sketch.disk([pa.x, pa.y - GRAPH_R - 8], 8, EDGE);
+      selfLoop(sketch, pa, arrowed);
       continue;
     }
     const t = trimmedLine(pa.x, pa.y, pb.x, pb.y, GRAPH_R);
@@ -218,16 +232,31 @@ export function graphPlotBox(data: GraphData | undefined, opts: GraphPlotOptions
       [t.x1, t.y1],
       [t.x2, t.y2],
     ];
-    if (opts.directed) sketch.arrow(ends, ARROW);
+    if (arrowed) sketch.arrow(ends, ARROW);
     else sketch.line(ends, EDGE);
   }
   for (const id of ids) {
     const p = pos.get(id);
     if (!p) continue;
     sketch.disk([p.x, p.y], GRAPH_R, VERTEX);
-    vertexLabel(sketch, p.x, p.y + 3, id);
+    if (opts.vertexLabels !== false) vertexLabel(sketch, p.x, p.y + 3, id);
   }
   return sketch.box();
+}
+
+const LOOP_R = 8;
+
+/** A ring touching its node's top; a directed one carries an arrowhead running into the node. */
+function selfLoop(sketch: Sketch, node: { x: number; y: number }, arrowed: boolean | undefined): void {
+  const center: [number, number] = [node.x, node.y - GRAPH_R - LOOP_R];
+  sketch.disk(center, LOOP_R, EDGE, "Edge");
+  if (!arrowed) return;
+  // Two points on the ring's lower right, in page angle (y down): the head lands next to the node.
+  const at = (degrees: number): [number, number] => [
+    center[0] + LOOP_R * Math.cos((degrees * Math.PI) / 180),
+    center[1] + LOOP_R * Math.sin((degrees * Math.PI) / 180),
+  ];
+  sketch.arrow([at(40), at(100)], ARROW);
 }
 
 // ---------------------------------------------------------------------------
@@ -270,6 +299,7 @@ function computeLayers(ids: readonly string[], edges: readonly (readonly [string
 
 export interface LayeredGraphPlotOptions {
   title?: string;
+  vertexLabels?: boolean;
 }
 
 /** A DAG laid out top-to-bottom by longest-path layer, nodes ordered deterministically within each layer. */
@@ -302,24 +332,23 @@ export function layeredGraphPlotBox(data: GraphData | undefined, opts: LayeredGr
   const h = mT + maxLayer * LAYER_UNIT_Y + 2 * GRAPH_R + mB;
   const sketch = new Sketch(plotW, h, { label: "layered graph plot", title: opts.title });
 
-  for (const [a, b] of edges) {
+  for (const [i, [a, b]] of edges.entries()) {
     const pa = pos.get(a);
     const pb = pos.get(b);
     if (!pa || !pb || a === b) continue;
     const t = trimmedLine(pa.x, pa.y, pb.x, pb.y, GRAPH_R);
-    sketch.arrow(
-      [
-        [t.x1, t.y1],
-        [t.x2, t.y2],
-      ],
-      ARROW,
-    );
+    const ends: [[number, number], [number, number]] = [
+      [t.x1, t.y1],
+      [t.x2, t.y2],
+    ];
+    if (data?.arrows?.[i] === false) sketch.line(ends, EDGE);
+    else sketch.arrow(ends, ARROW);
   }
   for (const id of ids) {
     const p = pos.get(id);
     if (!p) continue;
     sketch.disk([p.x, p.y], GRAPH_R, VERTEX);
-    vertexLabel(sketch, p.x, p.y + 3, id);
+    if (opts.vertexLabels !== false) vertexLabel(sketch, p.x, p.y + 3, id);
   }
   return sketch.box();
 }
@@ -453,5 +482,6 @@ export function graphOf(data: unknown): GraphData | undefined {
       (e): e is [string | number, string | number] => Array.isArray(e) && e.length === 2 && isId(e[0]) && isId(e[1]),
     )
     .map(([a, b]): [string, string] => [String(a), String(b)]);
-  return { nodes, edges };
+  const arrows = Array.isArray(obj.arrows) ? obj.arrows.map(Boolean) : undefined;
+  return { nodes, edges, ...(arrows && { arrows }) };
 }

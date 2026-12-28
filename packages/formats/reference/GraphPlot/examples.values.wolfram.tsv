@@ -1,0 +1,14 @@
+id	in
+undirected-circular	
+directed	
+rules	GraphPlot[List[Rule[1, 2], Rule[2, 3], Rule[3, 1]]]
+graph-object	GraphPlot[Graph[List[Rule[1, 2], Rule[2, 3], UndirectedEdge[3, 1]]]]
+path	
+cycle	
+complete	
+tree	
+isolated	
+loop	
+directed-loop	GraphPlot[List[Rule[1, 1], Rule[1, 2]], Rule[DirectedEdges, True]]
+vertex-labels-name	GraphPlot[List[Rule["a", "b"], Rule["b", "c"]], Rule[VertexLabels, "Name"]]
+vertex-labels-none	GraphPlot[List[Rule[1, 2], Rule[2, 3]], Rule[VertexLabels, None]]

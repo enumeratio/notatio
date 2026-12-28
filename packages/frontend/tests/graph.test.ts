@@ -9,7 +9,9 @@ import {
   treePlotBox,
   type TreeNode,
 } from "../src/graph.ts";
+import { diagramBoxOf } from "../src/diagram-lowering.ts";
 import { plotItems } from "../src/plot-box.ts";
+import { optionIssuesOf, planeShowOf, plotOfText } from "../src/symbols.ts";
 
 // The boxes are y-up, as every Wolfram `Graphics`: a vertex at pixel row r of a frame H high is at H - r.
 const prims = (box: Box, head: string): Record<string, unknown>[] =>
@@ -273,4 +275,59 @@ test("a title is the box's PlotLabel, centred above each frame", () => {
     expect(optionsOfBox(box as BoxNode).PlotLabel).toBe(title);
     expect(svgOf(box)).toContain(`>${title}<`);
   }
+});
+
+// ---------------------------------------------------------------------------
+// Graphs written as Wolfram writes them
+// ---------------------------------------------------------------------------
+
+/** What `text` draws as, and what was said about it. */
+const lowered = (text: string): { box: Box; issues: string[] } => {
+  const plot = plotOfText(text)!;
+  return { box: diagramBoxOf(plot.settings) as Box, issues: optionIssuesOf(plot.json as never) };
+};
+const counts = (box: Box): [number, number] => [prims(box, "LineBox").length, prims(box, "ArrowBox").length];
+
+test("a list of rules is undirected, a Graph's rules directed, unless DirectedEdges says", () => {
+  expect(counts(lowered("GraphPlot([1 -> 2, 2 -> 3])").box)).toEqual([2, 0]);
+  expect(counts(lowered("GraphPlot([1 -> 2, 2 -> 3], DirectedEdges -> True)").box)).toEqual([0, 2]);
+  expect(counts(lowered("GraphPlot(Graph([1 -> 2, 2 -> 3]))").box)).toEqual([0, 2]);
+  expect(counts(lowered("GraphPlot(Graph([1 -> 2], DirectedEdges -> False))").box)).toEqual([1, 0]);
+  const mixed = lowered("GraphPlot(Graph([a, b, c, d], [DirectedEdge(a, b), UndirectedEdge(b, c)]))");
+  expect(counts(mixed.box)).toEqual([1, 1]);
+  expect(labels(mixed.box)).toEqual(["a", "b", "c", "d"]);
+  expect(mixed.issues).toEqual([]);
+});
+
+test("LayeredGraphPlot reads rules as directed", () => {
+  expect(counts(lowered("LayeredGraphPlot([1 -> 2, 1 -> 3])").box)).toEqual([0, 2]);
+});
+
+test("input that can't be drawn says why, in the frame and as an issue", () => {
+  for (const text of ["GraphPlot([[0, 1], [1, 0]])", "GraphPlot(PetersenGraph())", "GraphPlot([])"]) {
+    const { box, issues } = lowered(text);
+    expect(issues).toHaveLength(1);
+    expect(labels(box)).toHaveLength(1);
+  }
+});
+
+test("VertexLabels: names by default, none for None, another value or option is said", () => {
+  expect(labels(lowered('GraphPlot([1 -> 2], VertexLabels -> "Name")').box)).toEqual(["1", "2"]);
+  expect(labels(lowered("GraphPlot([1 -> 2], VertexLabels -> Automatic)").box)).toEqual(["1", "2"]);
+  expect(labels(lowered("GraphPlot([1 -> 2], VertexLabels -> None)").box)).toEqual([]);
+  expect(lowered('GraphPlot([1 -> 2], VertexLabels -> "Index", Foo -> 1)').issues).toHaveLength(2);
+});
+
+test("a self-loop's ring is an Edge, with an arrowhead when directed", () => {
+  const roles = (box: Box): unknown[] => plotItems(box as BoxNode).map((i) => [i.prim[0], i.role]);
+  expect(roles(graphPlotBox({ edges: [["a", "a"]] }))).toContainEqual(["DiskBox", "Edge"]);
+  expect(counts(graphPlotBox({ edges: [["a", "a"]] }))).toEqual([0, 0]);
+  expect(counts(graphPlotBox({ edges: [["a", "a"]] }, { directed: true }))).toEqual([0, 1]);
+});
+
+test("Show of a list draws as Show of its layers", () => {
+  const plots = "Plot(x, (x, 0, 1)), Plot(x^2, (x, 0, 1))";
+  const list = plotOfText(`Show([${plots}], Frame -> True)`)!;
+  const spread = plotOfText(`Show(${plots}, Frame -> True)`)!;
+  expect(planeShowOf(list.json as never)).toEqual(planeShowOf(spread.json as never));
 });

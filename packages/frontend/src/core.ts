@@ -36,6 +36,7 @@ export * from "./directives.ts";
 export * from "./graphics-rules.ts";
 export * from "./tiles-canvas.ts";
 export * from "./graphics-box.ts";
+export { flattenShow } from "./frame-json.ts";
 export * from "./show-spec.ts";
 export * from "./lattice-layers.ts";
 export * from "./show-box.ts";

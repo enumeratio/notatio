@@ -4,7 +4,7 @@
 
 import { declaredOptions } from "@notatio/formats/graphics-options";
 import { FIGURE_DEFAULTS, FIGURE_HEADS, type FigureHead } from "./figure-frames.ts";
-import { argsOf, headOf, type Json } from "./frame-json.ts";
+import { argsOf, flattenShow, headOf, type Json } from "./frame-json.ts";
 import {
   type BoundaryRule,
   boundaryRuleOf,
@@ -119,7 +119,7 @@ const lineStyleOf = (json: Json, fallback: LineStyle): LineStyle => {
 };
 
 export function specOf(json: Json): ShowSpec {
-  const { positional, options } = splitOptions(json, declared("Show"));
+  const { positional, options } = splitOptions(flattenShow(json), declared("Show"));
   let tiles: ShowTiles | undefined;
   let colorRules: ColorRule[] = [];
   let boundaryRules: BoundaryRule[] = [];

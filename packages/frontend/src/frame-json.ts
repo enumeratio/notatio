@@ -10,6 +10,17 @@ export const headOf = (json: Json): string | undefined =>
   Array.isArray(json) && typeof json[0] === "string" ? json[0] : undefined;
 export const argsOf = (json: Json): Json[] => (Array.isArray(json) ? json.slice(1) : []);
 
+/** A list of layers, as `Show` takes one; a list of rules is its options. */
+const isLayerList = (json: Json): boolean =>
+  headOf(json) === "List" && !argsOf(json).some((a) => headOf(a) === "Rule" || headOf(a) === "KeyValuePair");
+
+/** `Show([a, b], …)` as `Show(a, b, …)`, nested lists and all, as Wolfram reads it. */
+export function flattenShow(json: Json): Json {
+  if (headOf(json) !== "Show" || !argsOf(json).some(isLayerList)) return json;
+  const flat = (a: Json): Json[] => (isLayerList(a) ? argsOf(a).flatMap(flat) : [a]);
+  return ["Show", ...argsOf(json).flatMap(flat)];
+}
+
 /**
  * `head(head(x))` as `head(x)`: a constructor around a value that already carries its head, as
  * a family's `At` yields (`Permutation(Permutation([…]))`).

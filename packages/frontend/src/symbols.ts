@@ -21,6 +21,8 @@ import {
   slot,
 } from "@notatio/boxes";
 import { optionsOf, withOptions } from "@notatio/formats";
+import { flattenShow } from "./frame-json.ts";
+import { readGraph } from "./graph-input.ts";
 import { describeDiagnostic, parseExpression, serializeExpression } from "@notatio/formats/expression";
 import { FRAME_HEIGHT, figureLayerOf, VALUE_FRAMES } from "./figure-frames.ts";
 import { renderBox } from "./box-render.ts";
@@ -366,6 +368,29 @@ const graph = (head: string, layout: string): VisualSymbol => ({
   fixed: { layout },
   attributes: dataOnly,
   options: { PlotLabel: "label" },
+});
+
+/** `VertexLabels -> "Name"` or `Automatic` draws the names, the default; `None` hides them. */
+const vertexLabels = (value: Json): Record<string, string> => {
+  if (strOf(value) === "Name" || symOf(value) === "Automatic") return {};
+  return symOf(value) === "None"
+    ? { "vertex-labels": "false" }
+    : unread("VertexLabels", value, 'read are "Name", Automatic and None');
+};
+
+/** `name -> True` as the `directed` attribute, `False` as none. */
+const directedOption =
+  (name: string) =>
+  (value: Json): Record<string, string> => {
+    if (symOf(value) === "True" || strOf(value)?.toLowerCase() === "true") return { directed: "True" };
+    return isOff(value) ? {} : unread(name, value, "read are True and False");
+  };
+
+/** `GraphPlot` and `LayeredGraphPlot`: graphs, which take only the options they declare. */
+const GRAPH_HEADS: readonly string[] = ["GraphPlot", "LayeredGraphPlot"];
+const graphPlot = (head: string, layout: string, options: VisualSymbol["options"]): VisualSymbol => ({
+  ...declaredOnly(graph(head, layout)),
+  options: { PlotLabel: "label", Caption: "caption", VertexLabels: vertexLabels, ...options },
 });
 
 /** Whether an option value says no: `False`, or the text `"false"` a story writes. */
@@ -1265,9 +1290,12 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     options: CONTOUR_OPTIONS,
   },
   { head: "ListDensityPlot", tag: "graphics-box", attributes: dataOnly, options: DENSITY_OPTIONS },
-  graph("GraphPlot", "graph"),
+  graphPlot("GraphPlot", "graph", {
+    Directed: directedOption("Directed"),
+    DirectedEdges: directedOption("DirectedEdges"),
+  }),
   graph("TreeGraph", "tree"),
-  graph("LayeredGraphPlot", "layered"),
+  graphPlot("LayeredGraphPlot", "layered", {}),
   graph("Dendrogram", "dendrogram"),
   {
     // `TorusSquare(p, q)`: the glued square with the knot T(p, q) on it as a straight line. `Phase`
@@ -1993,10 +2021,35 @@ export function plotSettingsOf(expr: Json): Record<string, string> | undefined {
   const head = headOf(expr);
   const symbol = head === undefined ? undefined : SETTINGS_BY_HEAD.get(head);
   if (symbol === undefined) return undefined;
+  if (GRAPH_HEADS.includes(symbol.head)) return graphSettingsOf(symbol, expr);
   const { ops, options } = optionsOf(expr);
   const settings = { ...symbol.fixed, ...symbol.attributes(ops), ...settingsOf(lowerSettings(symbol, options)) };
   if (head === "ArrayPlot") return withTileIssues(settings, options);
   return head === "Chart" ? chosenType(settings) : settings;
+}
+
+/**
+ * A graph plot's settings. Its first argument is always the graph, though a list of rules would
+ * read as options.
+ */
+function graphSettingsOf(symbol: VisualSymbol, expr: Json): Record<string, string> {
+  const [first, ...trailing] = opsOf(expr);
+  const { ops, options } = optionsOf([symbol.head, ...trailing] as unknown as Json);
+  const lowered = settingsOf(lowerSettings(symbol, options));
+  // A layered plot is directed; `GraphPlot` reads bare rules as undirected, as Wolfram does.
+  const read = readGraph(first, symbol.head === "LayeredGraphPlot" || lowered["directed"] !== undefined, toJsonData);
+  const said = [...read.notes, ...(read.problem ? [read.problem] : [])];
+  if (ops.length > 0) said.push(`${ops.map((op) => epsil(op)).join(", ")}: not read`);
+  if (lowered["directed"] !== undefined && headOf(first) === "Graph")
+    said.push("DirectedEdges reads the rules of a list; a Graph's edges already have their direction");
+  const issues = [lowered[OPTION_ISSUES], ...said.map((s) => `${symbol.head}: ${s}`)].filter(Boolean);
+  return {
+    ...symbol.fixed,
+    ...(read.data !== undefined && { data: JSON.stringify(read.data) }),
+    ...lowered,
+    ...(read.problem !== undefined && { "graph-problem": read.problem }),
+    ...(issues.length > 0 && { [OPTION_ISSUES]: issues.join("\n") }),
+  };
 }
 
 /** The options of an `ArrayPlot` that rule, mix and bound the tiles of a table, which a matrix of numbers has none of. */
@@ -2048,7 +2101,7 @@ export function optionIssuesOf(expr: Json): string[] {
  */
 export function planeShowOf(expr: Json): PlaneShow | undefined {
   if (headOf(expr) !== "Show") return undefined;
-  const { ops, options } = optionsOf(expr);
+  const { ops, options } = optionsOf(flattenShow(expr) as Json);
   const layers: PlaneLayer[] = [];
   for (const op of ops) {
     const head = headOf(op);
@@ -2166,7 +2219,7 @@ export const VISUAL_SYMBOLS: readonly VisualSymbol[] = [
     attributes: (ops) => ({
       value: epsil(["Show", ...ops] as Json),
       // A `Show` of plots and graphics is as tall as a plot, which sizes itself.
-      ...(!PLANE_LAYER_HEADS.includes(headOf(ops[0]) ?? "") && {
+      ...(!PLANE_LAYER_HEADS.includes(headOf(opsOf(flattenShow(["Show", ...ops]))[0]) ?? "") && {
         style: `display:block;min-height:${showHeight(ops)}px`,
       }),
     }),
