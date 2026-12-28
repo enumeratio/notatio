@@ -2442,7 +2442,7 @@ const COMPLEX_PLOT_SYMBOL: VisualSymbol = {
     }
     return out;
   },
-  options: { ColorFunction: colorFunction, RegionFunction: complexRegionFunction },
+  options: { ColorFunction: colorFunction, Gpu: gpuOption, RegionFunction: complexRegionFunction },
   carriesIssues: true,
 };
 

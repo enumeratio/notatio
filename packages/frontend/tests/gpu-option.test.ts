@@ -6,7 +6,7 @@ import { expect, test } from "vite-plus/test";
 import { declaredEngine } from "../../reference/scripts/engines.ts";
 import { plainJson } from "../src/graphics-rules.ts";
 import { surfacePlanOf } from "../src/plot-sample.ts";
-import { graphics3dSettingsOf, OPTION_ISSUES } from "../src/symbols.ts";
+import { complexPlotSettingsOf, graphics3dSettingsOf, OPTION_ISSUES } from "../src/symbols.ts";
 
 const ce = declaredEngine();
 
@@ -14,7 +14,7 @@ const settingsOf = (text: string): Record<string, string> => {
   const { json, errors } = parseExpression(text, { ce });
   expect(errors).toEqual([]);
   const plain = plainJson(json as never) as never;
-  return graphics3dSettingsOf(plain)!;
+  return (graphics3dSettingsOf(plain) ?? complexPlotSettingsOf(plain))!;
 };
 
 /** Each head's call, open for an option. */
@@ -24,7 +24,11 @@ const SURFACES = {
   RevolutionPlot3D: "RevolutionPlot3D(t^2, (t, 0, 1)",
   SphericalPlot3D: "SphericalPlot3D(1, (t, 0, Pi), (p, 0, 2*Pi)",
 };
-const HEADS = { ...SURFACES, ComplexPlot3D: "ComplexPlot3D(z^2, (z, -1 - I, 1 + I)" };
+const HEADS = {
+  ...SURFACES,
+  ComplexPlot3D: "ComplexPlot3D(z^2, (z, -1 - I, 1 + I)",
+  ComplexPlot: "ComplexPlot(z^2, (z, -1 - I, 1 + I)",
+};
 
 test.each(Object.entries(HEADS))("%s lowers Gpu to what its element reads", (_head, call) => {
   expect(settingsOf(`${call})`)["gpu"]).toBeUndefined();

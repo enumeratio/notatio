@@ -1,7 +1,8 @@
 // A plotting head's declared options (`options:` in its record) each do something: for every one, a
 // call that sets it lowers to another box than the call without it, or the head reports the option
 // (`optionIssuesOf`) because it does not read it there. A declared option that does neither is a
-// promise the head does not keep, and fails here. `graphics.test.ts` holds the readers of each option;
+// promise the head does not keep, and fails here. An option that only picks where the page evaluates (`ROUTED`)
+// draws the same box, so it is held to changing the settings its element reads. `graphics.test.ts` holds the readers of each option;
 // `formats/tests/declared-options.test.ts` holds the record's list to what `rulesInCalls` knows.
 
 import { readEntries } from "@notatio/entry/node";
@@ -10,7 +11,7 @@ import { expect, test } from "vite-plus/test";
 import { declaredEngine } from "../../reference/scripts/engines.ts";
 import { boxOfExample } from "../scripts/example-boxes.ts";
 import { plainJson } from "../src/graphics-rules.ts";
-import { optionIssuesOf } from "../src/symbols.ts";
+import { complexPlotSettingsOf, optionIssuesOf } from "../src/symbols.ts";
 
 /** A head's call without the option, and for each declared option a value that makes a difference. */
 interface Probe {
@@ -117,7 +118,7 @@ const CHART_LABELS = '["a", "b", "c"]';
 const PROBES: Readonly<Record<string, Probe>> = {
   ComplexPlot: {
     call: "ComplexPlot(z^3 - 1, (z, -2 - 2i, 2 + 2i))",
-    options: { ColorFunction: '"Turbo"', RegionFunction: "Abs(z) < 1" },
+    options: { ColorFunction: '"Turbo"', Gpu: "False", RegionFunction: "Abs(z) < 1" },
   },
   Plot: {
     call: "Plot([Sin(x) + 2, Cos(x) + 2], (x, 0, 3))",
@@ -270,17 +271,22 @@ const PROBES: Readonly<Record<string, Probe>> = {
   },
 };
 
+/** The options that pick the page's evaluation route, by head: the Node box is the CPU's either way. */
+const ROUTED: Readonly<Record<string, readonly string[]>> = { ComplexPlot: ["Gpu"] };
+
 const entries = readEntries(new URL("../../formats/reference", import.meta.url));
 const declared = (head: string): string[] => [...(entries.find((e) => e.name === head)?.options ?? [])];
 
 const ce = declaredEngine();
 const callWith = (call: string, option?: string, value?: string): string =>
   option === undefined ? call : `${call.slice(0, -1)}, ${option} -> ${value})`;
-const lowered = (text: string): { box: string; issues: string[] } => {
+const lowered = (text: string): { box: string; issues: string[]; settings: string | undefined } => {
   const { json } = parseExpression(text, { ce });
+  const plain = plainJson(json as never) as never;
   return {
     box: JSON.stringify(boxOfExample(ce, json as never)),
-    issues: optionIssuesOf(plainJson(json as never) as never),
+    issues: optionIssuesOf(plain),
+    settings: JSON.stringify(complexPlotSettingsOf(plain)),
   };
 };
 
@@ -297,7 +303,8 @@ test.each(
   const without = lowered(base);
   const set = lowered(callWith(base, option, value));
   const reported = set.issues.some((issue) => issue.startsWith(`${option} ->`));
-  expect(reported || set.box !== without.box, `${head}: ${option} -> ${value} does nothing`).toBe(true);
+  const changed = ROUTED[head]?.includes(option) ? set.settings !== without.settings : set.box !== without.box;
+  expect(reported || changed, `${head}: ${option} -> ${value} does nothing`).toBe(true);
 });
 
 // A head that claims every Graphics option of a plot of an expression reads each one: none is only said.
