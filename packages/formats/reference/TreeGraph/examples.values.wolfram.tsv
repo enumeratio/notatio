@@ -1,3 +1,6 @@
 id	in
 rooted	
 edges	TreeGraph[List[Rule[1, 2], Rule[1, 3], Rule[2, 4]]]
+directed	TreeGraph[List[DirectedEdge[1, 2], DirectedEdge[1, 3], DirectedEdge[4, 3]]]
+undirected	TreeGraph[List[UndirectedEdge[1, 2], UndirectedEdge[1, 3], UndirectedEdge[3, 4]]]
+root-vertex	TreeGraph[List[Rule[1, 2], Rule[1, 3], Rule[2, 4]], Rule[GraphLayout, List["LayeredEmbedding", Rule["RootVertex", 2]]]]

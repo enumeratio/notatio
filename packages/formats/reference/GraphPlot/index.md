@@ -44,7 +44,8 @@ Vertex names are drawn unless `VertexLabels -> None`. Anything else is said in p
 `GraphLayout` says where the vertices go. `Automatic`, the default, layers a tree (a connected graph with one edge
 fewer than vertices) and puts any other graph on a circle. `"CircularEmbedding"` is the circle, in the order the
 vertices are first named. `"LayeredEmbedding"` hangs each connected part from a root, every vertex at its distance
-below it: the root is the one vertex no edge is written into, else a tree's center, else the first vertex named.
+below it: the root is the one vertex no edge is written into, else a tree's center, else the first vertex named;
+`["LayeredEmbedding", "RootVertex" -> v]` makes `v` the root of its part, and a `v` that is no vertex is said.
 `"LayeredDigraphEmbedding"` reads the edges as written, `a -> b` putting `b` below `a`, each vertex under the longest
 path into it. `"SpringElectricalEmbedding"` is a force layout, edges pulling and vertices repelling; it starts from
 the circle and runs a fixed number of steps, so a graph always draws the same.

@@ -73,6 +73,7 @@ export function diagramBoxOf(settings: DiagramSettings, phase = 0): Box | undefi
         directed: truthy(settings["directed"]),
         vertexLabels,
         ...(isGraphLayout(settings["graph-layout"]) && { layout: settings["graph-layout"] }),
+        ...(settings["root-vertex"] !== undefined && { root: settings["root-vertex"] }),
       });
     case "layered":
       if (problem) return problemBox("layered graph plot", problem);

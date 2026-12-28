@@ -50,6 +50,8 @@ export interface TreeNode {
   label?: string;
   /** Merge height (Dendrogram only -- TreePlot ignores it). */
   height?: number;
+  /** The edge from the parent, where it is directed: `down` into this node, `up` out of it. */
+  arrow?: "down" | "up";
   children?: TreeNode[];
 }
 
@@ -63,7 +65,7 @@ export interface GraphData {
 }
 
 /** Union of `nodes` (in order) and every id appearing in `edges` (first-seen order). */
-function collectNodes(data: GraphData): string[] {
+export function collectNodes(data: GraphData): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
   for (const id of data.nodes ?? [])
@@ -80,13 +82,21 @@ function collectNodes(data: GraphData): string[] {
   return out;
 }
 
-/** A tree's graph as the nested tree `TreeGraph` draws, hung from its root; undefined for a graph that is no tree. */
-export function treeOfGraph(data: GraphData): TreeNode | undefined {
+/**
+ * A tree's graph as the nested tree `TreeGraph` draws, hung from `root` or else its own root, a
+ * directed edge keeping the way it is written; undefined for a graph that is no tree.
+ */
+export function treeOfGraph(data: GraphData, root?: string): TreeNode | undefined {
   const ids = collectNodes(data);
   if (!isTree(ids, data.edges)) return undefined;
-  const { parent, roots } = breadthFirstLayers(ids, data.edges);
+  const { parent, roots } = breadthFirstLayers(ids, data.edges, root);
   const nodes = new Map(ids.map((id): [string, TreeNode] => [id, { label: id }]));
   for (const [child, above] of parent) (nodes.get(above)!.children ??= []).push(nodes.get(child)!);
+  for (const [i, [a, b]] of data.edges.entries())
+    if (data.arrows?.[i]) {
+      const down = parent.get(b) === a;
+      nodes.get(down ? b : a)!.arrow = down ? "down" : "up";
+    }
   return nodes.get(roots[0]!);
 }
 
@@ -107,6 +117,35 @@ function trimmedLine(
   return { x1: x1 + ux * r, y1: y1 + uy * r, x2: x2 - ux * r, y2: y2 - uy * r };
 }
 
+interface At {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** A directed edge: an arrow from the rim of `from`'s disk to the rim of `to`'s, the head on `to`. */
+function arrowEdge(sketch: Sketch, from: At, to: At, r: number): void {
+  const t = trimmedLine(from.x, from.y, to.x, to.y, r);
+  sketch.arrow(
+    [
+      [t.x1, t.y1],
+      [t.x2, t.y2],
+    ],
+    ARROW,
+  );
+}
+
+/** An undirected edge: a line between the rims of two disks of radius `r`. */
+function lineEdge(sketch: Sketch, from: At, to: At, r: number): void {
+  const t = trimmedLine(from.x, from.y, to.x, to.y, r);
+  sketch.line(
+    [
+      [t.x1, t.y1],
+      [t.x2, t.y2],
+    ],
+    EDGE,
+  );
+}
+
 // ---------------------------------------------------------------------------
 // TreePlot
 // ---------------------------------------------------------------------------
@@ -123,26 +162,28 @@ interface TreePlaced {
   x: number;
   depth: number;
   label: string;
+  arrow?: "down" | "up";
   children: TreePlaced[];
 }
 
 /** Tidy layout: leaves take sequential x left-to-right, an internal node sits at the mean x of its children. */
 function layoutTree(node: TreeNode, depth: number, leafCounter: { n: number }): TreePlaced {
   const kids = node.children ?? [];
+  const own = { depth, label: node.label ?? "", ...(node.arrow && { arrow: node.arrow }) };
   if (kids.length === 0) {
     const x = leafCounter.n++;
-    return { x, depth, label: node.label ?? "", children: [] };
+    return { ...own, x, children: [] };
   }
   const placedKids = kids.map((k) => layoutTree(k, depth + 1, leafCounter));
   const x = placedKids.reduce((s, k) => s + k.x, 0) / placedKids.length;
-  return { x, depth, label: node.label ?? "", children: placedKids };
+  return { ...own, x, children: placedKids };
 }
 
 function maxDepthOf(node: TreePlaced): number {
   return node.children.reduce((m, k) => Math.max(m, maxDepthOf(k)), node.depth);
 }
 
-/** A rooted tree laid out tidily by depth: nodes as circles, parent -> child edges as lines. */
+/** A rooted tree laid out tidily by depth: nodes as circles, parent -> child edges as lines, or arrows where directed. */
 export function treePlotBox(root: TreeNode | undefined, opts: TreePlotOptions = {}): Box {
   if (!root) return emptyFrame("tree plot");
 
@@ -165,13 +206,18 @@ export function treePlotBox(root: TreeNode | undefined, opts: TreePlotOptions = 
   const walk = (p: TreePlaced): void => {
     nodes.push(p);
     for (const k of p.children) {
-      sketch.line(
-        [
-          [cx(p.x), cy(p.depth)],
-          [cx(k.x), cy(k.depth)],
-        ],
-        EDGE,
-      );
+      const above = { x: cx(p.x), y: cy(p.depth) };
+      const below = { x: cx(k.x), y: cy(k.depth) };
+      if (k.arrow === "down") arrowEdge(sketch, above, below, TREE_R);
+      else if (k.arrow === "up") arrowEdge(sketch, below, above, TREE_R);
+      else
+        sketch.line(
+          [
+            [above.x, above.y],
+            [below.x, below.y],
+          ],
+          EDGE,
+        );
       walk(k);
     }
   };
@@ -201,11 +247,13 @@ export interface GraphPlotOptions {
   vertexLabels?: boolean;
   /** `GraphLayout`; left out (`Automatic`), a tree is layered and any other graph circular. */
   layout?: GraphLayout;
+  /** `"RootVertex"`: the vertex a layered layout hangs its part of the graph from. */
+  root?: string;
 }
 
 const PLACEMENTS: Record<
   Exclude<GraphLayout, "circular">,
-  (ids: readonly string[], edges: GraphData["edges"]) => Placement
+  (ids: readonly string[], edges: GraphData["edges"], root?: string) => Placement
 > = {
   layered: layeredPlacement,
   "layered-digraph": layeredDigraphPlacement,
@@ -252,7 +300,7 @@ export function graphPlotBox(data: GraphData | undefined, opts: GraphPlotOptions
   } else {
     // The same room around the vertices as the circle leaves: a self-loop's ring fits above the top row.
     const pad = GRAPH_R + labelPad;
-    const placed = PLACEMENTS[layout](ids, edges);
+    const placed = PLACEMENTS[layout](ids, edges, opts.root);
     pos = new Map([...placed.at].map(([id, p]) => [id, { x: pad + p.x, y: mT + pad + p.y }]));
     sketch = new Sketch(placed.width + 2 * pad, mT + placed.height + 2 * pad, {
       label: "graph plot",
@@ -269,13 +317,8 @@ export function graphPlotBox(data: GraphData | undefined, opts: GraphPlotOptions
       selfLoop(sketch, pa, arrowed);
       continue;
     }
-    const t = trimmedLine(pa.x, pa.y, pb.x, pb.y, GRAPH_R);
-    const ends: [[number, number], [number, number]] = [
-      [t.x1, t.y1],
-      [t.x2, t.y2],
-    ];
-    if (arrowed) sketch.arrow(ends, ARROW);
-    else sketch.line(ends, EDGE);
+    if (arrowed) arrowEdge(sketch, pa, pb, GRAPH_R);
+    else lineEdge(sketch, pa, pb, GRAPH_R);
   }
   for (const id of ids) {
     const p = pos.get(id);
@@ -347,13 +390,8 @@ export function layeredGraphPlotBox(data: GraphData | undefined, opts: LayeredGr
     const pa = pos.get(a);
     const pb = pos.get(b);
     if (!pa || !pb || a === b) continue;
-    const t = trimmedLine(pa.x, pa.y, pb.x, pb.y, GRAPH_R);
-    const ends: [[number, number], [number, number]] = [
-      [t.x1, t.y1],
-      [t.x2, t.y2],
-    ];
-    if (data?.arrows?.[i] === false) sketch.line(ends, EDGE);
-    else sketch.arrow(ends, ARROW);
+    if (data?.arrows?.[i] === false) lineEdge(sketch, pa, pb, GRAPH_R);
+    else arrowEdge(sketch, pa, pb, GRAPH_R);
   }
   for (const id of ids) {
     const p = pos.get(id);
@@ -472,6 +510,7 @@ export function treeNodeOf(data: unknown): TreeNode | undefined {
   const node: TreeNode = {};
   if (typeof obj.label === "string") node.label = obj.label;
   if (typeof obj.height === "number" && Number.isFinite(obj.height)) node.height = obj.height;
+  if (obj.arrow === "down" || obj.arrow === "up") node.arrow = obj.arrow;
   if (Array.isArray(obj.children)) {
     const kids = obj.children.map(treeNodeOf).filter((k): k is TreeNode => k !== undefined);
     if (kids.length > 0) node.children = kids;

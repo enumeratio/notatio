@@ -18,9 +18,9 @@ export interface GraphReading {
 const EDGE_FORMS = "an edge is a -> b, DirectedEdge(a, b) or UndirectedEdge(a, b)";
 
 /** A vertex's name: a string or symbol as it is, any other expression as its Epsil. */
-const vertexOf = (node: Json): string => strOf(node) ?? symOf(node) ?? epsil(node);
+export const vertexOf = (node: Json): string => strOf(node) ?? symOf(node) ?? epsil(node);
 
-const isRule = (node: unknown): boolean => headOf(node) === "Rule" || headOf(node) === "KeyValuePair";
+export const isRule = (node: unknown): boolean => headOf(node) === "Rule" || headOf(node) === "KeyValuePair";
 
 /** `name -> value` for a symbol-named option, as `Graph`'s trailing arguments hold them. */
 const optionOf = (node: Json): [string, Json] | undefined => {
