@@ -1,0 +1,6 @@
+id	in
+dag	
+edge-style	LayeredGraphPlot[List[Rule[1, 2], Rule[1, 3], Rule[2, 4]], Rule[EdgeStyle, Directive[Red, Dashed]]]
+vertex-style	LayeredGraphPlot[List[Rule[1, 2], Rule[1, 3], Rule[2, 4]], Rule[VertexStyle, List[Rule[4, Red]]]]
+vertex-size	LayeredGraphPlot[List[Rule[1, 2], Rule[1, 3], Rule[2, 4]], Rule[VertexSize, 0.5]]
+edge-labels	LayeredGraphPlot[List[Rule[1, 2], Rule[1, 3], Rule[2, 4]], Rule[EdgeLabels, List[Rule[Rule[1, 2], "first"]]]]

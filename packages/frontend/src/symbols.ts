@@ -22,9 +22,17 @@ import {
 } from "@notatio/boxes";
 import { optionsOf, withOptions } from "@notatio/formats";
 import { flattenShow } from "./frame-json.ts";
-import { collectNodes, graphOf, treeOfGraph } from "./graph.ts";
+import { collectNodes, graphOf, namedGraph, namedTree, treeNodeOf, treeOfGraph } from "./graph.ts";
 import { type GraphReading, isRule, readGraph, vertexOf } from "./graph-input.ts";
 import { GRAPH_LAYOUTS } from "./graph-layout.ts";
+import {
+  GRAPH_STYLE_SETTINGS,
+  type GraphStyleOption,
+  graphStylingOf,
+  type Named,
+  unmatchedRules,
+} from "./graph-style.ts";
+import { readGraphStyle } from "./graph-style-input.ts";
 import { describeDiagnostic, parseExpression, serializeExpression } from "@notatio/formats/expression";
 import { FRAME_HEIGHT, figureLayerOf, VALUE_FRAMES } from "./figure-frames.ts";
 import { renderBox } from "./box-render.ts";
@@ -434,11 +442,43 @@ const treeLayout = (value: Json): Record<string, string> => {
     : unread("GraphLayout", value, 'a tree is drawn as "LayeredEmbedding"');
 };
 
+/**
+ * `EdgeStyle`, `VertexStyle`, `VertexSize` or `EdgeLabels`: what its value reads as, for the
+ * drawer, where any of it is read; what is not is an issue.
+ */
+const graphStyle =
+  (option: GraphStyleOption) =>
+  (value: Json): Record<string, string> => {
+    const { read, notes } = readGraphStyle(option, plainJson(value as never) as Json);
+    return {
+      ...(read !== undefined && { [GRAPH_STYLE_SETTINGS[option]]: JSON.stringify(read) }),
+      ...(notes.length > 0 && unread(option, value, notes.join("; "))),
+    };
+  };
+
+/** How a graph's vertices and edges look, for every head that draws one. */
+const GRAPH_STYLE_OPTIONS = {
+  EdgeStyle: graphStyle("EdgeStyle"),
+  VertexStyle: graphStyle("VertexStyle"),
+  VertexSize: graphStyle("VertexSize"),
+  EdgeLabels: graphStyle("EdgeLabels"),
+} satisfies VisualSymbol["options"];
+
+/** The styling rules that name no vertex or edge of `graph`, said: such a rule styles nothing. */
+const strayRules = (settings: Readonly<Record<string, string>>, graph: Named | undefined): string[] =>
+  graph === undefined ? [] : unmatchedRules(graphStylingOf(settings), graph);
+
 /** `GraphPlot` and `LayeredGraphPlot`: graphs, which take only the options they declare. */
 const GRAPH_HEADS: readonly string[] = ["GraphPlot", "LayeredGraphPlot"];
 const graphPlot = (head: string, layout: string, options: VisualSymbol["options"]): VisualSymbol => ({
   ...declaredOnly(graph(head, layout)),
-  options: { PlotLabel: "label", Caption: "caption", VertexLabels: vertexLabels, ...options },
+  options: {
+    PlotLabel: "label",
+    Caption: "caption",
+    VertexLabels: vertexLabels,
+    ...GRAPH_STYLE_OPTIONS,
+    ...options,
+  },
 });
 
 /** Whether an option value says no: `False`, or the text `"false"` a story writes. */
@@ -1357,7 +1397,7 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     DirectedEdges: directedOption("DirectedEdges"),
     GraphLayout: graphLayout,
   }),
-  { ...graph("TreeGraph", "tree"), options: { PlotLabel: "label", GraphLayout: treeLayout } },
+  { ...graph("TreeGraph", "tree"), options: { PlotLabel: "label", GraphLayout: treeLayout, ...GRAPH_STYLE_OPTIONS } },
   graphPlot("LayeredGraphPlot", "layered", {}),
   graph("Dendrogram", "dendrogram"),
   {
@@ -2164,10 +2204,18 @@ export function plotSettingsOf(expr: Json): Record<string, string> | undefined {
   const { ops, options } = optionsOf(expr);
   const settings = { ...symbol.fixed, ...symbol.attributes(ops), ...settingsOf(lowerSettings(symbol, options)) };
   if (head === "ArrayPlot") return withTileIssues(settings, options);
-  if (settings[ROOT_VERTEX] !== undefined) {
+  if (head === "TreeGraph") {
     const { [ROOT_VERTEX]: root, ...rest } = settings;
-    const said = `${symbol.head}: RootVertex -> ${root} is read for a tree written as edges; a dictionary's root is its top`;
-    return { ...rest, [OPTION_ISSUES]: [rest[OPTION_ISSUES], said].filter(Boolean).join("\n") };
+    const tree = treeNodeOf(toJsonData(ops[0]!));
+    const said = [
+      ...(root === undefined
+        ? []
+        : [`RootVertex -> ${root} is read for a tree written as edges; a dictionary's root is its top`]),
+      ...strayRules(rest, tree && namedTree(tree)),
+    ].map((s) => `${symbol.head}: ${s}`);
+    return said.length === 0
+      ? rest
+      : { ...rest, [OPTION_ISSUES]: [rest[OPTION_ISSUES], ...said].filter(Boolean).join("\n") };
   }
   return head === "Chart" ? chosenType(settings) : settings;
 }
@@ -2187,6 +2235,10 @@ function graphSettingsOf(symbol: VisualSymbol, expr: Json): Record<string, strin
   if (ops.length > 0) said.push(`${ops.map((op) => epsil(op)).join(", ")}: not read`);
   if (lowered["directed"] !== undefined && headOf(first) === "Graph")
     said.push("DirectedEdges reads the rules of a list; a Graph's edges already have their direction");
+  const drawn = graphOf(read.data);
+  // A layered plot's edges are arrows unless written undirected; a graph plot's are where `directed` says.
+  const directed = symbol.head === "LayeredGraphPlot" ? undefined : lowered["directed"] !== undefined;
+  said.push(...strayRules(lowered, drawn && namedGraph(drawn, directed)));
   const issues = [lowered[OPTION_ISSUES], ...said.map((s) => `${symbol.head}: ${s}`)].filter(Boolean);
   return {
     ...symbol.fixed,
@@ -2235,6 +2287,7 @@ function treeSettingsOf(symbol: VisualSymbol, expr: Json): Record<string, string
   const problem = read.problem ?? (tree ? undefined : "the edges do not make a tree: connected, with no cycle");
   const said = [...read.notes, ...(problem ? [problem] : []), ...rooted.said];
   if (ops.length > 0) said.push(`${ops.map((op) => epsil(op)).join(", ")}: not read`);
+  said.push(...strayRules(lowered, tree && namedTree(tree)));
   const issues = [lowered[OPTION_ISSUES], ...said.map((s) => `${symbol.head}: ${s}`)].filter(Boolean);
   return {
     ...symbol.fixed,
