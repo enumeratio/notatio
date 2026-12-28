@@ -37,6 +37,18 @@ test("a text that parses but is no plot says so, and which heads are", () => {
   ]);
 });
 
+test("a figure in space is no plot: the plane's element says so, and space's draws it", () => {
+  for (const head of GRAPHICS_3D_HEADS) {
+    const text = `${head}(x*y, (x, 0, 1), (y, 0, 1))`;
+    expect(plotOfText(text), head).toBeUndefined();
+    expect(figureIssuesOf(text, "plane")[0], head).toBe(`${head}(…) is not a plot`);
+  }
+  expect(figureIssuesOf("Plot3D(x*y, (x, 0, 1), (y, 0, 1))", "plane")[1]).toMatch(/^a plot is one of Graphics, Plot, /);
+  // Its settings are still read, by the element that draws it and by what reports its options.
+  expect(plotSettingsOf(["Plot3D", ["Multiply", "x", "y"]])).toBeDefined();
+  expect(graphics3dOfText("Plot3D(x*y, (x, 0, 1), (y, 0, 1))")).toBeDefined();
+});
+
 test("a Show names the layer that is not of the plane", () => {
   expect(figureIssuesOf("Show(Plot(x, (x, 0, 1)), LatticeTiles(GaussianIntegers))", "plane")[0]).toBe(
     "LatticeTiles(…) is not a layer of a Show",

@@ -29,6 +29,7 @@ import {
   orbited,
   paddingName,
   flattenShow,
+  GRAPHICS_3D_HEADS,
   holdsPlot,
   paint,
   plainJson,
@@ -373,15 +374,28 @@ export class GraphicsBoxElement extends LitElement {
     return typeof s === "string" && /^_?\p{L}[\p{L}\p{M}\p{N}_]*$/u.test(s) ? s.replace(/^_/, "") : undefined;
   }
 
+  /** What could not be read, on the element for a reader or a test to find. */
+  #reportIssues(issues: readonly string[]): void {
+    if (issues.length > 0) this.setAttribute("data-option-issues", issues.join("; "));
+    else this.removeAttribute("data-option-issues");
+  }
+
   /** Read `value`, take the declared parameters' starting values, and build. */
   async #read(): Promise<void> {
     const build = ++this.#build;
     const json = this.value.trim() ? await readStructure(this.value) : undefined;
     if (build !== this.#build) return;
     if (headOf(json) !== "Show") {
-      this._status = this.value.trim() ? "Not a Show(…) expression." : "";
+      // A figure in space is `<graphics-3d-box>`'s: said as any text that is no plot is, with the heads that are.
+      const unread = GRAPHICS_3D_HEADS.includes(headOf(json) ?? "")
+        ? (await import("@notatio/frontend/symbols")).figureIssuesOf(this.value, "plane")
+        : [];
+      if (build !== this.#build) return;
+      this.#reportIssues(unread);
+      this._status = unread[0] ?? (this.value.trim() ? "Not a Show(…) expression." : "");
       return;
     }
+    this.#reportIssues([]);
     const source = flattenShow(json);
     this.#source = source;
     prefetchLayers(source);

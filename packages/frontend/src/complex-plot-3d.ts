@@ -1,5 +1,5 @@
 import type { Box } from "@notatio/boxes";
-import type { Complex, ComplexFunction } from "./complex-eval.ts";
+import type { Complex, ComplexFunction, ComplexMargin } from "./complex-eval.ts";
 import { type Graphics3dOptions, surfaceBox } from "./graphics-3d-box.ts";
 import {
   type Graphics3dSettings,
@@ -236,6 +236,10 @@ export function complexFaceColors(
   };
 }
 
+const MARGIN_LIMIT = 1e300;
+/** A margin an edge can be cut along: an infinite one (a pole's `Abs(f)`) has no place between its ends. */
+const bounded = (margin: number): number => Math.max(-MARGIN_LIMIT, Math.min(MARGIN_LIMIT, margin));
+
 /** The finite extent of `values`, `[0, 1]` for none. */
 function extentOf(values: readonly number[]): readonly [number, number] {
   const finite = values.filter(Number.isFinite);
@@ -245,10 +249,16 @@ function extentOf(values: readonly number[]): readonly [number, number] {
 /**
  * The surface as a `Graphics3DBox`: the heights of a lone surface, each face colored by the circular mean
  * of its corners' hues, or by `colorFunction`. The grid is sampled on the CPU here, and on the web by `<graphics-3d-box>`,
- * on the GPU where it can.
+ * on the GPU where it can. `region` is a `RegionFunction`'s margin of a node's `z` and `f(z)`: the faces are kept
+ * where it is not negative, and cut where it crosses zero.
  */
-export function complexSurfaceBox(surface: ComplexSurface, opts: Graphics3dOptions = {}, colorFunction?: ColorAt): Box {
-  const { heights, hues, xs, ys } = surface;
+export function complexSurfaceBox(
+  surface: ComplexSurface,
+  opts: Graphics3dOptions = {},
+  colorFunction?: ColorAt,
+  region?: ComplexMargin,
+): Box {
+  const { heights, hues, xs, ys, res, ims } = surface;
   const gradient = gradientOf(opts, DEFAULT_PHASE_GRADIENT);
   const unit = (t: number): [number, number] =>
     Number.isFinite(t) ? [Math.cos(2 * Math.PI * t), Math.sin(2 * Math.PI * t)] : [0, 0];
@@ -260,6 +270,9 @@ export function complexSurfaceBox(surface: ComplexSurface, opts: Graphics3dOptio
     ...opts,
     ...(floored && { plotRange: { ...opts.plotRange, z: [0, top > 0 ? top : 1] as const } }),
     elevation: opts.elevation ?? 25,
+    ...(region && {
+      regionMargin: (i: number, j: number) => bounded(region([xs[i]!, ys[j]!], [res[j]![i]!, ims[j]![i]!])),
+    }),
     faceColor: (i, j) => {
       const picked = chosen?.(i, j);
       if (picked !== undefined) return picked;

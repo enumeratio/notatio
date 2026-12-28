@@ -173,7 +173,8 @@ function sampledComplexSurface(ce: ComputeEngine, held: readonly unknown[]): Box
   return complexSurfaceBox(
     surface,
     complexSurfaceOptionsOf(settings),
-    pointFunctionsOf(ce, "ComplexPlot3D", settings).colorFunction,
+    pointFunctionsOf(ce, "ComplexPlot3D", settings, COLOR_KIND).colorFunction,
+    portraitRegionOf(ce, settings, settings["var"] || "z")?.margin,
   );
 }
 

@@ -98,6 +98,8 @@ const VALUE: FunctionNames = { coordinates: ["z"], args: ["z"] };
 const OPTION_NAMES: Readonly<Record<string, FunctionNames>> = {
   "ContourPlot.ColorFunction": VALUE,
   "DensityPlot.ColorFunction": VALUE,
+  // The surface is cut by the point and the value there, both complex, as the portrait is.
+  "ComplexPlot3D.RegionFunction": { coordinates: ["f"], args: ["z", "f"] },
 };
 
 /** The names `head`'s function-valued options are over, `option`'s where it has names of its own; undefined for a head that reads none. */
