@@ -7,10 +7,10 @@
 import { type Box, graphics3d, graphicsComplex3d, polygon3d, tag } from "@notatio/boxes";
 import type { GraphicsLook } from "./directives.ts";
 import { chrome, emptyBox, type Graphics3dOptions } from "./graphics-3d-box.ts";
-import { DEFAULT_PLOT_STYLE, graphics3dOptionsOf, gridAxis, looksOf } from "./graphics-3d-lowering.ts";
+import { DEFAULT_PLOT_STYLE, graphics3dOptionsOf, gridAxis } from "./graphics-3d-lowering.ts";
 import { type Isosurface, isosurface, type ScalarGrid } from "./isosurface.ts";
 import { categoryColors, plotPalette, rampColor } from "./plot-color.ts";
-import { spanOf } from "./plot-lowering.ts";
+import { lineLooksOf, spanOf } from "./plot-lowering.ts";
 import type { FunctionOptions, PointFunctions, SurfaceDrawn, SurfacePlan } from "./plot-sample.ts";
 import type { ColorAt, NameAt } from "./point-function.ts";
 import { trimSurface } from "./surface-trim.ts";
@@ -284,19 +284,27 @@ export function boxPlan3d(
  * and drawn at `Contours`' levels: the level 0 unless they are listed, or counted (evenly spaced over the values).
  * `RegionFunction`'s margin, of `(x, y, z, f)`, trims each surface where it is zero. `ColorFunction`, of the same
  * four, colors a surface along it and wins over `ContourStyle`'s color; a gradient's name alone colors each surface
- * by its level's place among the function's values in the box.
+ * by its level's place among the function's values in the box. A level `ContourStyle` hides (`None` in its list) is
+ * not meshed: it keeps its place in the styles' cycle and among the colors, and the box and what is said of an
+ * empty figure are of the levels drawn. Every level hidden is an empty frame.
  */
 export function contourPlan3dOf(settings: Readonly<Record<string, string>>, functions: FunctionOptions): SurfacePlan {
-  const styles: readonly GraphicsLook[] | undefined = looksOf(settings["contour-style"]);
+  const styles: readonly (GraphicsLook | null)[] | undefined = lineLooksOf(settings["contour-style"]);
   const contours = contoursOf(settings["contours"]);
   return boxPlan3d("ContourPlot3D", settings, functions, ({ grids, view, functions: read, frame }) => {
-    const leveled = grids.flatMap((grid) => {
+    const asked = grids.flatMap((grid) => {
       const extent = extentOf(grid.values);
       if (extent === undefined) return [];
       const levels = "levels" in contours ? contours.levels : evenLevels(extent, contours.count);
       return levels.map((level, k) => ({ grid, level, extent, along: (k + 0.5) / levels.length }));
     });
-    if (leveled.length === 0) return { empty: `no real value of ${settings["value"]} on the plotted domain` };
+    if (asked.length === 0) return { empty: `no real value of ${settings["value"]} on the plotted domain` };
+    const categories = grids.length > 1 ? categoryColors(plotPalette(view), asked.length) : undefined;
+    const leveled = asked.flatMap((level, k) => {
+      const style = styles?.[k % styles.length];
+      return style === null ? [] : [{ ...level, style, category: categories?.[k] }];
+    });
+    if (leveled.length === 0) return { box: contourSurfaceBox([], frame([]), view) };
     const said = [...new Set(leveled.map((l) => l.level))].join(", ");
     const whole = leveled.map(({ grid, level }) => isosurface(grid, level));
     if (!whole.some((mesh) => mesh.triangles.length > 0))
@@ -316,11 +324,9 @@ export function contourPlan3dOf(settings: Readonly<Record<string, string>>, func
     const box = frame(meshes);
     // One surface takes the plot's color; the levels of one function run along the gradient, and several functions are told apart.
     const palette = plotPalette(view);
-    const categories = grids.length > 1 ? categoryColors(palette, leveled.length) : undefined;
     const painted = colorFunction !== undefined || settings["gradient"] !== undefined;
-    const surfaces = leveled.map(({ level, extent: [lo, hi], along }, k): LevelSurface => {
-      const style = styles?.[k % styles.length];
-      const fallback = leveled.length === 1 ? DEFAULT_PLOT_STYLE : (categories?.[k] ?? rampColor(palette, along));
+    const surfaces = leveled.map(({ level, extent: [lo, hi], along, style, category }, k): LevelSurface => {
+      const fallback = asked.length === 1 ? DEFAULT_PLOT_STYLE : (category ?? rampColor(palette, along));
       const value = { raw: level, scaled: hi > lo ? Math.max(0, Math.min(1, (level - lo) / (hi - lo))) : 0.5 };
       return {
         mesh: meshes[k]!,
