@@ -279,7 +279,8 @@ test("a contour plot's shader draws a line at each level, of one width in pixels
   expect(source).toContain("float on = strokeBy(v - prm.level[k >> 2][k & 3], slope, prm.scale.w);");
   expect(source).toContain("float lined = v == v && abs(v) < 3.0e38 ? 1.0 : 0.0;");
   expect(source).toContain("int first = 0;");
-  expect(source).toContain("texelFetch(ramp, ivec2(first + k, 0), 0).rgb, prm.shape.z * on * lined");
+  expect(source).toContain("vec4 ink = texelFetch(ramp, ivec2(first + k, 0), 0);");
+  expect(source).toContain("color = over(color, ink.rgb, ink.a * prm.shape.z * on * lined);");
   expect(source).not.toContain("vec3 paint");
   expect(source).not.toContain("coverBy(v -");
 });
@@ -381,8 +382,15 @@ test("a frame's line colors are the page's: a level's own mixed toward the foreg
   const written = fieldScalePaintsOf("ContourPlot", { ...settings, "contour-style": '"Red"' }, grid)!;
   expect(paintsOnPage(written, hexOn("#ffffff")).scale!.lines!.colors).toEqual(written.scale!.lines!.colors);
   // Paints without a scale's lines pass as they are.
-  const filledPaints = fieldScalePaintsOf("ContourPlot", { ...settings, ...filled }, grid)!;
-  expect(paintsOnPage(filledPaints, hexOn("#ffffff"))).toBe(filledPaints);
+  const bare = fieldScalePaintsOf("ContourPlot", { ...settings, ...filled, "contour-lines": "false" }, grid)!;
+  expect(paintsOnPage(bare, hexOn("#ffffff"))).toBe(bare);
+  // A line over bands is one dark color on any page; a hidden one has none, and is clear in the ramp.
+  const hiding = { ...settings, ...filled, "contour-style": '["List", "None", "Black"]' };
+  const banded = paintsOnPage(fieldScalePaintsOf("ContourPlot", hiding, grid)!, hexOn("#ffffff"));
+  expect(banded.scale!.lines!.colors).toEqual([null, "#000000", null, "#000000"]);
+  expect(Array.from(rampBytes(rampColors(banded.scale!)).slice(4 * 5))).toEqual([
+    0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 255,
+  ]);
 });
 
 test("a pixel is on a line where the box's line passes: the level's crossing between two samples", () => {

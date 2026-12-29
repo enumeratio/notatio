@@ -36,7 +36,7 @@
 - id: filled-saddle
   caption: Filled saddle
   category: Filled bands
-  notes: "`ContourShading` shades the bands between levels with a sequential ramp instead of drawing lines."
+  notes: "`ContourShading` shades the bands between levels with a sequential ramp, each level's line drawn thin and dark over them; `ContourStyle -> None` leaves the bands bare."
   expr:
     [
       ContourPlot,

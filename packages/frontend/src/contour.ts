@@ -238,7 +238,7 @@ export interface ContourOptions extends ColorOptions {
   levels?: readonly number[];
   /** Auto level count, used when `levels` isn't given (default 8). */
   count?: number;
-  /** Shade the bands between levels along the gradient (default: line contours). */
+  /** Shade the bands between levels along the gradient, each level's line drawn over them (default: line contours). */
   filled?: boolean;
   /** `ColorFunction`: a color, or a number to place on the gradient, from a value scaled to 0..1 over the plot and as it is. */
   colorFunction?: ColorAt;
@@ -247,7 +247,7 @@ export interface ContourOptions extends ColorOptions {
   /**
    * `ContourStyle`: the lines' looks, cycled over the levels in rising order (over the curves, for equations); a
    * member a look leaves out is the plot's own, and a `null` look hides its line (`None` in the list). `null` draws no
-   * lines (`ContourStyle -> None`, `ContourLines -> False`).
+   * lines (`ContourStyle -> None`, `ContourLines -> False`), over bands too.
    */
   lineStyles?: readonly (GraphicsLook | null)[] | null;
   /** `Exclusions`: a cell left out is neither contoured nor shaded. */
@@ -263,7 +263,7 @@ export interface LineStroke {
   readonly width: number;
   readonly opacity: number;
   readonly dashing: readonly number[];
-  /** Whether the color is one a style wrote, drawn as it is, and not the plot's own. */
+  /** Whether the color is drawn as it is (one a style wrote, or a line's over bands), and not a value on the gradient. */
   readonly written: boolean;
 }
 
@@ -274,24 +274,23 @@ export interface LineStroke {
 export const pageColor = (stroke: LineStroke): string => (stroke.written ? stroke.color : onPage(stroke.color));
 
 /**
- * The `k`th line's stroke under `ContourStyle`'s looks, cycled: `color` and `opacity` are the plot's own, which a
- * look's replace. A color a look gives is drawn as written, opaque unless the look says otherwise. Undefined where
- * the look hides the line.
+ * The `k`th line's stroke under `ContourStyle`'s looks, cycled: `own` is the plot's own color, opacity and width,
+ * which a look's replace (`fixed`: its color is no value on the gradient). A color a look gives is drawn as written,
+ * opaque unless the look says otherwise. Undefined where the look hides the line.
  */
 function lineStroke(
   styles: readonly (GraphicsLook | null)[] | undefined,
   k: number,
-  color: string,
-  opacity: number,
+  own: { color: string; opacity: number; width?: number; fixed?: boolean },
 ): LineStroke | undefined {
   const look = styles?.[k % styles.length];
   if (look === null) return undefined;
   return {
-    color: look?.color ?? color,
-    width: look?.thickness ? pixels(look.thickness) : LINE_WIDTH,
-    opacity: look?.opacity ?? (look?.color === undefined ? opacity : 1),
+    color: look?.color ?? own.color,
+    width: look?.thickness ? pixels(look.thickness) : (own.width ?? LINE_WIDTH),
+    opacity: look?.opacity ?? (look?.color === undefined ? own.opacity : 1),
     dashing: (look?.dashing ?? []).map(pixels),
-    written: look?.color !== undefined,
+    written: look?.color !== undefined || own.fixed === true,
   };
 }
 
@@ -307,14 +306,17 @@ const edgeForm = (stroke: LineStroke): OptionValue => [
 export function curveStrokes(count: number, opts: ContourOptions): (LineStroke | undefined)[] {
   const styles = opts.lineStyles;
   if (styles === null) return [];
-  return categoryColors(plotPalette(opts), count).map((color, k) => lineStroke(styles, k, color, 1));
+  return categoryColors(plotPalette(opts), count).map((color, k) =>
+    lineStroke(styles, k, { color, opacity: 1, fixed: true }),
+  );
 }
 
 /**
  * How a contour plot colors a value: the extent of `finite` (its finite samples), the levels in rising order
  * (`levels`, else automatic ones inside the extent), a band's color and each level's line (`lines`, in the levels'
- * order, undefined for a level whose line is hidden; none where no lines are drawn). The box and the shader both
- * read this.
+ * order, undefined for a level whose line is hidden; none where no lines are drawn). A line among lines is its
+ * level's color; over filled bands it is thin, dark and half clear (`BAND_LINE`), as Wolfram draws it. The box and
+ * the shader both read this.
  */
 export function contourScale(finite: readonly number[], opts: ContourOptions) {
   const [zmin, zmax] = minMax(finite);
@@ -333,7 +335,9 @@ export function contourScale(finite: readonly number[], opts: ContourOptions) {
   /** The color of a level's line: the level's place in the extent. */
   const lineColor = (level: number): string => paint((level - zmin) / (zmax - zmin || 1), level);
   const styles = opts.lineStyles;
-  const lines = styles === null ? [] : levels.map((level, k) => lineStroke(styles, k, lineColor(level), LINE_OPACITY));
+  const own = (level: number) =>
+    opts.filled ? { ...BAND_LINE, fixed: true } : { color: lineColor(level), opacity: LINE_OPACITY };
+  const lines = styles === null ? [] : levels.map((level, k) => lineStroke(styles, k, own(level)));
   return { zmin, zmax, levels, palette, paint, bandAt, bandColor, lines };
 }
 
@@ -344,6 +348,8 @@ const BAR_ROWS = 96;
 export const LINE_WIDTH = 1.3;
 /** A contour's opacity among its levels' lines. */
 export const LINE_OPACITY = 0.85;
+/** A level's line over filled bands: Wolfram's `GrayLevel(0)`, `Opacity(0.5)`, `AbsoluteThickness(0.5)`. */
+export const BAND_LINE = { color: "#000000", opacity: 0.5, width: 0.5 } as const;
 
 /** The frame of a field plot (`ContourPlot`, `DensityPlot`): a frame with the range at its corners, no zero axes. */
 export function fieldFrame(
@@ -382,7 +388,7 @@ export function fieldFrame(
 
 /**
  * `grid` (sampled at `xs` × `ys`) as a contour plot's `GraphicsBox`: iso-lines at evenly spaced (or
- * explicit) levels, a `LineBox` each, or -- with `filled` -- the bands between them as a
+ * explicit) levels, a `LineBox` each, and -- with `filled` -- under them the bands between the levels as a
  * `RasterBox`, one cell per grid cell colored by its mean. A pure function of its inputs: same grid
  * in, same box out, so it draws deterministically under SSR.
  */
@@ -442,29 +448,12 @@ export function contourPlotBox(
         ),
       );
     }
-  } else {
-    // One `LineBox` per level, its segments disjoint: the pen lifts at each pair of points.
-    for (const [k, stroke] of lines.entries()) {
-      if (stroke === undefined) continue;
-      const segments = marchingSquares(grid, xs.slice(0, nx), ys.slice(0, ny), levels[k]!, opts.cellOut);
-      if (segments.length === 0) continue;
-      marks.push(
-        style(
-          tag(
-            line({
-              Points: segments.flatMap(([a, b]) => [
-                [a.x, a.y],
-                [b.x, b.y],
-              ]),
-              Breaks: segments.map((_, k) => 2 * k).filter((k) => k > 0),
-            }),
-            "Series",
-          ),
-          // A level's own color is a value on the gradient, which a page draws as it draws its marks.
-          { EdgeForm: edgeForm(stroke), ...(!stroke.written && { [COLOR_SCALE]: true }) },
-        ),
-      );
-    }
+  }
+  for (const [k, stroke] of lines.entries()) {
+    // Constant bands are not shaded, and carry no lines.
+    if (stroke === undefined || (opts.filled && !(zmax > zmin))) continue;
+    const curve = levelLine(grid, xs.slice(0, nx), ys.slice(0, ny), levels[k]!, stroke, opts.cellOut);
+    if (curve !== undefined) marks.push(curve);
   }
   return graphics(marks, options);
 }
@@ -492,7 +481,8 @@ function levelLine(
       }),
       "Series",
     ),
-    { EdgeForm: edgeForm(stroke) },
+    // A level's own color is a value on the gradient, which a page draws as it draws its marks.
+    { EdgeForm: edgeForm(stroke), ...(!stroke.written && { [COLOR_SCALE]: true }) },
   );
 }
 
@@ -545,7 +535,13 @@ export function complexContourBox(
   const [first, second] = categoryColors(plotPalette(opts), 2);
   const family = (grid: Grid, at: readonly number[], color: string): Box[] =>
     at.flatMap((level) => {
-      const curve = levelLine(grid, xs.slice(0, nx), ys.slice(0, ny), level, lineStroke(undefined, 0, color, 1)!);
+      const curve = levelLine(
+        grid,
+        xs.slice(0, nx),
+        ys.slice(0, ny),
+        level,
+        lineStroke(undefined, 0, { color, opacity: 1, fixed: true })!,
+      );
       return curve === undefined ? [] : [curve];
     });
   return graphics([...family(re, levels.re, first!), ...family(im, levels.im, second!)], options);

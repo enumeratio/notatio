@@ -4,7 +4,7 @@
 import { parseExpression } from "@notatio/formats/expression";
 import { expect, test } from "vite-plus/test";
 import { declaredEngine } from "../../reference/scripts/engines.ts";
-import { LINE_OPACITY, LINE_WIDTH } from "../src/contour.ts";
+import { BAND_LINE, LINE_OPACITY, LINE_WIDTH } from "../src/contour.ts";
 import { onPage } from "../src/plot-color.ts";
 import { colorOf, plainJson } from "../src/graphics-rules.ts";
 import { fieldBoxOfData, fieldBoxOfGrids, fieldPaintsOf, fieldScalePaintsOf } from "../src/plot-lowering.ts";
@@ -209,16 +209,65 @@ test("ContourStyle -> None and ContourLines -> False draw no line, on the box al
   expect(contoured(", ContourStyle -> Red, ContourLines -> True").strokes).toHaveLength(4);
 });
 
-test("filled bands are drawn as they are without the options", () => {
-  const boxOf = (option: string) => {
-    const settings = settingsOf(`${SADDLE}, ContourShading -> True${option})`);
-    return [
-      fieldBoxOfGrids("ContourPlot", settings, [saddle], axis, axis),
-      fieldScalePaintsOf("ContourPlot", settings, saddle),
-    ];
-  };
-  for (const option of [", ContourStyle -> Red", ", ContourStyle -> None", ", ContourLines -> False"])
-    expect(boxOf(option)).toEqual(boxOf(""));
+/** A filled contour plot's bands and the lines over them as its box draws them, and its shader's paints. */
+const banded = (option: string) => {
+  const settings = settingsOf(`${SADDLE}, ContourShading -> True${option})`);
+  const [raster, ...lines] = (fieldBoxOfGrids("ContourPlot", settings, [saddle], axis, axis) as [string, unknown[]])[1];
+  expect(JSON.stringify(raster)).toContain("RasterBox");
+  return { raster, strokes: strokesOf(["", lines]), paints: fieldScalePaintsOf("ContourPlot", settings, saddle) };
+};
+
+test("filled bands carry a thin, dark, half-clear line a level, on the box and the shader alike", () => {
+  const { strokes, paints } = banded("");
+  const thin = { color: BAND_LINE.color, width: BAND_LINE.width, opacity: BAND_LINE.opacity, dashing: [] };
+  expect(strokes).toEqual([thin, thin, thin, thin]);
+  expect(BAND_LINE).toEqual({ color: "#000000", opacity: 0.5, width: 0.5 });
+  // The lines' color is the same on any page: the bands under them are.
+  expect(paints!.scale!.lines).toEqual({ colors: strokes.map(() => "#000000"), opacity: 0.5 });
+  expect(paints!.width).toBe(0.5);
+  expect(paints!.scale!.levels).toEqual([-2, -1, 1, 2]);
+  expect(paints!.scale!.colors).toHaveLength(5);
+});
+
+test("ContourStyle styles the lines over the bands, which stay as they are", () => {
+  const plain = banded("");
+  const red = banded(", ContourStyle -> Red");
+  expect(red.raster).toEqual(plain.raster);
+  expect(red.strokes).toEqual(plain.strokes.map((stroke) => ({ ...stroke, color: RED, opacity: 1 })));
+  expect(red.paints!.scale).toEqual({ ...plain.paints!.scale, lines: { colors: [RED, RED, RED, RED], opacity: 1 } });
+  // A look that names no color keeps the dark, half-clear line.
+  const thick = banded(", ContourStyle -> Thick");
+  expect(thick.strokes).toEqual(plain.strokes.map((stroke) => ({ ...stroke, width: 2.5 })));
+  expect(thick.paints).toEqual({ ...plain.paints, width: 2.5 });
+  // A hidden level keeps its band's edge and its place among the shader's levels, with no color for its line.
+  const some = banded(", ContourStyle -> (None, Red)");
+  expect(some.raster).toEqual(plain.raster);
+  expect(some.strokes.map((stroke) => stroke.color)).toEqual([RED, RED]);
+  expect(some.paints!.scale).toEqual({ ...plain.paints!.scale, lines: { colors: [null, RED, null, RED], opacity: 1 } });
+  // Lines a shader cannot draw leave the whole plot to the box.
+  for (const option of [", ContourStyle -> Dashed", ", ContourStyle -> (Red, Thick)"]) {
+    expect(banded(option).strokes).toHaveLength(4);
+    expect(banded(option).paints).toBeUndefined();
+  }
+});
+
+test("ContourStyle -> None and ContourLines -> False leave filled bands bare, on both routes", () => {
+  const plain = banded("");
+  for (const option of [
+    ", ContourStyle -> None",
+    ", ContourLines -> False",
+    ", ContourStyle -> Red, ContourLines -> False",
+    ", ContourStyle -> (None, None)",
+  ]) {
+    const { raster, strokes, paints } = banded(option);
+    expect(raster).toEqual(plain.raster);
+    expect(strokes).toEqual([]);
+    expect(paints).toEqual({
+      edges: [],
+      width: 0,
+      scale: { colors: plain.paints!.scale!.colors, levels: [-2, -1, 1, 2] },
+    });
+  }
 });
 
 test("an equation's curves take the styles in order, and the shader's edges are the box's", () => {
@@ -271,4 +320,19 @@ test("ListContourPlot's lines take the same styles", () => {
   expect(strokes(", ContourStyle -> (None, Red)")).toEqual([{ ...strokes("")[1]!, color: RED, opacity: 1 }]);
   expect(strokes(", ContourStyle -> None")).toEqual([]);
   expect(strokes(", ContourLines -> False")).toEqual([]);
+});
+
+test("a filled ListContourPlot carries the same lines over its bands", () => {
+  const data = "[[0, 1, 2, 3], [1, 2, 3, 4], [2, 3, 4, 5], [3, 4, 5, 6]]";
+  const marks = (option: string) => {
+    const settings = settingsOf(`ListContourPlot(${data}, Contours -> [1.5, 3.5], ContourShading -> True${option})`);
+    const [raster, ...lines] = (fieldBoxOfData("ListContourPlot", settings) as [string, unknown[]])[1];
+    expect(JSON.stringify(raster)).toContain("RasterBox");
+    return strokesOf(["", lines]);
+  };
+  const thin = { color: BAND_LINE.color, width: BAND_LINE.width, opacity: BAND_LINE.opacity, dashing: [] };
+  expect(marks("")).toEqual([thin, thin]);
+  expect(marks(", ContourStyle -> (None, Red)")).toEqual([{ ...thin, color: RED, opacity: 1 }]);
+  expect(marks(", ContourStyle -> None")).toEqual([]);
+  expect(marks(", ContourLines -> False")).toEqual([]);
 });
