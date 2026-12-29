@@ -844,8 +844,9 @@ export function fieldShaderKind(head: string, settings: PlotSettings): FieldShad
  * sample, a density or bands under a `ColorFunction` of the value unscaled (it reads past the range's ends, where a
  * ramp only repeats its end colors), a constant contour plot (the box shades and draws none), no level or more
  * than the shader's slots, lines a `ContourStyle` draws as a shader cannot (`sharedStroke`), a range too narrow for
- * single floats, or a color that is not `#rrggbb`. A line's color is as a page draws it (`pageColor`), and a level
- * whose line a `ContourStyle` hides is left out of the lines' levels.
+ * single floats, or a color that is not `#rrggbb`. A line's color is as a page draws it (`pageColor`). A level whose
+ * line a `ContourStyle` hides is left out of an unfilled plot's levels and has no color (`null`) over bands, which
+ * carry lines unless none is drawn.
  */
 export function fieldScalePaintsOf(
   head: string,
@@ -880,22 +881,29 @@ export function fieldScalePaintsOf(
   } else {
     const { zmin, zmax, levels, paint, bandAt, lines } = contourScale(finite, options);
     if (!(zmax > zmin) || !wide(zmin, zmax) || levels.length > MAX_LEVELS) return undefined;
+    const drawn = lines.flatMap((stroke, k) => (stroke === undefined ? [] : [{ stroke, level: levels[k]! }]));
+    const strokes = drawn.map(({ stroke }) => stroke);
+    const shared = sharedStroke(strokes);
+    if (strokes.length > 0 && (shared === undefined || !strokes.every((stroke) => HEX_COLOR.test(stroke.color))))
+      return undefined;
     if (kind === "contours") {
-      const drawn = lines.flatMap((stroke, k) => (stroke === undefined ? [] : [{ stroke, level: levels[k]! }]));
-      const strokes = drawn.map(({ stroke }) => stroke);
-      const shared = sharedStroke(strokes);
-      if (shared === undefined || !strokes.every((stroke) => HEX_COLOR.test(stroke.color))) return undefined;
+      if (shared === undefined) return undefined;
       scale = {
         colors: [],
         levels: drawn.map(({ level }) => level),
         lines: { colors: strokes.map(pageColor), opacity: shared.opacity },
       };
-      width = shared.width;
     } else {
       // A band's color is its place among the bands: the value itself is read only unscaled.
       const colors = Array.from({ length: levels.length + 1 }, (_, k) => paint(bandAt(k), levels[k - 1] ?? zmin));
-      scale = { colors, levels };
+      // The bands lie between all the levels, so a hidden line keeps its place among the lines' colors.
+      const over = shared && {
+        colors: lines.map((stroke) => (stroke ? pageColor(stroke) : null)),
+        opacity: shared.opacity,
+      };
+      scale = { colors, levels, ...(over && { lines: over }) };
     }
+    width = shared?.width ?? 0;
   }
   return scale.colors.every((color) => HEX_COLOR.test(color)) ? { edges: [], width, scale } : undefined;
 }

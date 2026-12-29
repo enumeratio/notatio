@@ -167,7 +167,9 @@ function valueLines(spec: FieldShaderSpec): string[] {
       `  for (int k = 0; k < ${MAX_LEVELS}; k++) {`,
       "    if (k >= levels) { break; }",
       "    float on = strokeBy(v - prm.level[k >> 2][k & 3], slope, prm.scale.w);",
-      "    color = over(color, texelFetch(ramp, ivec2(first + k, 0), 0).rgb, prm.shape.z * on * lined);",
+      "    vec4 ink = texelFetch(ramp, ivec2(first + k, 0), 0);",
+      // A hidden line's color is clear.
+      "    color = over(color, ink.rgb, ink.a * prm.shape.z * on * lined);",
       "  }",
     );
   return lines;
@@ -182,14 +184,15 @@ export interface FieldScale {
   /** `bands`, `contours`: the contour levels, rising. */
   readonly levels?: readonly number[];
   /**
-   * Each level's line, where lines are drawn: its color, and the opacity they share. Their width is the paints'. A
-   * color is CSS as a page draws it, which `paintsOnPage` reads as `#rrggbb` before a frame.
+   * Each level's line, where lines are drawn: its color (`null`: a line over bands that is hidden), and the opacity
+   * they share. Their width is the paints'. A color is CSS as a page draws it, which `paintsOnPage` reads as
+   * `#rrggbb` before a frame.
    */
-  readonly lines?: { readonly colors: readonly string[]; readonly opacity: number };
+  readonly lines?: { readonly colors: readonly (string | null)[]; readonly opacity: number };
 }
 
 /** The colors of a scale's ramp, in the order its shader reads them: the value's colors, then the lines'. */
-export const rampColors = (scale: FieldScale): readonly string[] =>
+export const rampColors = (scale: FieldScale): readonly (string | null)[] =>
   scale.lines === undefined ? scale.colors : [...scale.colors, ...scale.lines.colors];
 
 /** How a field shader's functions are painted, in order. */
@@ -210,7 +213,9 @@ export interface FieldPaints {
 export function paintsOnPage(paints: FieldPaints, hexOf: (css: readonly string[]) => readonly string[]): FieldPaints {
   const lines = paints.scale?.lines;
   if (paints.scale === undefined || lines === undefined) return paints;
-  return { ...paints, scale: { ...paints.scale, lines: { ...lines, colors: hexOf(lines.colors) } } };
+  const hex = hexOf(lines.colors.filter((color) => color !== null))[Symbol.iterator]();
+  const colors = lines.colors.map((color) => (color === null ? null : (hex.next().value as string)));
+  return { ...paints, scale: { ...paints.scale, lines: { ...lines, colors } } };
 }
 
 /** The plane a canvas shows: its edges, left to right and bottom to top. */
@@ -251,14 +256,11 @@ export function fieldUniform(
   return f;
 }
 
-/** A ramp's colors as the bytes of its texture's one row, opaque. */
-export function rampBytes(colors: readonly string[]): Uint8Array {
-  const bytes = new Uint8Array(4 * colors.length).fill(255);
+/** A ramp's colors as the bytes of its texture's one row: each opaque, and clear where there is none. */
+export function rampBytes(colors: readonly (string | null)[]): Uint8Array {
+  const bytes = new Uint8Array(4 * colors.length);
   for (const [k, color] of colors.entries())
-    bytes.set(
-      hexToRgb(color).map((c) => Math.round(c * 255)),
-      4 * k,
-    );
+    if (color !== null) bytes.set([...hexToRgb(color).map((c) => Math.round(c * 255)), 255], 4 * k);
   return bytes;
 }
 

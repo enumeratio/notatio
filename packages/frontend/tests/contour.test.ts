@@ -166,9 +166,13 @@ test("a level outside the sampled range draws no path", () => {
   expect(count(s, "path")).toBe(0);
 });
 
-test("filled mode draws one raster, not line paths", () => {
+test("filled mode draws one raster under its levels' lines, and alone where no lines are drawn", () => {
   const { grid, xs, ys } = radialGrid(-2, 2, 10);
-  const s = contourSvg(grid, xs, ys, { levels: [2, 5], filled: true, axes: false });
+  const lined = contourSvg(grid, xs, ys, { levels: [2, 5], filled: true, axes: false });
+  expect(count(lined, "path")).toBe(2);
+  expect(count(lined, "image")).toBe(1);
+  expect(lined.indexOf("<image")).toBeLessThan(lined.indexOf("<path"));
+  const s = contourSvg(grid, xs, ys, { levels: [2, 5], filled: true, axes: false, lineStyles: null });
   expect(count(s, "path")).toBe(0);
   expect(count(s, "image")).toBe(1);
   const [image] = imagesIn(s);
@@ -187,7 +191,9 @@ test("the box is lines in data coordinates, or one raster over the whole range",
   expect(o.Frame).toBe(true);
   expect(marksOf(lines)).toEqual({ LineBox: 2 });
   const filled = contourPlotBox(grid, xs, ys, { levels: [1, 2], filled: true }) as BoxNode;
-  expect(marksOf(filled)).toEqual({ RasterBox: 1 });
+  expect(marksOf(filled)).toEqual({ RasterBox: 1, LineBox: 2 });
+  const bare = contourPlotBox(grid, xs, ys, { levels: [1, 2], filled: true, lineStyles: null }) as BoxNode;
+  expect(marksOf(bare)).toEqual({ RasterBox: 1 });
 });
 
 test("a line's segments are disjoint: the pen lifts between each pair of points", () => {
