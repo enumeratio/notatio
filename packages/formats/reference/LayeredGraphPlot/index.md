@@ -31,4 +31,5 @@ signatures:
     type: (any*) -> any
 ---
 
-`EdgeStyle`, `VertexStyle`, `VertexSize`, `EdgeLabels` and `EdgeWeight` are read as `GraphPlot` reads them.
+`EdgeStyle`, `VertexStyle`, `VertexSize`, `EdgeLabels`, `EdgeWeight` and `VertexLabels` are read as `GraphPlot` reads
+them: the vertices are bare unless `VertexLabels -> "Name"`.

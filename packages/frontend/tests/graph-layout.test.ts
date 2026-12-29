@@ -306,22 +306,24 @@ test("a self-loop's ring stays inside the frame in a layered or spring layout", 
 // ---------------------------------------------------------------------------
 
 test("TreeGraph draws a list of edges or a Graph as the tree hung from its root", () => {
-  const nested = lowered('TreeGraph({"label": "1", "children": [{"label": "2"}, {"label": "3"}]})').box;
+  const named = 'VertexLabels -> "Name"';
+  const nested = lowered(`TreeGraph({"label": "1", "children": [{"label": "2"}, {"label": "3"}]}, ${named})`).box;
+  expect(labels(nested)).toEqual(["1", "2", "3"]);
   for (const text of [
-    "TreeGraph([UndirectedEdge(1, 2), UndirectedEdge(1, 3)])",
-    "TreeGraph(Graph([1 -> 2, 1 -> 3], DirectedEdges -> False))",
+    `TreeGraph([UndirectedEdge(1, 2), UndirectedEdge(1, 3)], ${named})`,
+    `TreeGraph(Graph([1 -> 2, 1 -> 3], DirectedEdges -> False), ${named})`,
   ]) {
     const { box, issues } = lowered(text);
     expect(issues).toEqual([]);
     expect(box).toEqual(nested);
   }
-  for (const text of ["TreeGraph([1 -> 2, 1 -> 3])", "TreeGraph(Graph([1 -> 2, 1 -> 3]))"]) {
+  for (const text of [`TreeGraph([1 -> 2, 1 -> 3], ${named})`, `TreeGraph(Graph([1 -> 2, 1 -> 3]), ${named})`]) {
     const { box, issues } = lowered(text);
     expect(issues).toEqual([]);
     expect(centers(box)).toEqual(centers(nested));
     expect(labels(box)).toEqual(labels(nested));
   }
-  expect(labels(lowered("TreeGraph([2 -> 1, 3 -> 1, 1 -> 4])").box)).toEqual(["1", "2", "3", "4"]);
+  expect(labels(lowered(`TreeGraph([2 -> 1, 3 -> 1, 1 -> 4], ${named})`).box)).toEqual(["1", "2", "3", "4"]);
 });
 
 const edgePoints = (box: Box, mark: "ArrowBox" | "LineBox"): [number, number][][] =>
@@ -393,7 +395,9 @@ test('GraphLayout -> ["LayeredEmbedding", "RootVertex" -> v] hangs the layers fr
   expect(bare.issues).toEqual([]);
   expect(bare.box).toEqual(lowered(`GraphPlot(${rules}, GraphLayout -> "LayeredEmbedding")`).box);
 
-  const tree = lowered('TreeGraph([1 -> 2, 1 -> 3], GraphLayout -> ["LayeredEmbedding", "RootVertex" -> 2])');
+  const tree = lowered(
+    'TreeGraph([1 -> 2, 1 -> 3], GraphLayout -> ["LayeredEmbedding", "RootVertex" -> 2], VertexLabels -> "Name")',
+  );
   expect(tree.issues).toEqual([]);
   expect(labels(tree.box)).toEqual(["2", "1", "3"]);
   const [two, one] = centers(tree.box) as [number, number][];

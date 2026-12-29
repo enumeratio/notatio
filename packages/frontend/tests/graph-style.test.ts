@@ -232,17 +232,18 @@ test("what a styling option says that is not read is an issue, and the rest of i
 
 const names = (box: Box): string[] => items(box, "Label").map((i) => i.prim[1] as string);
 
-test("TreeGraph reads VertexLabels as GraphPlot does: None hides the names, which show by default", () => {
+test('TreeGraph reads VertexLabels as GraphPlot does: "Name" draws the names, which None, the default, leaves out', () => {
   for (const tree of ["[1 -> 2, 1 -> 3]", '{label: "1", children: [{label: "2"}, {label: "3"}]}']) {
     const plain = lowered(`TreeGraph(${tree})`);
-    expect(names(plain.box), tree).toEqual(["1", "2", "3"]);
-    const hidden = lowered(`TreeGraph(${tree}, VertexLabels -> None)`);
-    expect(hidden.issues, tree).toEqual([]);
-    expect(names(hidden.box), tree).toEqual([]);
-    expect(disks(hidden.box), tree).toEqual(disks(plain.box));
-    expect(plotOfText(`TreeGraph(${tree}, VertexLabels -> None)`)!.settings["vertex-labels"], tree).toBe("false");
-    for (const shown of ['"Name"', "Automatic"])
-      expect(lowered(`TreeGraph(${tree}, VertexLabels -> ${shown})`), shown).toEqual(plain);
+    expect(names(plain.box), tree).toEqual([]);
+    expect(lowered(`TreeGraph(${tree}, VertexLabels -> None)`), tree).toEqual(plain);
+    const named = lowered(`TreeGraph(${tree}, VertexLabels -> "Name")`);
+    expect(named.issues, tree).toEqual([]);
+    expect(names(named.box), tree).toEqual(["1", "2", "3"]);
+    expect(disks(named.box), tree).toEqual(disks(plain.box));
+    expect(plotOfText(`TreeGraph(${tree}, VertexLabels -> "Name")`)!.settings["vertex-labels"], tree).toBe("true");
+    expect(plotOfText(`TreeGraph(${tree}, VertexLabels -> None)`)!.settings["vertex-labels"], tree).toBeUndefined();
+    expect(lowered(`TreeGraph(${tree}, VertexLabels -> Automatic)`), tree).toEqual(named);
     expect(lowered(`TreeGraph(${tree}, VertexLabels -> Sideways)`).issues, tree).toEqual([
       'VertexLabels -> Sideways: read are "Name", Automatic and None',
     ]);
@@ -313,15 +314,17 @@ test("Graph's own options are read, under the plot's", () => {
     lowered(`LayeredGraphPlot([1 -> 2, 1 -> 3], ${options})`).box,
   );
 
-  // VertexLabels -> None hides the names, unless the plot says they show.
-  const hidden = lowered(`GraphPlot(Graph(${edges}, VertexLabels -> None))`);
-  expect(hidden.issues).toEqual([]);
-  expect(names(hidden.box)).toEqual([]);
-  expect(names(lowered(`TreeGraph(Graph([1 -> 2], VertexLabels -> None))`).box)).toEqual([]);
-  expect(lowered(`GraphPlot(Graph(${edges}, VertexLabels -> None), VertexLabels -> "Name")`).box).toEqual(
+  // VertexLabels -> "Name" draws the names, unless the plot says they don't show.
+  const shown = lowered(`GraphPlot(Graph(${edges}, VertexLabels -> "Name"))`);
+  expect(shown.issues).toEqual([]);
+  expect(names(shown.box)).toEqual(["1", "2", "3"]);
+  expect(names(lowered(`TreeGraph(Graph([1 -> 2], VertexLabels -> "Name"))`).box)).toEqual(["1", "2"]);
+  expect(names(lowered(`LayeredGraphPlot(Graph([1 -> 2], VertexLabels -> "Name"))`).box)).toEqual(["1", "2"]);
+  expect(names(lowered(`GraphPlot(Graph(${edges}, VertexLabels -> None))`).box)).toEqual([]);
+  expect(lowered(`GraphPlot(Graph(${edges}, VertexLabels -> None), VertexLabels -> "Name")`).box).toEqual(shown.box);
+  expect(lowered(`GraphPlot(Graph(${edges}, VertexLabels -> "Name"), VertexLabels -> None)`).box).toEqual(
     PLAIN_EDGE.box,
   );
-  expect(names(lowered(`GraphPlot(Graph(${edges}, VertexLabels -> "Name"), VertexLabels -> None)`).box)).toEqual([]);
 
   // The plot's option lies over Graph's: Thick for every edge, with the red of Graph's rule. None stands in place of Graph's labels.
   const over = lowered(`GraphPlot(Graph(${edges}, ${options}), EdgeStyle -> Thick, EdgeLabels -> None)`);

@@ -472,15 +472,13 @@ const distanceFunction = (value: Json): Record<string, string> => {
     : unread("DistanceFunction", value, `read are ${Object.keys(DISTANCES).join(", ")}`);
 };
 
-/** The setting that hides a graph's vertex names. */
+/** The setting that draws a graph's vertex names. */
 const VERTEX_LABELS = "vertex-labels";
 
-/** `VertexLabels -> "Name"` or `Automatic` draws the names, the default; `None` hides them. */
+/** `VertexLabels -> "Name"` or `Automatic` draws the names; `None`, the default, leaves them out. */
 const vertexLabels = (value: Json): Record<string, string> => {
-  if (strOf(value) === "Name" || symOf(value) === "Automatic") return {};
-  return symOf(value) === "None"
-    ? { [VERTEX_LABELS]: "false" }
-    : unread("VertexLabels", value, 'read are "Name", Automatic and None');
+  if (strOf(value) === "Name" || symOf(value) === "Automatic") return { [VERTEX_LABELS]: "true" };
+  return symOf(value) === "None" ? {} : unread("VertexLabels", value, 'read are "Name", Automatic and None');
 };
 
 /** `name -> True` as the `directed` attribute, `False` as none. */
@@ -580,7 +578,7 @@ function withOwnStyling(
     if (styling[member] === undefined) delete settings[GRAPH_STYLE_SETTINGS[option]];
     else settings[GRAPH_STYLE_SETTINGS[option]] = JSON.stringify(styling[member]);
   }
-  if (options["VertexLabels"] === undefined && own.vertexLabels === false) settings[VERTEX_LABELS] = "false";
+  if (options["VertexLabels"] === undefined && own.vertexLabels) settings[VERTEX_LABELS] = "true";
   return { settings, said: own.notes };
 }
 
