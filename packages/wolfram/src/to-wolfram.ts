@@ -5,7 +5,7 @@
 // dependency, so it ports cleanly into a compute-engine LanguageTarget later.
 
 import { isSystemName } from "./system-names.ts";
-import { DIRECTIVE_NAMES, PLOT_WORDS } from "./directive-names.ts";
+import { DIRECTIVE_NAMES, DISTANCE_NAMES, PLOT_WORDS } from "./directive-names.ts";
 import { ATTRIBUTE_NAMES, FORM_NAMES, OPTION_NAMES } from "./vocabulary.ts";
 import { WOLFRAM_NAMES } from "./wolfram-names-data.ts";
 
@@ -80,7 +80,7 @@ export const STRUCTURAL: Record<string, string> = {
 
 /**
  * Wolfram vocabulary: attributes, option keys and format symbols, as the kernel lists them, and the
- * named colors and style words a graphics directive is written with.
+ * named colors, style words and distances an option is set to.
  */
 const VOCABULARY: ReadonlySet<string> = new Set([
   ...ATTRIBUTE_NAMES,
@@ -88,6 +88,7 @@ const VOCABULARY: ReadonlySet<string> = new Set([
   ...FORM_NAMES,
   ...DIRECTIVE_NAMES,
   ...PLOT_WORDS,
+  ...DISTANCE_NAMES,
 ]);
 
 /** The infinities' own spellings, which `fromWolfram` reads back (`DirectedInfinity[1]`). */

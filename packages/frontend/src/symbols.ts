@@ -33,7 +33,10 @@ import {
   CLUSTER_LIMIT,
   clusterTree,
   collectNodes,
+  DISTANCES,
+  type Distance,
   graphOf,
+  isDistance,
   isOrientation,
   LINKAGES,
   type Linkage,
@@ -430,13 +433,34 @@ function orientationOf(trailing: readonly Json[]): { settings: Record<string, st
   return { settings: isOrientation(side) && side !== "Top" ? { orientation: side } : {}, said };
 }
 
-/** `ClusterDissimilarityFunction -> "Single"`, `"Complete"` or `"Average"`; `Automatic` is `"Single"`. */
+/** The linkages whose merges can fall below the merges under them, which a dendrogram cannot draw. */
+const INVERTING_LINKAGES = ["Centroid", "Median"];
+
+/** `ClusterDissimilarityFunction -> ` a linkage's name, one of `LINKAGES`; `Automatic` is `"Single"`. */
 const clusterDissimilarity = (value: Json): Record<string, string> => {
   if (symOf(value) === "Automatic") return {};
   const name = strOf(value);
-  return (LINKAGES as readonly (string | undefined)[]).includes(name)
-    ? { [LINKAGE]: name! }
-    : unread("ClusterDissimilarityFunction", value, `read are ${LINKAGES.map((l) => `"${l}"`).join(", ")}`);
+  if ((LINKAGES as readonly (string | undefined)[]).includes(name)) return { [LINKAGE]: name! };
+  const read = `read are ${LINKAGES.map((l) => `"${l}"`).join(", ")}`;
+  return unread(
+    "ClusterDissimilarityFunction",
+    value,
+    INVERTING_LINKAGES.includes(name ?? "")
+      ? `a merge can come out lower than the merges under it, which is not drawn; ${read}`
+      : read,
+  );
+};
+
+/** The setting that names the distance between a `Dendrogram`'s elements. */
+const DISTANCE = "distance";
+
+/** `DistanceFunction -> ` a distance's name, one of `DISTANCES`; `Automatic` is `EuclideanDistance`. */
+const distanceFunction = (value: Json): Record<string, string> => {
+  const name = symOf(value);
+  if (name === "Automatic") return {};
+  return isDistance(name)
+    ? { [DISTANCE]: name }
+    : unread("DistanceFunction", value, `read are ${Object.keys(DISTANCES).join(", ")}`);
 };
 
 /** The setting that hides a graph's vertex names. */
@@ -1569,7 +1593,11 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
   graphPlot("LayeredGraphPlot", "layered", {}),
   {
     ...graph("Dendrogram", "dendrogram"),
-    options: { PlotLabel: "label", ClusterDissimilarityFunction: clusterDissimilarity },
+    options: {
+      PlotLabel: "label",
+      ClusterDissimilarityFunction: clusterDissimilarity,
+      DistanceFunction: distanceFunction,
+    },
   },
   {
     // `TorusSquare(p, q)`: the glued square with the knot T(p, q) on it as a straight line. `Phase`
@@ -2395,12 +2423,15 @@ export function plotSettingsOf(expr: Json): Record<string, string> | undefined {
   const { ops, options } = optionsOf(expr);
   const settings = { ...symbol.fixed, ...symbol.attributes(ops), ...settingsOf(lowerSettings(symbol, options)) };
   if (head === "Dendrogram") {
-    const { [LINKAGE]: linkage, ...rest } = settings;
+    const { [LINKAGE]: linkage, [DISTANCE]: distance, ...rest } = settings;
     const oriented = orientationOf(ops.slice(1));
     const said = [
       ...(linkage === undefined
         ? []
         : [`ClusterDissimilarityFunction -> "${linkage}" is read for data; a merge tree has its heights`]),
+      ...(distance === undefined
+        ? []
+        : [`DistanceFunction -> ${distance} is read for data; a merge tree has its heights`]),
       ...oriented.said,
     ];
     const issues = [rest[OPTION_ISSUES], ...said.map((s) => `Dendrogram: ${s}`)].filter(Boolean);
@@ -2538,10 +2569,13 @@ function clusterDataOf(first: Json | undefined): { points: number[][]; labels: s
 function clusterSettingsOf(symbol: VisualSymbol, expr: Json): Record<string, string> {
   const [first, ...trailing] = opsOf(expr);
   const { ops, options } = optionsOf([symbol.head, ...trailing] as unknown as Json);
-  const { [LINKAGE]: linkage, ...lowered } = settingsOf(lowerSettings(symbol, options));
+  const { [LINKAGE]: linkage, [DISTANCE]: distance, ...lowered } = settingsOf(lowerSettings(symbol, options));
   const read = clusterDataOf(first);
   const problem = "problem" in read ? read.problem : undefined;
-  const tree = "problem" in read ? undefined : clusterTree(read.points, read.labels, linkage as Linkage | undefined);
+  const tree =
+    "problem" in read
+      ? undefined
+      : clusterTree(read.points, read.labels, linkage as Linkage | undefined, distance as Distance | undefined);
   const oriented = orientationOf(ops);
   const said = [...(problem === undefined ? [] : [problem]), ...oriented.said];
   const issues = [lowered[OPTION_ISSUES], ...said.map((s) => `${symbol.head}: ${s}`)].filter(Boolean);

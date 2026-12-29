@@ -8,3 +8,5 @@ left	Dendrogram[List[1, 2, 4, 8], Left]
 bottom	
 complete	Dendrogram[List[1, 2, 4, 8], Rule[ClusterDissimilarityFunction, "Complete"]]
 average	Dendrogram[List[1, 2, 4, 8], Rule[ClusterDissimilarityFunction, "Average"]]
+ward	Dendrogram[List[1, 2, 4, 8], Rule[ClusterDissimilarityFunction, "Ward"]]
+manhattan	Dendrogram[List[List[0, 0], List[3, 4], List[0, 1], List[10, 0]], Rule[DistanceFunction, ManhattanDistance]]

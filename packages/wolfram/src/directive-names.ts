@@ -59,3 +59,15 @@ export const PLOT_WORDS: readonly string[] = [
   "Placed",
   "Callout",
 ];
+
+/**
+ * The distances `DistanceFunction` is set to by name (`DistanceFunction -> ManhattanDistance`): each
+ * Wolfram's function of two vectors, and its own in an argument position.
+ */
+export const DISTANCE_NAMES: readonly string[] = [
+  "EuclideanDistance",
+  "SquaredEuclideanDistance",
+  "ManhattanDistance",
+  "ChessboardDistance",
+  "CosineDistance",
+];
