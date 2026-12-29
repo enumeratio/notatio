@@ -2,10 +2,12 @@ import { type Box, type BoxNode, optionsOfBox } from "@notatio/boxes";
 import { expect, test } from "vite-plus/test";
 import { isDiagramBox, renderDiagram } from "../src/diagram.ts";
 import {
+  clusterTree,
   dendrogramBox,
   type GraphData,
   graphPlotBox,
   layeredGraphPlotBox,
+  type Linkage,
   treePlotBox,
   type TreeNode,
 } from "../src/graph.ts";
@@ -255,6 +257,49 @@ test("a single node (no merges) draws one leaf, no brackets", () => {
 
 test("missing/invalid input yields an empty placeholder frame", () => {
   expect(size(dendrogramBox(undefined))).toEqual([80, 40]);
+});
+
+/** A merge tree as nested labels and heights: a leaf its label, a merge `[height, ...children]`. */
+const shape = (node: TreeNode | undefined): unknown =>
+  node?.children ? [node.height, ...node.children.map(shape)] : node?.label;
+const clustered = (points: number[][], linkage?: Linkage): unknown =>
+  shape(clusterTree(points, points.map(String), linkage));
+
+test("clustering merges the two clusters least far apart, at that distance", () => {
+  const line = [[1], [2], [4], [8]];
+  expect(clustered(line)).toEqual([4, [2, [1, "1", "2"], "4"], "8"]);
+  expect(clustered(line, "Single")).toEqual(clustered(line));
+  // {1, 2} is 3 from 4 at the farthest and 2.5 on average; {1, 2, 4} is 7 and (7 + 6 + 4) / 3 from 8.
+  expect(clustered(line, "Complete")).toEqual([7, [3, [1, "1", "2"], "4"], "8"]);
+  expect(clustered(line, "Average")).toEqual([17 / 3, [2.5, [1, "1", "2"], "4"], "8"]);
+  // The linkage decides the tree too: 3 is 2 from both sides at the nearest (the earlier pair merges), 3 and 2.5 at the farthest.
+  expect(clustered([[0], [1], [3], [5], [5.5]], "Single")).toEqual([2, [2, [1, "0", "1"], "3"], [0.5, "5", "5.5"]]);
+  expect(clustered([[0], [1], [3], [5], [5.5]], "Complete")).toEqual([
+    5.5,
+    [1, "0", "1"],
+    [2.5, "3", [0.5, "5", "5.5"]],
+  ]);
+});
+
+test("clustering takes points in the plane by their Euclidean distance", () => {
+  const points = [
+    [0, 0],
+    [3, 4],
+    [0, 1],
+    [10, 0],
+  ];
+  // (0,0)-(0,1) is 1; (3,4)-(0,1) is 3 sqrt 2, nearer than (3,4)-(0,0) at 5; (10,0)-(3,4) is sqrt 65.
+  expect(clustered(points)).toEqual([Math.hypot(7, 4), [Math.hypot(3, 3), [1, "0,0", "0,1"], "3,4"], "10,0"]);
+  expect(clustered(points, "Complete")).toEqual([Math.hypot(10, 1), [5, [1, "0,0", "0,1"], "3,4"], "10,0"]);
+});
+
+test("among pairs equally far apart the first in the order given merges", () => {
+  expect(clustered([[1], [2], [3]])).toEqual([1, [1, "1", "2"], "3"]);
+  // 3 stands first, and is 1 from 2 as 1 is: {3, 2} merges, and stands where 3 does.
+  expect(clustered([[3], [1], [2]])).toEqual([1, [1, "3", "2"], "1"]);
+  expect(clustered([[0], [0], [0]])).toEqual([0, [0, "0", "0"], "0"]);
+  expect(clustered([[5]])).toEqual("5");
+  expect(clusterTree([], [])).toBeUndefined();
 });
 
 test("dendrogram is a pure function: same input twice -> identical box", () => {

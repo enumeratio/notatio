@@ -618,6 +618,57 @@ export interface DendrogramOptions {
   title?: string;
 }
 
+/** How far apart two clusters are, from how far apart their members are. */
+export const LINKAGES = ["Single", "Complete", "Average"] as const;
+export type Linkage = (typeof LINKAGES)[number];
+
+/** The most elements clustered: every merge scans every pair, so the work grows as their cube. */
+export const CLUSTER_LIMIT = 400;
+
+/** The distance from a merged cluster (of `sizeA` and `sizeB` members, `a` and `b` away) to another. */
+const JOIN: Record<Linkage, (a: number, b: number, sizeA: number, sizeB: number) => number> = {
+  Single: (a, b) => Math.min(a, b),
+  Complete: (a, b) => Math.max(a, b),
+  Average: (a, b, sizeA, sizeB) => (sizeA * a + sizeB * b) / (sizeA + sizeB),
+};
+
+/**
+ * The merge tree of agglomerative clustering: every point starts as its own cluster, and the two
+ * clusters least far apart merge, at that distance as the height, until one is left. Points are
+ * Euclidean distance apart. A cluster stands where its first point does in the order given; among
+ * pairs equally far apart the one whose earlier cluster stands first merges, then the one whose
+ * later cluster does, and the earlier cluster is the first child. Undefined for no points.
+ */
+export function clusterTree(
+  points: readonly (readonly number[])[],
+  labels: readonly string[],
+  linkage: Linkage = "Single",
+): TreeNode | undefined {
+  const nodes = points.map((_, i): TreeNode => ({ label: labels[i] ?? "" }));
+  const sizes = points.map(() => 1);
+  const apart = points.map((p) => points.map((q) => Math.hypot(...p.map((v, k) => v - (q[k] ?? 0)))));
+  const live = points.map((_, i) => i);
+  while (live.length > 1) {
+    let first = 0;
+    let second = 1;
+    let least = Infinity;
+    for (let a = 0; a < live.length; a++)
+      for (let b = a + 1; b < live.length; b++) {
+        const d = apart[live[a]!]![live[b]!]!;
+        if (d < least) [first, second, least] = [a, b, d];
+      }
+    const i = live[first]!;
+    const j = live[second]!;
+    for (const k of live)
+      if (k !== i && k !== j)
+        apart[i]![k] = apart[k]![i] = JOIN[linkage](apart[i]![k]!, apart[j]![k]!, sizes[i]!, sizes[j]!);
+    nodes[i] = { height: least, children: [nodes[i]!, nodes[j]!] };
+    sizes[i]! += sizes[j]!;
+    live.splice(second, 1);
+  }
+  return nodes[live[0] ?? 0];
+}
+
 interface DendroPlaced {
   x: number;
   height: number;

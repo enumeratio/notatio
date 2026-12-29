@@ -29,7 +29,18 @@ import {
 } from "@notatio/boxes";
 import { optionsOf, withOptions } from "@notatio/formats";
 import { flattenShow } from "./frame-json.ts";
-import { collectNodes, graphOf, namedGraph, namedTree, treeNodeOf, treeOfGraph } from "./graph.ts";
+import {
+  CLUSTER_LIMIT,
+  clusterTree,
+  collectNodes,
+  graphOf,
+  LINKAGES,
+  type Linkage,
+  namedGraph,
+  namedTree,
+  treeNodeOf,
+  treeOfGraph,
+} from "./graph.ts";
 import { type GraphReading, isRule, readGraph, vertexOf } from "./graph-input.ts";
 import { GRAPH_LAYOUTS } from "./graph-layout.ts";
 import {
@@ -397,6 +408,18 @@ const graph = (head: string, layout: string): VisualSymbol => ({
   attributes: dataOnly,
   options: { PlotLabel: "label" },
 });
+
+/** The setting that names how a `Dendrogram`'s data is clustered. */
+const LINKAGE = "linkage";
+
+/** `ClusterDissimilarityFunction -> "Single"`, `"Complete"` or `"Average"`; `Automatic` is `"Single"`. */
+const clusterDissimilarity = (value: Json): Record<string, string> => {
+  if (symOf(value) === "Automatic") return {};
+  const name = strOf(value);
+  return (LINKAGES as readonly (string | undefined)[]).includes(name)
+    ? { [LINKAGE]: name! }
+    : unread("ClusterDissimilarityFunction", value, `read are ${LINKAGES.map((l) => `"${l}"`).join(", ")}`);
+};
 
 /** The setting that hides a graph's vertex names. */
 const VERTEX_LABELS = "vertex-labels";
@@ -1522,7 +1545,10 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     options: { PlotLabel: "label", GraphLayout: treeLayout, VertexLabels: vertexLabels, ...GRAPH_STYLE_OPTIONS },
   },
   graphPlot("LayeredGraphPlot", "layered", {}),
-  graph("Dendrogram", "dendrogram"),
+  {
+    ...graph("Dendrogram", "dendrogram"),
+    options: { PlotLabel: "label", ClusterDissimilarityFunction: clusterDissimilarity },
+  },
   {
     // `TorusSquare(p, q)`: the glued square with the knot T(p, q) on it as a straight line. `Phase`
     // pins the travelling point; otherwise it follows the page's clock (`Clock -> False` stops it).
@@ -2339,9 +2365,16 @@ export function plotSettingsOf(expr: Json): Record<string, string> | undefined {
   const symbol = head === undefined ? undefined : SETTINGS_BY_HEAD.get(head);
   if (symbol === undefined) return undefined;
   if (GRAPH_HEADS.includes(symbol.head)) return graphSettingsOf(symbol, expr);
-  if (TREE_HEADS.includes(symbol.head) && !isDictionary(opsOf(expr)[0])) return treeSettingsOf(symbol, expr);
+  if (symbol.head === "TreeGraph" && !isDictionary(opsOf(expr)[0])) return treeSettingsOf(symbol, expr);
+  if (symbol.head === "Dendrogram" && !isDictionary(opsOf(expr)[0])) return clusterSettingsOf(symbol, expr);
   const { ops, options } = optionsOf(expr);
   const settings = { ...symbol.fixed, ...symbol.attributes(ops), ...settingsOf(lowerSettings(symbol, options)) };
+  if (head === "Dendrogram") {
+    const { [LINKAGE]: linkage, ...rest } = settings;
+    if (linkage === undefined) return rest;
+    const said = `Dendrogram: ClusterDissimilarityFunction -> "${linkage}" is read for data; a merge tree has its heights`;
+    return { ...rest, [OPTION_ISSUES]: [rest[OPTION_ISSUES], said].filter(Boolean).join("\n") };
+  }
   if (head === "ArrayPlot") return withTileIssues(settings, options);
   if (head === "TreeGraph") {
     const { [ROOT_VERTEX]: root, ...rest } = settings;
@@ -2408,20 +2441,86 @@ function rootIn(root: string | undefined, data: GraphReading["data"]): { root?: 
   return collectNodes(graph).includes(root) ? { root, said: [] } : { said: [`RootVertex -> ${root} is not a vertex`] };
 }
 
-/** `TreeGraph` and `Dendrogram`: trees, drawn from a nested dictionary `{label, height, children}`. */
-const TREE_HEADS: readonly string[] = ["TreeGraph", "Dendrogram"];
-
 const isDictionary = (node: Json | undefined): boolean =>
   node !== undefined && (headOf(node) === "Dictionary" || (node as { dict?: unknown }).dict !== undefined);
 
 /** The tree a first argument that is no dictionary spells, or why there is none. */
-function treeReadingOf(head: string, first: Json | undefined): GraphReading {
+function treeReadingOf(first: Json | undefined): GraphReading {
   if (first === undefined) return { problem: "there is no tree to draw", notes: [] };
-  if (head === "Dendrogram")
-    return { problem: "data is not clustered; a merge tree is {label, height, children}", notes: [] };
   if (headOf(first) !== "List" && headOf(first) !== "Graph")
     return { problem: `${epsil(first)} is not a tree; give a list of edges, Graph(…) or {label, children}`, notes: [] };
   return readGraph(first, true, toJsonData);
+}
+
+/** An element a `Dendrogram` clusters as a point: a number, or a vector of numbers. */
+function pointOf(element: Json): { point: number[]; vector: boolean } | undefined {
+  const n = realOf(element);
+  if (n !== undefined) return { point: [n], vector: false };
+  if (headOf(element) !== "List" && headOf(element) !== "Tuple") return undefined;
+  const point = opsOf(element).map(realOf);
+  return point.length > 0 && point.every((v) => v !== undefined)
+    ? { point: point as number[], vector: true }
+    : undefined;
+}
+
+/**
+ * The points a `Dendrogram`'s data gives and the label each leaf takes, or why it gives none. Data
+ * is a list of elements, each a number or each a vector of one length; `element -> label` in the
+ * list, or `elements -> labels` around it, names a leaf, which is else its element as written.
+ */
+function clusterDataOf(first: Json | undefined): { points: number[][]; labels: string[] } | { problem: string } {
+  if (first === undefined) return { problem: "there is no data to cluster" };
+  const [data, names] = isRule(first) ? opsOf(first) : [first, undefined];
+  if (data === undefined || headOf(data) !== "List")
+    return {
+      problem: `${epsil(first)} is not data; give a list of numbers or of vectors, or {label, height, children}`,
+    };
+  const paired = opsOf(data).map((op): [Json, Json | undefined] => {
+    const [element, label] = names === undefined && isRule(op) ? opsOf(op) : [op, undefined];
+    return [element ?? op, label];
+  });
+  if (names !== undefined) {
+    if (headOf(names) !== "List" || opsOf(names).length !== paired.length)
+      return { problem: `${epsil(names)} is not a label for each of the ${paired.length} elements` };
+    for (const [i, label] of opsOf(names).entries()) paired[i]![1] = label;
+  }
+  if (paired.length === 0) return { problem: "there is no data to cluster" };
+  if (paired.length > CLUSTER_LIMIT)
+    return { problem: `${paired.length} elements are more than the ${CLUSTER_LIMIT} clustered` };
+  const points: number[][] = [];
+  let vector: boolean | undefined;
+  for (const [element] of paired) {
+    const read = pointOf(element);
+    if (read === undefined) return { problem: `${epsil(element)} is not a number or a vector of numbers` };
+    if ((vector ?? read.vector) !== read.vector || (points[0] ?? read.point).length !== read.point.length)
+      return { problem: "the elements are not all numbers, or all vectors of one length" };
+    vector = read.vector;
+    points.push(read.point);
+  }
+  return { points, labels: paired.map(([element, label]) => vertexOf(label ?? element)) };
+}
+
+/**
+ * The settings of a `Dendrogram` of data, as Wolfram's takes it: the merge tree of its hierarchical
+ * clustering. Data that does not cluster is said in place of the figure.
+ */
+function clusterSettingsOf(symbol: VisualSymbol, expr: Json): Record<string, string> {
+  const [first, ...trailing] = opsOf(expr);
+  const { ops, options } = optionsOf([symbol.head, ...trailing] as unknown as Json);
+  const { [LINKAGE]: linkage, ...lowered } = settingsOf(lowerSettings(symbol, options));
+  const read = clusterDataOf(first);
+  const problem = "problem" in read ? read.problem : undefined;
+  const tree = "problem" in read ? undefined : clusterTree(read.points, read.labels, linkage as Linkage | undefined);
+  const said = problem === undefined ? [] : [problem];
+  if (ops.length > 0) said.push(`${ops.map((op) => epsil(op)).join(", ")}: not read`);
+  const issues = [lowered[OPTION_ISSUES], ...said.map((s) => `${symbol.head}: ${s}`)].filter(Boolean);
+  return {
+    ...symbol.fixed,
+    ...(tree && { data: JSON.stringify(tree) }),
+    ...lowered,
+    ...(problem !== undefined && { "graph-problem": problem }),
+    ...(issues.length > 0 && { [OPTION_ISSUES]: issues.join("\n") }),
+  };
 }
 
 /**
@@ -2432,7 +2531,7 @@ function treeSettingsOf(symbol: VisualSymbol, expr: Json): Record<string, string
   const [first, ...trailing] = opsOf(expr);
   const { ops, options } = optionsOf([symbol.head, ...trailing] as unknown as Json);
   const { [ROOT_VERTEX]: root, ...plain } = settingsOf(lowerSettings(symbol, options));
-  const read = treeReadingOf(symbol.head, first);
+  const read = treeReadingOf(first);
   const { settings: lowered, said: own } = withOwnStyling(plain, options, read.written);
   const written = graphOf(read.data);
   const weighed = withEdgeWeights(lowered, options, read.written, written && namedGraph(written));
