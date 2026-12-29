@@ -14,6 +14,7 @@ import {
   contourPlotBox,
   contourScale,
   curveStrokes,
+  pageColor,
   implicitPlotBox,
   type LineStroke,
 } from "./contour.ts";
@@ -24,6 +25,7 @@ import { looksOf } from "./graphics-3d-lowering.ts";
 import { GRADIENT_COLORS } from "./palettes.ts";
 import { colorMixingOf, colorOf, paintOf } from "./graphics-rules.ts";
 import { type GraphicsLook, lookOf } from "./directives.ts";
+import type { Json } from "./frame-json.ts";
 import {
   type FillTarget,
   graphicsMarksBox,
@@ -723,13 +725,24 @@ function regionStyleOf(settings: PlotSettings): Pick<RegionOptions, "fills" | "b
 }
 
 /**
+ * `ContourStyle` as the looks of a 2-D plot's lines: a list is one look each, where `None` (`null`) hides its line;
+ * anything else is one look for all. Undefined where an entry is no style.
+ */
+export function lineLooksOf(text: string | undefined): (GraphicsLook | null)[] | undefined {
+  const written = jsonOf(text) as Json;
+  if (!Array.isArray(written) || written[0] !== "List") return looksOf(text);
+  const looks = (written.slice(1) as Json[]).map((entry) => (entry === "None" ? null : lookOf(entry)));
+  return looks.every((look) => look !== undefined) && looks.length > 0 ? looks : undefined;
+}
+
+/**
  * What a `ContourPlot`'s settings say about its lines: `ContourStyle`'s looks (a list is one each, cycled), or `null`
  * for none (`ContourStyle -> None`, `ContourLines -> False`).
  */
 function lineStylesOf(settings: PlotSettings): Pick<ContourOptions, "lineStyles"> {
   if (settings["contour-lines"] === "false" || jsonOf(settings["contour-style"]) === "None")
     return { lineStyles: null };
-  const lineStyles = looksOf(settings["contour-style"]);
+  const lineStyles = lineLooksOf(settings["contour-style"]);
   return lineStyles === undefined ? {} : { lineStyles };
 }
 
@@ -774,15 +787,16 @@ const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 /**
  * How a shader paints `count` regions or implicit curves (widths in the plot's own px), or undefined
  * where only the box draws them: fills mixed other than `ColorMixing -> Normal`, a color that is
- * not `#rrggbb`, or curves a `ContourStyle` draws as a shader cannot (`sharedStroke`, or not opaque).
+ * not `#rrggbb`, or curves a `ContourStyle` draws as a shader cannot (`sharedStroke`, or not opaque). A curve a
+ * `ContourStyle` hides has no edge.
  */
 export function fieldPaintsOf(head: string, settings: PlotSettings, count: number): FieldPaints | undefined {
   const options = fieldOptionsOf(head, settings);
   const hex = (color: string | null): boolean => color === null || HEX_COLOR.test(color);
   if (settings["field"] === "curves") {
     const strokes = curveStrokes(count, options);
-    const shared = sharedStroke(strokes);
-    const edges = strokes.map((stroke) => stroke.color);
+    const shared = sharedStroke(strokes.filter((stroke) => stroke !== undefined));
+    const edges = strokes.map((stroke) => stroke?.color ?? null);
     return shared?.opacity === 1 && edges.every(hex) ? { edges, width: shared.width } : undefined;
   }
   if (settings["field"] !== "regions") return undefined;
@@ -830,7 +844,8 @@ export function fieldShaderKind(head: string, settings: PlotSettings): FieldShad
  * sample, a density or bands under a `ColorFunction` of the value unscaled (it reads past the range's ends, where a
  * ramp only repeats its end colors), a constant contour plot (the box shades and draws none), no level or more
  * than the shader's slots, lines a `ContourStyle` draws as a shader cannot (`sharedStroke`), a range too narrow for
- * single floats, or a color that is not `#rrggbb`.
+ * single floats, or a color that is not `#rrggbb`. A line's color is as a page draws it (`pageColor`), and a level
+ * whose line a `ContourStyle` hides is left out of the lines' levels.
  */
 export function fieldScalePaintsOf(
   head: string,
@@ -866,9 +881,15 @@ export function fieldScalePaintsOf(
     const { zmin, zmax, levels, paint, bandAt, lines } = contourScale(finite, options);
     if (!(zmax > zmin) || !wide(zmin, zmax) || levels.length > MAX_LEVELS) return undefined;
     if (kind === "contours") {
-      const shared = sharedStroke(lines);
-      if (shared === undefined) return undefined;
-      scale = { colors: [], levels, lines: { colors: lines.map((line) => line.color), opacity: shared.opacity } };
+      const drawn = lines.flatMap((stroke, k) => (stroke === undefined ? [] : [{ stroke, level: levels[k]! }]));
+      const strokes = drawn.map(({ stroke }) => stroke);
+      const shared = sharedStroke(strokes);
+      if (shared === undefined || !strokes.every((stroke) => HEX_COLOR.test(stroke.color))) return undefined;
+      scale = {
+        colors: [],
+        levels: drawn.map(({ level }) => level),
+        lines: { colors: strokes.map(pageColor), opacity: shared.opacity },
+      };
       width = shared.width;
     } else {
       // A band's color is its place among the bands: the value itself is read only unscaled.
@@ -876,8 +897,7 @@ export function fieldScalePaintsOf(
       scale = { colors, levels };
     }
   }
-  const hex = [...scale.colors, ...(scale.lines?.colors ?? [])].every((color) => HEX_COLOR.test(color));
-  return hex ? { edges: [], width, scale } : undefined;
+  return scale.colors.every((color) => HEX_COLOR.test(color)) ? { edges: [], width, scale } : undefined;
 }
 
 /** Samples per side when `PlotPoints` gives none, and the most it may ask for, by head. */

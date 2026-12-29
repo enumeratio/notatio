@@ -5,6 +5,7 @@ import { parseExpression } from "@notatio/formats/expression";
 import { expect, test } from "vite-plus/test";
 import { declaredEngine } from "../../reference/scripts/engines.ts";
 import { LINE_OPACITY, LINE_WIDTH } from "../src/contour.ts";
+import { onPage } from "../src/plot-color.ts";
 import { colorOf, plainJson } from "../src/graphics-rules.ts";
 import { fieldBoxOfData, fieldBoxOfGrids, fieldPaintsOf, fieldScalePaintsOf } from "../src/plot-lowering.ts";
 import { OPTION_ISSUES, plotSettingsOf } from "../src/symbols.ts";
@@ -98,6 +99,8 @@ test("one style draws every level's line, and the shader's lines are the box's",
   const thick = contoured(", ContourStyle -> AbsoluteThickness(3)");
   expect(thick.strokes).toEqual(plain.strokes.map((stroke) => ({ ...stroke, width: 3 })));
   expect(thick.paints!.scale!.lines).toEqual({ ...plain.paints!.scale!.lines, opacity: LINE_OPACITY });
+  // A level's own color reaches the shader as the page draws it; a written one as it is.
+  expect(plain.paints!.scale!.lines!.colors).toEqual(plain.strokes.map((stroke) => onPage(stroke.color)));
   expect(thick.paints!.width).toBe(3);
 
   const styled = contoured(", ContourStyle -> Directive(Opacity(0.4, Blue), Thick)");
@@ -129,6 +132,53 @@ test("a list of styles is cycled over the levels in rising order", () => {
   expect(colors.paints!.scale!.levels).toEqual([-2, -1, 1, 2]);
   expect(colors.paints!.scale!.lines!.colors).toEqual([RED, BLUE, RED, BLUE]);
   expect(colors.paints!.scale!.lines!.colors).toEqual(colors.strokes.map((stroke) => stroke.color));
+
+  // A level whose style writes no color keeps its own, mixed as the page draws it, beside the written ones.
+  const mixed = contoured(", ContourStyle -> (Red, Opacity(1))");
+  expect(mixed.paints!.scale!.lines!.colors).toEqual(
+    mixed.strokes.map((stroke, k) => (k % 2 === 0 ? RED : onPage(stroke.color))),
+  );
+});
+
+test("None in a list hides the lines it falls to, on the box and on the shader", () => {
+  const plain = contoured("");
+  for (const list of ["(Red, None, Blue)", "[Red, None, Blue]"]) {
+    const { settings, strokes, paints } = contoured(`, ContourStyle -> ${list}`);
+    expect(settings["contour-style"]).toBe('["List","Red","None","Blue"]');
+    expect(settings[OPTION_ISSUES]).toBeUndefined();
+    // Levels -2, -1, 1, 2 take red, none, blue, red: the second draws no line.
+    expect(strokes.map((stroke) => stroke.color)).toEqual([RED, BLUE, RED]);
+    expect(paints!.scale!.levels).toEqual([-2, 1, 2]);
+    expect(paints!.scale!.lines).toEqual({ colors: [RED, BLUE, RED], opacity: 1 });
+  }
+  // The lines left keep the plot's own look where their style says nothing.
+  const some = contoured(", ContourStyle -> (None, Thick)");
+  expect(some.strokes).toEqual([plain.strokes[1]!, plain.strokes[3]!].map((stroke) => ({ ...stroke, width: 2.5 })));
+  expect(some.paints!.scale!.levels).toEqual([-1, 2]);
+  expect(some.paints!.width).toBe(2.5);
+  // The lines drawn share a width, whatever a hidden one's would have been; differing ones stay on the box.
+  expect(contoured(", ContourStyle -> (Red, None, Directive(Blue, Thick))").paints).toBeUndefined();
+  expect(contoured(", ContourStyle -> (Red, None, Directive(Blue, Thick))").strokes).toHaveLength(3);
+
+  // Every entry `None` draws no line, as `ContourStyle -> None` does.
+  const none = contoured(", ContourStyle -> (None, None)");
+  expect(none.settings[OPTION_ISSUES]).toBeUndefined();
+  expect(none.strokes).toEqual([]);
+  expect(none.paints).toBeUndefined();
+
+  // An entry that is no style is still unread.
+  const unread = settingsOf(`${SADDLE}, ContourStyle -> (Red, None, 3))`);
+  expect(unread["contour-style"]).toBeUndefined();
+  expect(unread[OPTION_ISSUES]).toContain("ContourStyle");
+});
+
+test("None in a list hides an equation's curve, which the shader gives no edge", () => {
+  const { strokes, paints } = curved(", ContourStyle -> (Red, None, Blue)");
+  expect(strokes.map((stroke) => stroke.color)).toEqual([RED, BLUE]);
+  expect(paints).toEqual({ edges: [RED, null, BLUE], width: LINE_WIDTH });
+  const hidden = curved(", ContourStyle -> (None, None)");
+  expect(hidden.strokes).toEqual([]);
+  expect(hidden.paints).toBeUndefined();
 });
 
 test("lines a shader cannot draw stay on the box: dashes, and widths or opacities that differ by level", () => {
@@ -218,6 +268,7 @@ test("ListContourPlot's lines take the same styles", () => {
     [RED, 0],
     [strokes("")[1]!.color, 2],
   ]);
+  expect(strokes(", ContourStyle -> (None, Red)")).toEqual([{ ...strokes("")[1]!, color: RED, opacity: 1 }]);
   expect(strokes(", ContourStyle -> None")).toEqual([]);
   expect(strokes(", ContourLines -> False")).toEqual([]);
 });

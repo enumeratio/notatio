@@ -15,6 +15,7 @@ import {
   COLOR_SCALE,
   type ColorOptions,
   gradientBar,
+  onPage,
   plotPalette,
   rampColor,
 } from "./plot-color.ts";
@@ -245,9 +246,10 @@ export interface ContourOptions extends ColorOptions {
   legend?: boolean;
   /**
    * `ContourStyle`: the lines' looks, cycled over the levels in rising order (over the curves, for equations); a
-   * member a look leaves out is the plot's own. `null` draws no lines (`ContourStyle -> None`, `ContourLines -> False`).
+   * member a look leaves out is the plot's own, and a `null` look hides its line (`None` in the list). `null` draws no
+   * lines (`ContourStyle -> None`, `ContourLines -> False`).
    */
-  lineStyles?: readonly GraphicsLook[] | null;
+  lineStyles?: readonly (GraphicsLook | null)[] | null;
   /** `Exclusions`: a cell left out is neither contoured nor shaded. */
   cellOut?: CellOut;
   xLabel?: string;
@@ -266,16 +268,24 @@ export interface LineStroke {
 }
 
 /**
+ * A stroke's color as a page draws it, which a shader is handed: one a style wrote as it is, the plot's own mixed
+ * toward the page's foreground, as a gradient's marks are (`onPage`).
+ */
+export const pageColor = (stroke: LineStroke): string => (stroke.written ? stroke.color : onPage(stroke.color));
+
+/**
  * The `k`th line's stroke under `ContourStyle`'s looks, cycled: `color` and `opacity` are the plot's own, which a
- * look's replace. A color a look gives is drawn as written, opaque unless the look says otherwise.
+ * look's replace. A color a look gives is drawn as written, opaque unless the look says otherwise. Undefined where
+ * the look hides the line.
  */
 function lineStroke(
-  styles: readonly GraphicsLook[] | undefined,
+  styles: readonly (GraphicsLook | null)[] | undefined,
   k: number,
   color: string,
   opacity: number,
-): LineStroke {
+): LineStroke | undefined {
   const look = styles?.[k % styles.length];
+  if (look === null) return undefined;
   return {
     color: look?.color ?? color,
     width: look?.thickness ? pixels(look.thickness) : LINE_WIDTH,
@@ -290,8 +300,11 @@ const edgeForm = (stroke: LineStroke): OptionValue => [
   [stroke.color, stroke.width, stroke.opacity, [...stroke.dashing]],
 ];
 
-/** Each implicit curve's stroke, in order: its category color unless `ContourStyle` says. None where no lines are drawn. */
-export function curveStrokes(count: number, opts: ContourOptions): LineStroke[] {
+/**
+ * Each implicit curve's stroke, in order: its category color unless `ContourStyle` says, undefined for a curve it
+ * hides. None where no lines are drawn.
+ */
+export function curveStrokes(count: number, opts: ContourOptions): (LineStroke | undefined)[] {
   const styles = opts.lineStyles;
   if (styles === null) return [];
   return categoryColors(plotPalette(opts), count).map((color, k) => lineStroke(styles, k, color, 1));
@@ -300,7 +313,8 @@ export function curveStrokes(count: number, opts: ContourOptions): LineStroke[] 
 /**
  * How a contour plot colors a value: the extent of `finite` (its finite samples), the levels in rising order
  * (`levels`, else automatic ones inside the extent), a band's color and each level's line (`lines`, in the levels'
- * order; none where no lines are drawn). The box and the shader both read this.
+ * order, undefined for a level whose line is hidden; none where no lines are drawn). The box and the shader both
+ * read this.
  */
 export function contourScale(finite: readonly number[], opts: ContourOptions) {
   const [zmin, zmax] = minMax(finite);
@@ -431,6 +445,7 @@ export function contourPlotBox(
   } else {
     // One `LineBox` per level, its segments disjoint: the pen lifts at each pair of points.
     for (const [k, stroke] of lines.entries()) {
+      if (stroke === undefined) continue;
       const segments = marchingSquares(grid, xs.slice(0, nx), ys.slice(0, ny), levels[k]!, opts.cellOut);
       if (segments.length === 0) continue;
       marks.push(
@@ -504,7 +519,7 @@ export function implicitPlotBox(
   if (!ready) return graphics([], options);
   // A box is itself an array, so each line is wrapped against `flatMap` spreading it.
   const marks = curveStrokes(grids.length, opts).flatMap((stroke, k) => {
-    const curve = levelLine(grids[k]!, xs.slice(0, nx), ys.slice(0, ny), 0, stroke, opts.cellOut);
+    const curve = stroke && levelLine(grids[k]!, xs.slice(0, nx), ys.slice(0, ny), 0, stroke, opts.cellOut);
     return curve === undefined ? [] : [curve];
   });
   return graphics(marks, options);
@@ -530,7 +545,7 @@ export function complexContourBox(
   const [first, second] = categoryColors(plotPalette(opts), 2);
   const family = (grid: Grid, at: readonly number[], color: string): Box[] =>
     at.flatMap((level) => {
-      const curve = levelLine(grid, xs.slice(0, nx), ys.slice(0, ny), level, lineStroke(undefined, 0, color, 1));
+      const curve = levelLine(grid, xs.slice(0, nx), ys.slice(0, ny), level, lineStroke(undefined, 0, color, 1)!);
       return curve === undefined ? [] : [curve];
     });
   return graphics([...family(re, levels.re, first!), ...family(im, levels.im, second!)], options);

@@ -2,7 +2,9 @@
 
 import { ComputeEngine } from "@cortex-js/compute-engine";
 import { expect, test } from "vite-plus/test";
+import type { BoxNode } from "@notatio/boxes";
 import { contourPlotBox, LINE_OPACITY, LINE_WIDTH } from "../src/contour.ts";
+import { resolveColor } from "../src/css-color.ts";
 import { densityPlotBox, normalize } from "../src/densityplot.ts";
 import {
   fieldShader,
@@ -11,9 +13,13 @@ import {
   MAX_FIELDS,
   MAX_LEVELS,
   MAX_PARAMS,
+  paintsOnPage,
   rampBytes,
   rampColors,
 } from "../src/field-shader.ts";
+import { rgbToHex } from "../src/palettes.ts";
+import { renderPlot } from "../src/plot-box.ts";
+import { onPage } from "../src/plot-color.ts";
 import { compilePlot } from "../src/plot-compile.ts";
 import {
   fieldOptionsOf,
@@ -301,6 +307,24 @@ test("a contour line stops at a RegionFunction's edge", () => {
   expect(source).toContain("float lined = v == v && abs(v) < 3.0e38 ? step(0.0, inside) : 0.0;");
 });
 
+/** The strokes of the lines a box's SVG draws in its plot area, in order. */
+const svgStrokes = (box: unknown): string[] => {
+  const area = /<g clip-path[^>]*>(.*?)<\/g>/s.exec(renderPlot(box as BoxNode).svg)?.[1] ?? "";
+  return [...area.matchAll(/<path[^>]*\sstroke="([^"]+)"/g)].map((m) => m[1]!);
+};
+
+/** A page's colors read as `#rrggbb`, its foreground `fg`: what a host hands `paintsOnPage`. */
+const hexOn =
+  (fg: string) =>
+  (colors: readonly string[]): string[] =>
+    colors.map((css) => {
+      const [r, g, b] = resolveColor(css, {
+        variable: (name) => (name === "--notatio-fg" ? fg : undefined),
+        current: fg,
+      })!;
+      return rgbToHex([r / 255, g / 255, b / 255]);
+    });
+
 test("the shader's lines are the box's: the same levels, each in its line's color, width and opacity", () => {
   const { grid, axis } = sampled(41);
   const red = (scaled: readonly number[]): string => (scaled[0]! > 0.5 ? "#ff0000" : "#0000ff");
@@ -321,12 +345,44 @@ test("the shader's lines are the box's: the same levels, each in its line's colo
     const drawn = linesOf(contourPlotBox(grid, axis, axis, options));
     // Every level crosses this saddle, so the box holds a line for each.
     expect(drawn).toHaveLength(levels!.length);
-    expect(lines!.colors).toEqual(drawn.map((line) => line.color));
+    // A level's own color is the gradient's, which the page draws mixed toward its foreground: on both routes.
+    expect(lines!.colors).toEqual(drawn.map((line) => onPage(line.color)));
+    expect(lines!.colors).toEqual(svgStrokes(contourPlotBox(grid, axis, axis, options)));
     expect(colors).toEqual([]);
     expect(rampColors(paints.scale!)).toEqual(lines!.colors);
     for (const line of drawn) expect([line.width, line.opacity]).toEqual([paints.width, lines!.opacity]);
     expect([paints.width, lines!.opacity]).toEqual([LINE_WIDTH, LINE_OPACITY]);
   }
+});
+
+test("a frame's line colors are the page's: a level's own mixed toward the foreground, a written one as it is", () => {
+  const { grid } = sampled(41);
+  const settings = { contours: "[-3, -1, 0, 2]" };
+  const paints = fieldScalePaintsOf("ContourPlot", settings, grid)!;
+  const own = fieldOptionsOf("ContourPlot", settings);
+  const raw = linesOf(contourPlotBox(grid, sampled(41).axis, sampled(41).axis, own)).map((line) => line.color);
+  const [light, dark] = [paintsOnPage(paints, hexOn("#000000")), paintsOnPage(paints, hexOn("#ffffff"))];
+  for (const [k, color] of raw.entries()) {
+    const [onLight, onDark] = [light.scale!.lines!.colors[k]!, dark.scale!.lines!.colors[k]!];
+    expect(onLight).toMatch(/^#[0-9a-f]{6}$/);
+    expect(onDark).toMatch(/^#[0-9a-f]{6}$/);
+    // Darker than the gradient's own on a light page, lighter on a dark one.
+    const sum = (hex: string): number => [1, 3, 5].reduce((n, at) => n + Number.parseInt(hex.slice(at, at + 2), 16), 0);
+    expect(sum(onLight)).toBeLessThan(sum(color));
+    expect(sum(onDark)).toBeGreaterThan(sum(color));
+  }
+  // Only the colors change: the levels, the width and the opacity are the paints' own, and the ramp reads hex.
+  expect(light).toEqual({
+    ...paints,
+    scale: { ...paints.scale, lines: { ...paints.scale!.lines, colors: light.scale!.lines!.colors } },
+  });
+  expect(rampBytes(rampColors(light.scale!))).toHaveLength(4 * raw.length);
+
+  const written = fieldScalePaintsOf("ContourPlot", { ...settings, "contour-style": '"Red"' }, grid)!;
+  expect(paintsOnPage(written, hexOn("#ffffff")).scale!.lines!.colors).toEqual(written.scale!.lines!.colors);
+  // Paints without a scale's lines pass as they are.
+  const filledPaints = fieldScalePaintsOf("ContourPlot", { ...settings, ...filled }, grid)!;
+  expect(paintsOnPage(filledPaints, hexOn("#ffffff"))).toBe(filledPaints);
 });
 
 test("a pixel is on a line where the box's line passes: the level's crossing between two samples", () => {
