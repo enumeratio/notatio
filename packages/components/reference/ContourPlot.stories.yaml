@@ -47,16 +47,16 @@
       [Tuple, Label, "'sin(xy)'"],
     ]
 - id: filled-saddle
-  caption: Filled saddle
+  caption: Bare bands of a saddle
   category: Filled bands
-  notes: "`ContourShading -> True` says the default outright: the bands between levels shaded with a sequential ramp, each level's line drawn thin and dark over them; `ContourStyle -> None` leaves the bands bare."
+  notes: "`ContourStyle -> None` leaves the bands bare: the shading between levels alone, without the thin dark line a filled plot draws over each level."
   expr:
     [
       ContourPlot,
       [Add, [Power, x, 2], [Negate, [Power, y, 2]]],
       [Tuple, x, -3, 3],
       [Tuple, y, -3, 3],
-      [Rule, ContourShading, True],
+      [Rule, ContourStyle, None],
     ]
 - id: filled-radial-labels
   caption: Filled radial field with labels
@@ -67,7 +67,6 @@
       [Add, [Power, x, 2], [Power, y, 2]],
       [Tuple, x, -3, 3],
       [Tuple, y, -3, 3],
-      [Rule, ContourShading, True],
       [Rule, FrameLabel, [List, "'x'", "'y'"]],
       [Tuple, Label, "'x² + y²'"],
     ]
@@ -86,7 +85,6 @@
       [Add, [Power, x, 2], [Power, y, 2]],
       [Tuple, x, -3, 3],
       [Tuple, y, -3, 3],
-      [Rule, ContourShading, True],
       [Tuple, ColorFunction, "'Turbo'"],
     ]
 - id: complex-modulus
