@@ -98,6 +98,15 @@ test("a plot's canvas shows only its own drawing, shot right after the SVG plot 
   await page.goto("/reference/symbol/ContourPlot");
   const cells = page.locator(".ref-example");
   const plots = page.locator(".ref-example graphics-box");
+  // `trig-sum` is drawn from its grid, as SVG: the layout below needs an SVG plot above a WebGL one.
+  const gridDrawn = page.locator('[id="example/trig-sum"] graphics-box');
+  await page.locator('[id="example/trig-sum"]').scrollIntoViewIfNeeded();
+  await expect(gridDrawn).toHaveCount(1);
+  await gridDrawn.evaluate((box) => {
+    const value = box.getAttribute("value") ?? "";
+    if (!value.includes("Gpu")) box.setAttribute("value", value.replace(/\)\s*$/, ", Gpu -> False)"));
+  });
+  await expect(gridDrawn).toHaveAttribute("value", /Gpu -> False\)$/);
   await expect(async () => {
     const n = await plots.count();
     expect(n).toBeGreaterThan(0);

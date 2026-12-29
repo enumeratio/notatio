@@ -1431,6 +1431,8 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
           ? REGION_OPTIONS
           : { ...CONTOUR_OPTIONS, ...VALUE_COLOR }),
       Exclusions: surfaceExclusions,
+      // The page draws these per pixel on the GPU where it can: `False` keeps them on the box.
+      Gpu: (value: Json): Record<string, string> => gpuOption(value),
     },
   })),
   {

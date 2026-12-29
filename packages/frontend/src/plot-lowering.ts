@@ -14,11 +14,12 @@ import {
   contourPlotBox,
   contourScale,
   implicitPlotBox,
+  LINE_OPACITY,
   LINE_WIDTH,
 } from "./contour.ts";
 import { type DensityOptions, densityPlotBox, densityScale } from "./densityplot.ts";
 import { DIAGRAM_HEADS } from "./diagram-lowering.ts";
-import { type FieldPaints, type FieldScale, MAX_LEVELS } from "./field-shader.ts";
+import { type FieldPaints, type FieldScale, type FieldShaderSpec, MAX_LEVELS } from "./field-shader.ts";
 import { GRADIENT_COLORS } from "./palettes.ts";
 import { colorMixingOf, colorOf, paintOf } from "./graphics-rules.ts";
 import { type GraphicsLook, lookOf } from "./directives.ts";
@@ -773,23 +774,35 @@ const FUNCTION_RAMP_COLORS = 1024;
  */
 const SHADER_RANGE_SHARE = 1e-4;
 
-/** What kind of value plot a shader draws for `head`: a density, a filled contour's bands, or neither. */
-export const fieldValueKind = (head: string, settings: PlotSettings): "density" | "bands" | undefined =>
+/** What kind of value plot a shader draws for `head`: a density, a contour plot's filled bands or its lines, or neither. */
+export const fieldValueKind = (head: string, settings: PlotSettings): "density" | "bands" | "contours" | undefined =>
   settings["field"] !== undefined
     ? undefined
     : head === "DensityPlot"
       ? "density"
-      : head === "ContourPlot" && on(settings["contour-shading"])
-        ? "bands"
+      : head === "ContourPlot"
+        ? on(settings["contour-shading"])
+          ? "bands"
+          : "contours"
         : undefined;
 
 /**
- * How a shader colors a `DensityPlot`'s values or a filled `ContourPlot`'s bands, from `grid`: the plot's
- * samples as its box draws them (masked by any `RegionFunction`), whose scale this reads as the box does
- * (`densityScale`, `contourScale`). Undefined where only the box draws the plot: another head or unfilled
- * contours, no finite sample, a `ColorFunction` of the value unscaled (it reads past the range's ends, where a
- * ramp only repeats its end colors), a constant contour plot (the box shades none), more levels than the shader's
- * slots, a range too narrow for single floats, or a color that is not `#rrggbb`.
+ * What a shader draws of a field plot, or undefined where its box draws it: `Gpu -> False`, or a plot no shader
+ * draws (a plot of a grid of values).
+ */
+export function fieldShaderKind(head: string, settings: PlotSettings): FieldShaderSpec["kind"] | undefined {
+  if (settings["gpu"] === "false") return undefined;
+  const field = settings["field"];
+  return field === "regions" || field === "curves" ? field : fieldValueKind(head, settings);
+}
+
+/**
+ * How a shader colors a `DensityPlot`'s values, a filled `ContourPlot`'s bands or an unfilled one's lines, from
+ * `grid`: the plot's samples as its box draws them (masked by any `RegionFunction`), whose scale this reads as the
+ * box does (`densityScale`, `contourScale`). Undefined where only the box draws the plot: another head, no finite
+ * sample, a density or bands under a `ColorFunction` of the value unscaled (it reads past the range's ends, where a
+ * ramp only repeats its end colors), a constant contour plot (the box shades and draws none), no level or more
+ * than the shader's slots, a range too narrow for single floats, or a color that is not `#rrggbb`.
  */
 export function fieldScalePaintsOf(
   head: string,
@@ -799,7 +812,8 @@ export function fieldScalePaintsOf(
 ): FieldPaints | undefined {
   const kind = fieldValueKind(head, settings);
   if (kind === undefined) return undefined;
-  if (colorFunction !== undefined && settings["color-scaling"] === "false") return undefined;
+  // A line's color is its level's alone, read where the box reads it.
+  if (kind !== "contours" && colorFunction !== undefined && settings["color-scaling"] === "false") return undefined;
   const finite = grid.flat().filter(Number.isFinite);
   if (finite.length === 0) return undefined;
   const options = { ...fieldOptionsOf(head, settings), ...(colorFunction && { colorFunction }) };
@@ -819,13 +833,19 @@ export function fieldScalePaintsOf(
     });
     scale = { colors, range: [zmin, zmax] };
   } else {
-    const { zmin, zmax, levels, paint, bandAt } = contourScale(finite, options);
+    const { zmin, zmax, levels, paint, bandAt, lineColor } = contourScale(finite, options);
     if (!(zmax > zmin) || !wide(zmin, zmax) || levels.length > MAX_LEVELS) return undefined;
-    // A band's color is its place among the bands: the value itself is read only unscaled.
-    const colors = Array.from({ length: levels.length + 1 }, (_, k) => paint(bandAt(k), levels[k - 1] ?? zmin));
-    scale = { colors, levels };
+    if (kind === "contours") {
+      if (levels.length === 0) return undefined;
+      scale = { colors: [], levels, lines: { colors: levels.map(lineColor), opacity: LINE_OPACITY } };
+    } else {
+      // A band's color is its place among the bands: the value itself is read only unscaled.
+      const colors = Array.from({ length: levels.length + 1 }, (_, k) => paint(bandAt(k), levels[k - 1] ?? zmin));
+      scale = { colors, levels };
+    }
   }
-  return scale.colors.every((color) => HEX_COLOR.test(color)) ? { edges: [], width: 0, scale } : undefined;
+  const hex = [...scale.colors, ...(scale.lines?.colors ?? [])].every((color) => HEX_COLOR.test(color));
+  return hex ? { edges: [], width: scale.lines === undefined ? 0 : LINE_WIDTH, scale } : undefined;
 }
 
 /** Samples per side when `PlotPoints` gives none, and the most it may ask for, by head. */

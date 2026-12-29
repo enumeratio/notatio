@@ -35,7 +35,7 @@ import {
   fieldScaleOf,
   fieldScalePaintsOf,
   type FieldShaderSpec,
-  fieldValueKind,
+  fieldShaderKind,
   maskGrid,
   fitsFieldShader,
   getGpu,
@@ -190,7 +190,7 @@ export class PlotView {
   #field = false;
   /** Whether the plot is of the plane (a field plot), whose window has a y-range of its own. */
   #plane = false;
-  /** A region plot or implicit curves drawn per pixel, on `#canvas` under the frame. */
+  /** A field plot drawn per pixel, on `#canvas` under the frame. */
   #shader: FieldShader | undefined;
   #canvas: HTMLCanvasElement | undefined;
   #resized: ResizeObserver | undefined;
@@ -772,7 +772,8 @@ export class PlotView {
     if (generation !== this.#generation) return;
     // Under a shader the box is only the frame, its marks the canvas's: two samples a side, unless a contour
     // plot's color bar reads the window's samples for its range.
-    const frameOnly = shader !== undefined && !(shader.kind === "bands" && (settings["legend"] ?? "false") !== "false");
+    const contoured = shader?.kind === "bands" || shader?.kind === "contours";
+    const frameOnly = shader !== undefined && !(contoured && (settings["legend"] ?? "false") !== "false");
     const drawIn = (window: PlotWindow | undefined): void => {
       this.#box =
         window === undefined
@@ -794,9 +795,9 @@ export class PlotView {
   }
 
   /**
-   * The shader for a region plot, implicit curves, a density plot or a filled contour plot, or undefined where the
-   * box draws them: no WebGL2, a function or `RegionFunction` with no GLSL, more functions or wildcards than the
-   * shader's slots, a wildcard that is not a number, or paints only the box has (`fieldPaintsOf`,
+   * The shader for a region plot, implicit curves, a density plot or a contour plot, or undefined where the
+   * box draws them: `Gpu -> False`, no WebGL2, a function or `RegionFunction` with no GLSL, more functions or wildcards
+   * than the shader's slots, a wildcard that is not a number, or paints only the box has (`fieldPaintsOf`,
    * `fieldScalePaintsOf`). `shown` is a value plot's samples over the whole plot, which set its colors' scale.
    */
   async #fieldShader(
@@ -809,10 +810,9 @@ export class PlotView {
     shown: readonly (readonly number[])[],
     colorFunction: Parameters<typeof fieldScalePaintsOf>[3],
   ): Promise<FieldShader | undefined> {
-    const field = settings["field"];
-    const kind = field === "regions" || field === "curves" ? field : fieldValueKind(head, settings);
+    const kind = fieldShaderKind(head, settings);
     if (kind === undefined || typeof document === "undefined") return undefined;
-    const valued = kind === "density" || kind === "bands";
+    const valued = kind !== "regions" && kind !== "curves";
     // A value plot draws its one function.
     const count = valued ? 1 : loaded.samplers.length;
     const unknowns = [...loaded.plot.unknowns, ...(region?.plot.unknowns ?? [])];
@@ -832,7 +832,9 @@ export class PlotView {
       ]);
       if (!gpu || compiled.unit === undefined) return undefined;
       const renderer = new FieldRenderer(gpu);
-      return renderer.setFields(compiled.unit, { kind, count, params: params.length, mask: masked })
+      // Lines over bands are drawn where the paints carry them.
+      const lines = kind === "bands" && paints.scale?.lines !== undefined;
+      return renderer.setFields(compiled.unit, { kind, count, params: params.length, mask: masked, lines })
         ? { kind, renderer, paints, params }
         : undefined;
     } catch (error) {

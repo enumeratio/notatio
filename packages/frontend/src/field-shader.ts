@@ -2,8 +2,8 @@
 // and the renderer that draws it with its uniforms. The CPU route (`regionPlotBox`, `implicitPlotBox`,
 // `densityPlotBox`, `contourPlotBox`) draws the same functions from a grid; this one evaluates them at
 // every pixel of the view, so an edge or a color stays sharp at any zoom. Fills and edges are the same
-// paints (`regionPaints`), composited the same way (`ColorMixing -> Normal`); a value's color is read
-// from a ramp the CPU route's own scale filled (`densityScale`, `contourScale`).
+// paints (`regionPaints`), composited the same way (`ColorMixing -> Normal`); a value's color and a
+// contour line's are read from a ramp the CPU route's own scale filled (`densityScale`, `contourScale`).
 
 import type { Gpu } from "./gpu.ts";
 import { hexToRgb } from "./palettes.ts";
@@ -13,7 +13,7 @@ import { compileProgram, drawFullScreen, GLSL_HEADER, useParams } from "./webgl.
 export const MAX_FIELDS = 8;
 /** Most free names (a `Manipulate`'s wildcards) a shader reads as uniforms. */
 export const MAX_PARAMS = 16;
-/** Most contour levels a shader's bands lie between; a plot of more takes the CPU route. */
+/** Most contour levels a shader's bands lie between or its lines are drawn at; a plot of more takes the CPU route. */
 export const MAX_LEVELS = 64;
 /** Most colors a ramp holds: a texture's row. */
 export const MAX_RAMP = 2048;
@@ -23,25 +23,31 @@ export interface FieldShaderSpec {
   /**
    * `regions`: each function is a margin, filled where positive. `curves`: each is drawn where zero.
    * `density`: the one function's value is colored by its place in a range. `bands`: by the contour
-   * levels at or under it.
+   * levels at or under it. `contours`: a line is drawn where the value is on a contour level.
    */
-  readonly kind: "regions" | "curves" | "density" | "bands";
+  readonly kind: "regions" | "curves" | "density" | "bands" | "contours";
   /** How many functions are drawn: `field0` … `field<count - 1>`. */
   readonly count: number;
   /** How many trailing arguments each function takes. */
   readonly params: number;
   /** Whether `field<count>` is a `RegionFunction`'s margin, outside which nothing is drawn. */
   readonly mask: boolean;
+  /** `bands`: whether each level's line is drawn over the bands. */
+  readonly lines?: boolean;
 }
+
+/** Whether a shader of `spec` draws a line at each contour level. */
+const linedOf = (spec: FieldShaderSpec): boolean =>
+  spec.kind === "contours" || (spec.kind === "bands" && spec.lines === true);
 
 const HOST = /* glsl */ `
 uniform Prm {
   vec4 view;  // the canvas's x0, y0, x1, y1
-  vec4 shape; // the canvas's width and height in px, then two unused
+  vec4 shape; // the canvas's width and height in px, then a contour line's opacity, then one unused
   vec4 k[${MAX_PARAMS / 4}];
   vec4 fill[${MAX_FIELDS}]; // color, opacity
   vec4 edge[${MAX_FIELDS}]; // color, width in px (0: none)
-  vec4 scale; // a value plot's range (least, most), then its count of levels, then one unused
+  vec4 scale; // a value plot's range (least, most), then its count of levels, then a contour line's width in px
   vec4 level[${MAX_LEVELS / 4}];
 } prm;
 RAMP
@@ -60,6 +66,14 @@ float stroke(float m, float px) {
   if (!(m == m) || !(w == w) || px <= 0.0) { return 0.0; }
   float d = abs(m) / max(w, 1e-30);
   return 1.0 - smoothstep(0.5 * px - 0.5, 0.5 * px + 0.5, d);
+}
+
+// How much of the pixel a line of 'px' along m = 0 covers, g being the length of m's gradient in pixels: m over
+// g is the distance to the line, whichever way it runs. Where m is flat (or g has no value) there is no line, as
+// the grid draws none through a patch that lies on the level.
+float strokeBy(float m, float g, float px) {
+  if (!(m == m) || !(g > 0.0 && g < 3.0e38) || px <= 0.0) { return 0.0; }
+  return 1.0 - smoothstep(0.5 * px - 0.5, 0.5 * px + 0.5, abs(m) / g);
 }
 
 // The share of the pixel where m is positive, w being m's change across the pixel: where m is flat (or w
@@ -90,7 +104,7 @@ const callOf = (k: number, params: number): string =>
 /** The complete fragment shader for `unit` (`toGlslFields`' functions), drawn as `spec` says. */
 export function fieldShader(unit: string, spec: FieldShaderSpec): string {
   const lines: string[] = [];
-  const valued = spec.kind === "density" || spec.kind === "bands";
+  const valued = spec.kind === "density" || spec.kind === "bands" || spec.kind === "contours";
   if (spec.mask) {
     lines.push(`  float inside = ${callOf(spec.count, spec.params)};`);
     // Inside is where the margin is positive, as the CPU masks its grid: zero and NaN are outside.
@@ -116,7 +130,9 @@ export function fieldShader(unit: string, spec: FieldShaderSpec): string {
 /** The body of a value plot: the function's value at the pixel, colored from the ramp. */
 function valueLines(spec: FieldShaderSpec): string[] {
   const lines = [`  float v = ${callOf(0, spec.params)};`];
-  if (spec.kind === "density")
+  const finite = "v == v && abs(v) < 3.0e38";
+  if (spec.kind === "contours") lines.push("  int levels = int(prm.scale.z);");
+  else if (spec.kind === "density")
     lines.push(
       // 'normalize': the value's place in the range, a range of no width the middle; then the nearest color.
       "  float t = prm.scale.y > prm.scale.x ? clamp((v - prm.scale.x) / (prm.scale.y - prm.scale.x), 0.0, 1.0) : 0.5;",
@@ -134,11 +150,26 @@ function valueLines(spec: FieldShaderSpec): string[] {
       "    paint = mix(paint, texelFetch(ramp, ivec2(k + 1, 0), 0).rgb, coverBy(v - prm.level[k >> 2][k & 3], w));",
       "  }",
     );
-  lines.push(
-    // A value that is not finite leaves its pixel clear, as its cell is; so does the mask's outside.
-    `  float shown = v == v && abs(v) < 3.0e38 ? ${spec.mask ? "cover(inside)" : "1.0"} : 0.0;`,
-    "  color = vec4(paint * shown, shown);",
-  );
+  if (spec.kind !== "contours")
+    lines.push(
+      // A value that is not finite leaves its pixel clear, as its cell is; so does the mask's outside.
+      `  float shown = ${finite} ? ${spec.mask ? "cover(inside)" : "1.0"} : 0.0;`,
+      "  color = vec4(paint * shown, shown);",
+    );
+  if (linedOf(spec))
+    lines.push(
+      // A pixel is on a level's line where the value crosses the level within half of 'px' of it: the distance to
+      // the crossing is the value's distance from the level over its gradient's length. The lines' colors follow
+      // the bands' in the ramp, one a level; a line stops at the mask and where the value is not finite.
+      "  float slope = length(vec2(dFdx(v), dFdy(v)));",
+      `  float lined = ${finite} ? ${spec.mask ? "step(0.0, inside)" : "1.0"} : 0.0;`,
+      `  int first = ${spec.kind === "bands" ? "levels + 1" : "0"};`,
+      `  for (int k = 0; k < ${MAX_LEVELS}; k++) {`,
+      "    if (k >= levels) { break; }",
+      "    float on = strokeBy(v - prm.level[k >> 2][k & 3], slope, prm.scale.w);",
+      "    color = over(color, texelFetch(ramp, ivec2(first + k, 0), 0).rgb, prm.shape.z * on * lined);",
+      "  }",
+    );
   return lines;
 }
 
@@ -148,18 +179,24 @@ export interface FieldScale {
   readonly colors: readonly string[];
   /** `density`: the values the first and last colors stand at. */
   readonly range?: readonly [number, number];
-  /** `bands`: the contour levels, rising. */
+  /** `bands`, `contours`: the contour levels, rising. */
   readonly levels?: readonly number[];
+  /** Each level's line, where lines are drawn: its color, and the opacity they share. Their width is the paints'. */
+  readonly lines?: { readonly colors: readonly string[]; readonly opacity: number };
 }
+
+/** The colors of a scale's ramp, in the order its shader reads them: the value's colors, then the lines'. */
+export const rampColors = (scale: FieldScale): readonly string[] =>
+  scale.lines === undefined ? scale.colors : [...scale.colors, ...scale.lines.colors];
 
 /** How a field shader's functions are painted, in order. */
 export interface FieldPaints {
   /** `regions`: each fill's color and opacity. */
   readonly fills?: readonly { readonly color: string; readonly opacity: number }[];
-  /** Each edge's color (`null`: none), and the width they share, in px. */
+  /** Each edge's color (`null`: none), and the width they and a scale's lines share, in px. */
   readonly edges: readonly (string | null)[];
   readonly width: number;
-  /** `density`, `bands`: the value's colors. */
+  /** `density`, `bands`, `contours`: the value's colors and its levels' lines. */
   readonly scale?: FieldScale;
 }
 
@@ -188,14 +225,15 @@ export function fieldUniform(
 ): Float32Array {
   const f = new Float32Array(UNIFORM_FLOATS);
   f.set([view.x[0], view.y[0], view.x[1], view.y[1]], VIEW_OFFSET);
-  f.set([width, height], SHAPE_OFFSET);
+  f.set([width, height, paints.scale?.lines?.opacity ?? 0], SHAPE_OFFSET);
   f.set(params.slice(0, MAX_PARAMS), PARAMS_OFFSET);
   for (const [k, fill] of (paints.fills ?? []).slice(0, MAX_FIELDS).entries())
     f.set([...hexToRgb(fill.color), fill.opacity], FILL_OFFSET + 4 * k);
   for (const [k, edge] of paints.edges.slice(0, MAX_FIELDS).entries())
     if (edge !== null) f.set([...hexToRgb(edge), paints.width], EDGE_OFFSET + 4 * k);
   const levels = (paints.scale?.levels ?? []).slice(0, MAX_LEVELS);
-  f.set([...(paints.scale?.range ?? [0, 0]), levels.length], SCALE_OFFSET);
+  const lineWidth = paints.scale?.lines === undefined ? 0 : paints.width;
+  f.set([...(paints.scale?.range ?? [0, 0]), levels.length, lineWidth], SCALE_OFFSET);
   f.set(levels, LEVEL_OFFSET);
   return f;
 }
@@ -224,8 +262,8 @@ export class FieldRenderer {
   #uniform: WebGLBuffer;
   #program: WebGLProgram | undefined;
   #ramp: WebGLTexture | undefined;
-  /** The colors `#ramp` holds. */
-  #ramped: readonly string[] | undefined;
+  /** The scale whose colors `#ramp` holds. */
+  #ramped: FieldScale | undefined;
 
   constructor(gpu: Gpu) {
     this.#gl = gpu.gl;
@@ -260,7 +298,7 @@ export class FieldRenderer {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     useParams(gl, this.#program, this.#uniform, fieldUniform(view, width, height, params, paints));
-    if (paints.scale !== undefined && !this.#bindRamp(paints.scale.colors)) return false;
+    if (paints.scale !== undefined && !this.#bindRamp(paints.scale)) return false;
     drawFullScreen(gl);
     gl.bindTexture(gl.TEXTURE_2D, null);
     target.clearRect(0, 0, width, height);
@@ -268,14 +306,15 @@ export class FieldRenderer {
     return true;
   }
 
-  /** Bind the ramp of `colors` to the program's sampler, filling the texture when the colors are new. False past a row's length. */
-  #bindRamp(colors: readonly string[]): boolean {
+  /** Bind `scale`'s ramp to the program's sampler, filling the texture when the scale is new. False past a row's length. */
+  #bindRamp(scale: FieldScale): boolean {
     const gl = this.#gl;
+    const colors = rampColors(scale);
     if (colors.length < 1 || colors.length > Math.min(MAX_RAMP, gl.getParameter(gl.MAX_TEXTURE_SIZE))) return false;
     this.#ramp ??= gl.createTexture();
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.#ramp);
-    if (this.#ramped !== colors) {
+    if (this.#ramped !== scale) {
       // The bytes go up as they are: a context shared with other drawers may have left these set.
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
@@ -285,7 +324,7 @@ export class FieldRenderer {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      this.#ramped = colors;
+      this.#ramped = scale;
     }
     gl.uniform1i(gl.getUniformLocation(this.#program!, "ramp"), 0);
     return true;
