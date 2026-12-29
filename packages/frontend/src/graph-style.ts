@@ -22,14 +22,21 @@ export interface GraphStyling {
   readonly vertexStyle?: Keyed<string, GraphicsLook>;
   /** A vertex's diameter, as a fraction of the least distance between two vertices. */
   readonly vertexSize?: Keyed<string, number>;
-  /** An edge's label; `all` is `"Name"` or `"Index"`, each edge labelled with its own. */
+  /** An edge's label; `all` is `"Name"`, `"Index"` or `"EdgeWeight"`, each edge labelled with its own. */
   readonly edgeLabels?: Keyed<EdgeKey, string>;
+  /** Each edge's weight as written, in the order of the edges: what `"EdgeWeight"` labels with. */
+  readonly edgeWeights?: readonly string[];
 }
 
 /** The label `EdgeLabels -> "Name"` gives every edge. */
 export const EDGE_NAME = "Name";
 /** The label `EdgeLabels -> "Index"` gives every edge: its place in the list of edges, from 1. */
 export const EDGE_INDEX = "Index";
+/** The label `EdgeLabels -> "EdgeWeight"` gives every edge: its weight, of the `Graph`'s `EdgeWeight`. */
+export const EDGE_WEIGHT = "EdgeWeight";
+
+/** The setting that carries a `Graph`'s `EdgeWeight`: a JSON list, each edge's weight as written. */
+export const EDGE_WEIGHTS = "edge-weights";
 
 /** The settings that carry the four options, each what its option reads as, in JSON. */
 export const GRAPH_STYLE_SETTINGS = {
@@ -48,6 +55,8 @@ export const GRAPH_STYLE_MEMBERS = {
   VertexSize: "vertexSize",
   EdgeLabels: "edgeLabels",
 } as const satisfies Record<GraphStyleOption, keyof GraphStyling>;
+
+type StyleMember = (typeof GRAPH_STYLE_MEMBERS)[GraphStyleOption];
 
 /** How a graph's own text says it looks: its wrappers' rules, and what `Graph`'s options read as. */
 export interface OwnStyling {
@@ -68,7 +77,7 @@ export function stylingUnder(
   own: OwnStyling,
 ): GraphStyling {
   const out: Record<string, Keyed<unknown, unknown>> = {};
-  for (const [option, member] of Object.entries(GRAPH_STYLE_MEMBERS) as [GraphStyleOption, keyof GraphStyling][]) {
+  for (const [option, member] of Object.entries(GRAPH_STYLE_MEMBERS) as [GraphStyleOption, StyleMember][]) {
     const sources: (Keyed<unknown, unknown> | undefined)[] = [
       own.wrapped[member],
       plot[member],
@@ -105,12 +114,33 @@ export function graphStylingOf(settings: Readonly<Record<string, string | undefi
   const vertexStyle = keyedOf(settings[GRAPH_STYLE_SETTINGS.VertexStyle]);
   const vertexSize = keyedOf(settings[GRAPH_STYLE_SETTINGS.VertexSize]);
   const edgeLabels = keyedOf(settings[GRAPH_STYLE_SETTINGS.EdgeLabels]);
+  const edgeWeights = weightsOf(settings[EDGE_WEIGHTS]);
   return {
     ...(edgeStyle && { edgeStyle }),
     ...(vertexStyle && { vertexStyle }),
     ...(vertexSize && { vertexSize }),
     ...(edgeLabels && { edgeLabels }),
+    ...(edgeWeights && { edgeWeights }),
   };
+}
+
+function weightsOf(text: string | undefined): string[] | undefined {
+  try {
+    const value: unknown = text?.trim() ? JSON.parse(text) : undefined;
+    return Array.isArray(value) && value.every((weight) => typeof weight === "string") ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Whether the edges no rule names are labelled with their weights: the most specific source that
+ * sets one label for all says `"EdgeWeight"`.
+ */
+export function labelsByWeight(labels: Keyed<EdgeKey, string> | undefined): boolean {
+  for (let source = labels; source !== undefined; source = source.under)
+    if (source.all !== undefined) return source.all === EDGE_WEIGHT;
+  return false;
 }
 
 /** Whether a rule's edge is the edge `a`, `b`: its ends in that order, or either way round where the edge is undirected. */
@@ -170,20 +200,22 @@ function rulesOf<K, V>(keyed: Keyed<K, V> | undefined): (readonly [K, V])[] {
 }
 
 /**
- * `labels` with `"Index"` spelled out as a rule for each of `edges`, its place in that list from 1:
- * for a drawer that does not hold the edges in the order they are written (a tree's).
+ * `labels` with `"Index"` and `"EdgeWeight"` spelled out as a rule for each of `edges`, its place
+ * in that list from 1 or its weight there: for a drawer that does not hold the edges in the order
+ * they are written (a tree's). With no `weights`, `"EdgeWeight"` stays, and labels nothing.
  */
-export function indexSpelled(
+export function orderSpelled(
   labels: Keyed<EdgeKey, string> | undefined,
   edges: readonly EdgeKey[],
+  weights?: readonly string[],
 ): Keyed<EdgeKey, string> | undefined {
   if (labels === undefined) return undefined;
   const { all, rules, under } = labels;
-  const below = indexSpelled(under, edges);
-  const indexed = all === EDGE_INDEX;
+  const below = orderSpelled(under, edges, weights);
+  const each = all === EDGE_INDEX ? edges.map((_, i) => String(i + 1)) : all === EDGE_WEIGHT ? weights : undefined;
   return {
-    ...(all !== undefined && !indexed && { all }),
-    rules: indexed ? [...rules, ...edges.map((edge, i): [EdgeKey, string] => [edge, String(i + 1)])] : rules,
+    ...(all !== undefined && each === undefined && { all }),
+    rules: each === undefined ? rules : [...rules, ...edges.map((edge, i): [EdgeKey, string] => [edge, each[i]!])],
     ...(below && { under: below }),
   };
 }
