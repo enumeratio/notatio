@@ -19,7 +19,10 @@ const settingsOf = (text: string): Record<string, string> => {
 };
 
 const [RED, BLUE] = [colorOf("Red")!, colorOf("Blue")!];
-const SADDLE = "ContourPlot(x^2 - y^2, (x, -2, 2), (y, -2, 2), Contours -> [-2, -1, 1, 2]";
+/** A contour plot as it is by default: its bands filled, its lines over them. */
+const BANDS = "ContourPlot(x^2 - y^2, (x, -2, 2), (y, -2, 2), Contours -> [-2, -1, 1, 2]";
+/** Its lines alone. */
+const SADDLE = `${BANDS}, ContourShading -> False`;
 const CIRCLES = "ContourPlot([x^2 + y^2 == 1, x^2 + y^2 == 2, x^2 + y^2 == 3], (x, -2, 2), (y, -2, 2)";
 
 const axis = Array.from({ length: 41 }, (_, k) => -2 + k / 10);
@@ -80,6 +83,43 @@ test("ContourStyle and ContourLines reach the settings, and Automatic and True l
       expect(unread[attribute]).toBeUndefined();
       expect(unread[OPTION_ISSUES]).toContain(option);
     }
+  }
+});
+
+test("ContourShading: the bands are filled unless it is False or None, and an equation's curves have none", () => {
+  const kinds = (call: string, option: string) => {
+    const settings = settingsOf(`${call}${option})`);
+    return [settings["contour-shading"], settings[OPTION_ISSUES]];
+  };
+  const data = "[[0, 1, 2], [1, 2, 3], [2, 3, 4]]";
+  for (const call of [BANDS, `ListContourPlot(${data}`]) {
+    for (const option of ["", ", ContourShading -> True", ", ContourShading -> Automatic"])
+      expect(kinds(call, option)).toEqual([undefined, undefined]);
+    for (const option of [", ContourShading -> False", ", ContourShading -> None"])
+      expect(kinds(call, option)).toEqual(["false", undefined]);
+    // A list of colors is not read: it is said, and the bands keep the plot's own.
+    const [shading, issue] = kinds(call, ", ContourShading -> [Red, Blue]");
+    expect(shading).toBeUndefined();
+    expect(issue).toContain("ContourShading");
+  }
+  const rasters = (box: unknown): number => JSON.stringify(box).split('"RasterBox"').length - 1;
+  const drawn = (option: string): unknown =>
+    fieldBoxOfGrids("ContourPlot", settingsOf(`${BANDS}${option})`), [saddle], axis, axis);
+  expect(rasters(drawn(""))).toBe(1);
+  expect(fieldScalePaintsOf("ContourPlot", settingsOf(`${BANDS})`), saddle)!.scale!.colors).toHaveLength(5);
+  for (const option of [", ContourShading -> False", ", ContourShading -> None"]) {
+    expect(rasters(drawn(option))).toBe(0);
+    expect(strokesOf(drawn(option))).toHaveLength(4);
+  }
+  expect(rasters(fieldBoxOfData("ListContourPlot", settingsOf(`ListContourPlot(${data})`)))).toBe(1);
+  expect(
+    rasters(fieldBoxOfData("ListContourPlot", settingsOf(`ListContourPlot(${data}, ContourShading -> None)`))),
+  ).toBe(0);
+  // An equation's curve is a line whatever the shading says.
+  for (const option of ["", ", ContourShading -> True"]) {
+    const box = fieldBoxOfGrids("ContourPlot", settingsOf(`${CIRCLES}${option})`), circles, axis, axis);
+    expect(rasters(box)).toBe(0);
+    expect(strokesOf(box)).toHaveLength(3);
   }
 });
 
@@ -211,7 +251,7 @@ test("ContourStyle -> None and ContourLines -> False draw no line, on the box al
 
 /** A filled contour plot's bands and the lines over them as its box draws them, and its shader's paints. */
 const banded = (option: string) => {
-  const settings = settingsOf(`${SADDLE}, ContourShading -> True${option})`);
+  const settings = settingsOf(`${BANDS}${option})`);
   const [raster, ...lines] = (fieldBoxOfGrids("ContourPlot", settings, [saddle], axis, axis) as [string, unknown[]])[1];
   expect(JSON.stringify(raster)).toContain("RasterBox");
   return { raster, strokes: strokesOf(["", lines]), paints: fieldScalePaintsOf("ContourPlot", settings, saddle) };
@@ -310,7 +350,10 @@ test("ListContourPlot's lines take the same styles", () => {
   const data = "[[0, 1, 2, 3], [1, 2, 3, 4], [2, 3, 4, 5], [3, 4, 5, 6]]";
   const strokes = (option: string) =>
     strokesOf(
-      fieldBoxOfData("ListContourPlot", settingsOf(`ListContourPlot(${data}, Contours -> [1.5, 3.5]${option})`)),
+      fieldBoxOfData(
+        "ListContourPlot",
+        settingsOf(`ListContourPlot(${data}, Contours -> [1.5, 3.5], ContourShading -> False${option})`),
+      ),
     );
   expect(strokes("")).toHaveLength(2);
   expect(strokes(", ContourStyle -> (Red, Dashed)").map((stroke) => [stroke.color, stroke.dashing.length])).toEqual([
@@ -325,7 +368,7 @@ test("ListContourPlot's lines take the same styles", () => {
 test("a filled ListContourPlot carries the same lines over its bands", () => {
   const data = "[[0, 1, 2, 3], [1, 2, 3, 4], [2, 3, 4, 5], [3, 4, 5, 6]]";
   const marks = (option: string) => {
-    const settings = settingsOf(`ListContourPlot(${data}, Contours -> [1.5, 3.5], ContourShading -> True${option})`);
+    const settings = settingsOf(`ListContourPlot(${data}, Contours -> [1.5, 3.5]${option})`);
     const [raster, ...lines] = (fieldBoxOfData("ListContourPlot", settings) as [string, unknown[]])[1];
     expect(JSON.stringify(raster)).toContain("RasterBox");
     return strokesOf(["", lines]);

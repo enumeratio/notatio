@@ -24,4 +24,4 @@ signatures:
     type: (any*) -> any
 ---
 
-`ListContourPlot(rows)` draws level curves through a matrix of numbers, row 0 at the bottom. It takes `ContourPlot`'s options for levels and shading, and `ContourStyle` and `ContourLines` for its lines, which filled bands carry too.
+`ListContourPlot(rows)` draws the levels of a matrix of numbers, row 0 at the bottom, the bands between them filled and each level's line over them. It takes `ContourPlot`'s options for levels and shading (`ContourShading -> False` or `None` leaves the lines alone, each in its level's color), and `ContourStyle` and `ContourLines` for its lines.

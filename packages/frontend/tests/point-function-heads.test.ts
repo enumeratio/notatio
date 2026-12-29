@@ -146,7 +146,9 @@ test("a Function of the value takes it as it is under ColorFunctionScaling -> Fa
 test("a ContourPlot colors each contour by its level through ColorFunction", () => {
   const edges = new Set(
     JSON.stringify(
-      boxOf("ContourPlot(x, (x, 0, 1), (y, 0, 1), Contours -> 3, ColorFunction -> Function(GrayLevel(c), c))"),
+      boxOf(
+        "ContourPlot(x, (x, 0, 1), (y, 0, 1), Contours -> 3, ContourShading -> False, ColorFunction -> Function(GrayLevel(c), c))",
+      ),
     ).match(/"#[0-9a-f]{6}"/g),
   );
   // Each level is a gray of its place in the range: 1/5, 2/5, 3/5 and 4/5.
