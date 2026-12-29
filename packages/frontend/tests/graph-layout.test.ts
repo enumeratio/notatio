@@ -1,7 +1,7 @@
 import { type Box, type BoxNode, optionsOfBox } from "@notatio/boxes";
 import { expect, test } from "vite-plus/test";
 import { diagramBoxOf } from "../src/diagram-lowering.ts";
-import { type GraphData, graphPlotBox } from "../src/graph.ts";
+import { dendrogramBox, type GraphData, graphPlotBox, ORIENTATIONS, type TreeNode } from "../src/graph.ts";
 import {
   breadthFirstLayers,
   type Edges,
@@ -486,6 +486,38 @@ test("Dendrogram names its leaves by element -> label, or data -> labels", () =>
   expect(centers(named.box)).toEqual(centers(lowered("Dendrogram([1, 2, 5])").box));
   // Two elements alike, told apart by their labels.
   expect(labels(lowered("Dendrogram([1 -> 2, 1 -> 3])").box)).toEqual(["2", "3"]);
+});
+
+test("Dendrogram reads its orientation after data or a merge tree", () => {
+  const given = '{"height": 2, "children": [{"label": "1"}, {"label": "3"}]}';
+  const tree: TreeNode = { height: 2, children: [{ label: "1" }, { label: "3" }] };
+  for (const first of ["[1, 3]", given]) {
+    for (const orientation of ORIENTATIONS) {
+      const { box, issues } = lowered(`Dendrogram(${first}, ${orientation})`);
+      expect(issues, orientation).toEqual([]);
+      expect(box, orientation).toEqual(dendrogramBox(tree, { orientation }));
+    }
+    const upright = lowered(`Dendrogram(${first})`);
+    expect(lowered(`Dendrogram(${first}, Top)`)).toEqual(upright);
+    expect(lowered(`Dendrogram(${first}, Left)`).box).not.toEqual(upright.box);
+    // What is no side is said, and the tree drawn upright.
+    for (const stray of ["Sideways", '"Left"', "2", "[Left]"]) {
+      const { box, issues } = lowered(`Dendrogram(${first}, ${stray})`);
+      expect(issues, stray).toHaveLength(1);
+      expect(issues[0], stray).toContain("is not an orientation; give Top, Bottom, Left or Right");
+      expect(box, stray).toEqual(upright.box);
+    }
+    const twice = lowered(`Dendrogram(${first}, Left, Right)`);
+    expect(twice.issues).toEqual(["Dendrogram: Right: not read"]);
+    expect(twice.box).toEqual(lowered(`Dendrogram(${first}, Left)`).box);
+    const titled = lowered(`Dendrogram(${first}, Bottom, PlotLabel -> "t")`);
+    expect(titled.issues).toEqual([]);
+    expect(titled.box).toEqual(dendrogramBox(tree, { orientation: "Bottom", title: "t" }));
+  }
+  const complete = lowered('Dendrogram([1, 2, 4, 8], Right, ClusterDissimilarityFunction -> "Complete")');
+  expect(complete.issues).toEqual([]);
+  expect(complete.box).not.toEqual(lowered("Dendrogram([1, 2, 4, 8], Right)").box);
+  expect(lowered(`Dendrogram(${given}, Sideways, ClusterDissimilarityFunction -> "Complete")`).issues).toHaveLength(2);
 });
 
 test("Dendrogram reads ClusterDissimilarityFunction for data", () => {

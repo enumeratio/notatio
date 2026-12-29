@@ -91,3 +91,8 @@
           },
       },
     ]
+- id: dendrogram-left
+  caption: A dendrogram with its root on the left
+  category: Dendrogram
+  notes: The second argument names the side the root sits on (`Top` unless said); the leaves are across from it, each label on the far side of its leaf.
+  expr: [Dendrogram, [List, 1, 2, 4, 8], Left]

@@ -4,5 +4,7 @@ numbers	Dendrogram[List[1, 2, 4, 8]]
 vectors	Dendrogram[List[List[0, 0], List[3, 4], List[0, 1], List[10, 0]]]
 labels	Dendrogram[List[Rule[1, "a"], Rule[2, "b"], Rule[5, "c"]]]
 data-labels	Dendrogram[Rule[List[1, 2, 5], List["a", "b", "c"]]]
+left	Dendrogram[List[1, 2, 4, 8], Left]
+bottom	
 complete	Dendrogram[List[1, 2, 4, 8], Rule[ClusterDissimilarityFunction, "Complete"]]
 average	Dendrogram[List[1, 2, 4, 8], Rule[ClusterDissimilarityFunction, "Average"]]

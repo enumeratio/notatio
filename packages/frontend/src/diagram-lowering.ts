@@ -9,6 +9,7 @@ import {
   dendrogramBox,
   graphOf,
   graphPlotBox,
+  isOrientation,
   layeredGraphPlotBox,
   problemBox,
   treeNodeOf,
@@ -67,7 +68,10 @@ export function diagramBoxOf(settings: DiagramSettings, phase = 0): Box | undefi
       return treePlotBox(treeNodeOf(jsonOf(settings["data"])), { title, vertexLabels, styling });
     case "dendrogram":
       if (problem) return problemBox("dendrogram", problem);
-      return dendrogramBox(treeNodeOf(jsonOf(settings["data"])), { title });
+      return dendrogramBox(treeNodeOf(jsonOf(settings["data"])), {
+        title,
+        ...(isOrientation(settings["orientation"]) && { orientation: settings["orientation"] }),
+      });
     case "graph":
       if (problem) return problemBox("graph plot", problem);
       return graphPlotBox(graphOf(jsonOf(settings["data"])), {

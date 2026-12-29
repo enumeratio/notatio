@@ -611,11 +611,21 @@ export function layeredGraphPlotBox(data: GraphData | undefined, opts: LayeredGr
 // ---------------------------------------------------------------------------
 
 const DENDRO_UNIT_X = 40;
+const DENDRO_UNIT_Y = 24;
 const DENDRO_PLOT_H = 150;
 const DENDRO_R = 6;
+/** From a leaf's center to where its label starts, beside it. */
+const DENDRO_LABEL_GAP = DENDRO_R + 4;
+
+/** The side a dendrogram's root sits on; its leaves are across from it. */
+export const ORIENTATIONS = ["Top", "Bottom", "Left", "Right"] as const;
+export type Orientation = (typeof ORIENTATIONS)[number];
+export const isOrientation = (name: unknown): name is Orientation =>
+  (ORIENTATIONS as readonly unknown[]).includes(name);
 
 export interface DendrogramOptions {
   title?: string;
+  orientation?: Orientation;
 }
 
 /** How far apart two clusters are, from how far apart their members are. */
@@ -696,52 +706,92 @@ function layoutDendrogram(node: TreeNode, leafCounter: { n: number }): DendroPla
   return { x, height, label: node.label ?? "", children: placedKids };
 }
 
-/** A hierarchical-clustering merge tree: U-shaped brackets joined at merge heights, leaves along the x axis. */
+type Spot = readonly [number, number];
+
+/** Where a dendrogram's marks go: `at` a leaf position and a height, and a leaf's label by its spot. */
+interface DendroFrame {
+  width: number;
+  height: number;
+  /** The spot `across` leaf positions in, `up` the way from the leaves (0) to the root (1). */
+  at: (across: number, up: number) => Spot;
+  name: (leaf: Spot) => { at: Spot; look: TextStyle };
+}
+
+/**
+ * The frame for `leaves` leaves with the root on the `orientation` side. Heights run toward the
+ * root; a leaf's label is on the far side of it, below or above a leaf of an upright tree and
+ * beside one of a tree on its side, which is as wide as its longest label (`labelRoom`) needs.
+ */
+function dendroFrame(orientation: Orientation, leaves: number, labelRoom: number, titled: boolean): DendroFrame {
+  const top = titled ? 24 : 12;
+  const span = Math.max(0, leaves - 1);
+  const long = DENDRO_PLOT_H;
+  if (orientation === "Top" || orientation === "Bottom") {
+    const left = 16;
+    const width = left + span * DENDRO_UNIT_X + 16;
+    const height = top + long + 18 + (orientation === "Top" ? 0 : 12);
+    return orientation === "Top"
+      ? {
+          width,
+          height,
+          at: (across, up) => [left + across * DENDRO_UNIT_X, top + (1 - up) * long],
+          name: ([x, y]) => ({ at: [x, y + DENDRO_R + 11], look: NAME }),
+        }
+      : {
+          width,
+          height,
+          at: (across, up) => [left + across * DENDRO_UNIT_X, top + 18 + up * long],
+          name: ([x, y]) => ({ at: [x, y - DENDRO_LABEL_GAP], look: NAME }),
+        };
+  }
+  const width = 12 + long + DENDRO_LABEL_GAP + labelRoom + 8;
+  const height = top + span * DENDRO_UNIT_Y + 12;
+  const leafX = orientation === "Left" ? 12 + long : 8 + labelRoom + DENDRO_LABEL_GAP;
+  const toRoot = orientation === "Left" ? -1 : 1;
+  return {
+    width,
+    height,
+    at: (across, up) => [leafX + toRoot * up * long, top + across * DENDRO_UNIT_Y],
+    name: ([x, y]) => ({
+      at: [x - toRoot * DENDRO_LABEL_GAP, y + 3],
+      look: { ...NAME, anchor: orientation === "Left" ? "start" : "end" },
+    }),
+  };
+}
+
+/**
+ * A hierarchical-clustering merge tree: brackets joined at merge heights, the root on the
+ * `orientation` side (the top unless said) and the leaves in a row across from it.
+ */
 export function dendrogramBox(root: TreeNode | undefined, opts: DendrogramOptions = {}): Box {
   if (!root) return emptyFrame("dendrogram");
 
   const placed = layoutDendrogram(root, { n: 0 });
-  const leaves = Math.max(1, countLeavesD(placed));
   const maxHeight = placed.height;
+  const labelRoom = Math.ceil(longestLabelD(placed) * NAME_ADVANCE);
+  const frame = dendroFrame(opts.orientation ?? "Top", countLeavesD(placed), labelRoom, Boolean(opts.title));
+  const at = (across: number, height: number): Spot => frame.at(across, maxHeight === 0 ? 0 : height / maxHeight);
 
-  const mT = opts.title ? 24 : 12;
-  const mL = 16;
-  const mR = 16;
-  const mB = 18;
-  const plotH = DENDRO_PLOT_H;
-  const xAt = (x: number): number => mL + x * DENDRO_UNIT_X;
-  const yAt = (height: number): number =>
-    maxHeight === 0 ? mT + plotH : mT + ((maxHeight - height) / maxHeight) * plotH;
-
-  const w = mL + Math.max(0, leaves - 1) * DENDRO_UNIT_X + mR;
-  const sketch = new Sketch(w, mT + plotH + mB, { label: "dendrogram", title: opts.title });
+  const sketch = new Sketch(frame.width, frame.height, { label: "dendrogram", title: opts.title });
   const walk = (p: DendroPlaced): void => {
     if (p.children.length === 0) {
-      sketch.disk([xAt(p.x), yAt(0)], DENDRO_R, VERTEX);
-      vertexLabel(sketch, xAt(p.x), yAt(0) + DENDRO_R + 11, p.label);
+      const leaf = at(p.x, 0);
+      const name = frame.name(leaf);
+      sketch.disk(leaf, DENDRO_R, VERTEX);
+      sketch.text(name.at, p.label, name.look);
       return;
     }
-    const y = yAt(p.height);
-    const childXs = p.children.map((c) => xAt(c.x));
-    for (const c of p.children)
-      sketch.line(
-        [
-          [xAt(c.x), yAt(c.height)],
-          [xAt(c.x), y],
-        ],
-        EDGE,
-      );
-    sketch.line(
-      [
-        [Math.min(...childXs), y],
-        [Math.max(...childXs), y],
-      ],
-      EDGE,
-    );
+    const across = p.children.map((c) => c.x);
+    for (const c of p.children) sketch.line([at(c.x, c.height), at(c.x, p.height)], EDGE);
+    sketch.line([at(Math.min(...across), p.height), at(Math.max(...across), p.height)], EDGE);
     for (const c of p.children) walk(c);
   };
   walk(placed);
   return sketch.box();
+}
+
+function longestLabelD(p: DendroPlaced): number {
+  return p.children.length === 0 ? p.label.length : Math.max(...p.children.map(longestLabelD));
 }
 
 function countLeavesD(p: DendroPlaced): number {

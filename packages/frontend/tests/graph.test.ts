@@ -259,6 +259,79 @@ test("missing/invalid input yields an empty placeholder frame", () => {
   expect(size(dendrogramBox(undefined))).toEqual([80, 40]);
 });
 
+test("a dendrogram's orientation is the side its root sits on, its leaves and their labels across from it", () => {
+  const drawn = (orientation: "Top" | "Bottom" | "Left" | "Right"): Box => dendrogramBox(merges, { orientation });
+  const names = (box: Box): unknown[] => prims(box, "InsetBox").map((o) => [o.Center, o.Alignment]);
+  // z's drop runs from its leaf to the root's merge, the whole 150 of the heights.
+  const drop = (box: Box): unknown => prims(box, "LineBox").map((o) => o.Points)[1];
+  expect(drawn("Top")).toEqual(dendrogramBox(merges));
+
+  // Leaves 18 under the top margin for their labels, which stand over them; the root 150 below.
+  const bottom = drawn("Bottom");
+  expect(size(bottom)).toEqual([112, 192]);
+  expect(centers(bottom)).toEqual([
+    [16, 162],
+    [56, 162],
+    [96, 162],
+  ]);
+  expect(drop(bottom)).toEqual([
+    [96, 162],
+    [96, 12],
+  ]);
+  expect(names(bottom)).toEqual([
+    [[16, 172], "middle"],
+    [[56, 172], "middle"],
+    [[96, 172], "middle"],
+  ]);
+
+  // On its side the leaves are 24 apart, the first on top, and a label starts 10 past its leaf.
+  const left = drawn("Left");
+  expect(size(left)).toEqual([186, 72]);
+  expect(centers(left)).toEqual([
+    [162, 60],
+    [162, 36],
+    [162, 12],
+  ]);
+  expect(drop(left)).toEqual([
+    [162, 12],
+    [12, 12],
+  ]);
+  expect(names(left)).toEqual([
+    [[172, 57], "start"],
+    [[172, 33], "start"],
+    [[172, 9], "start"],
+  ]);
+
+  const right = drawn("Right");
+  expect(size(right)).toEqual([186, 72]);
+  expect(centers(right)).toEqual([
+    [24, 60],
+    [24, 36],
+    [24, 12],
+  ]);
+  expect(drop(right)).toEqual([
+    [24, 12],
+    [174, 12],
+  ]);
+  expect(names(right)).toEqual([
+    [[14, 57], "end"],
+    [[14, 33], "end"],
+    [[14, 9], "end"],
+  ]);
+  for (const box of [bottom, left, right]) expect(labels(box)).toEqual(["x", "y", "z"]);
+});
+
+test("a dendrogram on its side is as wide as its longest label needs", () => {
+  const long: TreeNode = { height: 1, children: [{ label: "a" }, { label: "a long label" }] };
+  // 12 characters at 5.4 each, by one: 59 more of room.
+  for (const orientation of ["Left", "Right"] as const)
+    expect(size(dendrogramBox(long, { orientation }))).toEqual([186 + 59, 48]);
+  expect(centers(dendrogramBox(long, { orientation: "Right" }))).toEqual([
+    [83, 36],
+    [83, 12],
+  ]);
+});
+
 /** A merge tree as nested labels and heights: a leaf its label, a merge `[height, ...children]`. */
 const shape = (node: TreeNode | undefined): unknown =>
   node?.children ? [node.height, ...node.children.map(shape)] : node?.label;
