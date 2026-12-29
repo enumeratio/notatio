@@ -629,34 +629,67 @@ export interface DendrogramOptions {
 }
 
 /** How far apart two clusters are, from how far apart their members are. */
-export const LINKAGES = ["Single", "Complete", "Average"] as const;
+export const LINKAGES = ["Single", "Complete", "Average", "WeightedAverage", "Ward"] as const;
 export type Linkage = (typeof LINKAGES)[number];
+
+/** How far apart two points are, by the name Wolfram gives the distance. */
+export const DISTANCES = {
+  EuclideanDistance: (p, q) => Math.hypot(...p.map((v, k) => v - q[k]!)),
+  SquaredEuclideanDistance: (p, q) => p.reduce((sum, v, k) => sum + (v - q[k]!) ** 2, 0),
+  ManhattanDistance: (p, q) => p.reduce((sum, v, k) => sum + Math.abs(v - q[k]!), 0),
+  ChessboardDistance: (p, q) => Math.max(...p.map((v, k) => Math.abs(v - q[k]!))),
+  // 1 - cos of the angle between them; a zero vector has no angle, and is 0 from every point.
+  CosineDistance: (p, q) => {
+    const dot = p.reduce((sum, v, k) => sum + v * q[k]!, 0);
+    const norms = Math.hypot(...p) * Math.hypot(...q);
+    return norms === 0 ? 0 : Math.max(0, 1 - dot / norms);
+  },
+} as const satisfies Record<string, (p: readonly number[], q: readonly number[]) => number>;
+export type Distance = keyof typeof DISTANCES;
+export const isDistance = (name: unknown): name is Distance =>
+  typeof name === "string" && Object.hasOwn(DISTANCES, name);
 
 /** The most elements clustered: every merge scans every pair, so the work grows as their cube. */
 export const CLUSTER_LIMIT = 400;
 
-/** The distance from a merged cluster (of `sizeA` and `sizeB` members, `a` and `b` away) to another. */
-const JOIN: Record<Linkage, (a: number, b: number, sizeA: number, sizeB: number) => number> = {
+/**
+ * The Lance-Williams update: the distance from the merged cluster of A and B to a cluster K, from
+ * `a` = d(A, K), `b` = d(B, K), `between` = d(A, B) and the three sizes. Every linkage here keeps
+ * heights from falling as clusters merge, which centroid and median linkage do not.
+ */
+const JOIN: Record<
+  Linkage,
+  (a: number, b: number, between: number, sizeA: number, sizeB: number, sizeK: number) => number
+> = {
   Single: (a, b) => Math.min(a, b),
   Complete: (a, b) => Math.max(a, b),
-  Average: (a, b, sizeA, sizeB) => (sizeA * a + sizeB * b) / (sizeA + sizeB),
+  Average: (a, b, _, sizeA, sizeB) => (sizeA * a + sizeB * b) / (sizeA + sizeB),
+  WeightedAverage: (a, b) => (a + b) / 2,
+  // Ward's update is on squared distances; distances go in and come out, so two points merge at
+  // their distance, and two Euclidean clusters at sqrt(2 |A| |B| / (|A| + |B|)) times their centroids'.
+  Ward: (a, b, between, sizeA, sizeB, sizeK) =>
+    Math.sqrt(
+      Math.max(0, (sizeA + sizeK) * a * a + (sizeB + sizeK) * b * b - sizeK * between * between) /
+        (sizeA + sizeB + sizeK),
+    ),
 };
 
 /**
  * The merge tree of agglomerative clustering: every point starts as its own cluster, and the two
  * clusters least far apart merge, at that distance as the height, until one is left. Points are
- * Euclidean distance apart. A cluster stands where its first point does in the order given; among
- * pairs equally far apart the one whose earlier cluster stands first merges, then the one whose
- * later cluster does, and the earlier cluster is the first child. Undefined for no points.
+ * `distance` apart, Euclidean unless said. A cluster stands where its first point does in the order
+ * given; among pairs equally far apart the one whose earlier cluster stands first merges, then the
+ * one whose later cluster does, and the earlier cluster is the first child. Undefined for no points.
  */
 export function clusterTree(
   points: readonly (readonly number[])[],
   labels: readonly string[],
   linkage: Linkage = "Single",
+  distance: Distance = "EuclideanDistance",
 ): TreeNode | undefined {
   const nodes = points.map((_, i): TreeNode => ({ label: labels[i] ?? "" }));
   const sizes = points.map(() => 1);
-  const apart = points.map((p) => points.map((q) => Math.hypot(...p.map((v, k) => v - (q[k] ?? 0)))));
+  const apart = points.map((p) => points.map((q) => DISTANCES[distance](p, q)));
   const live = points.map((_, i) => i);
   while (live.length > 1) {
     let first = 0;
@@ -671,7 +704,14 @@ export function clusterTree(
     const j = live[second]!;
     for (const k of live)
       if (k !== i && k !== j)
-        apart[i]![k] = apart[k]![i] = JOIN[linkage](apart[i]![k]!, apart[j]![k]!, sizes[i]!, sizes[j]!);
+        apart[i]![k] = apart[k]![i] = JOIN[linkage](
+          apart[i]![k]!,
+          apart[j]![k]!,
+          least,
+          sizes[i]!,
+          sizes[j]!,
+          sizes[k]!,
+        );
     nodes[i] = { height: least, children: [nodes[i]!, nodes[j]!] };
     sizes[i]! += sizes[j]!;
     live.splice(second, 1);

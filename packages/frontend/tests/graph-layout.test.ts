@@ -537,11 +537,71 @@ test("Dendrogram reads ClusterDissimilarityFunction for data", () => {
   expect(heights(of('"Average"'))).toEqual([17 / 3, 2.5, 1]);
   for (const linkage of ['"Single"', "Automatic", '"Complete"', '"Average"'])
     expect(lowered(of(linkage)).issues, linkage).toEqual([]);
-  const ward = lowered(of('"Ward"'));
-  expect(ward.issues).toHaveLength(1);
-  expect(ward.box).toEqual(lowered("Dendrogram([1, 2, 4, 8])").box);
+  expect(heights(of('"WeightedAverage"'))).toEqual([5.25, 2.5, 1]);
+  expect(heights(of('"Ward"')).map((h) => h.toFixed(9))).toEqual(
+    [17 / Math.sqrt(6), 5 / Math.sqrt(3), 1].map((h) => h.toFixed(9)),
+  );
+  for (const linkage of ['"WeightedAverage"', '"Ward"']) expect(lowered(of(linkage)).issues, linkage).toEqual([]);
+  // A linkage whose merges can fall below the ones under them is said, as any other not read, and the default drawn.
+  for (const [linkage, why] of [
+    ['"Centroid"', "a merge can come out lower than the merges under it"],
+    ['"Median"', "a merge can come out lower than the merges under it"],
+    ['"Nearest"', 'read are "Single", "Complete", "Average", "WeightedAverage", "Ward"'],
+    ["Function(d, d)", 'read are "Single", "Complete", "Average", "WeightedAverage", "Ward"'],
+  ] as const) {
+    const unread = lowered(of(linkage));
+    expect(unread.issues, linkage).toHaveLength(1);
+    expect(unread.issues[0], linkage).toContain(`ClusterDissimilarityFunction -> ${linkage}: `);
+    expect(unread.issues[0], linkage).toContain(why);
+    expect(unread.box, linkage).toEqual(lowered("Dendrogram([1, 2, 4, 8])").box);
+  }
   const given = 'Dendrogram({"height": 2, "children": [{"label": "x"}, {"label": "y"}]}';
   const tree = lowered(`${given}, ClusterDissimilarityFunction -> "Complete")`);
   expect(tree.issues).toHaveLength(1);
   expect(tree.box).toEqual(lowered(`${given})`).box);
+});
+
+test("Dendrogram reads DistanceFunction for data", () => {
+  const tree = (text: string): unknown => JSON.parse(plotOfText(text)!.settings["data"]!);
+  const leaf = (label: string): unknown => ({ label });
+  const merge = (height: number, ...children: unknown[]): unknown => ({ height, children });
+  const of = (distance: string, more = ""): string =>
+    `Dendrogram([[0, 0], [3, 4], [0, 1]], DistanceFunction -> ${distance}${more})`;
+  const plain = "Dendrogram([[0, 0], [3, 4], [0, 1]])";
+  const pair = merge(1, leaf("[0, 0]"), leaf("[0, 1]"));
+  expect(tree(of("EuclideanDistance"))).toEqual(tree(plain));
+  expect(tree(of("Automatic"))).toEqual(tree(plain));
+  expect(tree(of("SquaredEuclideanDistance"))).toEqual(merge(18, pair, leaf("[3, 4]")));
+  expect(tree(of("ManhattanDistance"))).toEqual(merge(6, pair, leaf("[3, 4]")));
+  expect(tree(of("ChessboardDistance"))).toEqual(merge(3, pair, leaf("[3, 4]")));
+  expect(tree(of("ManhattanDistance", ', ClusterDissimilarityFunction -> "Complete"'))).toEqual(
+    merge(7, pair, leaf("[3, 4]")),
+  );
+  expect(tree("Dendrogram([[1, 0], [0, 3], [2, 0]], DistanceFunction -> CosineDistance)")).toEqual(
+    merge(1, merge(0, leaf("[1, 0]"), leaf("[2, 0]")), leaf("[0, 3]")),
+  );
+  for (const distance of [
+    "EuclideanDistance",
+    "Automatic",
+    "SquaredEuclideanDistance",
+    "ManhattanDistance",
+    "ChessboardDistance",
+    "CosineDistance",
+  ])
+    expect(lowered(of(distance)).issues, distance).toEqual([]);
+  // A distance not read, a function among them, is said and the Euclidean one drawn.
+  for (const distance of ["CanberraDistance", '"ManhattanDistance"', "Function(x, x)"]) {
+    const unread = lowered(of(distance));
+    expect(unread.issues, distance).toHaveLength(1);
+    expect(unread.issues[0], distance).toContain(
+      "read are EuclideanDistance, SquaredEuclideanDistance, ManhattanDistance, ChessboardDistance, CosineDistance",
+    );
+    expect(unread.box, distance).toEqual(lowered(plain).box);
+  }
+  const given = 'Dendrogram({"height": 2, "children": [{"label": "x"}, {"label": "y"}]}';
+  const drawn = lowered(`${given}, DistanceFunction -> ManhattanDistance)`);
+  expect(drawn.issues).toEqual([
+    "Dendrogram: DistanceFunction -> ManhattanDistance is read for data; a merge tree has its heights",
+  ]);
+  expect(drawn.box).toEqual(lowered(`${given})`).box);
 });

@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { DIRECTIVE_NAMES, PLOT_WORDS } from "../src/directive-names.ts";
+import { DIRECTIVE_NAMES, DISTANCE_NAMES, PLOT_WORDS } from "../src/directive-names.ts";
 import { isSystemName } from "../src/system-names.ts";
 import { decimalLiteralToWolfram, isWolframHead, isWolframOwnName, toWolfram } from "../src/to-wolfram.ts";
 
@@ -449,6 +449,10 @@ test("a decimal stays as written at a double's digits or fewer", () => {
 test("the named colors and style words are Wolfram's own names, and each is a System symbol", () => {
   expect(DIRECTIVE_NAMES.filter((name) => !isSystemName(name))).toEqual([]);
   expect(PLOT_WORDS.filter((name) => !isSystemName(name))).toEqual([]);
+  expect(DISTANCE_NAMES.filter((name) => !isSystemName(name))).toEqual([]);
+  expect(toWolfram(["Rule", "DistanceFunction", "ManhattanDistance"])).toBe(
+    "Rule[DistanceFunction, ManhattanDistance]",
+  );
   for (const name of ["Full", "All"]) expect(isWolframOwnName(name)).toBe(true);
   for (const name of ["Red", "LightBlue", "Thick", "Dashed", "Large"]) expect(isWolframOwnName(name)).toBe(true);
   // A color of ours that Wolfram does not name stays ours.

@@ -4,10 +4,13 @@ import { isDiagramBox, renderDiagram } from "../src/diagram.ts";
 import {
   clusterTree,
   dendrogramBox,
+  type Distance,
+  DISTANCES,
   type GraphData,
   graphPlotBox,
   layeredGraphPlotBox,
   type Linkage,
+  LINKAGES,
   treePlotBox,
   type TreeNode,
 } from "../src/graph.ts";
@@ -335,8 +338,8 @@ test("a dendrogram on its side is as wide as its longest label needs", () => {
 /** A merge tree as nested labels and heights: a leaf its label, a merge `[height, ...children]`. */
 const shape = (node: TreeNode | undefined): unknown =>
   node?.children ? [node.height, ...node.children.map(shape)] : node?.label;
-const clustered = (points: number[][], linkage?: Linkage): unknown =>
-  shape(clusterTree(points, points.map(String), linkage));
+const clustered = (points: number[][], linkage?: Linkage, distance?: Distance): unknown =>
+  shape(clusterTree(points, points.map(String), linkage, distance));
 
 test("clustering merges the two clusters least far apart, at that distance", () => {
   const line = [[1], [2], [4], [8]];
@@ -373,6 +376,127 @@ test("among pairs equally far apart the first in the order given merges", () => 
   expect(clustered([[0], [0], [0]])).toEqual([0, [0, "0", "0"], "0"]);
   expect(clustered([[5]])).toEqual("5");
   expect(clusterTree([], [])).toBeUndefined();
+});
+
+test("weighted-average linkage averages the two merged clusters, whatever their sizes", () => {
+  const line = [[1], [2], [4], [8]];
+  // {1, 2} is (3 + 2) / 2 from 4, as on average; {1, 2, 4} is ((7 + 6) / 2 + 4) / 2 from 8, not 17 / 3.
+  expect(clustered(line, "WeightedAverage")).toEqual([5.25, [2.5, [1, "1", "2"], "4"], "8"]);
+  // It is average linkage until a merge of two clusters of different sizes has another cluster left to measure to.
+  for (const points of [
+    [[1], [2], [5]],
+    [[0], [1], [10], [12]],
+    [
+      [0, 0],
+      [3, 4],
+      [0, 1],
+    ],
+  ])
+    expect(clustered(points, "WeightedAverage")).toEqual(clustered(points, "Average"));
+});
+
+test("Ward linkage merges two points at their distance, and clusters by their centroids", () => {
+  const line = [[1], [2], [4], [8]];
+  // sqrt(2 |A| |B| / (|A| + |B|)) by the centroids' distance: {1, 2} at 1.5 and 4, then {1, 2, 4} at 7/3 and 8.
+  const [top, [middle, pair]] = clustered(line, "Ward") as [number, [number, unknown]];
+  expect(pair).toEqual([1, "1", "2"]);
+  expect(middle).toBeCloseTo(Math.sqrt((2 * 2 * 1) / 3) * 2.5, 12);
+  expect(top).toBeCloseTo(Math.sqrt((2 * 3 * 1) / 4) * (17 / 3), 12);
+  // Two points merge as under every linkage; two pairs 10 apart at sqrt(2 * 2 * 2 / 4) * 10.
+  expect(clustered([[0], [3]], "Ward")).toEqual(clustered([[0], [3]], "Complete"));
+  const [pairs] = clustered([[0], [1], [10], [11]], "Ward") as [number];
+  expect(pairs).toBeCloseTo(Math.SQRT2 * 10, 12);
+});
+
+/** The leaves under a node, as the points their labels name. */
+const members = (node: TreeNode): number[][] =>
+  node.children ? node.children.flatMap(members) : [node.label!.split(",").map(Number)];
+const mean = (values: number[]): number => values.reduce((sum, v) => sum + v, 0) / values.length;
+const centroid = (points: number[][]): number[] => points[0]!.map((_, k) => mean(points.map((p) => p[k]!)));
+const between = (a: number[][], b: number[][]): number[] =>
+  a.flatMap((p) => b.map((q) => DISTANCES.EuclideanDistance(p, q)));
+/** How far apart two clusters are by a linkage's definition, from their members (or, weighted, their halves). */
+const DEFINED: Record<Linkage, (a: TreeNode, b: TreeNode) => number> = {
+  Single: (a, b) => Math.min(...between(members(a), members(b))),
+  Complete: (a, b) => Math.max(...between(members(a), members(b))),
+  Average: (a, b) => mean(between(members(a), members(b))),
+  WeightedAverage: (a, b) =>
+    a.children
+      ? mean(a.children.map((half) => DEFINED.WeightedAverage(half, b)))
+      : b.children
+        ? mean(b.children.map((half) => DEFINED.WeightedAverage(a, half)))
+        : DEFINED.Single(a, b),
+  Ward: (a, b) => {
+    const [p, q] = [members(a), members(b)];
+    return (
+      Math.sqrt((2 * p.length * q.length) / (p.length + q.length)) *
+      DISTANCES.EuclideanDistance(centroid(p), centroid(q))
+    );
+  },
+};
+
+test("every merge is at the height its linkage defines, and none below the merges under it", () => {
+  const points = [
+    [0, 0],
+    [1, 0],
+    [0, 3],
+    [5, 5],
+    [6, 5],
+    [5, 7],
+    [9, 0],
+    [2, 2],
+  ];
+  for (const linkage of LINKAGES) {
+    const walk = (node: TreeNode): void => {
+      if (!node.children) return;
+      const [a, b] = node.children as [TreeNode, TreeNode];
+      expect(node.height, linkage).toBeCloseTo(DEFINED[linkage](a, b), 10);
+      for (const child of [a, b]) expect(child.height ?? 0, linkage).toBeLessThanOrEqual(node.height! + 1e-12);
+      walk(a);
+      walk(b);
+    };
+    const tree = clusterTree(points, points.map(String), linkage)!;
+    expect(members(tree)).toHaveLength(points.length);
+    walk(tree);
+  }
+});
+
+test("clustering takes points by the distance named", () => {
+  const points = [
+    [0, 0],
+    [3, 4],
+    [0, 1],
+  ];
+  expect(clustered(points, "Single", "EuclideanDistance")).toEqual(clustered(points));
+  // (3,4) from (0,1): 3 sqrt 2 as the crow flies, 18 squared, 6 along the axes, 3 on the larger axis.
+  expect(clustered(points, "Single", "SquaredEuclideanDistance")).toEqual([18, [1, "0,0", "0,1"], "3,4"]);
+  expect(clustered(points, "Single", "ManhattanDistance")).toEqual([6, [1, "0,0", "0,1"], "3,4"]);
+  expect(clustered(points, "Single", "ChessboardDistance")).toEqual([3, [1, "0,0", "0,1"], "3,4"]);
+  expect(clustered(points, "Complete", "ManhattanDistance")).toEqual([7, [1, "0,0", "0,1"], "3,4"]);
+  // By angle alone: (1,0) and (2,0) point one way, (0,3) at a right angle to both.
+  expect(
+    clustered(
+      [
+        [1, 0],
+        [0, 3],
+        [2, 0],
+      ],
+      "Single",
+      "CosineDistance",
+    ),
+  ).toEqual([1, [0, "1,0", "2,0"], "0,3"]);
+  expect(DISTANCES.CosineDistance([1, 0], [-2, 0])).toBe(2);
+  expect(DISTANCES.CosineDistance([0, 0], [1, 2])).toBe(0);
+  // The distance decides the tree too. From (0,0), (3,3) and (4,0): the last two are nearest as the crow flies
+  // (sqrt 10); the first two, in order, on the larger axis (3, as the last two); the outer two along the axes (4).
+  const corner = [
+    [0, 0],
+    [3, 3],
+    [4, 0],
+  ];
+  expect(clustered(corner)).toEqual([4, "0,0", [Math.hypot(1, 3), "3,3", "4,0"]]);
+  expect(clustered(corner, "Single", "ChessboardDistance")).toEqual([3, [3, "0,0", "3,3"], "4,0"]);
+  expect(clustered(corner, "Single", "ManhattanDistance")).toEqual([4, [4, "0,0", "4,0"], "3,3"]);
 });
 
 test("dendrogram is a pure function: same input twice -> identical box", () => {
