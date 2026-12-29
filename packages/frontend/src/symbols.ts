@@ -993,8 +993,8 @@ const STREAMLINE_OPTIONS = {
 } satisfies VisualSymbol["options"];
 
 /**
- * The 2-D field plots' options. `Contours`, `ContourShading` and `PlotPoints` are read under their
- * own names (`contours`, `contour-shading`, `plot-points`).
+ * The 2-D field plots' options. `Contours` and `PlotPoints` are read under their own names (`contours`,
+ * `plot-points`).
  */
 const FIELD_OPTIONS = { ...VECTOR_OPTIONS, FrameLabel: frameLabel, RegionFunction: regionFunction };
 
@@ -1037,8 +1037,9 @@ const contourStyleOption =
   };
 
 /**
- * `ContourPlot`'s options: the field options, a color bar for its levels, and its lines' styles (`ContourStyle`;
- * `None` draws no lines, as `ContourLines -> False` does, and `None` in a list hides the lines it falls to).
+ * `ContourPlot`'s options: the field options, a color bar for its levels, its lines' styles (`ContourStyle`;
+ * `None` draws no lines, as `ContourLines -> False` does, and `None` in a list hides the lines it falls to), and
+ * `ContourShading`, whose `False` or `None` leaves the bands between the levels unfilled.
  */
 const CONTOUR_OPTIONS = {
   ...FIELD_OPTIONS,
@@ -1050,6 +1051,14 @@ const CONTOUR_OPTIONS = {
     return word === "True" || word === "Automatic" || word?.toLowerCase() === "true"
       ? {}
       : unread("ContourLines", value, "read are True and False");
+  },
+  // The bands are filled unless this says not, so `False` and `None` say `false`.
+  ContourShading: (value: Json): Record<string, string> => {
+    const word = (symOf(value) ?? strOf(value))?.toLowerCase();
+    if (word === "false" || word === "none") return { "contour-shading": "false" };
+    return word === "true" || word === "automatic"
+      ? {}
+      : unread("ContourShading", value, "read are True, False, None and Automatic");
   },
 };
 

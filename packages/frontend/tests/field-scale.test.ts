@@ -14,7 +14,7 @@ const sampled = (settings: Record<string, string>, head: string): { xs: number[]
 const marksOf = (box: unknown): BoxNode[] => (box as BoxNode)[1] as BoxNode[];
 
 test("a contour plot's automatic levels are written out, and a window inside it draws only those it holds", () => {
-  const settings = { xrange: "-3,3", yrange: "-3,3" };
+  const settings = { xrange: "-3,3", yrange: "-3,3", "contour-shading": "false" };
   const whole = sampled(settings, "ContourPlot");
   const scaled = fieldScaleOf("ContourPlot", settings, whole.grid);
   const levels = JSON.parse(scaled["contours"]!) as number[];

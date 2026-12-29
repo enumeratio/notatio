@@ -28,8 +28,8 @@ const SURFACES = {
 };
 /** The field plots the page draws per pixel, with what its shader draws of each. */
 const FIELDS = {
-  ContourPlot: ["ContourPlot(x*y, (x, 0, 1), (y, 0, 1)", "contours"],
-  "ContourPlot, filled": ["ContourPlot(x*y, (x, 0, 1), (y, 0, 1), ContourShading -> True", "bands"],
+  ContourPlot: ["ContourPlot(x*y, (x, 0, 1), (y, 0, 1)", "bands"],
+  "ContourPlot, unfilled": ["ContourPlot(x*y, (x, 0, 1), (y, 0, 1), ContourShading -> False", "contours"],
   "ContourPlot of an equation": ["ContourPlot(x*y == 1, (x, 0, 1), (y, 0, 1)", "curves"],
   DensityPlot: ["DensityPlot(x*y, (x, 0, 1), (y, 0, 1)", "density"],
   RegionPlot: ["RegionPlot(x*y < 1, (x, 0, 1), (y, 0, 1)", "regions"],

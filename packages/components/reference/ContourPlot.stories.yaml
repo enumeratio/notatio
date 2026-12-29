@@ -1,8 +1,20 @@
 - id: saddle
   caption: A saddle
   category: Function contours
-  notes: The classic hyperbolic-paraboloid saddle -- contours open along both diagonals.
+  notes: The classic hyperbolic-paraboloid saddle -- contours open along both diagonals. The bands between the levels are filled unless `ContourShading` says not.
   expr: [ContourPlot, [Add, [Power, x, 2], [Negate, [Power, y, 2]]], [Tuple, x, -3, 3], [Tuple, y, -3, 3]]
+- id: lines-only
+  caption: Lines only
+  category: Function contours
+  notes: "`ContourShading -> False` (or `None`) leaves the bands unfilled: each level's line alone, in its level's color."
+  expr:
+    [
+      ContourPlot,
+      [Add, [Power, x, 2], [Negate, [Power, y, 2]]],
+      [Tuple, x, -3, 3],
+      [Tuple, y, -3, 3],
+      [Rule, ContourShading, False],
+    ]
 - id: trig-field
   caption: A trig field
   category: Function contours
@@ -10,7 +22,7 @@
 - id: concentric-circles
   caption: Concentric circles (radial field)
   category: Function contours
-  notes: "`Contours` as a list picks explicit contour values instead of the automatic ~8 evenly spaced ones."
+  notes: "`Contours` as a list picks explicit contour values instead of the automatic ~8 evenly spaced ones; `ContourShading -> False` leaves the circles alone, each in its level's color."
   expr:
     [
       ContourPlot,
@@ -18,6 +30,7 @@
       [Tuple, x, -3, 3],
       [Tuple, y, -3, 3],
       [Rule, Contours, [List, 1, 2, 4, 6, 8]],
+      [Rule, ContourShading, False],
     ]
 - id: level-count
   caption: A level count
@@ -36,7 +49,7 @@
 - id: filled-saddle
   caption: Filled saddle
   category: Filled bands
-  notes: "`ContourShading` shades the bands between levels with a sequential ramp, each level's line drawn thin and dark over them; `ContourStyle -> None` leaves the bands bare."
+  notes: "`ContourShading -> True` says the default outright: the bands between levels shaded with a sequential ramp, each level's line drawn thin and dark over them; `ContourStyle -> None` leaves the bands bare."
   expr:
     [
       ContourPlot,

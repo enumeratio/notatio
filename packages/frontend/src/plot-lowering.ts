@@ -759,6 +759,9 @@ function sharedStroke(strokes: readonly LineStroke[]): { width: number; opacity:
   return same ? { width: first.width, opacity: first.opacity } : undefined;
 }
 
+/** Whether a contour plot fills the bands between its levels: it does unless `ContourShading` says `false`. */
+const shaded = (settings: PlotSettings): boolean => settings["contour-shading"] !== "false";
+
 /** What a field plot's settings say about how it is drawn: the chrome, the levels, the colors. */
 export function fieldOptionsOf(head: string, settings: PlotSettings): ContourOptions & DensityOptions & RegionOptions {
   return {
@@ -774,7 +777,7 @@ export function fieldOptionsOf(head: string, settings: PlotSettings): ContourOpt
       : head === "RegionPlot"
         ? regionStyleOf(settings)
         : {
-            filled: on(settings["contour-shading"]),
+            filled: shaded(settings),
             legend: on(settings["legend"]),
             ...levelsOf(settings["contours"]),
             ...lineStylesOf(settings),
@@ -822,7 +825,7 @@ export const fieldValueKind = (head: string, settings: PlotSettings): "density" 
     : head === "DensityPlot"
       ? "density"
       : head === "ContourPlot"
-        ? on(settings["contour-shading"])
+        ? shaded(settings)
           ? "bands"
           : "contours"
         : undefined;
