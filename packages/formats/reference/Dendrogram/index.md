@@ -25,3 +25,7 @@ A leaf is labeled by its element, or by the label given it: `[1 -> "a", 2 -> "b"
 
 A tree already clustered is a nested dictionary, `{height: 2, children: [{label: "x"}, {label: "y"}]}`: a leaf has a
 `label`, a merge its `height` and `children`. It is drawn as given.
+
+A second argument names the side the root sits on, `Dendrogram(data, Left)`: `Top` unless said, with the leaves along
+the bottom, or `Bottom`, `Left` or `Right`. Heights run from the leaves toward the root, and a leaf's label is on the
+far side of it from the root.

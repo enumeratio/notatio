@@ -34,10 +34,12 @@ import {
   clusterTree,
   collectNodes,
   graphOf,
+  isOrientation,
   LINKAGES,
   type Linkage,
   namedGraph,
   namedTree,
+  ORIENTATIONS,
   treeNodeOf,
   treeOfGraph,
 } from "./graph.ts";
@@ -411,6 +413,22 @@ const graph = (head: string, layout: string): VisualSymbol => ({
 
 /** The setting that names how a `Dendrogram`'s data is clustered. */
 const LINKAGE = "linkage";
+
+/**
+ * What a `Dendrogram`'s arguments after its data say: the first is its orientation, the side its
+ * root sits on (`Top`, the default, sets nothing); one that is no side, and any after it, is said.
+ */
+function orientationOf(trailing: readonly Json[]): { settings: Record<string, string>; said: string[] } {
+  const [first, ...rest] = trailing;
+  const side = first === undefined ? "Top" : symOf(first);
+  const said = isOrientation(side)
+    ? []
+    : [
+        `${epsil(first!)} is not an orientation; give ${ORIENTATIONS.slice(0, -1).join(", ")} or ${ORIENTATIONS.at(-1)}`,
+      ];
+  if (rest.length > 0) said.push(`${rest.map((op) => epsil(op)).join(", ")}: not read`);
+  return { settings: isOrientation(side) && side !== "Top" ? { orientation: side } : {}, said };
+}
 
 /** `ClusterDissimilarityFunction -> "Single"`, `"Complete"` or `"Average"`; `Automatic` is `"Single"`. */
 const clusterDissimilarity = (value: Json): Record<string, string> => {
@@ -2378,9 +2396,15 @@ export function plotSettingsOf(expr: Json): Record<string, string> | undefined {
   const settings = { ...symbol.fixed, ...symbol.attributes(ops), ...settingsOf(lowerSettings(symbol, options)) };
   if (head === "Dendrogram") {
     const { [LINKAGE]: linkage, ...rest } = settings;
-    if (linkage === undefined) return rest;
-    const said = `Dendrogram: ClusterDissimilarityFunction -> "${linkage}" is read for data; a merge tree has its heights`;
-    return { ...rest, [OPTION_ISSUES]: [rest[OPTION_ISSUES], said].filter(Boolean).join("\n") };
+    const oriented = orientationOf(ops.slice(1));
+    const said = [
+      ...(linkage === undefined
+        ? []
+        : [`ClusterDissimilarityFunction -> "${linkage}" is read for data; a merge tree has its heights`]),
+      ...oriented.said,
+    ];
+    const issues = [rest[OPTION_ISSUES], ...said.map((s) => `Dendrogram: ${s}`)].filter(Boolean);
+    return { ...rest, ...oriented.settings, ...(issues.length > 0 && { [OPTION_ISSUES]: issues.join("\n") }) };
   }
   if (head === "ArrayPlot") return withTileIssues(settings, options);
   if (head === "TreeGraph") {
@@ -2518,13 +2542,14 @@ function clusterSettingsOf(symbol: VisualSymbol, expr: Json): Record<string, str
   const read = clusterDataOf(first);
   const problem = "problem" in read ? read.problem : undefined;
   const tree = "problem" in read ? undefined : clusterTree(read.points, read.labels, linkage as Linkage | undefined);
-  const said = problem === undefined ? [] : [problem];
-  if (ops.length > 0) said.push(`${ops.map((op) => epsil(op)).join(", ")}: not read`);
+  const oriented = orientationOf(ops);
+  const said = [...(problem === undefined ? [] : [problem]), ...oriented.said];
   const issues = [lowered[OPTION_ISSUES], ...said.map((s) => `${symbol.head}: ${s}`)].filter(Boolean);
   return {
     ...symbol.fixed,
     ...(tree && { data: JSON.stringify(tree) }),
     ...lowered,
+    ...oriented.settings,
     ...(problem !== undefined && { "graph-problem": problem }),
     ...(issues.length > 0 && { [OPTION_ISSUES]: issues.join("\n") }),
   };
