@@ -73,6 +73,106 @@ export function marginPartsOf(json: Json): MarginParts | undefined {
   return tree === undefined ? undefined : { gaps, tree };
 }
 
+/** The most smooth pieces one gap is split into: past it the gap stays whole, each piece being sampled on its own. */
+const PIECES_LIMIT = 8;
+
+/** A gap as the least and greatest of expressions with no bend of their own. */
+type Pieces = { readonly smooth: Json } | { readonly join: "Min" | "Max"; readonly parts: readonly Pieces[] };
+
+const piecesCount = (pieces: Pieces): number =>
+  "smooth" in pieces ? 1 : pieces.parts.reduce((sum, part) => sum + piecesCount(part), 0);
+
+/** The pieces of what falls as `pieces` grows: the least of parts becomes the greatest of them. */
+const falling = (pieces: Pieces): Pieces =>
+  "smooth" in pieces ? pieces : { join: pieces.join === "Min" ? "Max" : "Min", parts: pieces.parts.map(falling) };
+
+/** A number as it is written, or undefined for anything else. */
+function constantOf(json: Json): number | undefined {
+  if (typeof json === "number") return json;
+  const args = argsOf(json).map(constantOf);
+  if (args.includes(undefined)) return undefined;
+  if (headOf(json) === "Negate" && args.length === 1) return -args[0]!;
+  if (headOf(json) === "Rational" && args.length === 2) return args[0]! / args[1]!;
+  return undefined;
+}
+
+/**
+ * `head` of arguments in pieces, where it rises with each argument (or falls, for one `signs` has -1 for): the least
+ * of an argument's parts gives the least of `head` over them, so the joins move outside it one argument at a time.
+ */
+function movedOut(head: string, args: readonly Pieces[], signs: readonly (1 | -1)[]): Pieces {
+  const turned = args.map((arg, k) => (signs[k] === -1 ? falling(arg) : arg));
+  const from = (chosen: readonly Pieces[]): Pieces => {
+    const at = chosen.findIndex((arg) => "join" in arg);
+    const joined = chosen[at];
+    if (joined === undefined || !("join" in joined))
+      return { smooth: [head, ...chosen.map((arg) => (arg as { smooth: Json }).smooth)] };
+    return { join: joined.join, parts: joined.parts.map((part) => from(chosen.with(at, part))) };
+  };
+  return from(turned);
+}
+
+/**
+ * A gap split where it bends: `Abs(a)` is the greater of `a` and `-a`, `Max` and `Min` are their arguments, and a
+ * sum, a difference, a negation and a product or quotient by a number keep those apart. Anything else is one piece,
+ * bends and all (`Sin(Abs(x))`). Undefined past `PIECES_LIMIT` pieces.
+ */
+function piecesOf(of: Json): Pieces | undefined {
+  const head = headOf(of);
+  const args = argsOf(of);
+  let signs: (1 | -1)[] | undefined;
+  if (head === "Abs" && args.length === 1) signs = [1];
+  else if ((head === "Max" || head === "Min" || head === "Add") && args.length > 0) signs = args.map(() => 1);
+  else if (head === "Negate" && args.length === 1) signs = [-1];
+  else if (head === "Subtract" && args.length === 2) signs = [1, -1];
+  else if (head === "Multiply" || (head === "Divide" && args.length === 2)) {
+    // By numbers alone the direction is known: all but one factor, or the divisor.
+    const numbers = args.map(constantOf);
+    const varying = numbers.flatMap((number, k) => (number === undefined ? [k] : []));
+    const scale = numbers.reduce<number>((product, number) => product * (number ?? 1), 1);
+    if (varying.length === 1 && (head === "Multiply" || varying[0] === 0) && scale !== 0 && Number.isFinite(scale))
+      signs = args.map((_, k) => (k === varying[0] && scale < 0 ? -1 : 1));
+  }
+  if (signs === undefined) return { smooth: of };
+  const inner = args.map(piecesOf);
+  if (inner.includes(undefined)) return undefined;
+  const parts = inner as Pieces[];
+  const joins = head === "Max" || head === "Min";
+  if (!joins && parts.reduce((count, part) => count * piecesCount(part), 1) > PIECES_LIMIT) return undefined;
+  const pieces: Pieces =
+    head === "Abs"
+      ? { join: "Max", parts: [parts[0]!, movedOut("Negate", parts, [-1])] }
+      : joins
+        ? { join: head, parts }
+        : movedOut(head!, parts, signs);
+  return piecesCount(pieces) > PIECES_LIMIT ? undefined : pieces;
+}
+
+/**
+ * `parts` with each gap split into its smooth pieces, so the margin's tree knows the bends inside one comparison as
+ * it knows those between two: `1 - (Abs(x) + Abs(y))` is the least of four planes. A gap of more pieces than
+ * `PIECES_LIMIT`, or whose bends are under a head not read, stays whole.
+ */
+export function piecewisePartsOf(parts: MarginParts): MarginParts {
+  const gaps: Json[] = [];
+  const known = new Map<string, number>();
+  const gap = (of: Json): number => {
+    const key = JSON.stringify(of);
+    if (!known.has(key)) known.set(key, gaps.push(of) - 1);
+    return known.get(key)!;
+  };
+  const written = (pieces: Pieces): GapTree =>
+    "smooth" in pieces ? gap(pieces.smooth) : [pieces.join, ...pieces.parts.map(written)];
+  const split = parts.gaps.map((of) => piecesOf(of) ?? { smooth: of });
+  const treeOf = (tree: GapTree): GapTree =>
+    typeof tree === "number"
+      ? written(split[tree]!)
+      : tree[0] === "Negate"
+        ? ["Negate", treeOf(tree[1])]
+        : [tree[0], ...(tree.slice(1) as GapTree[]).map(treeOf)];
+  return { gaps, tree: treeOf(parts.tree) };
+}
+
 /**
  * The margin of a predicate: a real expression that is positive exactly where the predicate holds.
  * A comparison is the gap between its sides (a chain `a < b < c` the least of its gaps), `And` the
@@ -88,25 +188,74 @@ export function marginOf(json: Json): Json {
 }
 
 /**
- * A margin tree's value where its gaps have the values `at` gives, and the gap that sets it: `sign` is -1 where the
- * margin falls as that gap grows.
+ * A margin tree read where its gaps have given values: `read` leaves the margin in `value` and the gap that sets it
+ * in `gap`, with `sign` -1 where the margin falls as that gap grows. Of parts that tie the first sets it, and a
+ * part that is not a number is the margin of what joins it.
  */
-export function marginAt(
-  tree: GapTree,
-  at: (gap: number) => number,
-): { readonly value: number; readonly gap: number; readonly sign: 1 | -1 } {
-  if (typeof tree === "number") return { value: at(tree), gap: tree, sign: 1 };
-  if (tree[0] === "Negate") {
-    const inner = marginAt(tree[1], at);
-    return { value: -inner.value, gap: inner.gap, sign: inner.sign === 1 ? -1 : 1 };
-  }
-  const parts = (tree.slice(1) as GapTree[]).map((part) => marginAt(part, at));
-  // A part that is not a number has no margin, and neither has what joins it.
-  const none = parts.find((part) => Number.isNaN(part.value));
-  if (none !== undefined) return none;
-  return parts.reduce((best, part) =>
-    (tree[0] === "Min" ? part.value < best.value : part.value > best.value) ? part : best,
-  );
+export interface MarginReader {
+  value: number;
+  gap: number;
+  sign: 1 | -1;
+  /** Reads the margin where the gaps have `values`, each at its place. */
+  read(values: ArrayLike<number>): void;
+}
+
+/** A reader of `tree`, which makes nothing as it reads: a mesher reads a tree at every step along every edge. */
+export function marginReader(tree: GapTree): MarginReader {
+  // The tree parts first: a gap's place, -1 to negate the part before, or a join as -2 (least) or -3 (greatest)
+  // less four times the count of parts it joins.
+  const steps: number[] = [];
+  let depth = 0;
+  const write = (of: GapTree, level: number): void => {
+    depth = Math.max(depth, level + 1);
+    if (typeof of === "number") return void steps.push(of);
+    const parts = of.slice(1) as GapTree[];
+    parts.forEach((part, k) => write(part, level + k));
+    steps.push(of[0] === "Negate" ? -1 : (of[0] === "Min" ? -2 : -3) - 4 * parts.length);
+  };
+  write(tree, 0);
+  const [value, gap, sign] = [new Float64Array(depth), new Int32Array(depth), new Int8Array(depth)];
+  const reader: MarginReader = {
+    value: Number.NaN,
+    gap: 0,
+    sign: 1,
+    read(values) {
+      let top = 0;
+      for (let at = 0; at < steps.length; at++) {
+        const step = steps[at]!;
+        if (step >= 0) {
+          value[top] = values[step]!;
+          gap[top] = step;
+          sign[top++] = 1;
+        } else if (step === -1) {
+          value[top - 1] = -value[top - 1]!;
+          sign[top - 1] = -sign[top - 1]!;
+        } else {
+          const count = -step >> 2;
+          const least = (-step & 3) === 2;
+          const first = top - count;
+          let best = first;
+          for (let part = first; part < top; part++) {
+            const here = value[part]!;
+            // A part that is not a number has no margin, and neither has what joins it.
+            if (Number.isNaN(here)) {
+              best = part;
+              break;
+            }
+            if (least ? here < value[best]! : here > value[best]!) best = part;
+          }
+          value[first] = value[best]!;
+          gap[first] = gap[best]!;
+          sign[first] = sign[best]!;
+          top = first + 1;
+        }
+      }
+      reader.value = value[0]!;
+      reader.gap = gap[0]!;
+      reader.sign = sign[0] === 1 ? 1 : -1;
+    },
+  };
+  return reader;
 }
 
 /**

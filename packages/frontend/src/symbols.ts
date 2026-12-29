@@ -74,6 +74,7 @@ import {
   levelOf,
   marginOf,
   marginPartsOf,
+  piecewisePartsOf,
   regionMarginOf,
   solidOf,
 } from "./field-margin.ts";
@@ -2238,10 +2239,11 @@ const CONTOUR_3D_OPTIONS = {
 
 /**
  * `RegionPlot3D(pred, (x, a, b), (y, c, d), (z, e, g))`: `value` is the predicate's margin, positive inside the
- * region (`field-margin.ts`), and `region` the predicate as written. Where the margin is joined from several
- * comparisons, `gaps` is the list of their gaps and `joined` the tree of `Min`, `Max` and `Negate` over their places
- * in it, so the mesher knows where the margin creases. A predicate that holds on no volume (an
- * equation, or one joined by `And`) or that has no margin leaves `no-region`, the sentence that says so.
+ * region (`field-margin.ts`), and `region` the predicate as written. Where the margin bends, joined from several
+ * comparisons or from the pieces of one (`Abs`, `Max`, `Min`), `gaps` is the list of its smooth gaps and `joined`
+ * the tree of `Min`, `Max` and `Negate` over their places in it, so the mesher knows where the margin creases. A
+ * predicate that holds on no volume (an equation, or one joined by `And`) or that has no margin leaves `no-region`,
+ * the sentence that says so.
  */
 const region3Attributes = (ops: readonly Json[]): Record<string, string> => {
   const out: Record<string, string> = {};
@@ -2256,7 +2258,8 @@ const region3Attributes = (ops: readonly Json[]): Record<string, string> => {
     else if (margin === undefined)
       out["no-region"] = `no region is read from ${epsil(predicate)}: read are comparisons joined by And, Or and Not`;
     out["value"] = epsil(margin ?? -1);
-    const parts = marginPartsOf(solid);
+    const joined = marginPartsOf(solid);
+    const parts = joined === undefined ? undefined : piecewisePartsOf(joined);
     if (parts !== undefined && parts.gaps.length > 1) {
       out["gaps"] = epsil(["List", ...parts.gaps] as Json);
       out["joined"] = JSON.stringify(parts.tree);
