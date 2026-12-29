@@ -31,4 +31,5 @@ vertex-size-rules	GraphPlot[List[Rule[1, 2], Rule[2, 3], Rule[3, 1]], Rule[Verte
 edge-labels-name	GraphPlot[List[Rule[1, 2], Rule[2, 3], Rule[3, 1]], Rule[EdgeLabels, "Name"]]
 edge-labels-index	GraphPlot[List[Rule[1, 2], Rule[2, 3], Rule[3, 1]], Rule[EdgeLabels, "Index"]]
 edge-labels-weight	GraphPlot[Graph[List[UndirectedEdge[1, 2], UndirectedEdge[2, 3], UndirectedEdge[3, 1]], Rule[EdgeWeight, List[5, 7, 2]]], Rule[EdgeLabels, "EdgeWeight"]]
+edge-weight-rules	GraphPlot[List[Rule[1, 2], Rule[2, 3], Rule[3, 1]], Rule[EdgeWeight, List[Rule[UndirectedEdge[1, 2], 5], Rule[UndirectedEdge[2, 3], 7]]], Rule[EdgeLabels, "EdgeWeight"]]
 edge-labels-rules	GraphPlot[List[Rule[1, 2], Rule[2, 3], Rule[3, 1]], Rule[EdgeLabels, List[Rule[UndirectedEdge[1, 2], "a"], Rule[UndirectedEdge[2, 3], "b"]]]]

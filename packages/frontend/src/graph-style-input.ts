@@ -13,6 +13,7 @@ import {
   EDGE_WEIGHT,
   GRAPH_STYLE_MEMBERS,
   type EdgeKey,
+  type EdgeWeights,
   type GraphStyleOption,
   type GraphStyling,
   type Keyed,
@@ -141,12 +142,22 @@ export function readEdgeLabels(value: Json): Reading<Keyed<EdgeKey, string>> {
   return keyed(value, edgeKeyOf, (label) => ({ read: labelOf(label), notes: [] }), EDGE_KEY_FORMS);
 }
 
-/** `Graph`'s `EdgeWeight`: a weight for each of its `edges`, in their order, each as it is written. */
-export function readEdgeWeights(value: Json, edges: number): Reading<string[]> {
+/**
+ * `EdgeWeight`, the plot's or `Graph`'s: a weight for each of the graph's `edges`, in their order,
+ * or `edge -> weight` rules for some, each weight as it is written. `Automatic` and `None` set none.
+ */
+export function readEdgeWeights(value: Json, edges: number): Reading<EdgeWeights> {
+  if (isWord(value, "Automatic") || isWord(value, "None")) return { notes: [] };
+  const rules = rulesOf(value);
+  if (rules !== undefined) {
+    const { read, notes } = keyed(value, edgeKeyOf, (weight) => ({ read: labelOf(weight), notes: [] }), EDGE_KEY_FORMS);
+    return { ...(read !== undefined && { read: { rules: read.rules } }), notes };
+  }
   const weights = headOf(value) === "List" ? opsOf(value) : undefined;
+  if (weights?.some(isRule)) return { notes: ["a list is weights or edge -> weight rules, not both"] };
   return weights?.length === edges
-    ? { read: weights.map(labelOf), notes: [] }
-    : { notes: [`read is a list of ${edges} weights, one for each edge in their order`] };
+    ? { read: { each: weights.map(labelOf) }, notes: [] }
+    : { notes: [`read is a list of ${edges} weights, one for each edge in their order, or edge -> weight rules`] };
 }
 
 const READERS = {

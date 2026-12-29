@@ -8,6 +8,7 @@ names:
 options:
   - EdgeLabels
   - EdgeStyle
+  - EdgeWeight
   - GraphLayout
   - PlotLabel
   - VertexLabels
@@ -39,6 +40,7 @@ center; `GraphLayout -> ["LayeredEmbedding", "RootVertex" -> v]` hangs them from
 (`a -> b`, `DirectedEdge(a, b)`) is an arrow the way it is written, whichever end is higher; an `UndirectedEdge` is a
 line. Edges that make no tree are said in place of the figure, and so is a root that is no vertex.
 
-`EdgeStyle`, `VertexStyle`, `VertexSize` and `EdgeLabels` are read as `GraphPlot` reads them; a vertex is named by its
-label, and an edge by its ends, parent first unless its arrow is written the other way. So are `VertexLabels` (the
+`EdgeStyle`, `VertexStyle`, `VertexSize`, `EdgeLabels` and `EdgeWeight` are read as `GraphPlot` reads them; a vertex is
+named by its label, and an edge by its ends, parent first unless its arrow is written the other way. A dictionary's
+edges go in the order its children are written, each child's before the next child. So are `VertexLabels` (the
 names show unless it is `None`), the `Style` and `Labeled` wrapped round an edge, and a `Graph`'s own options.

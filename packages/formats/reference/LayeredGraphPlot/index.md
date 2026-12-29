@@ -9,6 +9,7 @@ options:
   - Caption
   - EdgeLabels
   - EdgeStyle
+  - EdgeWeight
   - PlotLabel
   - VertexLabels
   - VertexSize
@@ -30,4 +31,4 @@ signatures:
     type: (any*) -> any
 ---
 
-`EdgeStyle`, `VertexStyle`, `VertexSize` and `EdgeLabels` are read as `GraphPlot` reads them.
+`EdgeStyle`, `VertexStyle`, `VertexSize`, `EdgeLabels` and `EdgeWeight` are read as `GraphPlot` reads them.
