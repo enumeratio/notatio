@@ -257,14 +257,14 @@ function edgeLabelOf(
   b: string,
   directed: boolean,
   index: number,
-  weights?: readonly string[],
+  weights?: readonly (string | null)[],
 ): string | undefined {
   for (let source = labels; source !== undefined; source = source.under) {
     const ruled = edgeSetting({ rules: source.rules }, a, b, directed);
     if (ruled !== undefined) return ruled;
     if (source.all === EDGE_NAME) return `${a} ${directed ? "→" : "—"} ${b}`;
     if (source.all === EDGE_INDEX) return String(index);
-    if (source.all === EDGE_WEIGHT) return weights?.[index - 1];
+    if (source.all === EDGE_WEIGHT) return weights?.[index - 1] ?? undefined;
     if (source.all !== undefined) return source.all;
   }
   return undefined;

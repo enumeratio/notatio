@@ -11,6 +11,7 @@ options:
   - DirectedEdges
   - EdgeLabels
   - EdgeStyle
+  - EdgeWeight
   - GraphLayout
   - PlotLabel
   - VertexLabels
@@ -67,14 +68,14 @@ directed one the way it points. `VertexSize -> s` makes each disk `s` of the lea
 across, so at 1 the nearest two touch; `[v -> s]` sizes some, and `Tiny`, `Small`, `Medium` and `Large` are 0.1, 0.2,
 0.4 and 0.7 (ours: Wolfram gives the words no numbers). `EdgeLabels -> "Name"` writes each edge's name beside its
 middle, `"Index"` its place in the list of edges, from 1, and `[edge -> label]` labels some. `"EdgeWeight"` writes
-each edge's weight, of a `Graph`'s `EdgeWeight -> [w1, w2, …]`, which gives one for each edge in their order; a graph
-with no weights has no such labels, and that is said. A rule that names no vertex or edge, and any value not read, is
-said.
+each edge's weight, of `EdgeWeight`: `[w1, w2, …]` gives one for each edge in their order, and `[edge -> w]` weighs
+the edges it names, the others having no such label. A graph with no weights has none, and that is said. A rule that
+names no vertex or edge, and any value not read, is said.
 
 An edge of the list may be wrapped: `Style(edge, style…)` is that edge's style and `Labeled(edge, label)` its label,
 and `Style(vertex, style…)` styles a vertex of `Graph`'s list. A `Graph` may give `EdgeStyle`, `VertexStyle`,
-`VertexSize`, `EdgeLabels` and `VertexLabels` itself, and `EdgeWeight` for the labels. These sources merge, the more specific over the less:
+`VertexSize`, `EdgeLabels`, `VertexLabels` and `EdgeWeight` itself. These sources merge, the more specific over the less:
 a wrapper, then a rule of the plot's option, then the plot's one for all, then the `Graph`'s rule and its one for all.
 A style merges by attribute (color, thickness, dashing, opacity, `EdgeForm`, `FaceForm`), so a red wrapper under
-`EdgeStyle -> Thick` draws red and thick; a size or a label is the most specific source's. An option the plot gives as
+`EdgeStyle -> Thick` draws red and thick; a size, a label or a weight is the most specific source's. An option the plot gives as
 `Automatic` or `None` stands in place of the `Graph`'s.

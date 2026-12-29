@@ -24,18 +24,23 @@ export interface GraphStyling {
   readonly vertexSize?: Keyed<string, number>;
   /** An edge's label; `all` is `"Name"`, `"Index"` or `"EdgeWeight"`, each edge labelled with its own. */
   readonly edgeLabels?: Keyed<EdgeKey, string>;
-  /** Each edge's weight as written, in the order of the edges: what `"EdgeWeight"` labels with. */
-  readonly edgeWeights?: readonly string[];
+  /** Each edge's weight as written, in the order of the edges, null where it has none: what `"EdgeWeight"` labels with. */
+  readonly edgeWeights?: readonly (string | null)[];
 }
+
+/** `EdgeWeight` as it reads: a weight for each edge, in their order, or `edge -> weight` rules for some. */
+export type EdgeWeights =
+  | { readonly each: readonly string[] }
+  | { readonly rules: readonly (readonly [EdgeKey, string])[] };
 
 /** The label `EdgeLabels -> "Name"` gives every edge. */
 export const EDGE_NAME = "Name";
 /** The label `EdgeLabels -> "Index"` gives every edge: its place in the list of edges, from 1. */
 export const EDGE_INDEX = "Index";
-/** The label `EdgeLabels -> "EdgeWeight"` gives every edge: its weight, of the `Graph`'s `EdgeWeight`. */
+/** The label `EdgeLabels -> "EdgeWeight"` gives every edge: its weight, of the plot's `EdgeWeight` or the `Graph`'s. */
 export const EDGE_WEIGHT = "EdgeWeight";
 
-/** The setting that carries a `Graph`'s `EdgeWeight`: a JSON list, each edge's weight as written. */
+/** The setting that carries the edges' weights: a JSON list, each edge's weight as written, null where it has none. */
 export const EDGE_WEIGHTS = "edge-weights";
 
 /** The settings that carry the four options, each what its option reads as, in JSON. */
@@ -124,10 +129,12 @@ export function graphStylingOf(settings: Readonly<Record<string, string | undefi
   };
 }
 
-function weightsOf(text: string | undefined): string[] | undefined {
+function weightsOf(text: string | undefined): (string | null)[] | undefined {
   try {
     const value: unknown = text?.trim() ? JSON.parse(text) : undefined;
-    return Array.isArray(value) && value.every((weight) => typeof weight === "string") ? value : undefined;
+    return Array.isArray(value) && value.every((weight) => typeof weight === "string" || weight === null)
+      ? value
+      : undefined;
   } catch {
     return undefined;
   }
@@ -146,6 +153,21 @@ export function labelsByWeight(labels: Keyed<EdgeKey, string> | undefined): bool
 /** Whether a rule's edge is the edge `a`, `b`: its ends in that order, or either way round where the edge is undirected. */
 const namesEdge = (key: EdgeKey, a: string, b: string, directed: boolean): boolean =>
   (key[0] === a && key[1] === b) || (!directed && key[0] === b && key[1] === a);
+
+/**
+ * Each of `edges`' weight, from the first of `sources`, the most specific first, that gives it one:
+ * its place's in a list, or that of the first rule that names it. null for an edge with none.
+ */
+export function edgeWeightsOf(sources: readonly EdgeWeights[], edges: Named["edges"]): (string | null)[] {
+  return edges.map(([a, b, directed], i) => {
+    for (const source of sources) {
+      const weight =
+        "each" in source ? source.each[i] : source.rules.find(([key]) => namesEdge(key, a, b, directed))?.[1];
+      if (weight !== undefined) return weight;
+    }
+    return null;
+  });
+}
 
 /** What each source sets for the vertex or edge `names` picks out, the most specific first. */
 function settingsOf<K, V>(keyed: Keyed<K, V> | undefined, names: (key: K) => boolean): V[] {
@@ -202,20 +224,22 @@ function rulesOf<K, V>(keyed: Keyed<K, V> | undefined): (readonly [K, V])[] {
 /**
  * `labels` with `"Index"` and `"EdgeWeight"` spelled out as a rule for each of `edges`, its place
  * in that list from 1 or its weight there: for a drawer that does not hold the edges in the order
- * they are written (a tree's). With no `weights`, `"EdgeWeight"` stays, and labels nothing.
+ * they are written (a tree's). With no `weights`, or an edge with none, `"EdgeWeight"` stays, and
+ * labels nothing there.
  */
 export function orderSpelled(
   labels: Keyed<EdgeKey, string> | undefined,
   edges: readonly EdgeKey[],
-  weights?: readonly string[],
+  weights?: readonly (string | null)[],
 ): Keyed<EdgeKey, string> | undefined {
   if (labels === undefined) return undefined;
   const { all, rules, under } = labels;
   const below = orderSpelled(under, edges, weights);
   const each = all === EDGE_INDEX ? edges.map((_, i) => String(i + 1)) : all === EDGE_WEIGHT ? weights : undefined;
+  const spelled = (each ?? []).flatMap((one, i): [EdgeKey, string][] => (one == null ? [] : [[edges[i]!, one]]));
   return {
-    ...(all !== undefined && each === undefined && { all }),
-    rules: each === undefined ? rules : [...rules, ...edges.map((edge, i): [EdgeKey, string] => [edge, each[i]!])],
+    ...(all !== undefined && spelled.length < edges.length && { all }),
+    rules: [...rules, ...spelled],
     ...(below && { under: below }),
   };
 }
@@ -226,12 +250,20 @@ export interface Named {
   readonly edges: readonly (readonly [string, string, boolean])[];
 }
 
+/** The `option`'s rules that name no edge of the graph, a sentence each. */
+export const unmatchedEdges = (
+  option: string,
+  rules: readonly (readonly [EdgeKey, unknown])[],
+  graph: Named,
+): string[] =>
+  rules
+    .filter(([key]) => !graph.edges.some(([a, b, directed]) => namesEdge(key, a, b, directed)))
+    .map(([key]) => `${option}: ${key[0]} -> ${key[1]} is not an edge`);
+
 /** The rules that name no vertex or edge of the graph, a sentence each. */
 export function unmatchedRules(styling: GraphStyling, graph: Named): string[] {
   const edges = (option: string, keyed: Keyed<EdgeKey, unknown> | undefined): string[] =>
-    rulesOf(keyed)
-      .filter(([key]) => !graph.edges.some(([a, b, directed]) => namesEdge(key, a, b, directed)))
-      .map(([key]) => `${option}: ${key[0]} -> ${key[1]} is not an edge`);
+    unmatchedEdges(option, rulesOf(keyed), graph);
   const vertices = (option: string, keyed: Keyed<string, unknown> | undefined): string[] =>
     rulesOf(keyed)
       .filter(([key]) => !graph.vertices.includes(key))
