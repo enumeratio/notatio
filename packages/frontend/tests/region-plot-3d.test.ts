@@ -189,8 +189,9 @@ test("And, Or and Not join regions, and a chain is the least of its gaps", () =>
 test("conditions that meet keep their edge: a cube's faces, edges and corners, and a cylinder's rim", () => {
   const call = `RegionPlot3D(Abs(x) <= 1 && Abs(y) <= 1 && Abs(z) <= 1, ${BOX})`;
   const settings = settingsOf(call);
-  expect(settings["gaps"]).toBe("[1 - abs(x), 1 - abs(y), 1 - abs(z)]");
-  expect(settings["joined"]).toBe('["Min",["Min",0,1],2]');
+  // Each `Abs` is two planes of its own.
+  expect(settings["gaps"]).toBe("[1 - x, 1 - -x, 1 - y, 1 - -y, 1 - z, 1 - -z]");
+  expect(settings["joined"]).toBe('["Min",["Min",["Min",0,1],["Min",2,3]],["Min",4,5]]');
   const cube = surfaceOf(boxOf(call));
   expect(closedEuler(cube)).toBe(2);
   expect(volume(cube)).toBeCloseTo(8, 9);
@@ -220,6 +221,59 @@ test("conditions that meet keep their edge: a cube's faces, edges and corners, a
   expect(closedEuler(pole)).toBe(2);
   expect(volume(pole)).toBeGreaterThan(0.8);
   expect(volume(pole)).toBeLessThan(1);
+});
+
+test("a comparison that bends keeps its edges: Abs, Max and Min are sampled piece by piece", () => {
+  // The cube again, as one comparison: the same six planes, so the same surface.
+  const cube = surfaceOf(boxOf(`RegionPlot3D(Abs(x) <= 1 && Abs(y) <= 1 && Abs(z) <= 1, ${BOX})`));
+  const byMax = `RegionPlot3D(Max(Abs(x), Abs(y), Abs(z)) <= 1, ${BOX})`;
+  expect(settingsOf(byMax)["gaps"]).toBe("[1 - x, 1 - -x, 1 - y, 1 - -y, 1 - z, 1 - -z]");
+  expect(surfaceOf(boxOf(byMax)).vertices).toEqual(cube.vertices);
+
+  // A square prism on its corner, through the walls: flat faces and four edges, each exact.
+  const prism = surfaceOf(boxOf(`RegionPlot3D(Abs(x) < 1 - Abs(y), ${BOX})`));
+  expect(closedEuler(prism)).toBe(2);
+  expect(volume(prism)).toBeCloseTo(2 * 2.6, 9);
+  for (const p of prism.vertices)
+    expect(Math.abs(p[2]!) === 1.3 || Math.abs(1 - Math.abs(p[0]!) - Math.abs(p[1]!)) < 1e-12).toBe(true);
+  for (const [x, y] of [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ] as const)
+    for (const z of [-1.3, 1.3])
+      expect(prism.vertices.some((p) => Math.hypot(p[0]! - x, p[1]! - y, p[2]! - z) < 1e-12)).toBe(true);
+  for (const n of prism.normals)
+    expect(Math.abs(n[2]!) === 1 || (n[2] === 0 && Math.abs(Math.abs(n[0]!) - Math.abs(n[1]!)) < 1e-12)).toBe(true);
+
+  // An octahedron's edges are askew to the grid. Meshed as one function it has no vertex within 0.08 of an edge
+  // and 0.96 of its volume; in pieces it has vertices on every edge, and what is still cut off is within a cell.
+  const call = `RegionPlot3D(Abs(x) + Abs(y) + Abs(z) <= 1, ${BOX})`;
+  expect(settingsOf(call)["joined"]).toBe('["Min",["Min",["Min",0,1],["Min",2,3]],["Min",["Min",4,5],["Min",6,7]]]');
+  const octahedron = surfaceOf(boxOf(call));
+  expect(closedEuler(octahedron)).toBe(2);
+  const off = (p: readonly number[]): number => 1 - Math.abs(p[0]!) - Math.abs(p[1]!) - Math.abs(p[2]!);
+  const cell = 2.6 / (CONTOUR_3D_POINTS - 1);
+  for (const p of octahedron.vertices) {
+    expect(off(p)).toBeGreaterThan(-1e-12);
+    expect(off(p)).toBeLessThan(cell);
+  }
+  expect(octahedron.vertices.filter((p) => off(p) < 1e-12).length / octahedron.vertices.length).toBeGreaterThan(0.8);
+  // An edge is where one coordinate is 0 and the others' sizes sum to 1: twelve of them, by the coordinate and signs.
+  const edges = new Set<string>();
+  for (const p of octahedron.vertices) {
+    const flat = p.findIndex((c) => Math.abs(c) < 1e-12);
+    if (flat !== -1 && off(p) < 1e-12 && p.every((c, axis) => axis === flat || Math.abs(c) > 0.2))
+      edges.add([flat, ...p.map((c, axis) => (axis === flat ? 0 : Math.sign(c)))].join());
+  }
+  expect(edges.size).toBe(12);
+  expect(volume(octahedron) / (4 / 3)).toBeGreaterThan(0.985);
+  expect(volume(octahedron) / (4 / 3)).toBeLessThanOrEqual(1);
+
+  // A bend that is not read, or too many pieces, is meshed as one function.
+  expect(settingsOf(`RegionPlot3D(Sin(Abs(x)) < z, ${BOX})`)["gaps"]).toBeUndefined();
+  expect(settingsOf(`RegionPlot3D(Abs(x) + Abs(y) + Abs(z) + Abs(x + y + z) < 1, ${BOX})`)["gaps"]).toBeUndefined();
 });
 
 test("the variables are the iterators', whatever their names", () => {
@@ -377,6 +431,7 @@ const EULER: Readonly<Record<string, number>> = {
   slab: 2,
   cylinder: 2,
   "bitten-cube": 2,
+  octahedron: 2,
   // The walls and the hole.
   "box-less-ball": 4,
   "plot-style": 2,
@@ -399,12 +454,14 @@ const WALLED: ReadonlySet<string> = new Set([
  * How far the margin may be from 0 at a vertex inside the box. A ball's margin is off its chord along a cell's edge
  * by a quarter of the edge squared: under 0.01 for these, whose edges are 0.18 at most. A vertex on a crease is
  * where the tangent planes of its conditions meet, which is off a ball by the square of its distance to where a
- * plane touches: that is within a cell, 0.15 at most here, so 0.03 covers a crease on a ball.
+ * plane touches: that is within a cell, 0.15 at most here, so 0.03 covers a crease on a ball. The octahedron's edges
+ * are askew to the grid, and where one reaches into a cell past none of its nodes its vertex is held to the cell
+ * before: inside the solid by a cell's edge at most, 0.137 there, and 0.111 as its grid falls.
  */
 const SMOOTH = 0.01;
-const CREASED: Readonly<Record<string, number>> = { "half-space-cut": 0.03, "plot-style": 0.03 };
+const CREASED: Readonly<Record<string, number>> = { "half-space-cut": 0.03, "plot-style": 0.03, octahedron: 0.12 };
 
-test("the record has a ball, a box less a ball, a union, a half-space cut, a slab and two with edges", () => {
+test("the record has a ball, a box less a ball, a union, a half-space cut, a slab and three with edges", () => {
   expect(examples.map((example) => example.id).toSorted()).toEqual(Object.keys(EULER).toSorted());
 });
 

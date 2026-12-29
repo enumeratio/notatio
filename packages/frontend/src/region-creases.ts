@@ -9,7 +9,7 @@
 // with the gaps in place of a test on the normals). The triangles are those of the plain mesh with edges turned and
 // loops fanned, so the surface is closed as that one is.
 
-import { type GapTree, marginAt } from "./field-margin.ts";
+import { type GapTree, marginReader } from "./field-margin.ts";
 import { ambiguousFaces, CELL_EDGES, CELL_FACES, cellCut, type Isosurface, type ScalarGrid } from "./isosurface.ts";
 import type { Vertex3 } from "./mesh.ts";
 
@@ -114,7 +114,13 @@ function planesMeet(points: readonly Vertex3[], normals: readonly Vertex3[], mid
 export function joinedMargin(gaps: readonly ScalarGrid[], tree: GapTree): ScalarGrid {
   const { xs, ys, zs } = gaps[0]!;
   const values = new Float64Array(xs.length * ys.length * zs.length);
-  for (let n = 0; n < values.length; n++) values[n] = marginAt(tree, (gap) => gaps[gap]!.values[n]!).value;
+  const margin = marginReader(tree);
+  const here = new Float64Array(gaps.length);
+  for (let n = 0; n < values.length; n++) {
+    for (let gap = 0; gap < here.length; gap++) here[gap] = gaps[gap]!.values[n]!;
+    margin.read(here);
+    values[n] = margin.value;
+  }
   return { xs, ys, zs, values };
 }
 
@@ -123,8 +129,10 @@ export function joinedMargin(gaps: readonly ScalarGrid[], tree: GapTree): Scalar
  * as `regionSurface`'s is, with the region's edges and corners where its conditions meet: a point of the surface on
  * an edge of the grid is where the gaps, each linear along the edge, put the margin's zero, so it is on a flat face
  * exactly and on a curved one as nearly as marching cubes is. Every face has vertices of its own with its gap's
- * gradient (a wall's with the wall's normal), so an edge between two faces is a crease. An edge within one gap
- * (`Abs(x) + Abs(y) <= 1`) is not known here and stays cut off.
+ * gradient (a wall's with the wall's normal), so an edge between two faces is a crease. An edge within one gap is
+ * not known here and stays cut off: a caller splits a gap that bends into its pieces first (`piecewisePartsOf`). A
+ * crease's point is held to its cell, so an edge that reaches into a cell past none of its nodes, which no loop of
+ * that cell cuts, is cut off at the cell's wall: an edge askew to the grid, or a corner narrower than a cell.
  *
  * The gaps share one grid and are finite at every node: a caller with a value that is not meshes `joinedMargin`
  * with `regionSurface`.
@@ -196,6 +204,12 @@ export function creasedRegionSurface(gaps: readonly ScalarGrid[], tree: GapTree)
   };
 
   const onEdge = new Int32Array(3 * px * py * pz).fill(-1);
+  const bound = marginReader(tree);
+  const [inner, outer, between] = [0, 1, 2].map(() => new Float64Array(gaps.length)) as [
+    Float64Array,
+    Float64Array,
+    Float64Array,
+  ];
   /** The surface's point on the edge from padded node `from` along `axis`, whose ends the surface parts. */
   const crossing = (from: number, axis: number): number => {
     const known = onEdge[3 * from + axis]!;
@@ -208,16 +222,22 @@ export function creasedRegionSurface(gaps: readonly ScalarGrid[], tree: GapTree)
       return (onEdge[3 * from + axis] = add(point(a === -1 ? to : from), face, wallNormal(face)));
     }
     const [within, beyond] = margin[a]! > 0 ? [a, b] : [b, a];
-    const along = (t: number) =>
-      marginAt(tree, (gap) => {
-        const values = gaps[gap]!.values;
-        return values[within]! + (values[beyond]! - values[within]!) * t;
-      });
+    for (let gap = 0; gap < gaps.length; gap++) {
+      const values = gaps[gap]!.values;
+      inner[gap] = values[within]!;
+      outer[gap] = values[beyond]!;
+    }
+    /** Reads the margin `t` of the way out along the edge, each gap linear on it. */
+    const along = (t: number): void => {
+      for (let gap = 0; gap < between.length; gap++) between[gap] = inner[gap]! + (outer[gap]! - inner[gap]!) * t;
+      bound.read(between);
+    };
     let [lo, hi] = [0, 1];
     for (let k = 0; k < HALVINGS; k++) {
       const mid = (lo + hi) / 2;
       if (mid === lo || mid === hi) break;
-      if (along(mid).value > 0) lo = mid;
+      along(mid);
+      if (bound.value > 0) lo = mid;
       else hi = mid;
     }
     const [p, q] = within === a ? [point(from), point(to)] : [point(to), point(from)];
@@ -226,7 +246,7 @@ export function creasedRegionSurface(gaps: readonly ScalarGrid[], tree: GapTree)
       u[1] + (v[1] - u[1]) * hi,
       u[2] + (v[2] - u[2]) * hi,
     ];
-    const bound = along(hi);
+    along(hi);
     const slope = mix(gradient(bound.gap, within), gradient(bound.gap, beyond));
     // The region is where the margin is positive: out of it is down the gap that bounds it, or up one negated.
     const out = unit([-bound.sign * slope[0], -bound.sign * slope[1], -bound.sign * slope[2]]);

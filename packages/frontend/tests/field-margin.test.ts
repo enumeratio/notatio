@@ -1,7 +1,16 @@
 // A predicate's margin is positive exactly where the predicate holds (the wiki's Speculative-Plotting, §3.1).
 
 import { expect, test } from "vite-plus/test";
-import { fieldSourcesOf, levelOf, marginOf, regionMarginOf } from "../src/field-margin.ts";
+import {
+  fieldSourcesOf,
+  type GapTree,
+  levelOf,
+  marginOf,
+  marginPartsOf,
+  marginReader,
+  piecewisePartsOf,
+  regionMarginOf,
+} from "../src/field-margin.ts";
 import { optionIssuesOf, plotOfText } from "../src/symbols.ts";
 
 const r2 = ["Add", ["Power", "x", 2], ["Power", "y", 2]];
@@ -144,4 +153,129 @@ test("a field plot lowers a Function region, and reports one with its parameters
   const { settings, issues } = lower("Function((a, b), b > 0)");
   expect(settings["declined"]).toBe("RegionFunction");
   expect(issues).toEqual([expect.stringContaining("its parameters after its body")]);
+});
+
+/** A real expression's value where its names have the values `at` gives. */
+function valueOf(json: unknown, at: Readonly<Record<string, number>>): number {
+  if (typeof json === "number") return json;
+  if (typeof json === "string") return at[json]!;
+  const [head, ...rest] = json as [string, ...unknown[]];
+  const args = rest.map((arg) => valueOf(arg, at));
+  const heads: Record<string, () => number> = {
+    Add: () => args.reduce((sum, arg) => sum + arg, 0),
+    Subtract: () => args[0]! - args[1]!,
+    Negate: () => -args[0]!,
+    Multiply: () => args.reduce((product, arg) => product * arg, 1),
+    Divide: () => args[0]! / args[1]!,
+    Rational: () => args[0]! / args[1]!,
+    Power: () => args[0]! ** args[1]!,
+    Abs: () => Math.abs(args[0]!),
+    Sin: () => Math.sin(args[0]!),
+    Max: () => Math.max(...args),
+    Min: () => Math.min(...args),
+  };
+  return heads[head]!();
+}
+
+const abs = (of: unknown) => ["Abs", of];
+const leaves = (tree: GapTree): number =>
+  typeof tree === "number" ? 1 : tree.slice(1).reduce<number>((sum, part) => sum + leaves(part as GapTree), 0);
+const BENT = /"(Abs|Max|Min)"/;
+
+test.each([
+  ["an octahedron", ["LessEqual", ["Add", abs("x"), abs("y"), abs("z")], 1], 8],
+  ["a cube by Max", ["Less", ["Max", abs("x"), abs("y"), abs("z")], 1], 6],
+  ["a bend on each side", ["Less", abs("x"), ["Subtract", 1, abs("y")]], 4],
+  ["an Abs of an Abs", ["Less", abs(["Subtract", abs("x"), 0.6]), ["Add", 0.3, ["Min", "y", "z"]]], 8],
+  [
+    "multiples by a number, either way up",
+    ["Greater", ["Add", ["Multiply", -2, abs("x")], ["Divide", abs("y"), 3], ["Negate", ["Min", "x", "z"]]], -1],
+    8,
+  ],
+  [
+    "a rational multiple",
+    ["Less", ["Multiply", ["Rational", -1, 2], abs("x"), ["Negate", 3]], ["Max", "y", "z", 0]],
+    6,
+  ],
+  ["a bend beside a smooth part", ["Less", ["Add", abs("z"), ["Power", "x", 2], ["Power", "y", 2]], 1], 2],
+  [
+    "comparisons joined, one negated",
+    ["Or", ["Not", ["Less", abs("x"), 1]], ["And", ["Greater", "y", abs("x")], ["Less", abs("z"), 1]]],
+    6,
+  ],
+])("%s is the least and greatest of its smooth pieces", (_, predicate, count) => {
+  const whole = marginOf(predicate);
+  const parts = piecewisePartsOf(marginPartsOf(predicate)!);
+  expect(parts.gaps.length).toBe(count);
+  expect(parts.gaps.some((gap) => BENT.test(JSON.stringify(gap)))).toBe(false);
+  // The pieces joined are the margin itself, at nodes on the bends and off them.
+  const reader = marginReader(parts.tree);
+  const nodes = [-1.5, -1, -0.6, -0.25, 0, 0.3, 0.6, 1, 1.4];
+  for (const x of nodes)
+    for (const y of nodes)
+      for (const z of nodes) {
+        reader.read(parts.gaps.map((gap) => valueOf(gap, { x, y, z })));
+        expect(reader.value).toBeCloseTo(valueOf(whole, { x, y, z }), 12);
+      }
+});
+
+test.each([
+  ["under a head that is not read", ["Less", ["Sin", abs("x")], "z"]],
+  ["times what is not a number", ["Less", ["Multiply", "y", abs("x")], 1]],
+  ["under a quotient", ["Less", ["Divide", 1, abs("x")], 2]],
+  ["times 0", ["Less", ["Multiply", 0, abs("x")], "y"]],
+  [
+    "into more pieces than are sampled",
+    ["Less", ["Add", abs("x"), abs("y"), abs("z"), abs(["Add", "x", "y", "z"])], 1],
+  ],
+  ["nowhere", ["Less", ["Add", ["Power", "x", 2], ["Power", "y", 2]], 1]],
+])("a gap that bends %s stays whole", (_, predicate) => {
+  const parts = marginPartsOf(predicate)!;
+  expect(piecewisePartsOf(parts)).toEqual(parts);
+});
+
+test("a gap is split where it can be, and its pieces are written once", () => {
+  const split = piecewisePartsOf(marginPartsOf(["Less", ["Add", abs("x"), ["Sin", abs("y")]], 1])!);
+  expect(split).toEqual({
+    gaps: [
+      ["Subtract", 1, ["Add", "x", ["Sin", abs("y")]]],
+      ["Subtract", 1, ["Add", ["Negate", "x"], ["Sin", abs("y")]]],
+    ],
+    tree: ["Min", 0, 1],
+  });
+  // One comparison past the limit leaves the others their pieces.
+  const sixteen = ["Less", ["Add", abs("x"), abs("y"), abs("z"), abs(["Add", "x", "y", "z"])], 1];
+  const mixed = piecewisePartsOf(marginPartsOf(["And", sixteen, ["Less", abs("x"), 1]])!);
+  expect(mixed.gaps.length).toBe(3);
+  expect(mixed.tree).toEqual(["Min", 0, ["Min", 1, 2]]);
+  // `Abs(x) < 1` twice, and `Max(x, -x) < 1`, are the same two planes.
+  const twice = piecewisePartsOf(
+    marginPartsOf(["And", ["Less", abs("x"), 1], ["Less", ["Max", "x", ["Negate", "x"]], 1]])!,
+  );
+  expect(twice.gaps).toEqual([
+    ["Subtract", 1, "x"],
+    ["Subtract", 1, ["Negate", "x"]],
+  ]);
+  expect(leaves(twice.tree)).toBe(4);
+});
+
+test("a margin's reader gives its value, the gap that sets it and which way it runs", () => {
+  const reader = marginReader(["Max", ["Negate", ["Min", 0, 1]], 2, ["Min", 3, ["Negate", 2]]]);
+  const read = (...values: number[]) => {
+    reader.read(values);
+    return [reader.value, reader.gap, reader.sign];
+  };
+  expect(read(1, 2, -3, 0)).toEqual([0, 3, 1]);
+  expect(read(2, -4, 3, 9)).toEqual([4, 1, -1]);
+  expect(read(5, 5, 7, 0)).toEqual([7, 2, 1]);
+  expect(read(5, 5, -7, 9)).toEqual([7, 2, -1]);
+  // Of parts that tie, the first.
+  expect(read(1, 1, -1, -5)).toEqual([-1, 0, -1]);
+  expect(read(2, 2, -9, -9)).toEqual([-2, 0, -1]);
+  // A part that is not a number is the margin.
+  expect(read(1, Number.NaN, 5, 5)).toEqual([Number.NaN, 1, -1]);
+  expect(read(1, 2, 5, Number.NaN)).toEqual([Number.NaN, 3, 1]);
+  const one = marginReader(1);
+  one.read([4, -2]);
+  expect([one.value, one.gap, one.sign]).toEqual([-2, 1, 1]);
 });

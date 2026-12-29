@@ -1,8 +1,9 @@
 // `RegionPlot3D`: the surface of the region of space where a predicate holds. The predicate's margin, positive
 // inside (`field-margin.ts`, as the plane's `RegionPlot` reads it), is sampled on the box grid `ContourPlot3D`
 // uses, and the region's boundary is meshed closed (`region-surface.ts`): the margin's zero level inside the box,
-// and the region's own faces on the walls it reaches. A margin joined from several comparisons is sampled gap by
-// gap, so the edges where they meet are kept (`region-creases.ts`). It lowers to the boxes a level surface does.
+// and the region's own faces on the walls it reaches. A margin joined from several comparisons, or from the pieces
+// of one that bends, is sampled gap by gap, so the edges where they meet are kept (`region-creases.ts`). It lowers
+// to the boxes a level surface does.
 
 import { boxPlan3d, contourSurfaceBox, surfacePaint } from "./contour-plot-3d.ts";
 import type { GapTree } from "./field-margin.ts";
