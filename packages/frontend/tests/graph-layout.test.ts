@@ -439,12 +439,77 @@ test("what is no tree is said, in the frame and as an issue", () => {
     "TreeGraph([1 -> 2, 3 -> 4])",
     "TreeGraph([[0, 1], [1, 0]])",
     "TreeGraph(5)",
-    "Dendrogram([1, 2, 5])",
-    "Dendrogram([1 -> 2, 1 -> 3])",
+    "Dendrogram(5)",
+    "Dendrogram([])",
+    'Dendrogram(["a", "b"])',
+    "Dendrogram([1, [2, 3]])",
+    "Dendrogram([[1, 2], [3]])",
+    'Dendrogram([1, 2, 5] -> ["a", "b"])',
   ]) {
     const { box, issues } = lowered(text);
     expect(issues, text).toHaveLength(1);
     expect(labels(box), text).toHaveLength(1);
     expect(centers(box), text).toEqual([]);
   }
+});
+
+// ---------------------------------------------------------------------------
+// Dendrogram from data
+// ---------------------------------------------------------------------------
+
+test("Dendrogram clusters a list of numbers or of vectors into its merge tree", () => {
+  const tree = (text: string): unknown => JSON.parse(plotOfText(text)!.settings["data"]!);
+  const leaf = (label: string): unknown => ({ label });
+  const merge = (height: number, ...children: unknown[]): unknown => ({ height, children });
+  const numbers = merge(4, merge(2, merge(1, leaf("1"), leaf("2")), leaf("4")), leaf("8"));
+  expect(tree("Dendrogram([1, 2, 4, 8])")).toEqual(numbers);
+  expect(lowered("Dendrogram([1, 2, 4, 8])").issues).toEqual([]);
+  expect(lowered("Dendrogram([1, 2, 4, 8])").box).toEqual(
+    lowered(
+      `Dendrogram({"height": 4, "children": [{"height": 2, "children": [{"height": 1, "children":
+        [{"label": "1"}, {"label": "2"}]}, {"label": "4"}]}, {"label": "8"}]})`,
+    ).box,
+  );
+  expect(tree("Dendrogram([[0, 0], [3, 4], [0, 1]])")).toEqual(
+    merge(Math.hypot(3, 3), merge(1, leaf("[0, 0]"), leaf("[0, 1]")), leaf("[3, 4]")),
+  );
+  expect(tree("Dendrogram([1/2, 1, Pi])")).toEqual(
+    merge(Math.PI - 1, merge(0.5, leaf("1 / 2"), leaf("1")), leaf("Pi")),
+  );
+});
+
+test("Dendrogram names its leaves by element -> label, or data -> labels", () => {
+  const named = lowered('Dendrogram([1 -> "a", 2 -> "b", 5 -> "c"])');
+  expect(named.issues).toEqual([]);
+  expect(labels(named.box)).toEqual(["a", "b", "c"]);
+  expect(lowered('Dendrogram([1, 2, 5] -> ["a", "b", "c"])')).toEqual(named);
+  expect(centers(named.box)).toEqual(centers(lowered("Dendrogram([1, 2, 5])").box));
+  // Two elements alike, told apart by their labels.
+  expect(labels(lowered("Dendrogram([1 -> 2, 1 -> 3])").box)).toEqual(["2", "3"]);
+});
+
+test("Dendrogram reads ClusterDissimilarityFunction for data", () => {
+  const heights = (text: string): number[] => {
+    const all: number[] = [];
+    const walk = (node: { height?: number; children?: never[] }): void => {
+      if (node.height !== undefined) all.push(node.height);
+      (node.children ?? []).forEach(walk);
+    };
+    walk(JSON.parse(plotOfText(text)!.settings["data"]!));
+    return all;
+  };
+  const of = (linkage: string): string => `Dendrogram([1, 2, 4, 8], ClusterDissimilarityFunction -> ${linkage})`;
+  expect(heights(of('"Single"'))).toEqual([4, 2, 1]);
+  expect(heights(of("Automatic"))).toEqual([4, 2, 1]);
+  expect(heights(of('"Complete"'))).toEqual([7, 3, 1]);
+  expect(heights(of('"Average"'))).toEqual([17 / 3, 2.5, 1]);
+  for (const linkage of ['"Single"', "Automatic", '"Complete"', '"Average"'])
+    expect(lowered(of(linkage)).issues, linkage).toEqual([]);
+  const ward = lowered(of('"Ward"'));
+  expect(ward.issues).toHaveLength(1);
+  expect(ward.box).toEqual(lowered("Dendrogram([1, 2, 4, 8])").box);
+  const given = 'Dendrogram({"height": 2, "children": [{"label": "x"}, {"label": "y"}]}';
+  const tree = lowered(`${given}, ClusterDissimilarityFunction -> "Complete")`);
+  expect(tree.issues).toHaveLength(1);
+  expect(tree.box).toEqual(lowered(`${given})`).box);
 });
