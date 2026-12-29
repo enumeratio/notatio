@@ -251,7 +251,8 @@ export interface ContourOptions extends ColorOptions {
 
 /**
  * How a contour plot colors a value: the extent of `finite` (its finite samples), the levels in rising order
- * (`levels`, else automatic ones inside the extent), and a band's color. The box and the shader's bands both read this.
+ * (`levels`, else automatic ones inside the extent), a band's color and a level's line's. The box and the shader
+ * both read this.
  */
 export function contourScale(finite: readonly number[], opts: ContourOptions) {
   const [zmin, zmax] = minMax(finite);
@@ -267,7 +268,9 @@ export function contourScale(finite: readonly number[], opts: ContourOptions) {
   // A band's color, by how many levels lie at or under a value.
   const bandColor = (value: number): string =>
     paint(bandAt(levels.reduce((k, level) => (value >= level ? k + 1 : k), 0)), value);
-  return { zmin, zmax, levels, palette, paint, bandAt, bandColor };
+  /** The color of a level's line: the level's place in the extent. */
+  const lineColor = (level: number): string => paint((level - zmin) / (zmax - zmin || 1), level);
+  return { zmin, zmax, levels, palette, paint, bandAt, bandColor, lineColor };
 }
 
 /** The rows of a filled contour's color bar: enough that a band's edge lands within a px of its level. */
@@ -275,7 +278,8 @@ const BAR_ROWS = 96;
 
 /** A contour's or an implicit curve's width, in px. */
 export const LINE_WIDTH = 1.3;
-const LINE_OPACITY = 0.85;
+/** A contour's opacity among its levels' lines. */
+export const LINE_OPACITY = 0.85;
 
 /** The frame of a field plot (`ContourPlot`, `DensityPlot`): a frame with the range at its corners, no zero axes. */
 export function fieldFrame(
@@ -331,7 +335,7 @@ export function contourPlotBox(
   const options = fieldFrame(grid, xs, ys, opts, ready);
   if (!ready) return graphics([], options);
 
-  const { zmin, zmax, levels, palette, paint, bandColor } = contourScale(flat, opts);
+  const { zmin, zmax, levels, palette, paint, bandColor, lineColor } = contourScale(flat, opts);
   const barRows = (rows: number): string[] =>
     Array.from({ length: rows }, (_, k) => paint((k + 0.5) / rows, zmin + ((k + 0.5) / rows) * (zmax - zmin)));
   if (opts.legend && zmax > zmin)
@@ -379,7 +383,7 @@ export function contourPlotBox(
     for (const level of levels) {
       const segments = marchingSquares(grid, xs.slice(0, nx), ys.slice(0, ny), level, opts.cellOut);
       if (segments.length === 0) continue;
-      const color = paint((level - zmin) / (zmax - zmin || 1), level);
+      const color = lineColor(level);
       marks.push(
         style(
           tag(

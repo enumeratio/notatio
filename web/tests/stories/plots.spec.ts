@@ -192,11 +192,80 @@ for (const [component, story] of [
   });
 }
 
+/**
+ * Where a contour plot's lines cross the two half-lines from the middle of its plot area to its right edge and to
+ * its top, as shares of the half-width and the half-height: read from the canvas a field shader paints the lines
+ * on, each run of drawn pixels a line. Undefined where the plot has no such canvas: its lines are the SVG's paths.
+ */
+async function lineCrossings(box: Locator): Promise<{ right: number[]; up: number[] } | undefined> {
+  const canvas = box.locator("canvas.graphics-box-field");
+  if ((await canvas.count()) === 0) return undefined;
+  return canvas.evaluate((node) => {
+    const c = node as HTMLCanvasElement;
+    const { data } = c.getContext("2d")!.getImageData(0, 0, c.width, c.height);
+    const [cx, cy] = [Math.floor(c.width / 2), Math.floor(c.height / 2)];
+    /** The middles of the runs of drawn pixels over `length` steps from the center, as shares of `length`. */
+    const runs = (length: number, alphaAt: (step: number) => number): number[] => {
+      const found: number[] = [];
+      let start = -1;
+      for (let step = 0; step <= length; step++) {
+        const drawn = step < length && alphaAt(step) > 96;
+        if (drawn && start < 0) start = step;
+        if (!drawn && start >= 0) {
+          found.push((start + step - 1) / 2 / length);
+          start = -1;
+        }
+      }
+      return found;
+    };
+    return {
+      right: runs(c.width - cx, (step) => data[(cy * c.width + cx + step) * 4 + 3]!),
+      up: runs(cy + 1, (step) => data[((cy - step) * c.width + cx) * 4 + 3]!),
+    };
+  });
+}
+
+/**
+ * How many of a contour plot's lines are in view. Each level's line has its own color, so on the canvas a field
+ * shader paints them on they are the colors its fully drawn pixels hold; else they are the SVG's paths.
+ */
+async function linesInView(box: Locator): Promise<number> {
+  const canvas = box.locator("canvas.graphics-box-field");
+  if ((await canvas.count()) === 0) return box.locator("svg g[clip-path] path").count();
+  return canvas.evaluate((node) => {
+    const c = node as HTMLCanvasElement;
+    const { data } = c.getContext("2d")!.getImageData(0, 0, c.width, c.height);
+    let most = 0;
+    for (let i = 3; i < data.length; i += 4) most = Math.max(most, data[i]!);
+    // A line's core, clear of its antialiased edge; a color is a line's when more than a speck holds it.
+    const colors: { r: number; g: number; b: number; pixels: number }[] = [];
+    for (let i = 0; i < data.length; i += 4) {
+      if (most === 0 || data[i + 3]! < 0.9 * most) continue;
+      const [r, g, b] = [data[i]!, data[i + 1]!, data[i + 2]!];
+      const held = colors.find((k) => Math.abs(k.r - r) <= 8 && Math.abs(k.g - g) <= 8 && Math.abs(k.b - b) <= 8);
+      if (held) held.pixels++;
+      else colors.push({ r, g, b, pixels: 1 });
+    }
+    return colors.filter((k) => k.pixels >= 24).length;
+  });
+}
+
 test("ContourPlot: concentric circles are drawn as circles (E#8)", async ({ page }) => {
   await page.goto("/reference/component/ContourPlot#story/concentric-circles");
   const card = page.locator('[id="story/concentric-circles"]');
   await card.scrollIntoViewIfNeeded();
-  const rings = card.locator("graphics-box svg g[clip-path] path");
+  const box = card.locator("graphics-box").first();
+  await expect(box).toHaveAttribute("data-drawn", "", { timeout: 60_000 });
+  const crossings = await lineCrossings(box);
+  if (crossings !== undefined) {
+    // On the shader's canvas a circle is as far to the right of the center as above it, in a square plot area.
+    expect(crossings.right.length).toBeGreaterThan(1);
+    expect(crossings.up).toHaveLength(crossings.right.length);
+    for (const [k, share] of crossings.right.entries()) expect(crossings.up[k]).toBeCloseTo(share, 1);
+    expect(await frameRatio(card)).toBeCloseTo(1, 1);
+    return;
+  }
+  const rings = box.locator("svg g[clip-path] path");
   await expect(rings.first()).toBeAttached({ timeout: 60_000 });
   const ratios = await rings.evaluateAll((paths) =>
     paths.map((p) => {
@@ -296,7 +365,8 @@ test("a contour plot zooms about the pointer and keeps its levels; 0 returns it 
   const box = page.locator('[id="story/concentric-circles"] graphics-box').first();
   await box.scrollIntoViewIfNeeded();
   const labels = () => box.locator("svg text").allTextContents();
-  const rings = () => box.locator("svg g[clip-path] path").count();
+  await expect(box).toHaveAttribute("data-drawn", "", { timeout: 60_000 });
+  const rings = () => linesInView(box);
   await expect.poll(rings, { timeout: 60_000 }).toBeGreaterThan(1);
   const [whole, all] = [await labels(), await rings()];
   // Zoom in on the middle with ctrl + wheel: the window narrows both ways, about the circles' center.
@@ -306,10 +376,10 @@ test("a contour plot zooms about the pointer and keeps its levels; 0 returns it 
   for (let i = 0; i < 5; i++) await page.mouse.wheel(0, -200);
   await page.keyboard.up("Control");
   await expect.poll(labels).not.toEqual(whole);
-  // The levels are the whole plot's: the outer circles leave the window, and none is refitted into it.
-  const inner = await rings();
-  expect(inner).toBeGreaterThan(0);
-  expect(inner).toBeLessThan(all);
+  // The levels are the whole plot's: the outer circles leave the window, and none is refitted into it. A shader's
+  // canvas is painted a moment after the labels change.
+  await expect.poll(rings).toBeLessThan(all);
+  expect(await rings()).toBeGreaterThan(0);
   await box.locator(".graphics-box-plot").focus();
   await page.keyboard.press("0");
   await expect.poll(labels).toEqual(whole);

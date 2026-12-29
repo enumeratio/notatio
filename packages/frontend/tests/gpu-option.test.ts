@@ -1,12 +1,14 @@
 // `Gpu` on every head that declares it: `False` reaches the settings as `gpu="false"` (the CPU, also where a head
 // samples on the GPU by default), `True` and a grid side ask for the GPU, and `Automatic` is the head's own choice.
+// A field plot's shader is the page's default: only `False` turns it off.
 
 import { parseExpression } from "@notatio/formats/expression";
 import { expect, test } from "vite-plus/test";
 import { declaredEngine } from "../../reference/scripts/engines.ts";
 import { plainJson } from "../src/graphics-rules.ts";
+import { fieldShaderKind } from "../src/plot-lowering.ts";
 import { surfacePlanOf } from "../src/plot-sample.ts";
-import { complexPlotSettingsOf, graphics3dSettingsOf, OPTION_ISSUES } from "../src/symbols.ts";
+import { complexPlotSettingsOf, graphics3dSettingsOf, OPTION_ISSUES, plotSettingsOf } from "../src/symbols.ts";
 
 const ce = declaredEngine();
 
@@ -14,7 +16,7 @@ const settingsOf = (text: string): Record<string, string> => {
   const { json, errors } = parseExpression(text, { ce });
   expect(errors).toEqual([]);
   const plain = plainJson(json as never) as never;
-  return (graphics3dSettingsOf(plain) ?? complexPlotSettingsOf(plain))!;
+  return (graphics3dSettingsOf(plain) ?? complexPlotSettingsOf(plain) ?? plotSettingsOf(plain))!;
 };
 
 /** Each head's call, open for an option. */
@@ -24,8 +26,17 @@ const SURFACES = {
   RevolutionPlot3D: "RevolutionPlot3D(t^2, (t, 0, 1)",
   SphericalPlot3D: "SphericalPlot3D(1, (t, 0, Pi), (p, 0, 2*Pi)",
 };
+/** The field plots the page draws per pixel, with what its shader draws of each. */
+const FIELDS = {
+  ContourPlot: ["ContourPlot(x*y, (x, 0, 1), (y, 0, 1)", "contours"],
+  "ContourPlot, filled": ["ContourPlot(x*y, (x, 0, 1), (y, 0, 1), ContourShading -> True", "bands"],
+  "ContourPlot of an equation": ["ContourPlot(x*y == 1, (x, 0, 1), (y, 0, 1)", "curves"],
+  DensityPlot: ["DensityPlot(x*y, (x, 0, 1), (y, 0, 1)", "density"],
+  RegionPlot: ["RegionPlot(x*y < 1, (x, 0, 1), (y, 0, 1)", "regions"],
+} as const;
 const HEADS = {
   ...SURFACES,
+  ...Object.fromEntries(Object.entries(FIELDS).map(([head, [call]]) => [head, call])),
   ComplexPlot3D: "ComplexPlot3D(z^2, (z, -1 - I, 1 + I)",
   ComplexPlot: "ComplexPlot(z^2, (z, -1 - I, 1 + I)",
 };
@@ -48,4 +59,13 @@ test.each(Object.entries(SURFACES))("%s samples on the GPU only when asked", (he
   expect(side(", Gpu -> Automatic")).toBeUndefined();
   expect(side(", Gpu -> True")).toBe(120);
   expect(side(", Gpu -> 64")).toBe(64);
+});
+
+test.each(Object.entries(FIELDS))("%s is drawn on its shader unless Gpu is False", (name, [call, kind]) => {
+  const head = name.split(/[ ,]/)[0]!;
+  const drawn = (option: string) => fieldShaderKind(head, settingsOf(`${call}${option})`));
+  expect(drawn("")).toBe(kind);
+  expect(drawn(", Gpu -> Automatic")).toBe(kind);
+  expect(drawn(", Gpu -> True")).toBe(kind);
+  expect(drawn(", Gpu -> False")).toBeUndefined();
 });

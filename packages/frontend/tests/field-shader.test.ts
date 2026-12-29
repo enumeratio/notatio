@@ -2,7 +2,7 @@
 
 import { ComputeEngine } from "@cortex-js/compute-engine";
 import { expect, test } from "vite-plus/test";
-import { contourPlotBox } from "../src/contour.ts";
+import { contourPlotBox, LINE_OPACITY, LINE_WIDTH } from "../src/contour.ts";
 import { densityPlotBox, normalize } from "../src/densityplot.ts";
 import {
   fieldShader,
@@ -12,9 +12,16 @@ import {
   MAX_LEVELS,
   MAX_PARAMS,
   rampBytes,
+  rampColors,
 } from "../src/field-shader.ts";
 import { compilePlot } from "../src/plot-compile.ts";
-import { fieldOptionsOf, fieldPaintsOf, fieldScalePaintsOf, fieldValueKind } from "../src/plot-lowering.ts";
+import {
+  fieldOptionsOf,
+  fieldPaintsOf,
+  fieldScalePaintsOf,
+  fieldShaderKind,
+  fieldValueKind,
+} from "../src/plot-lowering.ts";
 
 const unit = "float field0(float x, float y, float _a) { return _a - x * x - y * y; }\n";
 
@@ -155,9 +162,21 @@ test("a value plot whose function has no shader gives no unit, so the box draws 
 test("which value plots a shader draws", () => {
   expect(fieldValueKind("DensityPlot", {})).toBe("density");
   expect(fieldValueKind("ContourPlot", filled)).toBe("bands");
-  expect(fieldValueKind("ContourPlot", {})).toBeUndefined();
+  expect(fieldValueKind("ContourPlot", {})).toBe("contours");
+  expect(fieldValueKind("ContourPlot", { "contour-shading": "false" })).toBe("contours");
   expect(fieldValueKind("ContourPlot", { ...filled, field: "curves" })).toBeUndefined();
   expect(fieldValueKind("ListDensityPlot", {})).toBeUndefined();
+  expect(fieldValueKind("ListContourPlot", {})).toBeUndefined();
+});
+
+test("Gpu -> False keeps every field plot on its box", () => {
+  expect(fieldShaderKind("ContourPlot", {})).toBe("contours");
+  expect(fieldShaderKind("ContourPlot", { gpu: "true" })).toBe("contours");
+  expect(fieldShaderKind("ContourPlot", { field: "curves" })).toBe("curves");
+  expect(fieldShaderKind("RegionPlot", { field: "regions" })).toBe("regions");
+  for (const settings of [{}, filled, { field: "curves" }, { field: "regions" }] as Record<string, string>[])
+    for (const head of ["ContourPlot", "DensityPlot", "RegionPlot"])
+      expect(fieldShaderKind(head, { ...settings, gpu: "false" })).toBeUndefined();
 });
 
 test("a density's ramp gives each sample the color its box's cell has", () => {
@@ -202,7 +221,7 @@ test("a ColorFunction of the scaled value shapes the ramp; one of the value itse
 test("a value plot only the box can color has no paints", () => {
   const { grid } = sampled();
   const flat = grid.map((row) => row.map(() => 2));
-  expect(fieldScalePaintsOf("ContourPlot", {}, grid)).toBeUndefined();
+  expect(fieldScalePaintsOf("ListContourPlot", {}, grid)).toBeUndefined();
   expect(fieldScalePaintsOf("DensityPlot", {}, [[Number.NaN]])).toBeUndefined();
   // The box shades no band of a constant; a density of one is the gradient's middle.
   expect(fieldScalePaintsOf("ContourPlot", filled, flat)).toBeUndefined();
@@ -224,4 +243,144 @@ test("the uniform block ends with a value plot's range and levels, and the ramp 
   expect(Array.from(f.slice(at, at + 6))).toEqual([-1, 3, 2, 0, 0.5, 1.5]);
   expect(f).toHaveLength(at + 4 + MAX_LEVELS);
   expect(Array.from(rampBytes(["#ff0000", "#00ff80"]))).toEqual([255, 0, 0, 255, 0, 255, 128, 255]);
+});
+
+// ── Contour lines: a line where the value crosses a level ────────────────────────────────
+
+/** A contour plot's box's marks: a styled, tagged `LineBox` a level. */
+type LineMark = [
+  string,
+  [string, [string, { Points: [number, number][] }], string],
+  { EdgeForm: [[string, number, number, unknown]] },
+];
+const marksOf = (box: unknown): LineMark[] => (box as [string, LineMark[]])[1];
+
+/** The lines of a contour plot's box, each with its color, width and opacity. */
+const linesOf = (box: unknown): { color: string; width: number; opacity: number }[] =>
+  marksOf(box).map(([, , { EdgeForm }]) => ({
+    color: EdgeForm[0][0],
+    width: EdgeForm[0][1],
+    opacity: EdgeForm[0][2],
+  }));
+
+test("a contour plot's shader draws a line at each level, of one width in pixels, and no fill", () => {
+  const { unit } = compilePlot(new ComputeEngine(), saddle, valueSpec);
+  const source = fieldShader(unit!, { kind: "contours", count: 1, params: 0, mask: false });
+  expect(source).toContain("float v = field0(x, y);");
+  // The distance to a level's crossing, in pixels: the value's distance from the level over its gradient's length.
+  expect(source).toContain("float slope = length(vec2(dFdx(v), dFdy(v)));");
+  expect(source).toContain("abs(m) / g");
+  expect(source).toContain("float on = strokeBy(v - prm.level[k >> 2][k & 3], slope, prm.scale.w);");
+  expect(source).toContain("float lined = v == v && abs(v) < 3.0e38 ? 1.0 : 0.0;");
+  expect(source).toContain("int first = 0;");
+  expect(source).toContain("texelFetch(ramp, ivec2(first + k, 0), 0).rgb, prm.shape.z * on * lined");
+  expect(source).not.toContain("vec3 paint");
+  expect(source).not.toContain("coverBy(v -");
+});
+
+test("lines over a filled contour's bands come after them, their colors after the bands' in the ramp", () => {
+  const { unit } = compilePlot(new ComputeEngine(), saddle, valueSpec);
+  const source = fieldShader(unit!, { kind: "bands", count: 1, params: 0, mask: false, lines: true });
+  const order = ["coverBy(v -", "color = vec4(paint * shown, shown);", "strokeBy(v -"].map((part) =>
+    source.indexOf(part),
+  );
+  expect(order.every((at) => at > 0)).toBe(true);
+  expect(order).toEqual(order.toSorted((a, b) => a - b));
+  expect(source).toContain("int first = levels + 1;");
+  // One declaration each of what the bands and the lines both read.
+  expect(source.split("float w = fwidth(v);")).toHaveLength(2);
+  expect(source.split("int levels = int(prm.scale.z);")).toHaveLength(2);
+  // Bands alone draw no line.
+  expect(fieldShader(unit!, { kind: "bands", count: 1, params: 0, mask: false })).not.toContain("strokeBy(v -");
+});
+
+test("a contour line stops at a RegionFunction's edge", () => {
+  const mask = { json: ["Subtract", 1, "x"], vars: ["x", "y"] } as const;
+  const { unit } = compilePlot(new ComputeEngine(), saddle, { ...valueSpec, mask });
+  const source = fieldShader(unit!, { kind: "contours", count: 1, params: 0, mask: true });
+  expect(source).toContain("float lined = v == v && abs(v) < 3.0e38 ? step(0.0, inside) : 0.0;");
+});
+
+test("the shader's lines are the box's: the same levels, each in its line's color, width and opacity", () => {
+  const { grid, axis } = sampled(41);
+  const red = (scaled: readonly number[]): string => (scaled[0]! > 0.5 ? "#ff0000" : "#0000ff");
+  for (const [settings, colorFunction] of [
+    [{}, undefined],
+    [{ contours: "[-3, -1, 0, 2]" }, undefined],
+    [{ contours: "5", gradient: "magma", reverse: "true" }, undefined],
+    [{}, red],
+    // A line's color is its level's own, so a `ColorFunction` of the value unscaled is the shader's too.
+    [
+      { "color-scaling": "false" },
+      (_: readonly number[], value: readonly number[]) => (value[0]! > 0 ? "#ff0000" : "#0000ff"),
+    ],
+  ] as const) {
+    const paints = fieldScalePaintsOf("ContourPlot", settings, grid, colorFunction)!;
+    const { levels, lines, colors } = paints.scale!;
+    const options = { ...fieldOptionsOf("ContourPlot", settings), ...(colorFunction && { colorFunction }) };
+    const drawn = linesOf(contourPlotBox(grid, axis, axis, options));
+    // Every level crosses this saddle, so the box holds a line for each.
+    expect(drawn).toHaveLength(levels!.length);
+    expect(lines!.colors).toEqual(drawn.map((line) => line.color));
+    expect(colors).toEqual([]);
+    expect(rampColors(paints.scale!)).toEqual(lines!.colors);
+    for (const line of drawn) expect([line.width, line.opacity]).toEqual([paints.width, lines!.opacity]);
+    expect([paints.width, lines!.opacity]).toEqual([LINE_WIDTH, LINE_OPACITY]);
+  }
+});
+
+test("a pixel is on a line where the box's line passes: the level's crossing between two samples", () => {
+  // Along y = 0 the saddle is x^2: the shader's test at a point, with the change across a pixel of 'h'.
+  const { grid, axis } = sampled(81);
+  const { scale, width } = fieldScalePaintsOf("ContourPlot", { contours: "[1, 2.25]" }, grid)!;
+  const h = 4 / 800;
+  const covered = (x: number, level: number): boolean => Math.abs(x * x - level) / (2 * Math.abs(x) * h) < width / 2;
+  const box = contourPlotBox(grid, axis, axis, fieldOptionsOf("ContourPlot", { contours: "[1, 2.25]" }));
+  const marks = marksOf(box);
+  expect(marks).toHaveLength(scale!.levels!.length);
+  for (const [k, level] of scale!.levels!.entries()) {
+    // Where the box's line meets the row y = 0, to within a cell.
+    const row = marks[k]![1][1][1].Points.filter(([, y]) => Math.abs(y) < 0.03).map(([x]) => x);
+    expect(row.length).toBeGreaterThan(0);
+    for (const x of row) expect(Math.abs(Math.abs(x) - Math.sqrt(level))).toBeLessThan(0.01);
+    expect(covered(Math.sqrt(level), level)).toBe(true);
+    // A pixel and a half off the crossing is clear of a line of 1.3 px.
+    expect(covered(Math.sqrt(level) + 1.5 * h, level)).toBe(false);
+  }
+});
+
+test("a contour plot only the box can draw has no paints", () => {
+  const { grid } = sampled();
+  const flat = grid.map((row) => row.map(() => 2));
+  // The box draws no line through a constant, and none where no level lies inside the extent.
+  expect(fieldScalePaintsOf("ContourPlot", {}, flat)).toBeUndefined();
+  expect(fieldScalePaintsOf("ContourPlot", { contours: "[2]" }, flat)).toBeUndefined();
+  const many = JSON.stringify(Array.from({ length: MAX_LEVELS + 1 }, (_, k) => k / 100));
+  expect(fieldScalePaintsOf("ContourPlot", { contours: many }, grid)).toBeUndefined();
+  expect(fieldScalePaintsOf("ContourPlot", {}, grid, () => "tomato")).toBeUndefined();
+  // Filled bands keep to a ramp, which a `ColorFunction` of the value unscaled reads past.
+  const red = (): string => "#ff0000";
+  expect(fieldScalePaintsOf("ContourPlot", { ...filled, "color-scaling": "false" }, grid, red)).toBeUndefined();
+  expect(fieldScalePaintsOf("ContourPlot", { "color-scaling": "false" }, grid, red)).toBeDefined();
+});
+
+test("the uniform block carries the lines' width and opacity, and the ramp their colors after the bands'", () => {
+  const scale = {
+    colors: ["#000000", "#808080", "#ffffff"],
+    levels: [0.5, 1.5],
+    lines: { colors: ["#ff0000", "#0000ff"], opacity: 0.85 },
+  };
+  const f = fieldUniform({ x: [0, 1], y: [0, 1] }, 10, 10, [], { edges: [], width: 2.6, scale });
+  expect(Array.from(f.slice(4, 8))).toEqual([10, 10, Math.fround(0.85), 0]);
+  const at = 8 + MAX_PARAMS + 2 * MAX_FIELDS * 4;
+  expect(Array.from(f.slice(at, at + 6))).toEqual([0, 0, 2, Math.fround(2.6), 0.5, 1.5]);
+  expect(rampColors(scale)).toEqual(["#000000", "#808080", "#ffffff", "#ff0000", "#0000ff"]);
+  // Bands without lines ask for no line: a width of 0.
+  const bare = fieldUniform({ x: [0, 1], y: [0, 1] }, 10, 10, [], {
+    edges: [],
+    width: 2.6,
+    scale: { colors: scale.colors, levels: scale.levels },
+  });
+  expect(bare[at + 3]).toBe(0);
+  expect(bare[6]).toBe(0);
 });
