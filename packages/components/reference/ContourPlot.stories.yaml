@@ -89,3 +89,8 @@
       [Rule, ContourShading, True],
       [Tuple, ColorFunction, "'Turbo'"],
     ]
+- id: complex-modulus
+  caption: A real function of a complex variable
+  category: Complex plane
+  notes: "`ComplexContourPlot` of a function whose values are real is a contour plot over the plane: the bands of |z² − 1| filled, its lines over them, unless `ContourShading -> False`. A function with complex values is drawn by the level curves of its real and imaginary parts instead."
+  expr: [ComplexContourPlot, [Abs, [Subtract, [Power, z, 2], 1]], [Tuple, z, [Complex, -2, -2], [Complex, 2, 2]]]

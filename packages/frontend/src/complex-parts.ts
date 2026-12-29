@@ -6,7 +6,14 @@ import type { Box } from "@notatio/boxes";
 import type { Complex, ComplexFunction } from "./complex-eval.ts";
 import { autoLevels, complexContourBox } from "./contour.ts";
 import type { PlotPoint, PlotSeries } from "./plot-box.ts";
-import { fieldAxes, fieldOptionsOf, type PlotSettings, spanOf } from "./plot-lowering.ts";
+import {
+  fieldAxes,
+  fieldBoxOfGrids,
+  fieldOptionsOf,
+  fieldScaleOf,
+  type PlotSettings,
+  spanOf,
+} from "./plot-lowering.ts";
 import { type PlotWindow, plotSeries, plotSeriesIn } from "./plot.ts";
 import { minMax } from "./extent.ts";
 
@@ -77,16 +84,26 @@ export function complexPartSeries(
   }));
 }
 
-/** The levels of the two families of a `ComplexContourPlot`, fitted to the whole plot once. */
+/**
+ * A `ComplexContourPlot`'s levels, fitted to the whole plot once: those of the real part and of the imaginary part,
+ * or with no `im` the levels of a function whose values are all real.
+ */
 export interface ComplexLevels {
   readonly re: readonly number[];
-  readonly im: readonly number[];
+  readonly im?: readonly number[];
 }
 
+/** Whether every value `f` took is real, up to the rounding of the arithmetic that gave it. */
+const isReal = (values: readonly (readonly Complex[])[]): boolean => {
+  const finite = values.flat().filter(([re, im]) => Number.isFinite(re) && Number.isFinite(im));
+  return finite.length > 0 && finite.every(([re, im]) => Math.abs(im) <= 1e-9 * Math.max(1, Math.abs(re)));
+};
+
 /**
- * `ComplexContourPlot`: the level curves of the real part of `f` and of its imaginary part over a
- * rectangle of the plane (`xrange` by `yrange`), in two colors. `levels` are a zoomed view's: the
- * whole plot's, so a window keeps them.
+ * `ComplexContourPlot` over a rectangle of the plane (`xrange` by `yrange`). A function whose values are real is a
+ * `ContourPlot` of them, its bands filled unless `ContourShading` says not; any other is the level curves of its
+ * real part and of its imaginary part, in two colors. `levels` are a zoomed view's: the whole plot's, so a window
+ * keeps them.
  */
 export function complexContourBoxOf(
   f: ComplexFunction,
@@ -96,11 +113,24 @@ export function complexContourBoxOf(
   const { xs, ys } = fieldAxes("ComplexContourPlot", settings);
   const values = ys.map((y) => xs.map((x) => valueAt(f, [x, y])));
   const [re, im] = [0, 1].map((part) => values.map((row) => row.map((z) => z[part]!)));
+  if (levels === undefined ? isReal(values) : levels.im === undefined) {
+    const scaled =
+      levels === undefined
+        ? fieldScaleOf("ContourPlot", settings, re!)
+        : { ...settings, contours: JSON.stringify(levels.re) };
+    return {
+      box: fieldBoxOfGrids("ContourPlot", scaled, [re!], xs, ys),
+      levels: levels ?? { re: fieldOptionsOf("ContourPlot", scaled).levels ?? [] },
+    };
+  }
   const count = Number(settings["contours"]) || LEVELS;
   const fitted = (grid: number[][]): number[] => {
     const flat = grid.flat().filter(Number.isFinite);
     return flat.length === 0 ? [] : autoLevels(...minMax(flat), count);
   };
-  const drawn = levels ?? { re: fitted(re!), im: fitted(im!) };
-  return { box: complexContourBox(re!, im!, xs, ys, drawn, fieldOptionsOf("ContourPlot", settings)), levels: drawn };
+  const drawn = { re: levels?.re ?? fitted(re!), im: levels?.im ?? fitted(im!) };
+  return {
+    box: complexContourBox(re!, im!, xs, ys, drawn, fieldOptionsOf("ContourPlot", settings)),
+    levels: levels ?? drawn,
+  };
 }
