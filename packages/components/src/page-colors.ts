@@ -40,6 +40,13 @@ export function paletteBytes(palette: readonly string[], host: Element): Uint8Ar
   return out;
 }
 
+/** `colors` as `host` shows them, each `#rrggbb`: what a shader's ramp is filled from. */
+export function pageHex(colors: readonly string[], host: Element): string[] {
+  const bytes = paletteBytes(colors, host);
+  const pair = (byte: number): string => byte.toString(16).padStart(2, "0");
+  return colors.map((_, k) => `#${pair(bytes[4 * k]!)}${pair(bytes[4 * k + 1]!)}${pair(bytes[4 * k + 2]!)}`);
+}
+
 const watchers = new Set<() => void>();
 let observing = false;
 

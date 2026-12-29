@@ -8,8 +8,15 @@ import {
   type PlotChoice,
 } from "./infer-controls.ts";
 import { COMPLEX_PART_HEADS } from "./complex-parts.ts";
-import { CHART_HEADS, PLANE_LAYER_HEADS, type PlaneLayer, type PlaneShow, PLOT_HEADS } from "./plot-lowering.ts";
-import { GRAPHICS_3D_HEADS, looksOf } from "./graphics-3d-lowering.ts";
+import {
+  CHART_HEADS,
+  lineLooksOf,
+  PLANE_LAYER_HEADS,
+  type PlaneLayer,
+  type PlaneShow,
+  PLOT_HEADS,
+} from "./plot-lowering.ts";
+import { GRAPHICS_3D_HEADS } from "./graphics-3d-lowering.ts";
 import { type MathJsonExpression } from "@cortex-js/compute-engine/epsil";
 import {
   type Box,
@@ -945,7 +952,7 @@ const contourStyle = (value: Json): Record<string, string> => {
 
 /**
  * `ContourPlot`'s options: the field options, a color bar for its levels, and its lines' styles (`ContourStyle`;
- * `None` draws no lines, as `ContourLines -> False` does).
+ * `None` draws no lines, as `ContourLines -> False` does, and `None` in a list hides the lines it falls to).
  */
 const CONTOUR_OPTIONS = {
   ...FIELD_OPTIONS,
@@ -953,12 +960,12 @@ const CONTOUR_OPTIONS = {
   ContourStyle: (value: Json): Record<string, string> => {
     if (symOf(value) === "Automatic") return {};
     const read = contourStyle(value);
-    return symOf(value) === "None" || looksOf(read["contour-style"]) !== undefined
+    return symOf(value) === "None" || lineLooksOf(read["contour-style"]) !== undefined
       ? read
       : unread(
           "ContourStyle",
           value,
-          "read are a color, Opacity, Thickness, Dashing, a Directive of them, a list of such, None and Automatic",
+          "read are a color, Opacity, Thickness, Dashing, a Directive of them, a list of such or None, None and Automatic",
         );
   },
   ContourLines: (value: Json): Record<string, string> => {

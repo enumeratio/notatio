@@ -181,7 +181,10 @@ export interface FieldScale {
   readonly range?: readonly [number, number];
   /** `bands`, `contours`: the contour levels, rising. */
   readonly levels?: readonly number[];
-  /** Each level's line, where lines are drawn: its color, and the opacity they share. Their width is the paints'. */
+  /**
+   * Each level's line, where lines are drawn: its color, and the opacity they share. Their width is the paints'. A
+   * color is CSS as a page draws it, which `paintsOnPage` reads as `#rrggbb` before a frame.
+   */
   readonly lines?: { readonly colors: readonly string[]; readonly opacity: number };
 }
 
@@ -198,6 +201,16 @@ export interface FieldPaints {
   readonly width: number;
   /** `density`, `bands`, `contours`: the value's colors and its levels' lines. */
   readonly scale?: FieldScale;
+}
+
+/**
+ * `paints` with its lines' colors as `#rrggbb`, which a frame is drawn from: `hexOf` reads each CSS color where the
+ * page stands (its foreground, which a level's own color is mixed toward).
+ */
+export function paintsOnPage(paints: FieldPaints, hexOf: (css: readonly string[]) => readonly string[]): FieldPaints {
+  const lines = paints.scale?.lines;
+  if (paints.scale === undefined || lines === undefined) return paints;
+  return { ...paints, scale: { ...paints.scale, lines: { ...lines, colors: hexOf(lines.colors) } } };
 }
 
 /** The plane a canvas shows: its edges, left to right and bottom to top. */

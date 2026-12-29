@@ -39,6 +39,7 @@ import {
   maskGrid,
   fitsFieldShader,
   getGpu,
+  paintsOnPage,
   diagramBoxOf,
   followsClock,
   gestureHandlingOf,
@@ -73,6 +74,7 @@ import {
   wheelZooms,
 } from "@notatio/frontend/core";
 import type { PlaneLayer } from "@notatio/frontend/symbols";
+import { pageHex, watchPageColors } from "./page-colors.ts";
 import {
   canonicalOf,
   compilePlotText,
@@ -192,6 +194,9 @@ export class PlotView {
   #plane = false;
   /** A field plot drawn per pixel, on `#canvas` under the frame. */
   #shader: FieldShader | undefined;
+  /** `#shader`'s paints in the page's colors, kept until those change: a ramp is filled once for a scale. */
+  #pagePaints: { readonly shader: FieldShader; readonly paints: FieldPaints } | undefined;
+  #untheme: (() => void) | undefined;
   #canvas: HTMLCanvasElement | undefined;
   #resized: ResizeObserver | undefined;
   #charted = false;
@@ -376,8 +381,11 @@ export class PlotView {
     this.#field = false;
     this.#plane = false;
     this.#shader = undefined;
+    this.#pagePaints = undefined;
     this.#resized?.disconnect();
     this.#resized = undefined;
+    this.#untheme?.();
+    this.#untheme = undefined;
     this.host.removeAttribute("data-drawn");
   }
 
@@ -404,6 +412,8 @@ export class PlotView {
     this.#unwatch = undefined;
     this.#resized?.disconnect();
     this.#resized = undefined;
+    this.#untheme?.();
+    this.#untheme = undefined;
   }
 
   /** Draw a diagram, and with it a torus square's point as the page's clock moves it. */
@@ -853,6 +863,15 @@ export class PlotView {
     // The host is the one element every draw keeps; the SVG is made again each time.
     this.#resized ??= new ResizeObserver(() => this.#paint());
     this.#resized.observe(this.host);
+    // A level's line is mixed toward the page's foreground, so a change of theme draws it again.
+    if (shader.paints.scale?.lines !== undefined)
+      this.#untheme ??= watchPageColors(() => {
+        this.#pagePaints = undefined;
+        this.#paint();
+      });
+    if (this.#pagePaints?.shader !== shader)
+      this.#pagePaints = { shader, paints: paintsOnPage(shader.paints, (colors) => pageHex(colors, this.host)) };
+    const paints = this.#pagePaints.paints;
     const rect = svg.getBoundingClientRect();
     const [, , vw, vh] = (svg.getAttribute("viewBox") ?? "0 0 340 200").split(" ").map(Number);
     if (!(rect.width > 0) || !vw || !vh) return;
@@ -882,7 +901,7 @@ export class PlotView {
         target,
         { x: [x0, x1], y: [y0, y1] },
         shader.params.map((name) => Number(this.host.bindings?.[name])),
-        { ...shader.paints, width: shader.paints.width * scale },
+        { ...paints, width: paints.width * scale },
       );
     if (drawn) this.host.toggleAttribute("data-drawn", true);
     // A lost context: the box draws the plot from here on, and sets `data-drawn` as it does.
