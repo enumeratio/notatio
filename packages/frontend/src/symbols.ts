@@ -9,7 +9,7 @@ import {
 } from "./infer-controls.ts";
 import { COMPLEX_PART_HEADS } from "./complex-parts.ts";
 import { CHART_HEADS, PLANE_LAYER_HEADS, type PlaneLayer, type PlaneShow, PLOT_HEADS } from "./plot-lowering.ts";
-import { GRAPHICS_3D_HEADS } from "./graphics-3d-lowering.ts";
+import { GRAPHICS_3D_HEADS, looksOf } from "./graphics-3d-lowering.ts";
 import { type MathJsonExpression } from "@cortex-js/compute-engine/epsil";
 import {
   type Box,
@@ -928,9 +928,6 @@ const VALUE_COLOR = {
   ColorFunctionScaling: (value: Json): Record<string, string> => colorScalingOption(value),
 };
 
-/** `ContourPlot`'s options: the field options, and a color bar for its levels. */
-const CONTOUR_OPTIONS = { ...FIELD_OPTIONS, ...BAR_LEGEND };
-
 /** An expression as MathJSON text, heads and all, for a lowering that reads its structure. */
 const mathJson = (node: Json): string => JSON.stringify(plainJson(node as never));
 
@@ -939,6 +936,39 @@ const written =
   (attribute: string) =>
   (value: Json): Record<string, string> =>
     headOf(value) === "Set" ? {} : { [attribute]: mathJson(value) };
+
+/** `ContourStyle`: one style for every level, or a list or tuple of them, one each in order. */
+const contourStyle = (value: Json): Record<string, string> => {
+  const each = tupleOf(value);
+  return written("contour-style")(each === undefined ? value : (["List", ...each] as Json));
+};
+
+/**
+ * `ContourPlot`'s options: the field options, a color bar for its levels, and its lines' styles (`ContourStyle`;
+ * `None` draws no lines, as `ContourLines -> False` does).
+ */
+const CONTOUR_OPTIONS = {
+  ...FIELD_OPTIONS,
+  ...BAR_LEGEND,
+  ContourStyle: (value: Json): Record<string, string> => {
+    if (symOf(value) === "Automatic") return {};
+    const read = contourStyle(value);
+    return symOf(value) === "None" || looksOf(read["contour-style"]) !== undefined
+      ? read
+      : unread(
+          "ContourStyle",
+          value,
+          "read are a color, Opacity, Thickness, Dashing, a Directive of them, a list of such, None and Automatic",
+        );
+  },
+  ContourLines: (value: Json): Record<string, string> => {
+    if (isOff(value)) return { "contour-lines": "false" };
+    const word = symOf(value) ?? strOf(value);
+    return word === "True" || word === "Automatic" || word?.toLowerCase() === "true"
+      ? {}
+      : unread("ContourLines", value, "read are True and False");
+  },
+};
 
 /** `RegionPlot`'s options: the field options, and Wolfram's `PlotStyle` and `BoundaryStyle` for the fill and its edge. */
 const REGION_OPTIONS = { ...FIELD_OPTIONS, PlotStyle: written("plot-style"), BoundaryStyle: written("boundary-style") };
@@ -2109,11 +2139,7 @@ const CONTOUR_3D_OPTIONS = {
   ...BOX_GRID_3D_OPTIONS,
   Contours: contours3Option,
   RegionFunction: surfaceRegionFunction,
-  // One style for every surface, or a list or tuple of them, one each in order.
-  ContourStyle: (value: Json): Record<string, string> => {
-    const each = tupleOf(value);
-    return written("contour-style")(each === undefined ? value : (["List", ...each] as Json));
-  },
+  ContourStyle: contourStyle,
 };
 
 /**

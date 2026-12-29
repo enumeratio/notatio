@@ -18,6 +18,7 @@ import {
   plotPalette,
   rampColor,
 } from "./plot-color.ts";
+import { type GraphicsLook, pixels } from "./directives.ts";
 import { minMax } from "./extent.ts";
 import type { CellOut } from "./field-exclusions.ts";
 import type { ColorAt } from "./point-function.ts";
@@ -242,6 +243,11 @@ export interface ContourOptions extends ColorOptions {
   colorFunction?: ColorAt;
   /** Draw a color bar for the levels (`PlotLegends`; default false). */
   legend?: boolean;
+  /**
+   * `ContourStyle`: the lines' looks, cycled over the levels in rising order (over the curves, for equations); a
+   * member a look leaves out is the plot's own. `null` draws no lines (`ContourStyle -> None`, `ContourLines -> False`).
+   */
+  lineStyles?: readonly GraphicsLook[] | null;
   /** `Exclusions`: a cell left out is neither contoured nor shaded. */
   cellOut?: CellOut;
   xLabel?: string;
@@ -249,10 +255,52 @@ export interface ContourOptions extends ColorOptions {
   title?: string;
 }
 
+/** How a line is drawn: its color, width in px, opacity, and dash and gap lengths in px (none: solid). */
+export interface LineStroke {
+  readonly color: string;
+  readonly width: number;
+  readonly opacity: number;
+  readonly dashing: readonly number[];
+  /** Whether the color is one a style wrote, drawn as it is, and not the plot's own. */
+  readonly written: boolean;
+}
+
+/**
+ * The `k`th line's stroke under `ContourStyle`'s looks, cycled: `color` and `opacity` are the plot's own, which a
+ * look's replace. A color a look gives is drawn as written, opaque unless the look says otherwise.
+ */
+function lineStroke(
+  styles: readonly GraphicsLook[] | undefined,
+  k: number,
+  color: string,
+  opacity: number,
+): LineStroke {
+  const look = styles?.[k % styles.length];
+  return {
+    color: look?.color ?? color,
+    width: look?.thickness ? pixels(look.thickness) : LINE_WIDTH,
+    opacity: look?.opacity ?? (look?.color === undefined ? opacity : 1),
+    dashing: (look?.dashing ?? []).map(pixels),
+    written: look?.color !== undefined,
+  };
+}
+
+/** A stroke as a `LineBox`'s `EdgeForm`. */
+const edgeForm = (stroke: LineStroke): OptionValue => [
+  [stroke.color, stroke.width, stroke.opacity, [...stroke.dashing]],
+];
+
+/** Each implicit curve's stroke, in order: its category color unless `ContourStyle` says. None where no lines are drawn. */
+export function curveStrokes(count: number, opts: ContourOptions): LineStroke[] {
+  const styles = opts.lineStyles;
+  if (styles === null) return [];
+  return categoryColors(plotPalette(opts), count).map((color, k) => lineStroke(styles, k, color, 1));
+}
+
 /**
  * How a contour plot colors a value: the extent of `finite` (its finite samples), the levels in rising order
- * (`levels`, else automatic ones inside the extent), a band's color and a level's line's. The box and the shader
- * both read this.
+ * (`levels`, else automatic ones inside the extent), a band's color and each level's line (`lines`, in the levels'
+ * order; none where no lines are drawn). The box and the shader both read this.
  */
 export function contourScale(finite: readonly number[], opts: ContourOptions) {
   const [zmin, zmax] = minMax(finite);
@@ -270,7 +318,9 @@ export function contourScale(finite: readonly number[], opts: ContourOptions) {
     paint(bandAt(levels.reduce((k, level) => (value >= level ? k + 1 : k), 0)), value);
   /** The color of a level's line: the level's place in the extent. */
   const lineColor = (level: number): string => paint((level - zmin) / (zmax - zmin || 1), level);
-  return { zmin, zmax, levels, palette, paint, bandAt, bandColor, lineColor };
+  const styles = opts.lineStyles;
+  const lines = styles === null ? [] : levels.map((level, k) => lineStroke(styles, k, lineColor(level), LINE_OPACITY));
+  return { zmin, zmax, levels, palette, paint, bandAt, bandColor, lines };
 }
 
 /** The rows of a filled contour's color bar: enough that a band's edge lands within a px of its level. */
@@ -335,7 +385,7 @@ export function contourPlotBox(
   const options = fieldFrame(grid, xs, ys, opts, ready);
   if (!ready) return graphics([], options);
 
-  const { zmin, zmax, levels, palette, paint, bandColor, lineColor } = contourScale(flat, opts);
+  const { zmin, zmax, levels, palette, paint, bandColor, lines } = contourScale(flat, opts);
   const barRows = (rows: number): string[] =>
     Array.from({ length: rows }, (_, k) => paint((k + 0.5) / rows, zmin + ((k + 0.5) / rows) * (zmax - zmin)));
   if (opts.legend && zmax > zmin)
@@ -380,10 +430,9 @@ export function contourPlotBox(
     }
   } else {
     // One `LineBox` per level, its segments disjoint: the pen lifts at each pair of points.
-    for (const level of levels) {
-      const segments = marchingSquares(grid, xs.slice(0, nx), ys.slice(0, ny), level, opts.cellOut);
+    for (const [k, stroke] of lines.entries()) {
+      const segments = marchingSquares(grid, xs.slice(0, nx), ys.slice(0, ny), levels[k]!, opts.cellOut);
       if (segments.length === 0) continue;
-      const color = lineColor(level);
       marks.push(
         style(
           tag(
@@ -396,7 +445,8 @@ export function contourPlotBox(
             }),
             "Series",
           ),
-          { EdgeForm: [[color, LINE_WIDTH, LINE_OPACITY, []]], [COLOR_SCALE]: true },
+          // A level's own color is a value on the gradient, which a page draws as it draws its marks.
+          { EdgeForm: edgeForm(stroke), ...(!stroke.written && { [COLOR_SCALE]: true }) },
         ),
       );
     }
@@ -404,13 +454,13 @@ export function contourPlotBox(
   return graphics(marks, options);
 }
 
-/** One level's iso-line as a `LineBox` in `color`, its segments disjoint; undefined when the level is never crossed. */
+/** One level's iso-line as a `LineBox` drawn with `stroke`, its segments disjoint; undefined when the level is never crossed. */
 function levelLine(
   grid: Grid,
   xs: readonly number[],
   ys: readonly number[],
   level: number,
-  color: string,
+  stroke: LineStroke,
   cellOut?: CellOut,
 ): Box | undefined {
   const segments = marchingSquares(grid, xs, ys, level, cellOut);
@@ -427,7 +477,7 @@ function levelLine(
       }),
       "Series",
     ),
-    { EdgeForm: [[color, LINE_WIDTH, 1, []]] },
+    { EdgeForm: edgeForm(stroke) },
   );
 }
 
@@ -452,10 +502,9 @@ export function implicitPlotBox(
     grids.every((g) => g.length === ny && g.every((r) => r.length === nx));
   const options = fieldFrame(first, xs, ys, opts, ready);
   if (!ready) return graphics([], options);
-  const colors = categoryColors(plotPalette(opts), grids.length);
   // A box is itself an array, so each line is wrapped against `flatMap` spreading it.
-  const marks = grids.flatMap((g, k) => {
-    const curve = levelLine(g, xs.slice(0, nx), ys.slice(0, ny), 0, colors[k]!, opts.cellOut);
+  const marks = curveStrokes(grids.length, opts).flatMap((stroke, k) => {
+    const curve = levelLine(grids[k]!, xs.slice(0, nx), ys.slice(0, ny), 0, stroke, opts.cellOut);
     return curve === undefined ? [] : [curve];
   });
   return graphics(marks, options);
@@ -481,7 +530,7 @@ export function complexContourBox(
   const [first, second] = categoryColors(plotPalette(opts), 2);
   const family = (grid: Grid, at: readonly number[], color: string): Box[] =>
     at.flatMap((level) => {
-      const curve = levelLine(grid, xs.slice(0, nx), ys.slice(0, ny), level, color);
+      const curve = levelLine(grid, xs.slice(0, nx), ys.slice(0, ny), level, lineStroke(undefined, 0, color, 1));
       return curve === undefined ? [] : [curve];
     });
   return graphics([...family(re, levels.re, first!), ...family(im, levels.im, second!)], options);

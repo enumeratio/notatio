@@ -358,6 +358,46 @@ test("pressing 0 on a zoomed 2-D plot returns it to its whole range, as the Plot
   await expect.poll(labels).toEqual(whole);
 });
 
+test("ContourStyle: styled lines are drawn in their style, dashed ones from the grid", async ({ page }) => {
+  await page.goto("/reference/symbol/ContourPlot#example/contour-style");
+  // `ContourStyle -> Directive(Black, Thick)`: every line is black, on the shader's canvas where there is one.
+  const styled = page.locator('[id="example/contour-style"] graphics-box').first();
+  await styled.scrollIntoViewIfNeeded();
+  await expect(styled).toHaveAttribute("data-drawn", "", { timeout: 60_000 });
+  const canvas = styled.locator("canvas.graphics-box-field");
+  if ((await canvas.count()) > 0) {
+    const inked = await canvas.evaluate((node) => {
+      const c = node as HTMLCanvasElement;
+      const { data } = c.getContext("2d")!.getImageData(0, 0, c.width, c.height);
+      // A line's core, clear of its antialiased edge: opaque pixels, and how many of them are black.
+      let [core, black] = [0, 0];
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3]! < 250) continue;
+        core++;
+        if (Math.max(data[i]!, data[i + 1]!, data[i + 2]!) <= 8) black++;
+      }
+      return { core, black };
+    });
+    expect(inked.core).toBeGreaterThan(100);
+    expect(inked.black).toBe(inked.core);
+  } else {
+    const strokes = await styled
+      .locator("svg g[clip-path] path")
+      .evaluateAll((paths) => paths.map((path) => path.getAttribute("stroke")));
+    expect(strokes).toHaveLength(3);
+    expect(new Set(strokes).size).toBe(1);
+  }
+  // `ContourStyle -> (Red, Directive(Blue, Dashed))`: a shader draws no dashes, so the lines are the SVG's paths.
+  const each = page.locator('[id="example/contour-style-each"] graphics-box').first();
+  await each.scrollIntoViewIfNeeded();
+  await expect(each).toHaveAttribute("data-drawn", "", { timeout: 60_000 });
+  await expect(each.locator("canvas.graphics-box-field")).toHaveCount(0);
+  const dashes = await each
+    .locator("svg g[clip-path] path")
+    .evaluateAll((paths) => paths.map((path) => path.getAttribute("stroke-dasharray") !== null));
+  expect(dashes).toEqual([false, true, false, true]);
+});
+
 test("a contour plot zooms about the pointer and keeps its levels; 0 returns it to its whole range", async ({
   page,
 }) => {
