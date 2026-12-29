@@ -1503,8 +1503,8 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     options: { ...CURVE_OPTIONS, PlotLegends: "legend", PlotPoints: "samples", AxesLabel: axesLabel },
   })),
   {
-    // `ComplexContourPlot(f, (z, a + b i, c + d i))`: the level curves of the real and of the
-    // imaginary part of `f` over the rectangle its iterator's corners span.
+    // `ComplexContourPlot(f, (z, a + b i, c + d i))` over the rectangle its iterator's corners span: a real
+    // function's levels, its bands filled, or the level curves of the real and of the imaginary part of `f`.
     head: "ComplexContourPlot",
     tag: "graphics-box",
     fixed: { parts: COMPLEX_PART_HEADS["ComplexContourPlot"]! },
@@ -1516,7 +1516,12 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
         ...(rect && { xrange: `${rect[0]},${rect[1]}`, yrange: `${rect[2]},${rect[3]}` }),
       };
     },
-    options: { PlotLabel: "label", FrameLabel: frameLabel, ColorFunction: colorFunction },
+    options: {
+      PlotLabel: "label",
+      FrameLabel: frameLabel,
+      ColorFunction: colorFunction,
+      ContourShading: CONTOUR_OPTIONS.ContourShading,
+    },
   },
   {
     // `ParametricPlot({fx, fy}, (t, tmin, tmax))`: Wolfram's own separate head for a

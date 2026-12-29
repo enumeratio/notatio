@@ -57,12 +57,55 @@ test("ComplexContourPlot draws both parts' levels over its rectangle, and a wind
   ]);
   // z² has real part x² − y² and imaginary part 2xy: both families are there.
   expect(whole.levels.re.length).toBeGreaterThan(2);
-  expect(whole.levels.im.length).toBeGreaterThan(2);
+  expect(whole.levels.im!.length).toBeGreaterThan(2);
   const marks = (whole.box as BoxNode)[1] as BoxNode[];
-  expect(marks.length).toBe(whole.levels.re.length + whole.levels.im.length);
+  expect(marks.length).toBe(whole.levels.re.length + whole.levels.im!.length);
+  // Two families are lines whatever the shading says.
+  expect(JSON.stringify(whole.box)).not.toContain("RasterBox");
   const colors = new Set(marks.map((mark) => ((mark[2] as { EdgeForm: unknown[][] }).EdgeForm[0] as unknown[])[0]));
   expect(colors.size).toBe(2);
   const zoomed = complexContourBoxOf(square, { ...settings, xrange: "0,1", yrange: "0,1" }, whole.levels);
   expect(zoomed.levels).toBe(whole.levels);
   expect(((zoomed.box as BoxNode)[1] as BoxNode[]).length).toBeLessThan(marks.length);
+});
+
+test("ComplexContourPlot of a real function is a contour plot, its bands filled unless ContourShading says not", () => {
+  const plot = (f: unknown, ...options: unknown[]) => {
+    const settings = plotSettingsOf([
+      "ComplexContourPlot",
+      f,
+      at("z", ["Complex", -2, -2], ["Complex", 2, 2]),
+      ...options,
+    ] as never)!;
+    return { settings, ...complexContourBoxOf(complexFunction(f as never, "z")!, settings) };
+  };
+  const rasters = (box: unknown): number => JSON.stringify(box).split('"RasterBox"').length - 1;
+  const lines = (box: unknown): number => JSON.stringify(box).split('"LineBox"').length - 1;
+  // The real part of z² comes out of complex arithmetic real to rounding, as |z| does exactly.
+  for (const f of [
+    ["Abs", "z"],
+    ["Real", ["Power", "z", 2]],
+    ["Power", ["Real", "z"], 2],
+  ]) {
+    const filled = plot(f);
+    expect(filled.levels.im).toBeUndefined();
+    expect(filled.levels.re.length).toBeGreaterThan(2);
+    expect(rasters(filled.box)).toBe(1);
+    expect(lines(filled.box)).toBe(filled.levels.re.length);
+    for (const word of ["False", "None"]) {
+      const bare = plot(f, ["Rule", "ContourShading", word]);
+      expect(bare.settings["contour-shading"]).toBe("false");
+      expect(rasters(bare.box)).toBe(0);
+      expect(lines(bare.box)).toBe(filled.levels.re.length);
+    }
+    // A window keeps the whole plot's levels, and stays a contour plot where the function is real.
+    const zoomed = complexContourBoxOf(
+      complexFunction(f as never, "z")!,
+      { ...filled.settings, xrange: "0,1", yrange: "0,1" },
+      filled.levels,
+    );
+    expect(zoomed.levels).toBe(filled.levels);
+    expect(rasters(zoomed.box)).toBe(1);
+  }
+  expect(plot(["Abs", "z"], ["Rule", "ContourShading", "True"]).settings["contour-shading"]).toBeUndefined();
 });
