@@ -68,7 +68,15 @@ import { readEdgeWeights, readGraphStyle, readWritten } from "./graph-style-inpu
 import { describeDiagnostic, parseExpression, serializeExpression } from "@notatio/formats/expression";
 import { FRAME_HEIGHT, figureLayerOf, VALUE_FRAMES } from "./figure-frames.ts";
 import { renderBox } from "./box-render.ts";
-import { fieldSourcesOf, functionOptionOf, levelOf, marginOf, regionMarginOf, solidOf } from "./field-margin.ts";
+import {
+  fieldSourcesOf,
+  functionOptionOf,
+  levelOf,
+  marginOf,
+  marginPartsOf,
+  regionMarginOf,
+  solidOf,
+} from "./field-margin.ts";
 import { plainJson } from "./graphics-rules.ts";
 import { GRADIENTS } from "./palettes.ts";
 import { type Primitive, primitivesOf } from "./primitives.ts";
@@ -2230,7 +2238,9 @@ const CONTOUR_3D_OPTIONS = {
 
 /**
  * `RegionPlot3D(pred, (x, a, b), (y, c, d), (z, e, g))`: `value` is the predicate's margin, positive inside the
- * region (`field-margin.ts`), and `region` the predicate as written. A predicate that holds on no volume (an
+ * region (`field-margin.ts`), and `region` the predicate as written. Where the margin is joined from several
+ * comparisons, `gaps` is the list of their gaps and `joined` the tree of `Min`, `Max` and `Negate` over their places
+ * in it, so the mesher knows where the margin creases. A predicate that holds on no volume (an
  * equation, or one joined by `And`) or that has no margin leaves `no-region`, the sentence that says so.
  */
 const region3Attributes = (ops: readonly Json[]): Record<string, string> => {
@@ -2246,6 +2256,11 @@ const region3Attributes = (ops: readonly Json[]): Record<string, string> => {
     else if (margin === undefined)
       out["no-region"] = `no region is read from ${epsil(predicate)}: read are comparisons joined by And, Or and Not`;
     out["value"] = epsil(margin ?? -1);
+    const parts = marginPartsOf(solid);
+    if (parts !== undefined && parts.gaps.length > 1) {
+      out["gaps"] = epsil(["List", ...parts.gaps] as Json);
+      out["joined"] = JSON.stringify(parts.tree);
+    }
   }
   (["x", "y", "z"] as const).forEach((axis, k) => {
     const { variable, range } = iterator(ops[k + 1]);

@@ -186,6 +186,42 @@ test("And, Or and Not join regions, and a chain is the least of its gaps", () =>
   );
 });
 
+test("conditions that meet keep their edge: a cube's faces, edges and corners, and a cylinder's rim", () => {
+  const call = `RegionPlot3D(Abs(x) <= 1 && Abs(y) <= 1 && Abs(z) <= 1, ${BOX})`;
+  const settings = settingsOf(call);
+  expect(settings["gaps"]).toBe("[1 - abs(x), 1 - abs(y), 1 - abs(z)]");
+  expect(settings["joined"]).toBe('["Min",["Min",0,1],2]');
+  const cube = surfaceOf(boxOf(call));
+  expect(closedEuler(cube)).toBe(2);
+  expect(volume(cube)).toBeCloseTo(8, 9);
+  for (const p of cube.vertices) expect(Math.abs(Math.max(...p.map(Math.abs)) - 1)).toBeLessThan(1e-12);
+  for (const corner of [0, 1, 2, 3, 4, 5, 6, 7].map((c) => [c & 1 ? 1 : -1, c & 2 ? 1 : -1, c & 4 ? 1 : -1]))
+    expect(cube.vertices.some((p) => p.every((c, axis) => Math.abs(c - corner[axis]!) < 1e-12))).toBe(true);
+  // A vertex is lit by its own face: every normal is along an axis.
+  for (const n of cube.normals) expect(Math.max(...n.map(Math.abs))).toBeCloseTo(1, 12);
+
+  // A chain's two gaps are two faces, and the same gap written twice is one.
+  const can = `RegionPlot3D(x^2 + y^2 <= 1 && 0 <= z <= 1, ${BOX})`;
+  expect(settingsOf(can)["gaps"]).toBe("[1 - (x ^ 2 + y ^ 2), z - 0, 1 - z]");
+  const cylinder = surfaceOf(boxOf(can));
+  expect(closedEuler(cylinder)).toBe(2);
+  expect(volume(cylinder) / Math.PI).toBeGreaterThan(0.985);
+  expect(volume(cylinder) / Math.PI).toBeLessThan(1.005);
+  for (const p of cylinder.vertices) expect(p[2]! > -1e-12 && p[2]! < 1 + 1e-12).toBe(true);
+  expect(settingsOf(`RegionPlot3D(z <= 1 && z < 1, ${BOX})`)["joined"]).toBeUndefined();
+  expect(settingsOf(`RegionPlot3D(x^2 + y^2 + z^2 <= 1, ${BOX})`)["gaps"]).toBeUndefined();
+
+  // A gap that is not finite at a node leaves the margin meshed as one function: closed, its edge cut off.
+  const pole = surfaceOf(
+    boxOf(
+      "RegionPlot3D(1 / x^2 >= 4 && Abs(y) <= 0.5 && Abs(z) <= 0.5, (x, -1, 1), (y, -1, 1), (z, -1, 1), PlotPoints -> 21)",
+    ),
+  );
+  expect(closedEuler(pole)).toBe(2);
+  expect(volume(pole)).toBeGreaterThan(0.8);
+  expect(volume(pole)).toBeLessThan(1);
+});
+
 test("the variables are the iterators', whatever their names", () => {
   const ball = surfaceOf(boxOf("RegionPlot3D(u^2 + v^2 + w^2 <= 1, (u, -1.3, 1.3), (v, -1.3, 1.3), (w, -1.3, 1.3))"));
   expect(closedEuler(ball)).toBe(2);
@@ -339,6 +375,8 @@ const EULER: Readonly<Record<string, number>> = {
   // A cube's edges as one solid: a sphere with five handles.
   frame: -8,
   slab: 2,
+  cylinder: 2,
+  "bitten-cube": 2,
   // The walls and the hole.
   "box-less-ball": 4,
   "plot-style": 2,
@@ -359,14 +397,14 @@ const WALLED: ReadonlySet<string> = new Set([
 ]);
 /**
  * How far the margin may be from 0 at a vertex inside the box. A ball's margin is off its chord along a cell's edge
- * by a quarter of the edge squared: under 0.01 for these, whose edges are 0.18 at most. Where two conditions meet
- * in a crease the least (or greatest) of their margins bends inside an edge, and the vertex is off by up to a
- * quarter of the edge times the slope: 0.13 / 4 * 2 for a ball's margin at its surface on the default grid.
+ * by a quarter of the edge squared: under 0.01 for these, whose edges are 0.18 at most. A vertex on a crease is
+ * where the tangent planes of its conditions meet, which is off a ball by the square of its distance to where a
+ * plane touches: that is within a cell, 0.15 at most here, so 0.03 covers a crease on a ball.
  */
 const SMOOTH = 0.01;
-const CREASED: Readonly<Record<string, number>> = { "half-space-cut": 0.07, union: 0.07, "plot-style": 0.07 };
+const CREASED: Readonly<Record<string, number>> = { "half-space-cut": 0.03, "plot-style": 0.03 };
 
-test("the record has a ball, a box less a ball, a union, a half-space cut and a slab", () => {
+test("the record has a ball, a box less a ball, a union, a half-space cut, a slab and two with edges", () => {
   expect(examples.map((example) => example.id).toSorted()).toEqual(Object.keys(EULER).toSorted());
 });
 

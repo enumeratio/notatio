@@ -70,6 +70,8 @@ const AMBIGUOUS: readonly (readonly number[])[] = Array.from({ length: 256 }, (_
 export interface CellCut {
   readonly triangles: readonly number[];
   readonly middles: readonly (readonly number[])[];
+  /** Each loop as its edges in order, and its triangles: those of `triangles` from corner `from` up to `to`. */
+  readonly loops: readonly { readonly edges: readonly number[]; readonly from: number; readonly to: number }[];
 }
 
 /** The middle of an edge of the unit cell, doubled. */
@@ -116,6 +118,7 @@ export function cellTriangles(over: number, joined: number): CellCut {
 
   const triangles: number[] = [];
   const middles: number[][] = [];
+  const loops: { edges: number[]; from: number; to: number }[] = [];
   const seen = new Set<number>();
   for (let start = 0; start < 12; start++) {
     if (next[start] === -1 || seen.has(start)) continue;
@@ -126,6 +129,7 @@ export function cellTriangles(over: number, joined: number): CellCut {
     }
     // The least total of squared diagonals over the loop's part from `i` to `j`, and the corner that splits it.
     const n = loop.length;
+    const from = triangles.length;
     const cost = loop.map(() => new Array<number>(n).fill(0));
     const split = loop.map(() => new Array<number>(n).fill(-1));
     const diagonal = (i: number, j: number): number => {
@@ -153,11 +157,17 @@ export function cellTriangles(over: number, joined: number): CellCut {
       loop.forEach((edge, i) => triangles.push(12 + middles.length, edge, loop[(i + 1) % n]!));
       middles.push(loop);
     }
+    loops.push({ edges: loop, from, to: triangles.length });
   }
-  return { triangles, middles };
+  return { triangles, middles, loops };
 }
 
 const TABLE: (CellCut | undefined)[] = [];
+/** `cellTriangles`, each case cut once. */
+export const cellCut = (over: number, joined: number): CellCut =>
+  (TABLE[over * 64 + joined] ??= cellTriangles(over, joined));
+/** The faces of a case whose corners alternate around them: `joined` has a bit for each the level joins across. */
+export const ambiguousFaces = (over: number): readonly number[] => AMBIGUOUS[over]!;
 
 const sub = (a: Vertex3, b: Vertex3): Vertex3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: Vertex3, b: Vertex3): Vertex3 => [
@@ -249,7 +259,7 @@ export function isosurface(grid: ScalarGrid, level = 0): Isosurface {
           ];
           if ((a >= 0 ? a * c - b * d : b * d - a * c) >= 0) joined |= 1 << face;
         }
-        const cut = (TABLE[over * 64 + joined] ??= cellTriangles(over, joined));
+        const cut = cellCut(over, joined);
         const on = (edge: number): number => crossing(corner[CELL_EDGES[edge]!.from]!, CELL_EDGES[edge]!.axis);
         const middles = cut.middles.map((loop) => {
           const around = loop.map(on);

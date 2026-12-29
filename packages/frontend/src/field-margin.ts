@@ -16,8 +16,62 @@ const argsOf = (json: Json): readonly Json[] => (Array.isArray(json) ? json.slic
 const ASCENDING: ReadonlySet<string> = new Set(["Less", "LessEqual"]);
 const DESCENDING: ReadonlySet<string> = new Set(["Greater", "GreaterEqual"]);
 
-const least = (parts: readonly Json[]): Json => (parts.length === 1 ? parts[0] : ["Min", ...parts]);
-const greatest = (parts: readonly Json[]): Json => (parts.length === 1 ? parts[0] : ["Max", ...parts]);
+/**
+ * How a margin is joined from its gaps: a gap by its place in `MarginParts.gaps`, the least or the greatest of
+ * parts, or a part negated.
+ */
+export type GapTree = number | readonly ["Min" | "Max", ...GapTree[]] | readonly ["Negate", GapTree];
+
+/** A margin as the gaps of its comparisons, each once, and the tree that joins them. */
+export interface MarginParts {
+  readonly gaps: readonly Json[];
+  readonly tree: GapTree;
+}
+
+/**
+ * A predicate's margin in parts: each comparison's gap is a smooth function where its sides are, and the margin
+ * creases only where the tree passes from one gap to another. `True` and `False` are the gaps 1 and -1. Undefined
+ * where `marginOf` is.
+ */
+export function marginPartsOf(json: Json): MarginParts | undefined {
+  const gaps: Json[] = [];
+  const known = new Map<string, number>();
+  const gap = (of: Json): number => {
+    const key = JSON.stringify(of);
+    if (!known.has(key)) known.set(key, gaps.push(of) - 1);
+    return known.get(key)!;
+  };
+  const joined = (head: "Min" | "Max", parts: readonly GapTree[]): GapTree =>
+    parts.length === 1 ? parts[0]! : [head, ...parts];
+  const treeOf = (of: Json): GapTree | undefined => {
+    const head = headOf(of);
+    const args = argsOf(of);
+    if (of === "True") return gap(1);
+    if (of === "False") return gap(-1);
+    if (head === undefined) return undefined;
+    if (ASCENDING.has(head) || DESCENDING.has(head)) {
+      if (args.length < 2) return undefined;
+      return joined(
+        "Min",
+        args
+          .slice(1)
+          .map((right, k) => gap(ASCENDING.has(head) ? ["Subtract", right, args[k]] : ["Subtract", args[k], right])),
+      );
+    }
+    if (head === "And" || head === "Or") {
+      const parts = args.map(treeOf);
+      if (parts.length === 0 || parts.some((p) => p === undefined)) return undefined;
+      return joined(head === "And" ? "Min" : "Max", parts as GapTree[]);
+    }
+    if (head === "Not" && args.length === 1) {
+      const inner = treeOf(args[0]);
+      return inner === undefined ? undefined : ["Negate", inner];
+    }
+    return undefined;
+  };
+  const tree = treeOf(json);
+  return tree === undefined ? undefined : { gaps, tree };
+}
 
 /**
  * The margin of a predicate: a real expression that is positive exactly where the predicate holds.
@@ -26,28 +80,33 @@ const greatest = (parts: readonly Json[]): Json => (parts.length === 1 ? parts[0
  * (`Element(x, Integers)`, an equation, a quantifier): such a region is declined, not guessed.
  */
 export function marginOf(json: Json): Json {
-  const head = headOf(json);
-  const args = argsOf(json);
-  if (json === "True") return 1;
-  if (json === "False") return -1;
-  if (head === undefined) return undefined;
-  if (ASCENDING.has(head) || DESCENDING.has(head)) {
-    if (args.length < 2) return undefined;
-    const gaps = args
-      .slice(1)
-      .map((right, k): Json => (ASCENDING.has(head) ? ["Subtract", right, args[k]] : ["Subtract", args[k], right]));
-    return least(gaps);
+  const parts = marginPartsOf(json);
+  if (parts === undefined) return undefined;
+  const written = (tree: GapTree): Json =>
+    typeof tree === "number" ? parts.gaps[tree] : [tree[0], ...tree.slice(1).map((part) => written(part as GapTree))];
+  return written(parts.tree);
+}
+
+/**
+ * A margin tree's value where its gaps have the values `at` gives, and the gap that sets it: `sign` is -1 where the
+ * margin falls as that gap grows.
+ */
+export function marginAt(
+  tree: GapTree,
+  at: (gap: number) => number,
+): { readonly value: number; readonly gap: number; readonly sign: 1 | -1 } {
+  if (typeof tree === "number") return { value: at(tree), gap: tree, sign: 1 };
+  if (tree[0] === "Negate") {
+    const inner = marginAt(tree[1], at);
+    return { value: -inner.value, gap: inner.gap, sign: inner.sign === 1 ? -1 : 1 };
   }
-  if (head === "And" || head === "Or") {
-    const parts = args.map(marginOf);
-    if (parts.length === 0 || parts.some((p) => p === undefined)) return undefined;
-    return head === "And" ? least(parts) : greatest(parts);
-  }
-  if (head === "Not" && args.length === 1) {
-    const inner = marginOf(args[0]);
-    return inner === undefined ? undefined : ["Negate", inner];
-  }
-  return undefined;
+  const parts = (tree.slice(1) as GapTree[]).map((part) => marginAt(part, at));
+  // A part that is not a number has no margin, and neither has what joins it.
+  const none = parts.find((part) => Number.isNaN(part.value));
+  if (none !== undefined) return none;
+  return parts.reduce((best, part) =>
+    (tree[0] === "Min" ? part.value < best.value : part.value > best.value) ? part : best,
+  );
 }
 
 /**
