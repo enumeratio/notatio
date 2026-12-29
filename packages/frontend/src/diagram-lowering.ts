@@ -59,7 +59,7 @@ export const followsClock = (settings: DiagramSettings): boolean =>
  */
 export function diagramBoxOf(settings: DiagramSettings, phase = 0): Box | undefined {
   const title = settings["label"] || undefined;
-  const vertexLabels = settings["vertex-labels"] !== "false";
+  const vertexLabels = settings["vertex-labels"] === "true";
   const problem = settings["graph-problem"];
   const styling = graphStylingOf(settings);
   switch (settings["layout"]) {

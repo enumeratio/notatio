@@ -17,6 +17,7 @@
               ],
           },
       },
+      [Rule, VertexLabels, "'Name'"],
     ]
 - id: graph-undirected-circular
   caption: Undirected graph on a deterministic circular layout
@@ -39,6 +40,7 @@
               ],
           },
       },
+      [Rule, VertexLabels, "'Name'"],
     ]
 - id: graph-directed-arrowheads
   caption: "Directed: arrowheads on each edge"
@@ -48,6 +50,7 @@
       GraphPlot,
       { dict: { edges: [List, [List, "'a'", "'b'"], [List, "'b'", "'c'"], [List, "'c'", "'a'"]] } },
       [Tuple, Directed, True],
+      [Rule, VertexLabels, "'Name'"],
     ]
 - id: layered-dag-top-to-bottom
   caption: A DAG laid out top-to-bottom by longest-path layer
@@ -70,6 +73,7 @@
               ],
           },
       },
+      [Rule, VertexLabels, "'Name'"],
     ]
 - id: dendrogram-merge-heights
   caption: A merge tree, brackets drawn at each merge height

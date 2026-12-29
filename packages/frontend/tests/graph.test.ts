@@ -67,9 +67,11 @@ test("tree plot layout: leaves at sequential x, parent x = mean of children", ()
   );
 });
 
-test("tree plot labels every node", () => {
-  expect(labels(treePlotBox(smallTree)).toSorted()).toEqual(["a", "a1", "a2", "b", "root"]);
-  expect(svgOf(treePlotBox(smallTree))).toContain(">root<");
+test("tree plot names every node where the names are asked for, and none otherwise", () => {
+  expect(labels(treePlotBox(smallTree))).toEqual([]);
+  const named = treePlotBox(smallTree, { vertexLabels: true });
+  expect(labels(named).toSorted()).toEqual(["a", "a1", "a2", "b", "root"]);
+  expect(svgOf(named)).toContain(">root<");
 });
 
 test("a single node draws one disk and no edges", () => {
@@ -120,13 +122,13 @@ test("graph plot nodes sit on a deterministic circle, node 0 at the top", () => 
 });
 
 test("nodes are inferred from edges when `nodes` is omitted", () => {
-  const box = graphPlotBox({ edges: [["x", "y"]] });
+  const box = graphPlotBox({ edges: [["x", "y"]] }, { vertexLabels: true });
   expect(prims(box, "DiskBox")).toHaveLength(2);
   expect(labels(box)).toEqual(["x", "y"]);
 });
 
 test("a disconnected node (in `nodes` but no edges) still renders", () => {
-  const box = graphPlotBox({ nodes: ["a", "b", "isolated"], edges: [["a", "b"]] });
+  const box = graphPlotBox({ nodes: ["a", "b", "isolated"], edges: [["a", "b"]] }, { vertexLabels: true });
   expect(prims(box, "DiskBox")).toHaveLength(3);
   expect(labels(box)).toContain("isolated");
 });
@@ -535,7 +537,9 @@ test("a list of rules is undirected, a Graph's rules directed, unless DirectedEd
   expect(counts(lowered("GraphPlot([1 -> 2, 2 -> 3], DirectedEdges -> True)").box)).toEqual([0, 2]);
   expect(counts(lowered("GraphPlot(Graph([1 -> 2, 2 -> 3]))").box)).toEqual([0, 2]);
   expect(counts(lowered("GraphPlot(Graph([1 -> 2], DirectedEdges -> False))").box)).toEqual([1, 0]);
-  const mixed = lowered("GraphPlot(Graph([a, b, c, d], [DirectedEdge(a, b), UndirectedEdge(b, c)]))");
+  const mixed = lowered(
+    'GraphPlot(Graph([a, b, c, d], [DirectedEdge(a, b), UndirectedEdge(b, c)]), VertexLabels -> "Name")',
+  );
   expect(counts(mixed.box)).toEqual([1, 1]);
   expect(labels(mixed.box)).toEqual(["a", "b", "c", "d"]);
   expect(mixed.issues).toEqual([]);
@@ -553,10 +557,13 @@ test("input that can't be drawn says why, in the frame and as an issue", () => {
   }
 });
 
-test("VertexLabels: names by default, none for None, another value or option is said", () => {
-  expect(labels(lowered('GraphPlot([1 -> 2], VertexLabels -> "Name")').box)).toEqual(["1", "2"]);
-  expect(labels(lowered("GraphPlot([1 -> 2], VertexLabels -> Automatic)").box)).toEqual(["1", "2"]);
-  expect(labels(lowered("GraphPlot([1 -> 2], VertexLabels -> None)").box)).toEqual([]);
+test('VertexLabels: no names by default or for None, names for "Name" and Automatic, another value or option is said', () => {
+  for (const head of ["GraphPlot", "LayeredGraphPlot", "TreeGraph"]) {
+    expect(labels(lowered(`${head}([1 -> 2])`).box), head).toEqual([]);
+    expect(labels(lowered(`${head}([1 -> 2], VertexLabels -> None)`).box), head).toEqual([]);
+    expect(labels(lowered(`${head}([1 -> 2], VertexLabels -> "Name")`).box), head).toEqual(["1", "2"]);
+    expect(labels(lowered(`${head}([1 -> 2], VertexLabels -> Automatic)`).box), head).toEqual(["1", "2"]);
+  }
   expect(lowered('GraphPlot([1 -> 2], VertexLabels -> "Index", Foo -> 1)').issues).toHaveLength(2);
 });
 

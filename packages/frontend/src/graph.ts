@@ -304,7 +304,7 @@ const TREE_R = 9;
 
 export interface TreePlotOptions {
   title?: string;
-  /** `VertexLabels -> None` hides the names. */
+  /** `VertexLabels -> "Name"` draws the names. */
   vertexLabels?: boolean;
   /** `EdgeStyle`, `VertexStyle`, `VertexSize` and `EdgeLabels`; a vertex is named by its label. */
   styling?: GraphStyling;
@@ -396,7 +396,7 @@ export function treePlotBox(root: TreeNode | undefined, opts: TreePlotOptions = 
   for (const p of nodes) {
     const at = disk(p);
     sketch.disk([at.x, at.y], at.r, vertexLook(vertexSetting(styling.vertexStyle, p.label, lookOver)));
-    if (opts.vertexLabels !== false) vertexLabel(sketch, at.x, at.y + at.r + 11, p.label);
+    if (opts.vertexLabels) vertexLabel(sketch, at.x, at.y + at.r + 11, p.label);
   }
   return sketch.box();
 }
@@ -415,7 +415,7 @@ export interface GraphPlotOptions {
   title?: string;
   /** Draw arrowheads a -> b (Wolfram's `DirectedEdge`). */
   directed?: boolean;
-  /** `VertexLabels -> None` hides the names. */
+  /** `VertexLabels -> "Name"` draws the names. */
   vertexLabels?: boolean;
   /** `GraphLayout`; left out (`Automatic`), a tree is layered and any other graph circular. */
   layout?: GraphLayout;
@@ -512,7 +512,7 @@ export function graphPlotBox(data: GraphData | undefined, opts: GraphPlotOptions
     const p = disk(id);
     if (!p) continue;
     sketch.disk([p.x, p.y], p.r, vertexLook(vertexSetting(styling.vertexStyle, id, lookOver)));
-    if (opts.vertexLabels !== false) vertexLabel(sketch, p.x, p.y + 3, id);
+    if (opts.vertexLabels) vertexLabel(sketch, p.x, p.y + 3, id);
   }
   return sketch.box();
 }
@@ -543,6 +543,7 @@ const LAYER_UNIT_Y = 64;
 
 export interface LayeredGraphPlotOptions {
   title?: string;
+  /** `VertexLabels -> "Name"` draws the names. */
   vertexLabels?: boolean;
   /** `EdgeStyle`, `VertexStyle`, `VertexSize` and `EdgeLabels`. */
   styling?: GraphStyling;
@@ -601,7 +602,7 @@ export function layeredGraphPlotBox(data: GraphData | undefined, opts: LayeredGr
     const p = disk(id);
     if (!p) continue;
     sketch.disk([p.x, p.y], p.r, vertexLook(vertexSetting(styling.vertexStyle, id, lookOver)));
-    if (opts.vertexLabels !== false) vertexLabel(sketch, p.x, p.y + 3, id);
+    if (opts.vertexLabels) vertexLabel(sketch, p.x, p.y + 3, id);
   }
   return sketch.box();
 }
