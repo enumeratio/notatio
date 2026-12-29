@@ -201,6 +201,29 @@ test("None in a ContourStyle list draws no surface for its level, on the box and
   expect(shapeOf(none, { head: "", marks: {}, roles: {} })).toMatchObject({ head: "Graphics3DBox", marks: {} });
 });
 
+test("ContourStyle -> None draws no surface, as a list that hides every level does", () => {
+  const levels = `ContourPlot3D(x^2 + y^2 + z^2, ${BOX}, Contours -> (0.25, 1)`;
+  const text = `${levels}, ContourStyle -> None)`;
+  expect(issuesOf(text)).toEqual([]);
+  expect(surfacesOf(boxOf(text))).toEqual([]);
+  expect(boxOf(text)).toEqual(boxOf(`${levels}, ContourStyle -> (None, None))`));
+  // No level is asked of the function, so one it does not reach is not said.
+  expect(surfacesOf(boxOf(`ContourPlot3D(x^2 + y^2 + z^2, ${BOX}, Contours -> [9], ContourStyle -> None)`))).toEqual(
+    [],
+  );
+  expect(surfacesOf(boxOf(`${levels}, ContourStyle -> Automatic)`))).toEqual(surfacesOf(boxOf(`${levels})`)));
+});
+
+test("a ContourStyle with an entry that is no style is said and not read", () => {
+  const levels = `ContourPlot3D(x^2 + y^2 + z^2, ${BOX}, Contours -> (0.25, 1, 1.44)`;
+  for (const style of ["(Red, None, 3)", "[Red, None, 3]", "3"]) {
+    const text = `${levels}, ContourStyle -> ${style})`;
+    expect(settingsOf(text)["contour-style"]).toBeUndefined();
+    expect(issuesOf(text).join(" ")).toContain("ContourStyle");
+    expect(surfacesOf(boxOf(text))).toEqual(surfacesOf(boxOf(`${levels})`)));
+  }
+});
+
 test("PlotPoints sets the grid: a count, or one for each variable", () => {
   const faces = (option: string): number =>
     surfacesOf(boxOf(`ContourPlot3D(x^2 + y^2 + z^2 == 1, ${BOX}${option})`))[0]!.triangles.length;

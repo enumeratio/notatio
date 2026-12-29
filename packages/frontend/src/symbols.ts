@@ -951,23 +951,27 @@ const contourStyle = (value: Json): Record<string, string> => {
 };
 
 /**
+ * `ContourStyle` on a contour plot: `Automatic` is the plot's own, `None` and a list with `None` in it reach the
+ * lowering, and a value with an entry that is no style is said, `reads` naming what is read.
+ */
+const contourStyleOption =
+  (reads: string) =>
+  (value: Json): Record<string, string> => {
+    if (symOf(value) === "Automatic") return {};
+    const read = contourStyle(value);
+    return symOf(value) === "None" || lineLooksOf(read["contour-style"]) !== undefined
+      ? read
+      : unread("ContourStyle", value, `read are ${reads}, a list of such or None, None and Automatic`);
+  };
+
+/**
  * `ContourPlot`'s options: the field options, a color bar for its levels, and its lines' styles (`ContourStyle`;
  * `None` draws no lines, as `ContourLines -> False` does, and `None` in a list hides the lines it falls to).
  */
 const CONTOUR_OPTIONS = {
   ...FIELD_OPTIONS,
   ...BAR_LEGEND,
-  ContourStyle: (value: Json): Record<string, string> => {
-    if (symOf(value) === "Automatic") return {};
-    const read = contourStyle(value);
-    return symOf(value) === "None" || lineLooksOf(read["contour-style"]) !== undefined
-      ? read
-      : unread(
-          "ContourStyle",
-          value,
-          "read are a color, Opacity, Thickness, Dashing, a Directive of them, a list of such or None, None and Automatic",
-        );
-  },
+  ContourStyle: contourStyleOption("a color, Opacity, Thickness, Dashing, a Directive of them"),
   ContourLines: (value: Json): Record<string, string> => {
     if (isOff(value)) return { "contour-lines": "false" };
     const word = symOf(value) ?? strOf(value);
@@ -2141,12 +2145,15 @@ const BOX_GRID_3D_OPTIONS = {
       : unread("Mesh", value, "a surface meshed from a grid draws no mesh lines; read is None"),
 };
 
-/** What `ContourPlot3D` reads: a box figure's options, its levels and their styles, and where it is trimmed. */
+/**
+ * What `ContourPlot3D` reads: a box figure's options, its levels and their styles (`ContourStyle`; `None` draws no
+ * surface, and `None` in a list hides the levels it falls to), and where it is trimmed.
+ */
 const CONTOUR_3D_OPTIONS = {
   ...BOX_GRID_3D_OPTIONS,
   Contours: contours3Option,
   RegionFunction: surfaceRegionFunction,
-  ContourStyle: contourStyle,
+  ContourStyle: contourStyleOption("a color, Opacity, a Directive of them"),
 };
 
 /**

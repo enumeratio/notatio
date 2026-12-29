@@ -286,10 +286,11 @@ export function boxPlan3d(
  * four, colors a surface along it and wins over `ContourStyle`'s color; a gradient's name alone colors each surface
  * by its level's place among the function's values in the box. A level `ContourStyle` hides (`None` in its list) is
  * not meshed: it keeps its place in the styles' cycle and among the colors, and the box and what is said of an
- * empty figure are of the levels drawn. Every level hidden is an empty frame.
+ * empty figure are of the levels drawn. Every level hidden (`ContourStyle -> None`) is an empty frame.
  */
 export function contourPlan3dOf(settings: Readonly<Record<string, string>>, functions: FunctionOptions): SurfacePlan {
-  const styles: readonly (GraphicsLook | null)[] | undefined = lineLooksOf(settings["contour-style"]);
+  const styles: readonly (GraphicsLook | null)[] | undefined =
+    settings["contour-style"] === '"None"' ? [null] : lineLooksOf(settings["contour-style"]);
   const contours = contoursOf(settings["contours"]);
   return boxPlan3d("ContourPlot3D", settings, functions, ({ grids, view, functions: read, frame }) => {
     const asked = grids.flatMap((grid) => {
