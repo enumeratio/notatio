@@ -4,7 +4,8 @@
 
 import type { Box } from "@notatio/boxes";
 import type { Complex, ComplexFunction } from "./complex-eval.ts";
-import { autoLevels, complexContourBox } from "./contour.ts";
+import { autoLevels, contourFamiliesBox } from "./contour.ts";
+import { fieldSourcesOf } from "./field-margin.ts";
 import type { PlotPoint, PlotSeries } from "./plot-box.ts";
 import {
   fieldAxes,
@@ -27,7 +28,7 @@ export const COMPLEX_PART_HEADS: Readonly<Record<string, "reim" | "absarg" | "co
 /** The real domain and sample count a parts plot is drawn over when it gives none: a curve plot's own. */
 const DOMAIN: readonly [number, number] = [-6.283185, 6.283185];
 const SAMPLES = 160;
-/** Contour levels each of the two families draws when `Contours` gives no count. */
+/** Contour levels each family of lines draws when `Contours` gives no count. */
 const LEVELS = 8;
 
 /** `f` at a point, with no value where the evaluator cannot vouch for one. */
@@ -84,14 +85,40 @@ export function complexPartSeries(
   }));
 }
 
-/**
- * A `ComplexContourPlot`'s levels, fitted to the whole plot once: those of the real part and of the imaginary part,
- * or with no `im` the levels of a function whose values are all real.
- */
-export interface ComplexLevels {
-  readonly re: readonly number[];
-  readonly im?: readonly number[];
+/** What a `ComplexContourPlot`'s first argument asks to be drawn, each function one the complex evaluator samples. */
+export interface ComplexContourSource {
+  /**
+   * - `value`: one function, a `ContourPlot` of its values where they are real, else its parts' level curves.
+   * - `each`: a list's functions, drawn by the level curves of each.
+   * - `curves`: `f - g` per equation `f == g`, each drawn where it is zero.
+   */
+  readonly kind: "value" | "each" | "curves";
+  readonly functions: readonly ComplexFunction[];
 }
+
+/**
+ * The functions a `ComplexContourPlot` of `body` samples: an equation or a list of them is read as `ContourPlot`
+ * reads it (`fieldSourcesOf`), any other list is its functions. `compiled` is the complex evaluator's function of an
+ * expression, which a caller loads; undefined where it has none for one of them, and for an empty list.
+ */
+export function complexContourSourceOf(
+  body: unknown,
+  compiled: (expr: unknown) => ComplexFunction | undefined,
+): ComplexContourSource | undefined {
+  const field = fieldSourcesOf("ContourPlot", body);
+  const listed = Array.isArray(body) && body[0] === "List";
+  const kind = field?.kind === "curves" ? "curves" : listed ? "each" : "value";
+  const sources = kind === "curves" ? field!.sources : listed ? (body.slice(1) as unknown[]) : [body];
+  const functions = sources.flatMap((source) => compiled(source) ?? []);
+  return functions.length === 0 || functions.length < sources.length ? undefined : { kind, functions };
+}
+
+/**
+ * A `ComplexContourPlot`'s levels, fitted to the whole plot once, a family each: one function's where its values are
+ * all real, its real part's then its imaginary part's where they are not, each function's of a list, none of an
+ * equation's curves.
+ */
+export type ComplexLevels = readonly (readonly number[])[];
 
 /** Whether every value `f` took is real, up to the rounding of the arithmetic that gave it. */
 const isReal = (values: readonly (readonly Complex[])[]): boolean => {
@@ -102,35 +129,48 @@ const isReal = (values: readonly (readonly Complex[])[]): boolean => {
 /**
  * `ComplexContourPlot` over a rectangle of the plane (`xrange` by `yrange`). A function whose values are real is a
  * `ContourPlot` of them, its bands filled unless `ContourShading` says not; any other is the level curves of its
- * real part and of its imaginary part, in two colors. `levels` are a zoomed view's: the whole plot's, so a window
- * keeps them.
+ * real part and of its imaginary part, in two colors, whatever the options say of lines, shading and legend. A
+ * list is the level curves of each of its functions, never filled, and an equation `f == g` the curve where `f - g`
+ * is zero, as `ContourPlot` draws it. Undefined for a list or an equation of values that are not real: an equation
+ * between complex values holds at points, not along a curve. `levels` are a zoomed view's: the whole plot's, so a
+ * window keeps them.
  */
 export function complexContourBoxOf(
-  f: ComplexFunction,
+  source: ComplexContourSource,
   settings: PlotSettings,
   levels?: ComplexLevels,
-): { box: Box; levels: ComplexLevels } {
-  const { xs, ys } = fieldAxes("ComplexContourPlot", settings);
-  const values = ys.map((y) => xs.map((x) => valueAt(f, [x, y])));
-  const [re, im] = [0, 1].map((part) => values.map((row) => row.map((z) => z[part]!)));
-  if (levels === undefined ? isReal(values) : levels.im === undefined) {
+): { box: Box; levels: ComplexLevels } | undefined {
+  // Lines alone leave no color bar to draw.
+  const lines: PlotSettings = { ...settings, legend: "false" };
+  const curves: PlotSettings = { ...lines, field: "curves" };
+  const { xs, ys } = fieldAxes("ComplexContourPlot", source.kind === "curves" ? curves : settings);
+  const values = source.functions.map((f) => ys.map((y) => xs.map((x) => valueAt(f, [x, y]))));
+  const part = (k: number, of: readonly (readonly Complex[])[]): number[][] => of.map((row) => row.map((z) => z[k]!));
+  const options = fieldOptionsOf("ContourPlot", lines);
+  const fitted = (grid: number[][]): readonly number[] => {
+    if (options.levels) return options.levels;
+    const flat = grid.flat().filter(Number.isFinite);
+    return flat.length === 0 ? [] : autoLevels(...minMax(flat), options.count || LEVELS);
+  };
+  if (source.kind !== "value") {
+    if (levels === undefined && !values.every(isReal)) return undefined;
+    const grids = values.map((of) => part(0, of));
+    if (source.kind === "curves") return { box: fieldBoxOfGrids("ContourPlot", curves, grids, xs, ys), levels: [] };
+    const drawn = levels ?? grids.map(fitted);
+    return { box: contourFamiliesBox(grids, xs, ys, drawn, options), levels: drawn };
+  }
+  const [re, im] = [part(0, values[0]!), part(1, values[0]!)];
+  if (levels === undefined ? isReal(values[0]!) : levels.length === 1) {
     const scaled =
       levels === undefined
-        ? fieldScaleOf("ContourPlot", settings, re!)
-        : { ...settings, contours: JSON.stringify(levels.re) };
+        ? fieldScaleOf("ContourPlot", settings, re)
+        : { ...settings, contours: JSON.stringify(levels[0]) };
     return {
-      box: fieldBoxOfGrids("ContourPlot", scaled, [re!], xs, ys),
-      levels: levels ?? { re: fieldOptionsOf("ContourPlot", scaled).levels ?? [] },
+      box: fieldBoxOfGrids("ContourPlot", scaled, [re], xs, ys),
+      levels: levels ?? [fieldOptionsOf("ContourPlot", scaled).levels ?? []],
     };
   }
-  const count = Number(settings["contours"]) || LEVELS;
-  const fitted = (grid: number[][]): number[] => {
-    const flat = grid.flat().filter(Number.isFinite);
-    return flat.length === 0 ? [] : autoLevels(...minMax(flat), count);
-  };
-  const drawn = { re: levels?.re ?? fitted(re!), im: levels?.im ?? fitted(im!) };
-  return {
-    box: complexContourBox(re!, im!, xs, ys, drawn, fieldOptionsOf("ContourPlot", settings)),
-    levels: levels ?? drawn,
-  };
+  const drawn = levels ?? [fitted(re), fitted(im)];
+  const { lineStyles: _styles, ...plain } = options;
+  return { box: contourFamiliesBox([re, im], xs, ys, drawn, plain), levels: drawn };
 }

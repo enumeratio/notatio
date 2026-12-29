@@ -3,11 +3,12 @@
 import { type BoxNode, optionsOfBox } from "@notatio/boxes";
 import { expect, test } from "vite-plus/test";
 import { complexFunction } from "../src/complex-eval.ts";
-import { argColor, complexContourBoxOf, complexPartSeries } from "../src/complex-parts.ts";
-import { plotSettingsOf } from "../src/symbols.ts";
+import { argColor, complexContourBoxOf, complexContourSourceOf, complexPartSeries } from "../src/complex-parts.ts";
+import { optionIssuesOf, plotSettingsOf } from "../src/symbols.ts";
 
 const at = (...parts: unknown[]): unknown[] => ["Tuple", ...parts];
-const square = complexFunction(["Power", "z", 2], "z")!;
+const sourceOf = (f: unknown) => complexContourSourceOf(f, (body) => complexFunction(body, "z"))!;
+const square = sourceOf(["Power", "z", 2]);
 const root = complexFunction(["Sqrt", "x"], "x")!;
 
 test("ReImPlot's settings fix its parts, and its series are the real and the imaginary part", () => {
@@ -50,21 +51,22 @@ test("ComplexContourPlot draws both parts' levels over its rectangle, and a wind
     at("z", ["Complex", -2, -2], ["Complex", 2, 2]),
   ] as never)!;
   expect(settings).toMatchObject({ parts: "contours", var: "z", xrange: "-2,2", yrange: "-2,2" });
-  const whole = complexContourBoxOf(square, settings);
+  const whole = complexContourBoxOf(square, settings)!;
   expect(optionsOfBox(whole.box as BoxNode).PlotRange).toEqual([
     [-2, 2],
     [-2, 2],
   ]);
   // z² has real part x² − y² and imaginary part 2xy: both families are there.
-  expect(whole.levels.re.length).toBeGreaterThan(2);
-  expect(whole.levels.im!.length).toBeGreaterThan(2);
+  expect(whole.levels.length).toBe(2);
+  expect(whole.levels[0]!.length).toBeGreaterThan(2);
+  expect(whole.levels[1]!.length).toBeGreaterThan(2);
   const marks = (whole.box as BoxNode)[1] as BoxNode[];
-  expect(marks.length).toBe(whole.levels.re.length + whole.levels.im!.length);
+  expect(marks.length).toBe(whole.levels[0]!.length + whole.levels[1]!.length);
   // Two families are lines whatever the shading says.
   expect(JSON.stringify(whole.box)).not.toContain("RasterBox");
   const colors = new Set(marks.map((mark) => ((mark[2] as { EdgeForm: unknown[][] }).EdgeForm[0] as unknown[])[0]));
   expect(colors.size).toBe(2);
-  const zoomed = complexContourBoxOf(square, { ...settings, xrange: "0,1", yrange: "0,1" }, whole.levels);
+  const zoomed = complexContourBoxOf(square, { ...settings, xrange: "0,1", yrange: "0,1" }, whole.levels)!;
   expect(zoomed.levels).toBe(whole.levels);
   expect(((zoomed.box as BoxNode)[1] as BoxNode[]).length).toBeLessThan(marks.length);
 });
@@ -77,7 +79,7 @@ test("ComplexContourPlot of a real function is a contour plot, its bands filled 
       at("z", ["Complex", -2, -2], ["Complex", 2, 2]),
       ...options,
     ] as never)!;
-    return { settings, ...complexContourBoxOf(complexFunction(f as never, "z")!, settings) };
+    return { settings, ...complexContourBoxOf(sourceOf(f), settings)! };
   };
   const rasters = (box: unknown): number => JSON.stringify(box).split('"RasterBox"').length - 1;
   const lines = (box: unknown): number => JSON.stringify(box).split('"LineBox"').length - 1;
@@ -88,24 +90,134 @@ test("ComplexContourPlot of a real function is a contour plot, its bands filled 
     ["Power", ["Real", "z"], 2],
   ]) {
     const filled = plot(f);
-    expect(filled.levels.im).toBeUndefined();
-    expect(filled.levels.re.length).toBeGreaterThan(2);
+    expect(filled.levels.length).toBe(1);
+    expect(filled.levels[0]!.length).toBeGreaterThan(2);
     expect(rasters(filled.box)).toBe(1);
-    expect(lines(filled.box)).toBe(filled.levels.re.length);
+    expect(lines(filled.box)).toBe(filled.levels[0]!.length);
     for (const word of ["False", "None"]) {
       const bare = plot(f, ["Rule", "ContourShading", word]);
       expect(bare.settings["contour-shading"]).toBe("false");
       expect(rasters(bare.box)).toBe(0);
-      expect(lines(bare.box)).toBe(filled.levels.re.length);
+      expect(lines(bare.box)).toBe(filled.levels[0]!.length);
     }
     // A window keeps the whole plot's levels, and stays a contour plot where the function is real.
     const zoomed = complexContourBoxOf(
-      complexFunction(f as never, "z")!,
+      sourceOf(f),
       { ...filled.settings, xrange: "0,1", yrange: "0,1" },
       filled.levels,
-    );
+    )!;
     expect(zoomed.levels).toBe(filled.levels);
     expect(rasters(zoomed.box)).toBe(1);
   }
   expect(plot(["Abs", "z"], ["Rule", "ContourShading", "True"]).settings["contour-shading"]).toBeUndefined();
+});
+
+const rectangle = at("z", ["Complex", -2, -2], ["Complex", 2, 2]);
+const drawn = (f: unknown, ...options: unknown[]) => {
+  const expr = ["ComplexContourPlot", f, rectangle, ...options];
+  const settings = plotSettingsOf(expr as never)!;
+  const source = sourceOf(f);
+  return { settings, source, issues: optionIssuesOf(expr as never), plot: complexContourBoxOf(source, settings) };
+};
+const count = (box: unknown, word: string): number => JSON.stringify(box).split(`"${word}"`).length - 1;
+const edgeColors = (box: unknown): Set<unknown> =>
+  new Set(
+    ((box as BoxNode)[1] as BoxNode[])
+      .filter((mark) => JSON.stringify(mark).includes('"LineBox"'))
+      .map((mark) => ((mark[2] as { EdgeForm: unknown[][] }).EdgeForm[0] as unknown[])[0]),
+  );
+
+test("ComplexContourPlot of a real function reads ContourPlot's own contour options", () => {
+  const modulus = ["Abs", "z"];
+  const plain = drawn(modulus).plot!;
+  // `Contours`: those levels, or about that many.
+  expect(drawn(modulus, ["Rule", "Contours", ["List", 0.5, 1, 1.5]]).plot!.levels).toEqual([[0.5, 1, 1.5]]);
+  expect(drawn(modulus, ["Rule", "Contours", 20]).plot!.levels[0]!.length).toBeGreaterThan(plain.levels[0]!.length);
+  // `ContourLines -> False` and `ContourStyle -> None` leave the bands alone.
+  for (const off of [
+    ["Rule", "ContourLines", "False"],
+    ["Rule", "ContourStyle", "None"],
+  ]) {
+    const { plot, issues } = drawn(modulus, off);
+    expect(issues).toEqual([]);
+    expect(count(plot!.box, "RasterBox")).toBe(1);
+    expect(count(plot!.box, "LineBox")).toBe(0);
+  }
+  // `ContourStyle`: one look for every level's line.
+  const red = drawn(modulus, ["Rule", "ContourStyle", "Red"]);
+  expect(red.issues).toEqual([]);
+  expect(edgeColors(red.plot!.box).size).toBe(1);
+  expect(edgeColors(red.plot!.box)).not.toEqual(edgeColors(plain.box));
+  expect(drawn(modulus, ["Rule", "ContourStyle", { str: "wavy" }]).issues.length).toBe(1);
+  // `PlotLegends`: a color bar for the bands.
+  expect(optionsOfBox(plain.box as BoxNode).BarLegend).toBeUndefined();
+  expect(
+    optionsOfBox(drawn(modulus, ["Rule", "PlotLegends", "Automatic"]).plot!.box as BoxNode).BarLegend,
+  ).toBeDefined();
+  // `ColorFunction`: a gradient's name recolors the bands; a function of the value is said, not drawn.
+  const named = drawn(modulus, ["Rule", "ColorFunction", { str: "Magma" }]);
+  expect(named.issues).toEqual([]);
+  expect(JSON.stringify(named.plot!.box)).not.toBe(JSON.stringify(plain.box));
+  expect(drawn(modulus, ["Rule", "ColorFunction", "Hue"]).issues.length).toBe(1);
+});
+
+test("ComplexContourPlot of a complex function keeps its two families whatever the contour options say", () => {
+  const f = ["Power", "z", 2];
+  const plain = drawn(f).plot!;
+  for (const option of [
+    ["Rule", "ContourStyle", "Red"],
+    ["Rule", "ContourLines", "False"],
+    ["Rule", "ContourShading", "True"],
+    ["Rule", "PlotLegends", "Automatic"],
+  ])
+    expect(drawn(f, option).plot!.box).toEqual(plain.box);
+  // `Contours` gives each part's levels.
+  expect(drawn(f, ["Rule", "Contours", ["List", -1, 0, 1]]).plot!.levels).toEqual([
+    [-1, 0, 1],
+    [-1, 0, 1],
+  ]);
+});
+
+test("ComplexContourPlot of a list draws each real function's level curves, never filled", () => {
+  const list = ["List", ["Abs", "z"], ["Real", "z"], ["Imaginary", "z"]];
+  const { source, settings, plot } = drawn(list);
+  expect(source.kind).toBe("each");
+  expect(plot!.levels.length).toBe(3);
+  expect(count(plot!.box, "RasterBox")).toBe(0);
+  expect(count(plot!.box, "LineBox")).toBe(plot!.levels.flat().length);
+  expect(edgeColors(plot!.box).size).toBe(3);
+  // A legend has no bands to key, and shading none to fill.
+  const asked = drawn(list, ["Rule", "PlotLegends", "Automatic"], ["Rule", "ContourShading", "True"]).plot!;
+  expect(asked.box).toEqual(plot!.box);
+  // `ContourStyle` is a look per function, and `None` hides one.
+  const styled = drawn(list, ["Rule", "ContourStyle", ["List", "Red", "None", "Blue"]]).plot!;
+  expect(edgeColors(styled.box).size).toBe(2);
+  expect(count(styled.box, "LineBox")).toBe(plot!.levels[0]!.length + plot!.levels[2]!.length);
+  // A window keeps the whole plot's levels.
+  const zoomed = complexContourBoxOf(source, { ...settings, xrange: "0,1", yrange: "0,1" }, plot!.levels)!;
+  expect(zoomed.levels).toBe(plot!.levels);
+  expect(count(zoomed.box, "LineBox")).toBeLessThan(count(plot!.box, "LineBox"));
+  // A function with complex values has no one family of levels: nothing is drawn.
+  expect(drawn(["List", ["Abs", "z"], ["Power", "z", 2]]).plot).toBeUndefined();
+  expect(complexContourSourceOf(["List"], (body) => complexFunction(body, "z"))).toBeUndefined();
+});
+
+test("ComplexContourPlot of an equation draws the curve where its real sides are equal", () => {
+  const circle = drawn(["Equal", ["Abs", "z"], 1]);
+  expect(circle.source.kind).toBe("curves");
+  expect(circle.plot!.levels).toEqual([]);
+  expect(count(circle.plot!.box, "RasterBox")).toBe(0);
+  expect(count(circle.plot!.box, "LineBox")).toBe(1);
+  // The unit circle: every point of the curve is at distance 1 from 0, to the grid's interpolation.
+  const points = JSON.stringify(circle.plot!.box)
+    .match(/\[(-?[\d.e-]+),(-?[\d.e-]+)\]/g)!
+    .map((p) => JSON.parse(p) as number[]);
+  const onCircle = points.filter(([x, y]) => Math.abs(Math.hypot(x!, y!) - 1) < 1e-2);
+  expect(onCircle.length).toBeGreaterThan(50);
+  // A list of equations is a curve each, in its own color.
+  const pair = drawn(["List", ["Equal", ["Abs", "z"], 1], ["Equal", ["Real", "z"], ["Imaginary", "z"]]]);
+  expect(count(pair.plot!.box, "LineBox")).toBe(2);
+  expect(edgeColors(pair.plot!.box).size).toBe(2);
+  // Complex sides are equal at points, not along a curve: nothing is drawn.
+  expect(drawn(["Equal", ["Power", "z", 2], 1]).plot).toBeUndefined();
 });

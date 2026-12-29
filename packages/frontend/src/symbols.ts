@@ -1504,7 +1504,9 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
   })),
   {
     // `ComplexContourPlot(f, (z, a + b i, c + d i))` over the rectangle its iterator's corners span: a real
-    // function's levels, its bands filled, or the level curves of the real and of the imaginary part of `f`.
+    // function's levels, its bands filled, or the level curves of the real and of the imaginary part of `f`; a
+    // list's functions by the level curves of each, and an equation by its curve. The contour options are
+    // `ContourPlot`'s own.
     head: "ComplexContourPlot",
     tag: "graphics-box",
     fixed: { parts: COMPLEX_PART_HEADS["ComplexContourPlot"]! },
@@ -1521,6 +1523,9 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
       FrameLabel: frameLabel,
       ColorFunction: colorFunction,
       ContourShading: CONTOUR_OPTIONS.ContourShading,
+      ContourStyle: CONTOUR_OPTIONS.ContourStyle,
+      ContourLines: CONTOUR_OPTIONS.ContourLines,
+      PlotLegends: CONTOUR_OPTIONS.PlotLegends,
     },
   },
   {

@@ -14,6 +14,7 @@ import { type Box, type BoxNode, optionsOfBox } from "@notatio/boxes";
 import {
   chartBoxOfSettings,
   complexContourBoxOf,
+  complexContourSourceOf,
   complexPartSeries,
   curvesOf,
   debug,
@@ -303,27 +304,30 @@ export class PlotView {
     // The evaluator comes with the analytic kernels, so it is loaded only for these plots.
     const [json, { complexFunction }] = await Promise.all([canonicalOf(raw), import("@notatio/frontend")]);
     if (generation !== this.#generation) return;
-    const f = complexFunction(json, settings["var"] || (kind === "contours" ? "z" : "x"));
+    const variable = settings["var"] || (kind === "contours" ? "z" : "x");
     this.#unzoomable();
-    if (f === undefined) {
-      // The evaluator reads a fixed set of heads; anything else has no figure here.
+    const decline = (why: string): void => {
       this.#clear();
-      this.#svg = `<span class="graphics-box-unbound" role="status">Nothing to plot: this function is outside what a complex plot evaluates.</span>`;
+      this.#svg = `<span class="graphics-box-unbound" role="status">Nothing to plot: ${why}.</span>`;
       this.host.requestUpdate();
-      return;
-    }
+    };
+    // The evaluator reads a fixed set of heads; anything else has no figure here.
+    const outside = "this function is outside what a complex plot evaluates";
     if (kind === "contours") {
-      const whole = complexContourBoxOf(f, settings);
+      const source = complexContourSourceOf(json, (body) => complexFunction(body, variable));
+      if (source === undefined) return decline(outside);
+      const whole = complexContourBoxOf(source, settings);
+      if (whole === undefined) return decline("a list or an equation is drawn of functions whose values are real");
       // A zoomed view keeps the whole plot's levels.
       const drawIn = (window: PlotWindow | undefined): void => {
         this.#box = (
           window === undefined
             ? whole.box
             : complexContourBoxOf(
-                f,
+                source,
                 { ...settings, xrange: window.x.join(","), ...(window.y && { yrange: window.y.join(",") }) },
                 whole.levels,
-              ).box
+              )!.box
         ) as BoxNode;
         this.#draw();
       };
@@ -334,6 +338,8 @@ export class PlotView {
       this.#redo = drawIn;
       return drawIn(this.#window);
     }
+    const f = complexFunction(json, variable);
+    if (f === undefined) return decline(outside);
     const seriesIn = (window: PlotWindow | undefined): PlotSeries[] =>
       complexPartSeries(kind === "absarg" ? "absarg" : "reim", f, settings, window, this.#pixels());
     this.#series = seriesIn(undefined);

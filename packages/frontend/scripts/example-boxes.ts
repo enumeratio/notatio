@@ -54,7 +54,12 @@ import { FIGURE_NOTATION } from "../src/show-box.ts";
 import { complexFunction, complexMargin } from "../src/complex-eval.ts";
 import { complexRegionOf } from "../src/complex-region.ts";
 import type { PortraitRegion } from "../src/portrait-cpu.ts";
-import { COMPLEX_PART_HEADS, complexContourBoxOf, complexPartSeries } from "../src/complex-parts.ts";
+import {
+  COMPLEX_PART_HEADS,
+  complexContourBoxOf,
+  complexContourSourceOf,
+  complexPartSeries,
+} from "../src/complex-parts.ts";
 import { complexPlotBox, complexPlotOptionsOf } from "../src/complex-plot-box.ts";
 import { complexPlotSettingsOf, graphics3dSettingsOf, planeShowOf, plotSettingsOf } from "../src/symbols.ts";
 import {
@@ -321,9 +326,15 @@ function sampledFigure(ce: ComputeEngine, held: readonly unknown[]): Box | undef
 function sampledParts(ce: ComputeEngine, held: readonly unknown[]): Box {
   const settings = plotSettingsOf(held as never)!;
   const kind = settings["parts"];
-  const f = complexFunction(ce.box(held[1] as never).json, settings["var"] || (kind === "contours" ? "z" : "x"));
+  const [json, variable] = [ce.box(held[1] as never).json, settings["var"] || (kind === "contours" ? "z" : "x")];
+  if (kind === "contours") {
+    const source = complexContourSourceOf(json, (body) => complexFunction(body, variable));
+    const drawn = source && complexContourBoxOf(source, settings);
+    if (drawn === undefined) throw new Error(`no real values or no complex evaluator for ${String(held[0])}`);
+    return drawn.box;
+  }
+  const f = complexFunction(json, variable);
   if (f === undefined) throw new Error(`no complex evaluator for ${String(held[0])}`);
-  if (kind === "contours") return complexContourBoxOf(f, settings).box;
   return plotBoxOfSamples(settings, complexPartSeries(kind === "absarg" ? "absarg" : "reim", f, settings));
 }
 
