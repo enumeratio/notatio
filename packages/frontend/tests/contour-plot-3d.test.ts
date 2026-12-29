@@ -166,6 +166,41 @@ test("ContourStyle colors each level and sets its opacity", () => {
   expect(styled.map((s) => s.opacity)).toEqual([undefined, 0.4]);
 });
 
+test("None in a ContourStyle list draws no surface for its level, on the box and in the WebGL scene", () => {
+  const levels = `ContourPlot3D(x^2 + y^2 + z^2, ${BOX}, Contours -> (0.25, 1, 1.44)`;
+  const plain = surfacesOf(boxOf(`${levels})`));
+  const each = surfacesOf(boxOf(`${levels}, ContourStyle -> (Red, Green, Blue))`));
+  expect(each.length).toBe(3);
+  for (const list of ["(Red, None, Blue)", "[Red, None, Blue]"]) {
+    const text = `${levels}, ContourStyle -> ${list})`;
+    expect(issuesOf(text)).toEqual([]);
+    const box = boxOf(text);
+    // The levels 0.25 and 1.44 are drawn as they are with a style each; the level 1 is not.
+    const surfaces = surfacesOf(box);
+    expect(surfaces).toEqual([each[0], each[2]]);
+    for (const p of surfaces[1]!.vertices) expect(Math.abs(radius(p) - 1.2)).toBeLessThan(offSphere(1.2));
+    expect(shapeOf(box, { head: "", marks: {}, roles: {} }).roles).toEqual({ Surface: 2 });
+    const scene = sceneOfBox(box as never)!;
+    expect(scene.indices.length / 3).toBe(surfaces.reduce((sum, s) => sum + s.triangles.length, 0));
+    expect(scene.positions.length / 3).toBe(surfaces.reduce((sum, s) => sum + s.vertices.length, 0));
+  }
+  // The styles are cycled over every level, and a level drawn keeps the color of its place among them.
+  const middle = surfacesOf(boxOf(`${levels}, ContourStyle -> (None, Opacity(0.4)))`));
+  expect(middle).toEqual([{ ...plain[1]!, opacity: 0.4 }]);
+  // A list of functions: the second keeps its own color.
+  const pair = `ContourPlot3D([x^2 + y^2 + z^2 == 1, z == x/2], ${BOX}`;
+  expect(surfacesOf(boxOf(`${pair}, ContourStyle -> (None, Opacity(1)))`))).toEqual([
+    { ...surfacesOf(boxOf(`${pair})`))[1]!, opacity: 1 },
+  ]);
+  // A level hidden is not asked of the function: one it does not reach is said only where it is drawn.
+  const far = `ContourPlot3D(x^2 + y^2 + z^2, ${BOX}, Contours -> (0.25, 9)`;
+  expect(surfacesOf(boxOf(`${far}, ContourStyle -> (Red, None))`))).toEqual([each[0]]);
+  expect(() => boxOf(`${far}, ContourStyle -> (None, Red))`)).toThrow(/does not reach 9 /);
+  // Every level hidden is an empty frame.
+  const none = boxOf(`${levels}, ContourStyle -> (None, None))`);
+  expect(shapeOf(none, { head: "", marks: {}, roles: {} })).toMatchObject({ head: "Graphics3DBox", marks: {} });
+});
+
 test("PlotPoints sets the grid: a count, or one for each variable", () => {
   const faces = (option: string): number =>
     surfacesOf(boxOf(`ContourPlot3D(x^2 + y^2 + z^2 == 1, ${BOX}${option})`))[0]!.triangles.length;
@@ -343,6 +378,8 @@ const examples = readEntries(new URL("../../formats/reference", import.meta.url)
 const LEVELS: Readonly<Record<string, readonly number[]>> = {
   "two-contours": [-1, 1],
   "contour-style-each": [0.25, 1],
+  // The level 1 between them is hidden.
+  "contour-style-none": [0.25, 2],
   // A quarter, a half and three quarters of the way from 0 to 3 * 1.5².
   "contours-count": [1.6875, 3.375, 5.0625],
   // Fifths of the way from 0 to 3 * 1.5².

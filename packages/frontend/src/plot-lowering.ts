@@ -725,8 +725,8 @@ function regionStyleOf(settings: PlotSettings): Pick<RegionOptions, "fills" | "b
 }
 
 /**
- * `ContourStyle` as the looks of a 2-D plot's lines: a list is one look each, where `None` (`null`) hides its line;
- * anything else is one look for all. Undefined where an entry is no style.
+ * `ContourStyle` as the looks of a contour plot's levels: a list is one look each, where `None` (`null`) hides its
+ * level's line or surface; anything else is one look for all. Undefined where an entry is no style.
  */
 export function lineLooksOf(text: string | undefined): (GraphicsLook | null)[] | undefined {
   const written = jsonOf(text) as Json;
