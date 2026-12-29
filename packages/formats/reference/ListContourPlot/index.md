@@ -7,7 +7,9 @@ names:
   wolframIdentity: true
 options:
   - ColorFunction
+  - ContourLines
   - ContourShading
+  - ContourStyle
   - Contours
   - FrameLabel
   - PlotLabel
@@ -22,4 +24,4 @@ signatures:
     type: (any*) -> any
 ---
 
-`ListContourPlot(rows)` draws level curves through a matrix of numbers, row 0 at the bottom. It takes `ContourPlot`'s options for levels and shading.
+`ListContourPlot(rows)` draws level curves through a matrix of numbers, row 0 at the bottom. It takes `ContourPlot`'s options for levels and shading, and `ContourStyle` and `ContourLines` for its lines.

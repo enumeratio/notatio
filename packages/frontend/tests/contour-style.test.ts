@@ -1,0 +1,223 @@
+// `ContourStyle` and `ContourLines` on the 2-D contour plots: the options as their lowering reads them, the lines the
+// box draws with them, and the shader's paints, which are the box's lines or decline to it.
+
+import { parseExpression } from "@notatio/formats/expression";
+import { expect, test } from "vite-plus/test";
+import { declaredEngine } from "../../reference/scripts/engines.ts";
+import { LINE_OPACITY, LINE_WIDTH } from "../src/contour.ts";
+import { colorOf, plainJson } from "../src/graphics-rules.ts";
+import { fieldBoxOfData, fieldBoxOfGrids, fieldPaintsOf, fieldScalePaintsOf } from "../src/plot-lowering.ts";
+import { OPTION_ISSUES, plotSettingsOf } from "../src/symbols.ts";
+
+const ce = declaredEngine();
+
+const settingsOf = (text: string): Record<string, string> => {
+  const { json, errors } = parseExpression(text, { ce });
+  expect(errors).toEqual([]);
+  return plotSettingsOf(plainJson(json as never) as never)!;
+};
+
+const [RED, BLUE] = [colorOf("Red")!, colorOf("Blue")!];
+const SADDLE = "ContourPlot(x^2 - y^2, (x, -2, 2), (y, -2, 2), Contours -> [-2, -1, 1, 2]";
+const CIRCLES = "ContourPlot([x^2 + y^2 == 1, x^2 + y^2 == 2, x^2 + y^2 == 3], (x, -2, 2), (y, -2, 2)";
+
+const axis = Array.from({ length: 41 }, (_, k) => -2 + k / 10);
+const gridOf = (f: (x: number, y: number) => number): number[][] => axis.map((y) => axis.map((x) => f(x, y)));
+const saddle = gridOf((x, y) => x * x - y * y);
+const circles = [1, 2, 3].map((r) => gridOf((x, y) => x * x + y * y - r));
+
+interface Stroke {
+  color: string;
+  width: number;
+  opacity: number;
+  dashing: number[];
+}
+/** The lines of a field plot's box, in order: each `LineBox`'s `EdgeForm`. */
+const strokesOf = (box: unknown): Stroke[] =>
+  (box as [string, [string, unknown, { EdgeForm: [[string, number, number, number[]]] }][]])[1].map(
+    ([, , { EdgeForm }]) => {
+      const [[color, width, opacity, dashing]] = EdgeForm;
+      return { color, width, opacity, dashing };
+    },
+  );
+
+/** A contour plot's lines as its box draws them, and its shader's paints. */
+const contoured = (option: string) => {
+  const settings = settingsOf(`${SADDLE}${option})`);
+  const strokes = strokesOf(fieldBoxOfGrids("ContourPlot", settings, [saddle], axis, axis));
+  return { settings, strokes, paints: fieldScalePaintsOf("ContourPlot", settings, saddle) };
+};
+
+/** An equation plot's curves as its box draws them, and its shader's paints. */
+const curved = (option: string) => {
+  const settings = settingsOf(`${CIRCLES}${option})`);
+  expect(settings["field"]).toBe("curves");
+  const strokes = strokesOf(fieldBoxOfGrids("ContourPlot", settings, circles, axis, axis));
+  return { strokes, paints: fieldPaintsOf("ContourPlot", settings, circles.length) };
+};
+
+test("ContourStyle and ContourLines reach the settings, and Automatic and True leave the plot's own", () => {
+  for (const call of [SADDLE, CIRCLES, "ListContourPlot([[1, 2], [3, 4]]"]) {
+    expect(settingsOf(`${call}, ContourStyle -> Red)`)["contour-style"]).toBe('"Red"');
+    expect(settingsOf(`${call}, ContourStyle -> (Red, Blue))`)["contour-style"]).toBe('["List","Red","Blue"]');
+    expect(settingsOf(`${call}, ContourStyle -> [Red, Blue])`)["contour-style"]).toBe('["List","Red","Blue"]');
+    expect(settingsOf(`${call}, ContourStyle -> None)`)["contour-style"]).toBe('"None"');
+    expect(settingsOf(`${call}, ContourLines -> False)`)["contour-lines"]).toBe("false");
+    for (const option of ["ContourStyle -> Automatic", "ContourLines -> True", "ContourLines -> Automatic"]) {
+      const settings = settingsOf(`${call}, ${option})`);
+      expect([settings["contour-style"], settings["contour-lines"], settings[OPTION_ISSUES]]).toEqual([
+        undefined,
+        undefined,
+        undefined,
+      ]);
+    }
+    for (const [option, attribute] of [
+      ["ContourLines", "contour-lines"],
+      ["ContourStyle", "contour-style"],
+    ] as const) {
+      const unread = settingsOf(`${call}, ${option} -> 3)`);
+      expect(unread[attribute]).toBeUndefined();
+      expect(unread[OPTION_ISSUES]).toContain(option);
+    }
+  }
+});
+
+test("one style draws every level's line, and the shader's lines are the box's", () => {
+  const plain = contoured("");
+  expect(plain.strokes).toHaveLength(4);
+  for (const stroke of plain.strokes)
+    expect([stroke.width, stroke.opacity, stroke.dashing]).toEqual([LINE_WIDTH, LINE_OPACITY, []]);
+
+  // A color is drawn as written, opaque; the width stays the plot's own.
+  const red = contoured(", ContourStyle -> Red");
+  expect(red.strokes).toEqual(plain.strokes.map((stroke) => ({ ...stroke, color: RED, opacity: 1 })));
+  expect(red.paints!.scale!.lines).toEqual({ colors: [RED, RED, RED, RED], opacity: 1 });
+  expect(red.paints!.width).toBe(LINE_WIDTH);
+
+  // A thickness alone keeps each level's color and the lines' opacity.
+  const thick = contoured(", ContourStyle -> AbsoluteThickness(3)");
+  expect(thick.strokes).toEqual(plain.strokes.map((stroke) => ({ ...stroke, width: 3 })));
+  expect(thick.paints!.scale!.lines).toEqual({ ...plain.paints!.scale!.lines, opacity: LINE_OPACITY });
+  expect(thick.paints!.width).toBe(3);
+
+  const styled = contoured(", ContourStyle -> Directive(Opacity(0.4, Blue), Thick)");
+  expect(styled.strokes).toEqual(plain.strokes.map(() => ({ color: BLUE, width: 2.5, opacity: 0.4, dashing: [] })));
+  expect(styled.paints!.scale!.lines).toEqual({ colors: [BLUE, BLUE, BLUE, BLUE], opacity: 0.4 });
+  expect(styled.paints!.width).toBe(2.5);
+});
+
+test("a color a style writes is drawn as it is, and a level's own as the page draws the gradient's", () => {
+  const scaled = (option: string): unknown[] => {
+    const box = fieldBoxOfGrids("ContourPlot", settingsOf(`${SADDLE}${option})`), [saddle], axis, axis);
+    return (box as [string, [string, unknown, { ColorScale?: boolean }][]])[1].map(([, , look]) => look.ColorScale);
+  };
+  expect(scaled("")).toEqual([true, true, true, true]);
+  expect(scaled(", ContourStyle -> Thick")).toEqual([true, true, true, true]);
+  expect(scaled(", ContourStyle -> (Red, Thick)")).toEqual([undefined, true, undefined, true]);
+});
+
+test("a list of styles is cycled over the levels in rising order", () => {
+  const { strokes, settings } = contoured(", ContourStyle -> (Red, Blue, Thick)");
+  expect(strokes.map((stroke) => stroke.color).slice(0, 2)).toEqual([RED, BLUE]);
+  expect(strokes[3]!.color).toBe(RED);
+  // The third style has no color: its level keeps its own, at the lines' opacity.
+  expect(strokes[2]).toEqual({ ...contoured("").strokes[2]!, width: 2.5 });
+  expect(settings["contour-style"]).toBe('["List","Red","Blue","Thick"]');
+
+  // Colors alone are the shader's too, a level each.
+  const colors = contoured(", ContourStyle -> (Red, Blue)");
+  expect(colors.paints!.scale!.levels).toEqual([-2, -1, 1, 2]);
+  expect(colors.paints!.scale!.lines!.colors).toEqual([RED, BLUE, RED, BLUE]);
+  expect(colors.paints!.scale!.lines!.colors).toEqual(colors.strokes.map((stroke) => stroke.color));
+});
+
+test("lines a shader cannot draw stay on the box: dashes, and widths or opacities that differ by level", () => {
+  const dashed = contoured(", ContourStyle -> Dashed");
+  expect(dashed.strokes.every((stroke) => stroke.dashing.length === 2)).toBe(true);
+  expect(dashed.paints).toBeUndefined();
+  for (const option of [
+    ", ContourStyle -> (Red, Directive(Blue, Dashed))",
+    ", ContourStyle -> (Red, Thick)",
+    ", ContourStyle -> (Red, Opacity(0.4, Blue))",
+  ]) {
+    const { strokes, paints } = contoured(option);
+    expect(strokes).toHaveLength(4);
+    expect(paints).toBeUndefined();
+  }
+});
+
+test("ContourStyle -> None and ContourLines -> False draw no line, on the box alone", () => {
+  for (const option of [
+    ", ContourStyle -> None",
+    ", ContourLines -> False",
+    ", ContourStyle -> Red, ContourLines -> False",
+  ]) {
+    const { strokes, paints } = contoured(option);
+    expect(strokes).toEqual([]);
+    expect(paints).toBeUndefined();
+  }
+  expect(contoured(", ContourStyle -> Red, ContourLines -> True").strokes).toHaveLength(4);
+});
+
+test("filled bands are drawn as they are without the options", () => {
+  const boxOf = (option: string) => {
+    const settings = settingsOf(`${SADDLE}, ContourShading -> True${option})`);
+    return [
+      fieldBoxOfGrids("ContourPlot", settings, [saddle], axis, axis),
+      fieldScalePaintsOf("ContourPlot", settings, saddle),
+    ];
+  };
+  for (const option of [", ContourStyle -> Red", ", ContourStyle -> None", ", ContourLines -> False"])
+    expect(boxOf(option)).toEqual(boxOf(""));
+});
+
+test("an equation's curves take the styles in order, and the shader's edges are the box's", () => {
+  const plain = curved("");
+  expect(plain.strokes).toHaveLength(3);
+  expect(plain.paints).toEqual({ edges: plain.strokes.map((stroke) => stroke.color), width: LINE_WIDTH });
+
+  const styled = curved(", ContourStyle -> (Red, Blue)");
+  expect(styled.strokes.map((stroke) => stroke.color)).toEqual([RED, BLUE, RED]);
+  expect(styled.paints).toEqual({ edges: [RED, BLUE, RED], width: LINE_WIDTH });
+
+  const thick = curved(", ContourStyle -> Thick");
+  expect(thick.strokes).toEqual(plain.strokes.map((stroke) => ({ ...stroke, width: 2.5 })));
+  expect(thick.paints).toEqual({ ...plain.paints, width: 2.5 });
+
+  // A shader's edge is opaque, solid and of the one width.
+  for (const option of [
+    ", ContourStyle -> Opacity(0.4, Red)",
+    ", ContourStyle -> Dashed",
+    ", ContourStyle -> (Red, Thick)",
+  ]) {
+    const { strokes, paints } = curved(option);
+    expect(strokes).toHaveLength(3);
+    expect(paints).toBeUndefined();
+  }
+  expect(curved(", ContourStyle -> Opacity(0.4, Red)").strokes[0]).toEqual({
+    color: RED,
+    width: LINE_WIDTH,
+    opacity: 0.4,
+    dashing: [],
+  });
+  for (const option of [", ContourStyle -> None", ", ContourLines -> False"]) {
+    const { strokes, paints } = curved(option);
+    expect(strokes).toEqual([]);
+    expect(paints).toBeUndefined();
+  }
+});
+
+test("ListContourPlot's lines take the same styles", () => {
+  const data = "[[0, 1, 2, 3], [1, 2, 3, 4], [2, 3, 4, 5], [3, 4, 5, 6]]";
+  const strokes = (option: string) =>
+    strokesOf(
+      fieldBoxOfData("ListContourPlot", settingsOf(`ListContourPlot(${data}, Contours -> [1.5, 3.5]${option})`)),
+    );
+  expect(strokes("")).toHaveLength(2);
+  expect(strokes(", ContourStyle -> (Red, Dashed)").map((stroke) => [stroke.color, stroke.dashing.length])).toEqual([
+    [RED, 0],
+    [strokes("")[1]!.color, 2],
+  ]);
+  expect(strokes(", ContourStyle -> None")).toEqual([]);
+  expect(strokes(", ContourLines -> False")).toEqual([]);
+});
