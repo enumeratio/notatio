@@ -10,6 +10,7 @@ import { type GraphWritten, isRule, vertexOf } from "./graph-input.ts";
 import {
   EDGE_INDEX,
   EDGE_NAME,
+  EDGE_WEIGHT,
   GRAPH_STYLE_MEMBERS,
   type EdgeKey,
   type GraphStyleOption,
@@ -124,14 +125,28 @@ export const readVertexStyle = (value: Json): Reading<Keyed<string, GraphicsLook
 export const readVertexSize = (value: Json): Reading<Keyed<string, number>> =>
   isWord(value, "Automatic") ? { notes: [] } : keyed(value, vertexOf, sizeOf, "a rule is vertex -> size");
 
-/** `EdgeLabels`: `"Name"` for each edge's own name, `"Index"` for its place in the list, or `edge -> label` rules. */
+/**
+ * `EdgeLabels`: `"Name"` for each edge's own name, `"Index"` for its place in the list,
+ * `"EdgeWeight"` for its weight, or `edge -> label` rules.
+ */
 export function readEdgeLabels(value: Json): Reading<Keyed<EdgeKey, string>> {
   if (isWord(value, "None")) return { notes: [] };
   const word = strOf(value);
-  if (word === EDGE_NAME || word === EDGE_INDEX) return { read: { all: word, rules: [] }, notes: [] };
+  if (word === EDGE_NAME || word === EDGE_INDEX || word === EDGE_WEIGHT)
+    return { read: { all: word, rules: [] }, notes: [] };
   if (rulesOf(value) === undefined)
-    return { notes: [`${epsil(value)} is not read; read are "Name", "Index", None and edge -> label rules`] };
+    return {
+      notes: [`${epsil(value)} is not read; read are "Name", "Index", "EdgeWeight", None and edge -> label rules`],
+    };
   return keyed(value, edgeKeyOf, (label) => ({ read: labelOf(label), notes: [] }), EDGE_KEY_FORMS);
+}
+
+/** `Graph`'s `EdgeWeight`: a weight for each of its `edges`, in their order, each as it is written. */
+export function readEdgeWeights(value: Json, edges: number): Reading<string[]> {
+  const weights = headOf(value) === "List" ? opsOf(value) : undefined;
+  return weights?.length === edges
+    ? { read: weights.map(labelOf), notes: [] }
+    : { notes: [`read is a list of ${edges} weights, one for each edge in their order`] };
 }
 
 const READERS = {

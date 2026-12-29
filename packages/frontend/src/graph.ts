@@ -23,6 +23,7 @@ import {
 import {
   EDGE_INDEX,
   EDGE_NAME,
+  EDGE_WEIGHT,
   edgeSetting,
   type GraphStyling,
   lookOver,
@@ -247,7 +248,8 @@ const radiusOf =
 
 /**
  * An edge's `EdgeLabels` text, from the most specific source that gives one: its rule's label, else
- * under `"Name"` its ends as the edge is drawn and under `"Index"` its place in the list, from 1.
+ * under `"Name"` its ends as the edge is drawn, under `"Index"` its place in the list, from 1, and
+ * under `"EdgeWeight"` its weight of `weights`, the list's; an edge with no weight has no label.
  */
 function edgeLabelOf(
   labels: GraphStyling["edgeLabels"],
@@ -255,12 +257,14 @@ function edgeLabelOf(
   b: string,
   directed: boolean,
   index: number,
+  weights?: readonly string[],
 ): string | undefined {
   for (let source = labels; source !== undefined; source = source.under) {
     const ruled = edgeSetting({ rules: source.rules }, a, b, directed);
     if (ruled !== undefined) return ruled;
     if (source.all === EDGE_NAME) return `${a} ${directed ? "→" : "—"} ${b}`;
     if (source.all === EDGE_INDEX) return String(index);
+    if (source.all === EDGE_WEIGHT) return weights?.[index - 1];
     if (source.all !== undefined) return source.all;
   }
   return undefined;
@@ -495,7 +499,7 @@ export function graphPlotBox(data: GraphData | undefined, opts: GraphPlotOptions
     if (!pa || !pb) continue;
     const arrowed = (data?.arrows?.[i] ?? opts.directed) === true;
     const look = edgeLook(edgeSetting(styling.edgeStyle, a, b, arrowed, lookOver), arrowed);
-    const label = edgeLabelOf(styling.edgeLabels, a, b, arrowed, i + 1);
+    const label = edgeLabelOf(styling.edgeLabels, a, b, arrowed, i + 1, styling.edgeWeights);
     if (a === b) {
       selfLoop(sketch, pa, arrowed, look, label);
       continue;
@@ -591,7 +595,7 @@ export function layeredGraphPlotBox(data: GraphData | undefined, opts: LayeredGr
     const look = edgeLook(edgeSetting(styling.edgeStyle, a, b, arrowed, lookOver), arrowed);
     if (arrowed) arrowEdge(sketch, pa, pb, look);
     else lineEdge(sketch, pa, pb, look);
-    edgeLabel(sketch, pa, pb, edgeLabelOf(styling.edgeLabels, a, b, arrowed, i + 1));
+    edgeLabel(sketch, pa, pb, edgeLabelOf(styling.edgeLabels, a, b, arrowed, i + 1, styling.edgeWeights));
   }
   for (const id of ids) {
     const p = disk(id);

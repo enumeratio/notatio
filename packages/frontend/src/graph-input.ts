@@ -21,6 +21,8 @@ export interface GraphWritten {
   readonly vertexStyles: readonly (readonly [string, Json])[];
   /** `Graph`'s options that say how it looks, by name. */
   readonly options: readonly (readonly [string, Json])[];
+  /** `Graph`'s `EdgeWeight`, the first where it gives several, as Wolfram reads it. */
+  readonly edgeWeight?: Json;
 }
 
 /** `Graph`'s options that a graph plot reads as its own. */
@@ -95,6 +97,7 @@ const writing = () => ({
   edgeLabels: [] as [EdgeKey, Json][],
   vertexStyles: [] as [string, Json][],
   options: [] as [string, Json][],
+  edgeWeight: undefined as Json | undefined,
 });
 type Writing = ReturnType<typeof writing>;
 
@@ -172,6 +175,7 @@ function graphHead(node: Json, notes: Set<string>, written: Writing) {
     if (name === "DirectedEdges" && (symOf(value) === "True" || symOf(value) === "False"))
       rulesDirected = symOf(value) === "True";
     else if (GRAPH_OWN_OPTIONS.includes(name)) written.options.unshift([name, value]);
+    else if (name === "EdgeWeight") written.edgeWeight = value;
     else notes.add(`Graph's ${name} -> ${epsil(value)} is not read`);
   }
   const [first, second, ...rest] = args;

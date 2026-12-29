@@ -26,16 +26,18 @@ import { collectNodes, graphOf, namedGraph, namedTree, treeNodeOf, treeOfGraph }
 import { type GraphReading, isRule, readGraph, vertexOf } from "./graph-input.ts";
 import { GRAPH_LAYOUTS } from "./graph-layout.ts";
 import {
+  EDGE_WEIGHTS,
   GRAPH_STYLE_MEMBERS,
   GRAPH_STYLE_SETTINGS,
   type GraphStyleOption,
   graphStylingOf,
-  indexSpelled,
+  labelsByWeight,
   type Named,
+  orderSpelled,
   stylingUnder,
   unmatchedRules,
 } from "./graph-style.ts";
-import { readGraphStyle, readWritten } from "./graph-style-input.ts";
+import { readEdgeWeights, readGraphStyle, readWritten } from "./graph-style-input.ts";
 import { describeDiagnostic, parseExpression, serializeExpression } from "@notatio/formats/expression";
 import { FRAME_HEIGHT, figureLayerOf, VALUE_FRAMES } from "./figure-frames.ts";
 import { renderBox } from "./box-render.ts";
@@ -493,6 +495,27 @@ function withOwnStyling(
   }
   if (options["VertexLabels"] === undefined && own.vertexLabels === false) settings[VERTEX_LABELS] = "false";
   return { settings, said: own.notes };
+}
+
+/**
+ * A `Graph`'s `EdgeWeight` put among `settings` where `EdgeLabels -> "EdgeWeight"` labels with it.
+ * Said are a value that is no weight for each of the graph's `edges`, and such labels left with no
+ * weights to show.
+ */
+function withEdgeWeights(
+  settings: Record<string, string>,
+  written: GraphReading["written"],
+  edges: number | undefined,
+): string[] {
+  if (edges === undefined) return [];
+  const given = written?.edgeWeight;
+  const weights = given === undefined ? undefined : readEdgeWeights(given, edges);
+  const said = weights?.notes.length ? [`Graph's EdgeWeight -> ${epsil(given!)}: ${weights.notes.join("; ")}`] : [];
+  if (!labelsByWeight(graphStylingOf(settings).edgeLabels)) return said;
+  if (weights?.read === undefined)
+    return [...said, 'EdgeLabels -> "EdgeWeight": the graph gives no EdgeWeight, so its edges have no labels'];
+  settings[EDGE_WEIGHTS] = JSON.stringify(weights.read);
+  return said;
 }
 
 /** `GraphPlot` and `LayeredGraphPlot`: graphs, which take only the options they declare. */
@@ -2262,6 +2285,7 @@ export function plotSettingsOf(expr: Json): Record<string, string> | undefined {
         ? []
         : [`RootVertex -> ${root} is read for a tree written as edges; a dictionary's root is its top`]),
       ...strayRules(rest, tree && namedTree(tree)),
+      ...withEdgeWeights(rest, undefined, 0),
     ].map((s) => `${symbol.head}: ${s}`);
     return said.length === 0
       ? rest
@@ -2282,7 +2306,8 @@ function graphSettingsOf(symbol: VisualSymbol, expr: Json): Record<string, strin
   const read = readGraph(first, symbol.head === "LayeredGraphPlot" || plain["directed"] !== undefined, toJsonData);
   const { settings: lowered, said: own } = withOwnStyling(plain, options, read.written);
   const rooted = rootIn(root, read.data);
-  const said = [...read.notes, ...own, ...(read.problem ? [read.problem] : []), ...rooted.said];
+  const weighed = withEdgeWeights(lowered, read.written, graphOf(read.data)?.edges.length);
+  const said = [...read.notes, ...own, ...weighed, ...(read.problem ? [read.problem] : []), ...rooted.said];
   if (ops.length > 0) said.push(`${ops.map((op) => epsil(op)).join(", ")}: not read`);
   if (lowered["directed"] !== undefined && headOf(first) === "Graph")
     said.push("DirectedEdges reads the rules of a list; a Graph's edges already have their direction");
@@ -2334,14 +2359,17 @@ function treeSettingsOf(symbol: VisualSymbol, expr: Json): Record<string, string
   const { [ROOT_VERTEX]: root, ...plain } = settingsOf(lowerSettings(symbol, options));
   const read = treeReadingOf(symbol.head, first);
   const { settings: lowered, said: own } = withOwnStyling(plain, options, read.written);
-  // The nested tree does not keep the order its edges are written in, which `"Index"` labels by.
+  // The nested tree does not keep the order its edges are written in, which `"Index"` and `"EdgeWeight"` label by.
   const edges = graphOf(read.data)?.edges;
-  const labels = edges && indexSpelled(graphStylingOf(lowered).edgeLabels, edges);
+  const weighed = withEdgeWeights(lowered, read.written, edges?.length);
+  const { edgeLabels, edgeWeights } = graphStylingOf(lowered);
+  const labels = edges && orderSpelled(edgeLabels, edges, edgeWeights);
   if (labels) lowered[GRAPH_STYLE_SETTINGS.EdgeLabels] = JSON.stringify(labels);
+  delete lowered[EDGE_WEIGHTS];
   const rooted = rootIn(root, read.data);
   const tree = read.data && treeOfGraph(read.data, rooted.root);
   const problem = read.problem ?? (tree ? undefined : "the edges do not make a tree: connected, with no cycle");
-  const said = [...read.notes, ...own, ...(problem ? [problem] : []), ...rooted.said];
+  const said = [...read.notes, ...own, ...weighed, ...(problem ? [problem] : []), ...rooted.said];
   if (ops.length > 0) said.push(`${ops.map((op) => epsil(op)).join(", ")}: not read`);
   said.push(...strayRules(lowered, tree && namedTree(tree)));
   const issues = [lowered[OPTION_ISSUES], ...said.map((s) => `${symbol.head}: ${s}`)].filter(Boolean);

@@ -213,8 +213,8 @@ test("what a styling option says that is not read is an issue, and the rest of i
     "VertexSize -> Huge: Huge is not a size; read are a positive number, a fraction of the least vertex distance, and Tiny, Small, Medium and Large",
   ]);
   expect(unread("VertexSize -> -1")).toHaveLength(1);
-  expect(unread('EdgeLabels -> "EdgeWeight"')).toEqual([
-    'EdgeLabels -> "EdgeWeight": "EdgeWeight" is not read; read are "Name", "Index", None and edge -> label rules',
+  expect(unread('EdgeLabels -> "Tag"')).toEqual([
+    'EdgeLabels -> "Tag": "Tag" is not read; read are "Name", "Index", "EdgeWeight", None and edge -> label rules',
   ]);
   expect(unread("EdgeLabels -> [(4 -> 5) -> 1]")).toEqual(["GraphPlot: EdgeLabels: 4 -> 5 is not an edge"]);
   for (const option of ["EdgeStyle", "VertexStyle", "VertexSize"])
@@ -434,4 +434,68 @@ test("styles merge by attribute, the more specific source over the less", () => 
     0.5,
     (disks(PLAIN_EDGE.box)[0]!.look.EdgeForm as unknown[][])[0]![1],
   ]);
+});
+
+test('EdgeLabels -> "EdgeWeight" labels each edge with its weight of the Graph\'s EdgeWeight', () => {
+  const texts = (text: string): string[] => edgeLabels(lowered(text).box).map((l) => l.text);
+  const weighted = (edges: string, weights: string): string => `Graph(${edges}, EdgeWeight -> ${weights})`;
+  const triangle = weighted(TRIANGLE, "[5, 7, 2.5]");
+  const plot = lowered(`GraphPlot(${triangle}, EdgeLabels -> "EdgeWeight")`);
+  expect(plot.issues).toEqual([]);
+  expect(edgeLabels(plot.box).map((l) => l.text)).toEqual(["5", "7", "2.5"]);
+  // The Graph's own EdgeLabels asks as the plot's does, and a weight is written as it is given.
+  expect(texts(`GraphPlot(Graph(${TRIANGLE}, EdgeWeight -> [a, "b", 1/2], EdgeLabels -> "EdgeWeight"))`)).toEqual([
+    "a",
+    "b",
+    "1 / 2",
+  ]);
+  expect(texts(`LayeredGraphPlot(${weighted("[1 -> 2, 1 -> 3]", "[4, 6]")}, EdgeLabels -> "EdgeWeight")`)).toEqual([
+    "4",
+    "6",
+  ]);
+  // A weight goes by its edge's place in the list: parallel edges keep their own, and a tree's, drawn
+  // in another order (1 -> 3, 1 -> 2, then 2 -> 4), theirs.
+  expect(texts(`GraphPlot(${weighted("[1 -> 2, 1 -> 2, 2 -> 3]", "[8, 9, 1]")}, EdgeLabels -> "EdgeWeight")`)).toEqual([
+    "8",
+    "9",
+    "1",
+  ]);
+  const tree = lowered(
+    `TreeGraph(${weighted("[2 -> 4, 1 -> 3, 1 -> 2]", "[10, 20, 30]")}, EdgeLabels -> "EdgeWeight")`,
+  );
+  expect(tree.issues).toEqual([]);
+  expect(edgeLabels(tree.box).map((l) => l.text)).toEqual(["20", "30", "10"]);
+  // A rule or a wrapper names its edge over the weights.
+  expect(
+    texts(`GraphPlot(${weighted('[Labeled(1 -> 2, "a"), 2 -> 3]', "[5, 7]")}, EdgeLabels -> "EdgeWeight")`),
+  ).toEqual(["a", "7"]);
+  // Weights no label asks for change nothing, and are not said.
+  expect(lowered(`GraphPlot(${triangle})`)).toEqual(lowered(`GraphPlot(Graph(${TRIANGLE}))`));
+});
+
+test('EdgeLabels -> "EdgeWeight" with no weights labels nothing, and says so', () => {
+  const NONE = 'EdgeLabels -> "EdgeWeight": the graph gives no EdgeWeight, so its edges have no labels';
+  for (const [head, graph] of [
+    ["GraphPlot", TRIANGLE],
+    ["GraphPlot", `Graph(${TRIANGLE})`],
+    ["GraphPlot", '{edges: [["a", "b"], ["b", "c"]]}'],
+    ["LayeredGraphPlot", "[1 -> 2, 1 -> 3]"],
+    ["TreeGraph", "[1 -> 2, 1 -> 3]"],
+    ["TreeGraph", '{label: "1", children: [{label: "2"}, {label: "3"}]}'],
+  ] as const) {
+    const plot = lowered(`${head}(${graph}, EdgeLabels -> "EdgeWeight")`);
+    expect(plot.issues, `${head} ${graph}`).toEqual([`${head}: ${NONE}`]);
+    expect(edgeLabels(plot.box), `${head} ${graph}`).toEqual([]);
+    expect(plotItems(plot.box as BoxNode), `${head} ${graph}`).toEqual(
+      plotItems(lowered(`${head}(${graph})`).box as BoxNode),
+    );
+  }
+  // Weights that are not one for each edge are said, and are no weights.
+  const short = lowered(`GraphPlot(Graph(${TRIANGLE}, EdgeWeight -> [5, 7]), EdgeLabels -> "EdgeWeight")`);
+  expect(short.issues).toEqual([
+    "GraphPlot: Graph's EdgeWeight -> [5, 7]: read is a list of 3 weights, one for each edge in their order",
+    `GraphPlot: ${NONE}`,
+  ]);
+  expect(edgeLabels(short.box)).toEqual([]);
+  expect(lowered(`GraphPlot(Graph(${TRIANGLE}, EdgeWeight -> 3))`).issues).toHaveLength(1);
 });

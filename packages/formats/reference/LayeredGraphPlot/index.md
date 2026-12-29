@@ -17,6 +17,7 @@ optionValues:
   EdgeLabels:
     - Name
     - Index
+    - EdgeWeight
     - None
   VertexLabels:
     - Name
