@@ -281,18 +281,71 @@ test("ComplexContourPlot of a complex function says each contour option its two 
   expect(complexContourBoxOf(source, { ...settings, xrange: "0,1" }, plot!.levels)!.unread).toEqual(plot!.unread);
 });
 
-test("ComplexContourPlot of real values, a list or an equation leaves no contour option unread by its families", () => {
+test("ComplexContourPlot of real values leaves no contour option unread", () => {
   const options = [
     ["Rule", "ContourStyle", "Red"],
+    ["Rule", "Contours", 5],
     ["Rule", "PlotLegends", "Automatic"],
+    ["Rule", "ColorFunction", { str: "viridis" }],
     ["Rule", "Gpu", "True"],
   ];
-  for (const f of [
-    ["Abs", "z"],
-    ["List", ["Abs", "z"], ["Real", "z"]],
-    ["Equal", ["Abs", "z"], 1],
+  expect(drawn(["Abs", "z"], ...options).plot!.unread).toBeUndefined();
+});
+
+test("ComplexContourPlot of a list or an equation says each contour option its lines leave unread", () => {
+  const list = ["List", ["Abs", "z"], ["Real", "z"]];
+  const equation = ["Equal", ["Abs", "z"], 1];
+  const unread = (f: unknown, ...options: unknown[]) =>
+    drawn(f, ...options).plot!.unread!.map((issue) => issue.split(":")[0]);
+  expect(drawn(list, ["Rule", "PlotLegends", "Automatic"]).plot!.unread).toEqual([
+    "PlotLegends: not read for a list of functions, drawn by the level curves of each",
+  ]);
+  expect(drawn(equation, ["Rule", "Contours", 5]).plot!.unread).toEqual([
+    "Contours: not read for an equation, drawn by the curve where its sides agree",
+  ]);
+  for (const f of [list, equation, ["List", equation, ["Equal", ["Real", "z"], 0]]]) {
+    expect(unread(f)).toEqual([]);
+    for (const [name, value] of [
+      ["PlotLegends", "Automatic"],
+      ["ColorFunction", { str: "viridis" }],
+      ["ColorFunction", ["Function", ["GrayLevel", "v"], "v"]],
+      ["ColorFunctionScaling", "False"],
+      ["Gpu", "True"],
+      ["Gpu", 64],
+    ] as const)
+      expect(unread(f, ["Rule", name, value])).toEqual([name]);
+    // Both read the lines' styles and whether they are drawn; neither is filled, and what they do anyway is not said.
+    for (const option of [
+      ["Rule", "ContourStyle", "Red"],
+      ["Rule", "ContourStyle", "None"],
+      ["Rule", "ContourLines", "False"],
+      ["Rule", "ContourShading", "False"],
+      ["Rule", "PlotLegends", "False"],
+      ["Rule", "ColorFunctionScaling", "True"],
+      ["Rule", "Gpu", "False"],
+      ["Rule", "PlotPoints", 20],
+    ])
+      expect(unread(f, option)).toEqual([]);
+  }
+  // A list reads `Contours`, each function's levels; an equation has the one level.
+  expect(unread(list, ["Rule", "Contours", 5])).toEqual([]);
+  expect(unread(equation, ["Rule", "Contours", 5], ["Rule", "Gpu", "True"])).toEqual(["Contours", "Gpu"]);
+  // The options a list reads change what it draws, and the ones it says do not.
+  const plain = drawn(list).plot!;
+  expect(drawn(list, ["Rule", "ContourStyle", "Red"]).plot!.box).not.toEqual(plain.box);
+  expect(drawn(list, ["Rule", "PlotLegends", "Automatic"], ["Rule", "Gpu", "True"]).plot!.box).toEqual(plain.box);
+  expect(drawn(list, ["Rule", "ColorFunction", { str: "magma" }]).plot!.box).toEqual(plain.box);
+  const curve = drawn(equation).plot!;
+  expect(drawn(equation, ["Rule", "ContourLines", "False"]).plot!.box).not.toEqual(curve.box);
+  for (const option of [
+    ["Rule", "Contours", 5],
+    ["Rule", "PlotLegends", "Automatic"],
+    ["Rule", "ColorFunction", { str: "magma" }],
   ])
-    expect(drawn(f, ...options).plot!.unread).toBeUndefined();
+    expect(drawn(equation, option).plot!.box).toEqual(curve.box);
+  // A zoomed view says the same.
+  const { source, settings, plot } = drawn(list, ["Rule", "Gpu", "True"]);
+  expect(complexContourBoxOf(source, { ...settings, xrange: "0,1" }, plot!.levels)!.unread).toEqual(plot!.unread);
 });
 
 test("ComplexContourPlot of a list draws each real function's level curves, never filled", () => {
