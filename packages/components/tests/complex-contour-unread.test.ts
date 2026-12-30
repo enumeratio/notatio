@@ -22,6 +22,8 @@ beforeAll(async () => {
     import("@notatio/frontend/symbols"),
     import("@notatio/frontend"),
   ]);
+  // A plot's view is the element's own lazy load. It reaches the mocked modules, so it is loaded after the rest.
+  await import("../src/plot-view.ts");
 });
 
 afterEach(() => document.body.replaceChildren());
