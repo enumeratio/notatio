@@ -2530,6 +2530,7 @@ export function plotSettingsOf(expr: Json): Record<string, string> | undefined {
       ? rest
       : { ...rest, [OPTION_ISSUES]: [rest[OPTION_ISSUES], ...said].filter(Boolean).join("\n") };
   }
+  if (head === "ContourPlot" && settings["field"] === "curves") return withCurveIssues(settings, options);
   return head === "Chart" ? chosenType(settings) : settings;
 }
 
@@ -2712,6 +2713,64 @@ function withTileIssues(
   if (said.length === 0) return settings;
   const issues = [settings[OPTION_ISSUES], ...said.map((s) => s[OPTION_ISSUES])].filter(Boolean);
   return { ...settings, [OPTION_ISSUES]: issues.join("\n") };
+}
+
+const NO_VALUES = "an equation's curve has no values to color; ContourStyle sets its color";
+const isWord = (value: Json | undefined, ...words: string[]): boolean =>
+  value !== undefined && words.includes(symOf(value) ?? "");
+
+/**
+ * What a `ContourPlot` of an equation leaves unread, its curve being the one level 0 in a color of its own: the
+ * option, the settings it writes, and whether a value asks for nothing the curve lacks (`quiet`, of the value as
+ * written and as the first setting).
+ */
+const CURVES_UNREAD: readonly {
+  option: string;
+  keys: readonly string[];
+  quiet?: (value: Json | undefined, setting: string | undefined) => boolean;
+  why: string;
+}[] = [
+  {
+    option: "Contours",
+    keys: ["contours"],
+    quiet: (value) => isWord(value, "Automatic"),
+    why: "an equation is drawn as the one curve where it holds",
+  },
+  {
+    option: "PlotLegends",
+    keys: ["legend"],
+    quiet: (_value, setting) => setting === "false",
+    why: "an equation's curve has no values for a color bar to key",
+  },
+  {
+    option: "ColorFunction",
+    keys: ["gradient", "reverse", "color-function", "color-function-kind", "color-function-vars"],
+    quiet: (value) => isWord(value, "Automatic", "None"),
+    why: NO_VALUES,
+  },
+  { option: "ColorFunctionScaling", keys: ["color-scaling"], why: NO_VALUES },
+];
+
+/**
+ * `settings` of a `ContourPlot` of an equation without what its curves leave unread (`CURVES_UNREAD`), and an issue
+ * for each such option that asked for something.
+ */
+function withCurveIssues(
+  settings: Record<string, string>,
+  options: Readonly<Record<string, Json>>,
+): Record<string, string> {
+  const read = { ...settings };
+  const said: string[] = [];
+  for (const { option, keys, quiet, why } of CURVES_UNREAD) {
+    const written = keys.filter((key) => read[key] !== undefined);
+    if (written.length === 0) continue;
+    const value = options[option];
+    if (!quiet?.(value, read[keys[0]!]))
+      said.push(value === undefined ? `${option}: ${why}` : unread(option, value, why)[OPTION_ISSUES]!);
+    for (const key of written) delete read[key];
+  }
+  if (said.length === 0) return read;
+  return { ...read, [OPTION_ISSUES]: [read[OPTION_ISSUES], ...said].filter(Boolean).join("\n") };
 }
 
 /** An `Epilog` or `Prolog` as written (Epsil), read to the primitives it draws; undefined when it does not read. */
