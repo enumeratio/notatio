@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
-// A `ComplexContourPlot` compiles a function-valued `ColorFunction` only for the one function it colors: a list's
-// functions and an equation's curves keep their own colors, so a name it leaves unbound declines neither.
+// A `ComplexContourPlot` compiles a function-valued `ColorFunction` only for the one real function it colors: a
+// list's functions, an equation's curves and a complex function's two families keep their own colors, so a name it
+// leaves unbound declines none of them.
 
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vite-plus/test";
 
@@ -8,6 +9,7 @@ vi.mock("@notatio/frontend/core", async (original) => ({ ...(await original<obje
 // The functions as the page's kernel hands them over, canonical, keyed by their text without spaces.
 const CANONICAL: Record<string, unknown> = {
   "abs(z)": ["Abs", "z"],
+  "z^2": ["Power", "z", 2],
   "[abs(z),abs(z-1)]": ["List", ["Abs", "z"], ["Abs", ["Subtract", "z", 1]]],
   "abs(z)==1": ["Equal", ["Abs", "z"], 1],
 };
@@ -63,7 +65,16 @@ test("a list's functions and an equation's curves are drawn whatever the ColorFu
   expect(plotFunctions).not.toHaveBeenCalled();
 });
 
-test("one function is colored by it, and says the name it has no value for", async () => {
+test("a complex function's families are drawn, and say the ColorFunction they leave unread", async () => {
+  const el = await mount(`ComplexContourPlot(z^2, ${options})`, "svg");
+  expect(el.querySelector(".graphics-box-unbound")).toBeNull();
+  expect(el.getAttribute("data-option-issues")).toBe(
+    "ColorFunction: not read for a function of complex values, drawn by its real and imaginary parts' level curves",
+  );
+  expect(plotFunctions).not.toHaveBeenCalled();
+});
+
+test("one real function is colored by it, and says the name it has no value for", async () => {
   const el = await mount(`ComplexContourPlot(Abs(z), ${options})`, ".graphics-box-unbound");
   expect(el.querySelector(".graphics-box-unbound")!.textContent).toBe("Nothing to plot: q has no value.");
   expect(plotFunctions).toHaveBeenCalledTimes(1);

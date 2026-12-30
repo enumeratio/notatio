@@ -173,14 +173,24 @@ const familiesUnread = (settings: PlotSettings, form: keyof typeof UNREAD): stri
  * window keeps them. `shown` is a real function's samples, which a shader's paints are scaled from
  * (`fieldScalePaintsOf`). `colorFunction` is a function-valued `ColorFunction`, of a real function's value as
  * `ContourPlot`'s is; the families of lines keep their own colors. `unread` are the options lines alone leave unread
- * (`familiesUnread`), which only the samples tell: a real function alone reads them all.
+ * (`familiesUnread`), which only the samples tell: a real function alone reads them all. `colored` is a real
+ * function's box of the same samples under another color function, for a caller that compiles one only once the
+ * samples say it is read.
  */
 export function complexContourBoxOf(
   source: ComplexContourSource,
   settings: PlotSettings,
   levels?: ComplexLevels,
   colorFunction?: ColorAt,
-): { box: Box; levels: ComplexLevels; shown?: readonly (readonly number[])[]; unread?: readonly string[] } | undefined {
+):
+  | {
+      box: Box;
+      levels: ComplexLevels;
+      shown?: readonly (readonly number[])[];
+      unread?: readonly string[];
+      colored?: (colorFunction?: ColorAt) => Box;
+    }
+  | undefined {
   // Lines alone leave no color bar to draw.
   const lines: PlotSettings = { ...settings, legend: "false" };
   const curves: PlotSettings = { ...lines, field: "curves" };
@@ -208,10 +218,12 @@ export function complexContourBoxOf(
       levels === undefined
         ? fieldScaleOf("ContourPlot", settings, re)
         : { ...settings, contours: JSON.stringify(levels[0]) };
+    const colored = (by?: ColorAt): Box => fieldBoxOfGrids("ContourPlot", scaled, [re], xs, ys, undefined, by);
     return {
-      box: fieldBoxOfGrids("ContourPlot", scaled, [re], xs, ys, undefined, colorFunction),
+      box: colored(colorFunction),
       levels: levels ?? [fieldOptionsOf("ContourPlot", scaled).levels ?? []],
       shown: re,
+      colored,
     };
   }
   const drawn = levels ?? [fitted(re), fitted(im)];
