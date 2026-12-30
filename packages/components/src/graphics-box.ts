@@ -177,14 +177,15 @@ interface Override {
  * `PointBox`. `Chart(data)` chooses the member from the data's shape (`Chart(data, "pie")` names it).
  * A chart head reads only the options its record declares (`ChartLabels`, `PlotLabel`, and `Bins` on a
  * `Histogram`); another name is reported. An `ArrayPlot` takes `Discrete` (the scheme that colors
- * categories, default `tableau10`), `Gradient` (what its cells take by value, default `viridis`) and
- * `Reverse` as the attribute each name kebab-cases to.
+ * categories, default `tableau10`) and `Gradient` (what its cells take by value, default `viridis`) as
+ * the attribute each name kebab-cases to, and `ColorFunction` names the gradient too.
  *
  * So is a field plot: `<graphics-box value="ContourPlot(x^2 - y^2, (x, -3, 3), (y, -3, 3))">`, and
  * `DensityPlot` and the `List` forms (`ListContourPlot`, `ListDensityPlot` of a grid). The page's kernel samples
  * the expression on a grid (`PlotPoints` per side); a contour is a `LineBox` per level (`Contours`: a count or a list),
  * over a `RasterBox` of the bands unless `ContourShading -> False`, and a density plot is a `RasterBox` of cells colored
- * by value (`ColorFunction`, `Reverse`), with `PlotLegends -> True` adding a color bar and
+ * by value (`ColorFunction`: a gradient's name, or `ColorData([name, "Reverse"])` for it run backwards;
+ * `Reverse` itself is reported, not read), with `PlotLegends -> True` adding a color bar and
  * `PlotRange -> (zmin, zmax)` pinning its scale. `ContourPlot(f == g, …)` is the implicit curve, and
  * `RegionPlot(pred, …)` fills where a predicate holds (a `RasterBox`, and a `LineBox` along its boundary);
  * `RegionFunction -> pred` keeps any of them to a region.
