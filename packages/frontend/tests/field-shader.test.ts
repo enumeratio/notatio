@@ -1,12 +1,14 @@
 // A field shader's source and its uniforms: what the page's WebGL draws a region plot from.
 
 import { ComputeEngine } from "@cortex-js/compute-engine";
+import { emitComplexGLSL, MAX_SLOTS } from "@notatio/ce-patches/glsl-complex";
 import { expect, test } from "vite-plus/test";
 import type { BoxNode } from "@notatio/boxes";
 import { contourPlotBox, LINE_OPACITY, LINE_WIDTH } from "../src/contour.ts";
 import { resolveColor } from "../src/css-color.ts";
 import { densityPlotBox, normalize } from "../src/densityplot.ts";
 import {
+  complexFieldUnit,
   fieldShader,
   fieldUniform,
   fitsFieldShader,
@@ -167,6 +169,33 @@ test("a value plot whose function has no shader gives no unit, so the box draws 
   expect(compilePlot(new ComputeEngine(), ["PrimeCount", ["Add", "x", "y"]], valueSpec).unit).toBeUndefined();
 });
 
+test("a complex expression's real part is a unit over the analytic kernels, its literals the block's slots", () => {
+  // |z^2 - 1|, as ComplexContourPlot draws a real function of the plane.
+  const emitted = emitComplexGLSL(["Abs", ["Add", ["Power", "z", 2], -1]], "z")!;
+  const unit = complexFieldUnit(emitted, "z");
+  expect(unit).toContain("float field0(float fieldRe, float fieldIm) {");
+  expect(unit).toContain("vec2 z = vec2(fieldRe, fieldIm);");
+  expect(unit).toContain("float fieldValue = (cabs((cmul(z, z) + prm.p[0].xy))).x;");
+  // The kernels the expression reaches come before it, and it reads the block, which stands before both.
+  expect(unit.indexOf("vec2 cabs(")).toBeGreaterThanOrEqual(0);
+  expect(unit.indexOf("vec2 cabs(")).toBeLessThan(unit.indexOf("float field0("));
+  const source = fieldShader(unit, { kind: "bands", count: 1, params: 0, mask: false, lines: true });
+  expect(source.indexOf("vec4 p[")).toBeLessThan(source.indexOf("vec2 cabs("));
+  expect(source).toContain("float v = field0(x, y);");
+  const paints = { edges: [], width: 1 };
+  const f = fieldUniform({ x: [-2, 2], y: [-2, 2] }, 300, 300, [], paints, emitted.literals);
+  expect(f[7]).toBe(1);
+  expect(Array.from(f.slice(-4 * MAX_SLOTS, 4 - 4 * MAX_SLOTS))).toEqual([-1, 0, 0, 0]);
+  // A real unit's frame leaves the slots empty.
+  expect(Array.from(fieldUniform({ x: [-2, 2], y: [-2, 2] }, 300, 300, [], paints).slice(-4 * MAX_SLOTS))).toEqual(
+    Array.from({ length: 4 * MAX_SLOTS }, () => 0),
+  );
+});
+
+test("a head with no complex GLSL has no unit to write", () => {
+  expect(emitComplexGLSL(["Abs", ["PrimeCount", "z"]], "z")).toBeUndefined();
+});
+
 test("which value plots a shader draws", () => {
   expect(fieldValueKind("DensityPlot", {})).toBe("density");
   expect(fieldValueKind("ContourPlot", filled)).toBe("bands");
@@ -250,7 +279,8 @@ test("the uniform block ends with a value plot's range and levels, and the ramp 
   });
   const at = 8 + MAX_PARAMS + 2 * MAX_FIELDS * 4;
   expect(Array.from(f.slice(at, at + 6))).toEqual([-1, 3, 2, 0, 0.5, 1.5]);
-  expect(f).toHaveLength(at + 4 + MAX_LEVELS);
+  // After the levels, a complex unit's literal slots.
+  expect(f).toHaveLength(at + 4 + MAX_LEVELS + 4 * MAX_SLOTS);
   expect(Array.from(rampBytes(["#ff0000", "#00ff80"]))).toEqual([255, 0, 0, 255, 0, 255, 128, 255]);
 });
 
@@ -438,7 +468,8 @@ test("the uniform block carries the lines' width and opacity, and the ramp their
     lines: { colors: ["#ff0000", "#0000ff"], opacity: 0.85 },
   };
   const f = fieldUniform({ x: [0, 1], y: [0, 1] }, 10, 10, [], { edges: [], width: 2.6, scale });
-  expect(Array.from(f.slice(4, 8))).toEqual([10, 10, Math.fround(0.85), 0]);
+  // The last is 1.0, which a complex unit reads as `dfOne`.
+  expect(Array.from(f.slice(4, 8))).toEqual([10, 10, Math.fround(0.85), 1]);
   const at = 8 + MAX_PARAMS + 2 * MAX_FIELDS * 4;
   expect(Array.from(f.slice(at, at + 6))).toEqual([0, 0, 2, Math.fround(2.6), 0.5, 1.5]);
   expect(rampColors(scale)).toEqual(["#000000", "#808080", "#ffffff", "#ff0000", "#0000ff"]);

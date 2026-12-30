@@ -133,13 +133,14 @@ const isReal = (values: readonly (readonly Complex[])[]): boolean => {
  * list is the level curves of each of its functions, never filled, and an equation `f == g` the curve where `f - g`
  * is zero, as `ContourPlot` draws it. Undefined for a list or an equation of values that are not real: an equation
  * between complex values holds at points, not along a curve. `levels` are a zoomed view's: the whole plot's, so a
- * window keeps them.
+ * window keeps them. `shown` is a real function's samples, which a shader's paints are scaled from
+ * (`fieldScalePaintsOf`).
  */
 export function complexContourBoxOf(
   source: ComplexContourSource,
   settings: PlotSettings,
   levels?: ComplexLevels,
-): { box: Box; levels: ComplexLevels } | undefined {
+): { box: Box; levels: ComplexLevels; shown?: readonly (readonly number[])[] } | undefined {
   // Lines alone leave no color bar to draw.
   const lines: PlotSettings = { ...settings, legend: "false" };
   const curves: PlotSettings = { ...lines, field: "curves" };
@@ -168,6 +169,7 @@ export function complexContourBoxOf(
     return {
       box: fieldBoxOfGrids("ContourPlot", scaled, [re], xs, ys),
       levels: levels ?? [fieldOptionsOf("ContourPlot", scaled).levels ?? []],
+      shown: re,
     };
   }
   const drawn = levels ?? [fitted(re), fitted(im)];

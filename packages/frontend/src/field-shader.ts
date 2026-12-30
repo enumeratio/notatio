@@ -4,7 +4,12 @@
 // every pixel of the view, so an edge or a color stays sharp at any zoom. Fills and edges are the same
 // paints (`regionPaints`), composited the same way (`ColorMixing -> Normal`); a value's color and a
 // contour line's are read from a ramp the CPU route's own scale filled (`densityScale`, `contourScale`).
+// A unit is compute-engine's real GLSL (`toGlslFields`), or the real part of a complex expression over
+// the analytic kernels (`complexFieldUnit`), whose literals are the block's `p`.
 
+import { withGLSL } from "@notatio/analytic/shader";
+import { type ComplexGLSL, MAX_SLOTS } from "@notatio/ce-patches/glsl-complex";
+import { type Df64Mode, withDf64 } from "./df64-selftest.ts";
 import type { Gpu } from "./gpu.ts";
 import { hexToRgb } from "./palettes.ts";
 import { compileProgram, drawFullScreen, GLSL_HEADER, useParams } from "./webgl.ts";
@@ -40,16 +45,21 @@ export interface FieldShaderSpec {
 const linedOf = (spec: FieldShaderSpec): boolean =>
   spec.kind === "contours" || (spec.kind === "bands" && spec.lines === true);
 
-const HOST = /* glsl */ `
+// The block stands before the unit: a complex unit reads its literals and `shape.w` from it.
+const BLOCK = /* glsl */ `
 uniform Prm {
   vec4 view;  // the canvas's x0, y0, x1, y1
-  vec4 shape; // the canvas's width and height in px, then a contour line's opacity, then one unused
+  vec4 shape; // the canvas's width and height in px, then a contour line's opacity, then 1.0 (a complex unit's dfOne)
   vec4 k[${MAX_PARAMS / 4}];
   vec4 fill[${MAX_FIELDS}]; // color, opacity
   vec4 edge[${MAX_FIELDS}]; // color, width in px (0: none)
   vec4 scale; // a value plot's range (least, most), then its count of levels, then a contour line's width in px
   vec4 level[${MAX_LEVELS / 4}];
+  vec4 p[${MAX_SLOTS}]; // a complex unit's literals
 } prm;
+`;
+
+const HOST = /* glsl */ `
 RAMP
 out vec4 fragColor;
 
@@ -124,7 +134,7 @@ export function fieldShader(unit: string, spec: FieldShaderSpec): string {
     lines.push(`  color = over(color, prm.edge[${k}].rgb, stroke(m${k}, prm.edge[${k}].a)${shown});`);
   }
   const ramp = valued ? "uniform highp sampler2D ramp; // a value plot's colors, in one row" : "";
-  return GLSL_HEADER + unit + HOST.replace("RAMP", ramp).replace("BODY", lines.join("\n"));
+  return GLSL_HEADER + BLOCK + unit + HOST.replace("RAMP", ramp).replace("BODY", lines.join("\n"));
 }
 
 /** The body of a value plot: the function's value at the pixel, colored from the ramp. */
@@ -174,6 +184,28 @@ function valueLines(spec: FieldShaderSpec): string[] {
     );
   return lines;
 }
+
+/**
+ * The real part of a complex expression as a field shader's unit: `field0(x, y)` is `emitted` at x + i y, with
+ * no value where its kernels cannot vouch for one. `variable` is the name `emitted` was written over, and the
+ * unit's literals are `emitted.literals` (`FieldRenderer.setFields`).
+ */
+export const complexFieldUnit = (emitted: ComplexGLSL, variable: string, df64: Df64Mode = "plain"): string =>
+  withDf64(
+    withGLSL(
+      [
+        "float field0(float fieldRe, float fieldIm) {",
+        "  uncertain = 0.0;",
+        "  dfOne = prm.shape.w;",
+        `  vec2 ${variable} = vec2(fieldRe, fieldIm);`,
+        `  float fieldValue = (${emitted.code}).x;`,
+        "  return uncertain > 0.5 ? uintBitsToFloat(0x7fc00000u) : fieldValue;",
+        "}",
+        "",
+      ].join("\n"),
+    ),
+    df64,
+  );
 
 /** A value plot's colors and what places a value among them. */
 export interface FieldScale {
@@ -231,19 +263,22 @@ const FILL_OFFSET = PARAMS_OFFSET + MAX_PARAMS;
 const EDGE_OFFSET = FILL_OFFSET + MAX_FIELDS * 4;
 const SCALE_OFFSET = EDGE_OFFSET + MAX_FIELDS * 4;
 const LEVEL_OFFSET = SCALE_OFFSET + 4;
-const UNIFORM_FLOATS = LEVEL_OFFSET + MAX_LEVELS;
+const SLOTS_OFFSET = LEVEL_OFFSET + MAX_LEVELS;
+const UNIFORM_FLOATS = SLOTS_OFFSET + MAX_SLOTS * 4;
 
-/** The `Prm` block for one frame. */
+/** The `Prm` block for one frame; `literals` are a complex unit's, in slot order. */
 export function fieldUniform(
   view: FieldView,
   width: number,
   height: number,
   params: readonly number[],
   paints: FieldPaints,
+  literals: ComplexGLSL["literals"] = [],
 ): Float32Array {
   const f = new Float32Array(UNIFORM_FLOATS);
   f.set([view.x[0], view.y[0], view.x[1], view.y[1]], VIEW_OFFSET);
-  f.set([width, height, paints.scale?.lines?.opacity ?? 0], SHAPE_OFFSET);
+  f.set([width, height, paints.scale?.lines?.opacity ?? 0, 1], SHAPE_OFFSET);
+  for (const [k, literal] of literals.slice(0, MAX_SLOTS).entries()) f.set(literal, SLOTS_OFFSET + 4 * k);
   f.set(params.slice(0, MAX_PARAMS), PARAMS_OFFSET);
   for (const [k, fill] of (paints.fills ?? []).slice(0, MAX_FIELDS).entries())
     f.set([...hexToRgb(fill.color), fill.opacity], FILL_OFFSET + 4 * k);
@@ -276,6 +311,8 @@ export class FieldRenderer {
   #gl: WebGL2RenderingContext;
   #uniform: WebGLBuffer;
   #program: WebGLProgram | undefined;
+  /** The current unit's literals, where it is a complex one. */
+  #literals: ComplexGLSL["literals"] = [];
   #ramp: WebGLTexture | undefined;
   /** The scale whose colors `#ramp` holds. */
   #ramped: FieldScale | undefined;
@@ -288,8 +325,10 @@ export class FieldRenderer {
   /**
    * Point the renderer at a unit. False when its shader does not compile: the plot keeps its CPU
    * drawing. A unit seen before costs nothing (`compileProgram`), so a wildcard moving never compiles.
+   * `literals` are a complex unit's (`complexFieldUnit`).
    */
-  setFields(unit: string, spec: FieldShaderSpec): boolean {
+  setFields(unit: string, spec: FieldShaderSpec, literals: ComplexGLSL["literals"] = []): boolean {
+    this.#literals = literals;
     this.#program = compileProgram(this.#gl, fieldShader(unit, spec));
     return this.#program !== undefined;
   }
@@ -312,7 +351,7 @@ export class FieldRenderer {
     gl.viewport(0, 0, width, height);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    useParams(gl, this.#program, this.#uniform, fieldUniform(view, width, height, params, paints));
+    useParams(gl, this.#program, this.#uniform, fieldUniform(view, width, height, params, paints, this.#literals));
     if (paints.scale !== undefined && !this.#bindRamp(paints.scale)) return false;
     drawFullScreen(gl);
     gl.bindTexture(gl.TEXTURE_2D, null);
