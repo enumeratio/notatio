@@ -324,8 +324,9 @@ export class PlotView {
     if (kind === "contours") {
       const source = complexContourSourceOf(json, (body) => complexFunction(body, variable));
       if (source === undefined) return decline(outside);
-      // A `ColorFunction` of the value, compiled as `ContourPlot`'s is; it has no name for the value.
-      const read = await this.#colorFunction(settings, []);
+      // A `ColorFunction` of the value, compiled as `ContourPlot`'s is; it has no name for the value. One function
+      // alone is colored by it: a list's functions and an equation's curves keep their own colors.
+      const read = source.kind === "value" ? await this.#colorFunction(settings, []) : { colorFunction: undefined };
       if (generation !== this.#generation) return;
       if ("unbound" in read) return this.#say(read);
       const { colorFunction } = read;
