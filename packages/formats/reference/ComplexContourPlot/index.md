@@ -17,8 +17,6 @@ options:
   - Contours
   - FrameLabel
   - Gpu
-  - Label
-  - Legend
   - PlotLabel
   - PlotLegends
   - PlotPoints

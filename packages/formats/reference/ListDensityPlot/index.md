@@ -9,15 +9,12 @@ options:
   - Axes
   - ColorFunction
   - FrameLabel
-  - Label
-  - Legend
   - PlotLabel
   - PlotLegends
   - PlotRange
   - RegionFunction
   - XLabel
   - YLabel
-  - ZRange
 signatures:
   - call: ListDensityPlot(...)
     description: A grid of values as colored cells.

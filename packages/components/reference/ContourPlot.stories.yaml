@@ -44,7 +44,7 @@
       [Tuple, y, -3, 3],
       [Rule, Contours, 12],
       [Rule, PlotPoints, 60],
-      [Tuple, Label, "'sin(xy)'"],
+      [Rule, PlotLabel, "'sin(xy)'"],
     ]
 - id: filled-saddle
   caption: Bare bands of a saddle
@@ -68,7 +68,7 @@
       [Tuple, x, -3, 3],
       [Tuple, y, -3, 3],
       [Rule, FrameLabel, [List, "'x'", "'y'"]],
-      [Tuple, Label, "'x² + y²'"],
+      [Rule, PlotLabel, "'x² + y²'"],
     ]
 - id: pre-sampled-grid
   caption: A pre-sampled grid
@@ -85,7 +85,7 @@
       [Add, [Power, x, 2], [Power, y, 2]],
       [Tuple, x, -3, 3],
       [Tuple, y, -3, 3],
-      [Tuple, ColorFunction, "'Turbo'"],
+      [Rule, ColorFunction, "'Turbo'"],
     ]
 - id: complex-modulus
   caption: A real function of a complex variable

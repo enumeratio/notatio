@@ -16,8 +16,6 @@ options:
   - Exclusions
   - FrameLabel
   - Gpu
-  - Label
-  - Legend
   - PlotLabel
   - PlotLegends
   - PlotPoints

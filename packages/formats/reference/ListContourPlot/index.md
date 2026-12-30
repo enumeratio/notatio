@@ -13,8 +13,6 @@ options:
   - ContourStyle
   - Contours
   - FrameLabel
-  - Label
-  - Legend
   - PlotLabel
   - PlotLegends
   - RegionFunction

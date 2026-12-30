@@ -13,7 +13,6 @@ options:
   - Exclusions
   - FrameLabel
   - Gpu
-  - Label
   - PlotLabel
   - PlotPoints
   - PlotStyle

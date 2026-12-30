@@ -12,8 +12,6 @@ options:
   - Exclusions
   - FrameLabel
   - Gpu
-  - Label
-  - Legend
   - PlotLabel
   - PlotLegends
   - PlotPoints
@@ -21,7 +19,6 @@ options:
   - RegionFunction
   - XLabel
   - YLabel
-  - ZRange
 signatures:
   - call: DensityPlot(...)
     description: A function of two variables as a field of color.

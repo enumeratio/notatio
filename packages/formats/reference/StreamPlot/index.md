@@ -8,9 +8,6 @@ names:
 options:
   - Axes
   - ColorFunction
-  - Label
-  - Legend
-  - N
   - PlotLabel
   - PlotLegends
   - Steps
