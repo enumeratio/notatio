@@ -1,12 +1,18 @@
 // @vitest-environment happy-dom
 // A `ComplexContourPlot` of a function whose values are complex says each contour option its two families of level
 // curves leave unread, on the element, once the samples tell its values are not real; a real function reads them.
+// A list's functions and an equation's curve say theirs.
 
 import { afterEach, beforeAll, expect, test, vi } from "vite-plus/test";
 
 vi.mock("@notatio/frontend/core", async (original) => ({ ...(await original<object>()), getGpu: async () => null }));
 // The functions as the page's kernel hands them over, canonical.
-const CANONICAL: Record<string, unknown> = { "z ^ 2": ["Power", "z", 2], "abs(z)": ["Abs", "z"] };
+const CANONICAL: Record<string, unknown> = {
+  "z ^ 2": ["Power", "z", 2],
+  "abs(z)": ["Abs", "z"],
+  "[abs(z), re(z)]": ["List", ["Abs", "z"], ["Real", "z"]],
+  "abs(z) == 1": ["Equal", ["Abs", "z"], 1],
+};
 vi.mock("../src/plot-kernel.ts", async (original) => ({
   ...(await original<object>()),
   canonicalOf: async (text: string) => {
@@ -57,4 +63,18 @@ test("a complex function with no such option, and a real function with them, hav
   expect(plain.hasAttribute("data-option-issues")).toBe(false);
   const real = await mount(`ComplexContourPlot(Abs(z), ${over}, ContourStyle -> Red, PlotLegends -> Automatic)`);
   expect(real.hasAttribute("data-option-issues")).toBe(false);
+});
+
+test("a list's functions and an equation's curve say the contour options they leave unread", async () => {
+  const list = await mount(
+    `ComplexContourPlot([Abs(z), Re(z)], ${over}, ContourStyle -> Red, PlotLegends -> Automatic)`,
+  );
+  expect(list.getAttribute("data-option-issues")).toBe(
+    "PlotLegends: not read for a list of functions, drawn by the level curves of each",
+  );
+  const curve = await mount(`ComplexContourPlot(Abs(z) == 1, ${over}, ContourLines -> Maybe, Contours -> 5)`);
+  expect(curve.getAttribute("data-option-issues")).toBe(
+    "ContourLines -> Maybe: read are True and False; " +
+      "Contours: not read for an equation, drawn by the curve where its sides agree",
+  );
 });
