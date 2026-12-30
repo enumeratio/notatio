@@ -8,6 +8,7 @@
 // `DensityPlot`) is sampled on a grid and lowers to lines or a `RasterBox`.
 
 import type { MathJsonExpression } from "@cortex-js/compute-engine/epsil";
+import { emitComplexGLSL } from "@notatio/ce-patches/glsl-complex";
 import { html, nothing } from "lit";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import { type Box, type BoxNode, optionsOfBox } from "@notatio/boxes";
@@ -15,6 +16,7 @@ import {
   chartBoxOfSettings,
   complexContourBoxOf,
   complexContourSourceOf,
+  complexFieldUnit,
   complexPartSeries,
   curvesOf,
   debug,
@@ -318,6 +320,12 @@ export class PlotView {
       if (source === undefined) return decline(outside);
       const whole = complexContourBoxOf(source, settings);
       if (whole === undefined) return decline("a list or an equation is drawn of functions whose values are real");
+      // A real function's bands and lines are a `ContourPlot`'s, drawn per pixel where its shader is.
+      const shader =
+        whole.shown === undefined ? undefined : await this.#complexFieldShader(json, variable, settings, whole.shown);
+      if (generation !== this.#generation) return;
+      // Under a shader the box is only the frame, unless its color bar reads the window's samples (`#rasterize`).
+      const frameOnly = shader !== undefined && (settings["legend"] ?? "false") === "false";
       // A zoomed view keeps the whole plot's levels.
       const drawIn = (window: PlotWindow | undefined): void => {
         this.#box = (
@@ -325,12 +333,18 @@ export class PlotView {
             ? whole.box
             : complexContourBoxOf(
                 source,
-                { ...settings, xrange: window.x.join(","), ...(window.y && { yrange: window.y.join(",") }) },
+                {
+                  ...settings,
+                  xrange: window.x.join(","),
+                  ...(window.y && { yrange: window.y.join(",") }),
+                  ...(this.#shader && frameOnly && { "plot-points": "2" }),
+                },
                 whole.levels,
               )!.box
         ) as BoxNode;
         this.#draw();
       };
+      this.#shader = shader;
       this.#series = [];
       this.#field = true;
       this.#plane = true;
@@ -855,6 +869,37 @@ export class PlotView {
         : undefined;
     } catch (error) {
       log("no shader for", raw, error);
+      return undefined;
+    }
+  }
+
+  /**
+   * The shader for a `ComplexContourPlot` of a real function: `ContourPlot`'s bands or lines over the real part of
+   * the function's complex GLSL, painted from `shown` (its samples over the whole plot). Undefined where the box
+   * draws it: no WebGL2, a head with no complex GLSL, or paints only the box has (`fieldScalePaintsOf`).
+   */
+  async #complexFieldShader(
+    json: unknown,
+    variable: string,
+    settings: Readonly<Record<string, string>>,
+    shown: readonly (readonly number[])[],
+  ): Promise<FieldShader | undefined> {
+    const kind = fieldShaderKind("ContourPlot", settings);
+    if (kind === undefined || typeof document === "undefined") return undefined;
+    const paints = fieldScalePaintsOf("ContourPlot", settings, shown);
+    const emitted = paints && emitComplexGLSL(json as never, variable);
+    if (!paints || !emitted) return undefined;
+    try {
+      const gpu = await getGpu();
+      if (!gpu) return undefined;
+      const renderer = new FieldRenderer(gpu);
+      const lines = kind === "bands" && paints.scale?.lines !== undefined;
+      const spec = { kind, count: 1, params: 0, mask: false, lines };
+      return renderer.setFields(complexFieldUnit(emitted, variable, gpu.df64), spec, emitted.literals)
+        ? { kind, renderer, paints, params: [] }
+        : undefined;
+    } catch (error) {
+      log("no shader for", json, error);
       return undefined;
     }
   }
