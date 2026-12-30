@@ -80,7 +80,7 @@ import {
   solidOf,
 } from "./field-margin.ts";
 import { plainJson } from "./graphics-rules.ts";
-import { GRADIENTS } from "./palettes.ts";
+import { DISCRETE_SCHEMES, GRADIENTS } from "./palettes.ts";
 import { type Primitive, primitivesOf } from "./primitives.ts";
 import type { ScaleName } from "./scales.ts";
 import {
@@ -649,6 +649,22 @@ const isOff = (value: Json): boolean => symOf(value) === "False" || strOf(value)
 const discreteScheme = (value: Json): Record<string, string> => {
   const name = strOf(value) ?? symOf(value);
   return name === undefined ? {} : { discrete: name.toLowerCase() };
+};
+
+/**
+ * `ChartStyle -> "Dark2"`: the discrete scheme whose colors the chart's elements take in turn, one of our own
+ * (`DISCRETE_SCHEMES`, any case). A color or a list of them is not read.
+ */
+const chartStyle = (value: Json): Record<string, string> => {
+  if (symOf(value) === "Automatic") return {};
+  const name = strOf(value)?.toLowerCase();
+  return DISCRETE_SCHEMES.some((s) => s.name === name)
+    ? { discrete: name! }
+    : unread(
+        "ChartStyle",
+        value,
+        `read are Automatic and a scheme's name: ${DISCRETE_SCHEMES.map((s) => s.name).join(", ")}`,
+      );
 };
 
 /** `name` -> `_name` throughout, so a Manipulate body reads its parameters as slots. */
@@ -1711,7 +1727,7 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
   ),
   // `Bins` is the bin count until `Histogram(data, bins)` draws: that form computes compute-engine's counts.
   declaredOnly(chart("Histogram", "histogram", { Bins: "bins", PlotLabel: "label" })),
-  declaredOnly(chart("PieChart", "pie", CHART_NAMES)),
+  declaredOnly(chart("PieChart", "pie", { ...CHART_NAMES, ChartStyle: chartStyle })),
   {
     ...declaredOnly(chart("BoxWhiskerChart", "box", CHART_NAMES)),
     attributes: (ops) => ({ ...dataOnly(ops), ...(hasOutliers(ops[1]) && { outliers: "true" }) }),
@@ -1861,6 +1877,53 @@ const GRAPHICS_3D_OPTIONS = {
   // `False` lowers to no attribute, and these default to on: they say `false`.
   Axes: (value: Json): Record<string, string> => (isOff(value) ? { axes: "false" } : {}),
   PlotLegends: legendSwitch("color-legend"),
+};
+
+/** A list of labels as the JSON list a labels setting holds; `None` and `Automatic` are no labels. */
+const labelList = (value: Json): string | undefined | null => {
+  const word = symOf(value);
+  if (word === "None" || word === "Automatic") return null;
+  const entries = headOf(value) === "List" ? opsOf(value) : tupleOf(value);
+  if (entries === undefined || entries.some((e) => headOf(e) === "List" || tupleOf(e) !== undefined)) return undefined;
+  return JSON.stringify(entries.map((e) => strOf(e) ?? epsil(e)));
+};
+
+/**
+ * `BarChart3D`'s `ChartLabels`: a list labels the columns, the bars within each row, as a `BarChart`'s labels
+ * its bars; `[rows, columns]` labels both sides, either of them `None`.
+ */
+const barLabels3 = (value: Json): Record<string, string> => {
+  const flat = labelList(value);
+  if (flat !== undefined) return flat === null ? {} : { "col-labels": flat };
+  const sides = headOf(value) === "List" ? opsOf(value) : tupleOf(value);
+  const [rows, columns] = sides?.length === 2 ? sides.map(labelList) : [];
+  if (rows === undefined || columns === undefined)
+    return unread("ChartLabels", value, "read are a list of column labels, and [rows, columns], each a list or None");
+  return { ...(rows !== null && { "row-labels": rows }), ...(columns !== null && { "col-labels": columns }) };
+};
+
+/**
+ * `BarSpacing -> s`: the space between neighboring bars as a fraction of a bar's width, as Wolfram counts it;
+ * `None` is 0. The setting is the same space as a fraction of a cell, `s / (1 + s)`.
+ */
+const barSpacing = (value: Json): Record<string, string> => {
+  const word = symOf(value);
+  if (word === "Automatic") return {};
+  const s = word === "None" ? 0 : realOf(value);
+  return s !== undefined && s >= 0
+    ? { gap: String(s / (1 + s)) }
+    : unread("BarSpacing", value, "read are Automatic, None and a fraction of a bar's width, 0 or more");
+};
+
+/** `BarChart3D`'s `PlotRange`: `(zmin, zmax)`, the heights the box spans; the bars' places are not cut. */
+const barRange3 = (value: Json): Record<string, string> => {
+  const parts = headOf(value) === "Set" ? undefined : tupleOf(value);
+  const entries = parts?.length === 3 ? parts.map(rangeEntry) : undefined;
+  const sides = entries?.slice(0, 2).every((e) => e === "All" || e === "Automatic") ?? true;
+  const z = entries ? entries[2] : rangeEntry(value);
+  if (!sides || z === undefined || (Array.isArray(z) && !(z[0] < z[1])))
+    return unread("PlotRange", value, "read are All, Automatic, (zmin, zmax) and (All, All, (zmin, zmax))");
+  return Array.isArray(z) ? { "z-range": z.join(",") } : {};
 };
 
 /** The names a node uses as symbols. */
@@ -2476,7 +2539,13 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
     options: { ...POINTS_3D_OPTIONS, ExtentSize: extentSize },
     closed: true,
   },
-  { head: "BarChart3D", tag: "graphics-3d-box", attributes: dataOnly, options: GRAPHICS_3D_OPTIONS, closed: true },
+  {
+    head: "BarChart3D",
+    tag: "graphics-3d-box",
+    attributes: dataOnly,
+    options: { ...GRAPHICS_3D_OPTIONS, BarSpacing: barSpacing, ChartLabels: barLabels3, PlotRange: barRange3 },
+    closed: true,
+  },
   {
     head: "Histogram3D",
     tag: "graphics-3d-box",

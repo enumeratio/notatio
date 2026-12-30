@@ -102,8 +102,8 @@
 - id: wedges-in-a-discrete-scheme
   caption: Wedges in another discrete scheme
   category: Color
-  notes: A pie's wedges are categories, so they take the `Discrete` scheme (default `tableau10`); an array plot's cells are values, so they take the gradient.
-  expr: [PieChart, [List, 3, 1, 4, 1, 5], [Rule, Discrete, "'dark2'"]]
+  notes: A pie's wedges are categories, so `ChartStyle` names the discrete scheme they take in turn (default `tableau10`); an array plot's cells are values, so they take the gradient.
+  expr: [PieChart, [List, 3, 1, 4, 1, 5], [Rule, ChartStyle, "'Dark2'"]]
 - id: array-on-a-gradient
   caption: An array plot on a gradient
   category: Color
