@@ -11,8 +11,8 @@
 - id: archimedean-spiral
   caption: An Archimedean spiral
   category: Function curves
-  notes: "`trange` takes theta well past a single turn; `n` raises the angular sampling to keep the outer windings smooth."
-  expr: [PolarPlot, theta, [Tuple, theta, 0, 18.85], [Rule, N, 600]]
+  notes: "`trange` takes theta well past a single turn; `PlotPoints` raises the angular sampling to keep the outer windings smooth."
+  expr: [PolarPlot, theta, [Tuple, theta, 0, 18.85], [Rule, PlotPoints, 600]]
 - id: limacon-no-grid
   caption: A limaçon, without the grid
   category: Function curves
