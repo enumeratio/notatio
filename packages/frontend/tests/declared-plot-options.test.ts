@@ -186,7 +186,10 @@ const PROBES: Readonly<Record<string, Probe>> = {
     call: "BarChart([1, 3, 2])",
     options: { ChartLabels: CHART_LABELS, ColorFunction: '"Magma"', GridLines: "None", PlotLabel: '"title"' },
   },
-  PieChart: { call: "PieChart([1, 3, 2])", options: { ChartLabels: CHART_LABELS, PlotLabel: '"title"' } },
+  PieChart: {
+    call: "PieChart([1, 3, 2])",
+    options: { ChartLabels: CHART_LABELS, ChartStyle: '"Dark2"', PlotLabel: '"title"' },
+  },
   BoxWhiskerChart: {
     call: "BoxWhiskerChart([[1, 2, 3, 4, 5], [2, 3, 4, 5, 9], [1, 1, 2, 8, 9]])",
     options: { ChartLabels: CHART_LABELS, PlotLabel: '"title"' },
