@@ -926,8 +926,22 @@ const complexRegionFunction = (value: Json): Record<string, string> => {
 /** `AxesLabel -> [x, y]`, or one label for the x axis: read as `FrameLabel` is. */
 const axesLabel = frameLabel;
 
+/**
+ * What a field plot reads under our own names, as written: `Label` is `PlotLabel`, and `Axes -> "false"` leaves the
+ * frame (a vector plot's axes) out.
+ */
+const FIELD_NAMES = { Axes: "axes", Label: "label" } satisfies VisualSymbol["options"];
+
+/** `Legend`, our own name for a `PlotLegends` that is on or off. */
+const LEGEND_NAME = { Legend: "legend" } satisfies VisualSymbol["options"];
+
 /** The 2-D vector plots' options: the axis captions, and the gradient their values are drawn from. */
-const VECTOR_OPTIONS = { ...AXES_LABEL_OPTIONS, PlotLabel: "label", ColorFunction: colorFunction };
+const VECTOR_OPTIONS = {
+  ...AXES_LABEL_OPTIONS,
+  ...FIELD_NAMES,
+  PlotLabel: "label",
+  ColorFunction: colorFunction,
+};
 
 /** Whether a `PlotLegends` value asks for no legend: `None`, as Wolfram writes it, or `False`. */
 const noLegend = (value: Json): boolean => isOff(value) || (symOf(value) ?? strOf(value)) === "None";
@@ -967,6 +981,9 @@ const fieldColorFunction =
 const ARROW_OPTIONS = {
   ...VECTOR_OPTIONS,
   ...BAR_LEGEND,
+  ...LEGEND_NAME,
+  // `N` is one count for both sides of the grid, as `VectorPoints -> n` is.
+  N: "n",
   VectorColorFunction: fieldColorFunction("VectorColorFunction"),
   VectorColorFunctionScaling: (value: Json): Record<string, string> => colorScalingOption(value),
   // `None` (the default) is one length for every arrow; `Automatic` scales with magnitude up to a cap.
@@ -991,6 +1008,10 @@ const ARROW_OPTIONS = {
 const STREAMLINE_OPTIONS = {
   ...VECTOR_OPTIONS,
   ...BAR_LEGEND,
+  ...LEGEND_NAME,
+  // `N` is the count of seeds a side, as `StreamPoints` is; `Steps` caps a line's steps each way from its seed.
+  N: "n",
+  Steps: "steps",
   StreamColorFunction: fieldColorFunction("StreamColorFunction"),
   StreamColorFunctionScaling: (value: Json): Record<string, string> => colorScalingOption(value),
   StreamPoints: (value: Json): Record<string, string> => {
@@ -999,10 +1020,7 @@ const STREAMLINE_OPTIONS = {
   },
 } satisfies VisualSymbol["options"];
 
-/**
- * The 2-D field plots' options. `Contours` and `PlotPoints` are read under their own names (`contours`,
- * `plot-points`).
- */
+/** The 2-D field plots' options. `PlotPoints` is a plot of an expression's alone: a grid of data is its own samples. */
 const FIELD_OPTIONS = { ...VECTOR_OPTIONS, FrameLabel: frameLabel, RegionFunction: regionFunction };
 
 /**
@@ -1051,6 +1069,9 @@ const contourStyleOption =
 const CONTOUR_OPTIONS = {
   ...FIELD_OPTIONS,
   ...BAR_LEGEND,
+  ...LEGEND_NAME,
+  // A count of levels, or a list of them.
+  Contours: "contours",
   ContourStyle: contourStyleOption("a color, Opacity, Thickness, Dashing, a Directive of them"),
   ContourLines: (value: Json): Record<string, string> => {
     if (isOff(value)) return { "contour-lines": "false" };
@@ -1069,8 +1090,16 @@ const CONTOUR_OPTIONS = {
   },
 };
 
-/** `RegionPlot`'s options: the field options, and Wolfram's `PlotStyle` and `BoundaryStyle` for the fill and its edge. */
-const REGION_OPTIONS = { ...FIELD_OPTIONS, PlotStyle: written("plot-style"), BoundaryStyle: written("boundary-style") };
+/**
+ * `RegionPlot`'s options: the field options, Wolfram's `PlotStyle` and `BoundaryStyle` for the fill and its edge, and
+ * `ColorMixing` for how overlapping fills combine.
+ */
+const REGION_OPTIONS = {
+  ...FIELD_OPTIONS,
+  PlotStyle: written("plot-style"),
+  BoundaryStyle: written("boundary-style"),
+  ColorMixing: "color-mixing",
+};
 
 /**
  * A field plot's attributes: its two iterators, and in `expr` what its first argument asks to be
@@ -1096,6 +1125,8 @@ function fieldVariables(head: string, ops: readonly Json[]): Record<string, stri
 const DENSITY_OPTIONS = {
   ...FIELD_OPTIONS,
   ...BAR_LEGEND,
+  ...LEGEND_NAME,
+  ZRange: "zrange",
   PlotRange: (value: Json): Record<string, string> => {
     const ends = rangeEnds(value);
     return ends ? { zrange: ends.join(",") } : {};
@@ -1531,8 +1562,12 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
       };
     },
     options: {
+      ...FIELD_NAMES,
+      ...LEGEND_NAME,
       PlotLabel: "label",
       FrameLabel: frameLabel,
+      Contours: CONTOUR_OPTIONS.Contours,
+      PlotPoints: "plot-points",
       // A real function's bands and lines are colored as `ContourPlot`'s are: a gradient's name, or a `Function` of the value.
       ...VALUE_COLOR,
       ContourShading: CONTOUR_OPTIONS.ContourShading,
@@ -1542,6 +1577,7 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
       // A real function's bands and lines are drawn per pixel as `ContourPlot`'s are: `False` keeps them on the box.
       Gpu: (value: Json): Record<string, string> => gpuOption(value),
     },
+    closed: true,
   },
   {
     // `ParametricPlot({fx, fy}, (t, tmin, tmax))`: Wolfram's own separate head for a
@@ -1575,6 +1611,7 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     tag: "graphics-box",
     attributes: (ops) => vectorField(ops),
     options: ARROW_OPTIONS,
+    closed: true,
   },
   {
     // `StreamPlot` reuses `VectorPlot`'s field and options, with streamlines for arrows.
@@ -1583,6 +1620,7 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     fixed: { type: "stream" },
     attributes: (ops) => vectorField(ops),
     options: STREAMLINE_OPTIONS,
+    closed: true,
   },
   {
     // `ListVectorPlot(data)`: vectors at points, or a grid of vectors; the field between them is drawn as `VectorPlot`'s.
@@ -1590,6 +1628,7 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     tag: "graphics-box",
     attributes: dataOnly,
     options: ARROW_OPTIONS,
+    closed: true,
   },
   {
     head: "ListStreamPlot",
@@ -1597,6 +1636,7 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     fixed: { type: "stream" },
     attributes: dataOnly,
     options: STREAMLINE_OPTIONS,
+    closed: true,
   },
   ...["ContourPlot", "DensityPlot", "RegionPlot"].map((head): VisualSymbol => ({
     head,
@@ -1609,9 +1649,11 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
           ? REGION_OPTIONS
           : { ...CONTOUR_OPTIONS, ...VALUE_COLOR }),
       Exclusions: surfaceExclusions,
+      PlotPoints: "plot-points",
       // The page draws these per pixel on the GPU where it can: `False` keeps them on the box.
       Gpu: (value: Json): Record<string, string> => gpuOption(value),
     },
+    closed: true,
   })),
   {
     // `ListContourPlot(grid)`: a pre-sampled grid contoured directly, no expression or
@@ -1620,8 +1662,9 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     tag: "graphics-box",
     attributes: dataOnly,
     options: CONTOUR_OPTIONS,
+    closed: true,
   },
-  { head: "ListDensityPlot", tag: "graphics-box", attributes: dataOnly, options: DENSITY_OPTIONS },
+  { head: "ListDensityPlot", tag: "graphics-box", attributes: dataOnly, options: DENSITY_OPTIONS, closed: true },
   graphPlot("GraphPlot", "graph", {
     Directed: directedOption("Directed"),
     DirectedEdges: directedOption("DirectedEdges"),

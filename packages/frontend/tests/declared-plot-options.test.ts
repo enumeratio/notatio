@@ -143,7 +143,11 @@ const PROBES: Readonly<Record<string, Probe>> = {
   VectorPlot: {
     call: "VectorPlot((x, -y), (x, -2, 2), (y, -2, 2))",
     options: {
+      Axes: '"false"',
       ColorFunction: '"Magma"',
+      Label: '"title"',
+      Legend: "True",
+      N: "5",
       PlotLabel: '"title"',
       PlotLegends: "Automatic",
       VectorColorFunction: "None",
@@ -157,9 +161,14 @@ const PROBES: Readonly<Record<string, Probe>> = {
   StreamPlot: {
     call: "StreamPlot((x, -y), (x, -2, 2), (y, -2, 2))",
     options: {
+      Axes: '"false"',
       ColorFunction: '"Magma"',
+      Label: '"title"',
+      Legend: "True",
+      N: "5",
       PlotLabel: '"title"',
       PlotLegends: "Automatic",
+      Steps: "5",
       StreamColorFunction: "None",
       StreamColorFunctionScaling: "False",
       StreamPoints: "5",
