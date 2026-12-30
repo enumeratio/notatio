@@ -2872,11 +2872,17 @@ export function figureIssuesOf(text: string, kind: FigureKind): string[] {
       ];
 }
 
+/** Why a parametric head draws no legend: its box has no key, whether the surface or curve is one color or colored by `ColorFunction`. */
+const NO_PARAMETRIC_LEGEND = "a parametric surface or curve is drawn with no key for its coloring";
+
 /** The heads that draw no legend and read other options by name, with why: `PlotLegends` is no option of theirs. */
 const NO_LEGEND: Readonly<Record<string, string>> = {
   RegionPlot: "a region is one fill, with no values for a legend to key",
   ComplexPlot3D: "the surface is colored by the argument, with no height for a legend to key",
   ListPointPlot3D: "points have no surface for a height legend to key",
+  ParametricPlot3D: NO_PARAMETRIC_LEGEND,
+  RevolutionPlot3D: NO_PARAMETRIC_LEGEND,
+  SphericalPlot3D: NO_PARAMETRIC_LEGEND,
 };
 
 /**

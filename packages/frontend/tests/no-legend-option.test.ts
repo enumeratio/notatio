@@ -1,15 +1,20 @@
-// `RegionPlot`, `ComplexPlot3D` and `ListPointPlot3D` draw no legend: a `PlotLegends` that asks for one is said, not lowered to an
-// attribute nothing reads, and one that asks for none is read as nothing.
+// `RegionPlot`, `ComplexPlot3D`, `ListPointPlot3D` and the parametric heads draw no legend: a `PlotLegends` that asks
+// for one is said, not lowered to an attribute nothing reads, and one that asks for none is read as nothing.
 
+import { optionsOfBox } from "@notatio/boxes";
 import { parseExpression } from "@notatio/formats/expression";
 import { expect, test } from "vite-plus/test";
+import { curveBox, meshBox } from "../src/graphics-3d-box.ts";
 import { plainJson } from "../src/graphics-rules.ts";
+import { parametricSurfaceBox } from "../src/parametric-surface.ts";
 import { graphics3dSettingsOf, optionIssuesOf, plotSettingsOf } from "../src/symbols.ts";
 
 const read = (call: string) => {
   const plain = plainJson(parseExpression(call).json as never) as never;
   return { settings: (plotSettingsOf(plain) ?? graphics3dSettingsOf(plain))!, issues: optionIssuesOf(plain) };
 };
+
+const PARAMETRIC = "a parametric surface or curve is drawn with no key for its coloring";
 
 const HEADS = {
   RegionPlot: {
@@ -23,6 +28,26 @@ const HEADS = {
   ListPointPlot3D: {
     call: "ListPointPlot3D([[1, 2, 3], [3, 4, 5]]",
     why: "points have no surface for a height legend to key",
+  },
+  ParametricPlot3D: {
+    call: "ParametricPlot3D((Cos(u), Sin(u), v), (u, 0, 2*Pi), (v, 0, 1)",
+    why: PARAMETRIC,
+  },
+  "ParametricPlot3D of a curve": {
+    call: "ParametricPlot3D((Cos(u), Sin(u), u), (u, 0, 2*Pi)",
+    why: PARAMETRIC,
+  },
+  "ParametricPlot3D colored by height": {
+    call: 'ParametricPlot3D((Cos(u), Sin(u), v), (u, 0, 2*Pi), (v, 0, 1), ColorFunction -> "viridis"',
+    why: PARAMETRIC,
+  },
+  RevolutionPlot3D: {
+    call: "RevolutionPlot3D(t^2, (t, 0, 1)",
+    why: PARAMETRIC,
+  },
+  SphericalPlot3D: {
+    call: "SphericalPlot3D(1 + Cos(t), (t, 0, Pi), (p, 0, 2*Pi)",
+    why: PARAMETRIC,
   },
 };
 
@@ -43,3 +68,35 @@ for (const [head, { call, why }] of Object.entries(HEADS)) {
     }
   });
 }
+
+test("a parametric surface's and a space curve's box has no key, where a height field's has one", () => {
+  const asked = { colorLegend: true, gradient: "viridis" };
+  const flat = [
+    [0, 0],
+    [1, 1],
+  ];
+  const surface = parametricSurfaceBox(
+    {
+      us: [0, 1],
+      vs: [0, 1],
+      x: [
+        [0, 1],
+        [0, 1],
+      ],
+      y: flat,
+      z: flat,
+    },
+    asked,
+  );
+  const curve = curveBox(
+    [
+      [0, 0, 0],
+      [1, 1, 1],
+      [2, 0, 1],
+    ],
+    asked,
+  );
+  expect(optionsOfBox(surface as never)["PlotLegends"]).toBeUndefined();
+  expect(optionsOfBox(curve as never)["PlotLegends"]).toBeUndefined();
+  expect(optionsOfBox(meshBox(flat, asked) as never)["PlotLegends"]).toBeDefined();
+});
