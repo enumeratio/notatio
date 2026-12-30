@@ -181,6 +181,44 @@ test("a ComplexContourPlot of a real function colors each contour through ColorF
   );
 });
 
+test("a color head alone is the head applied to the function's arguments", () => {
+  const same = (bare: string, applied: string): void =>
+    expect(JSON.stringify(boxOf(bare)), bare).toBe(JSON.stringify(boxOf(applied)));
+  // The value alone, on the plots of a value.
+  const density = "DensityPlot(x, (x, 0, 1), (y, 0, 1), PlotPoints -> 3, ColorFunction -> ";
+  same(`${density}Hue)`, `${density}Function(Hue(c), c))`);
+  const rows = markOptions(`${density}GrayLevel)`, "RasterBox")["Colors"] as string[][];
+  expect([rows[0]![0], rows[0]!.at(-1)]).toEqual(["#000000", "#ffffff"]);
+  const contour = "ContourPlot(x, (x, 0, 1), (y, 0, 1), Contours -> 3, ContourShading -> False, ColorFunction -> ";
+  same(`${contour}GrayLevel)`, `${contour}Function(GrayLevel(c), c))`);
+  const complex = "ComplexContourPlot(Re(z), (z, 0, 1 + I), Contours -> 3, ColorFunction -> ";
+  same(`${complex}Hue)`, `${complex}Function(Hue(c), c))`);
+  // The point, on a height field: hue, saturation and brightness, or red, green and blue.
+  for (const head of [`ListPlot3D(${GRID}`, "Plot3D(x*y, (x, 0, 1), (y, 0, 1), PlotPoints -> 4"]) {
+    same(`${head}, ColorFunction -> Hue)`, `${head}, ColorFunction -> Function(Hue(a, b, c), a, b, c))`);
+    same(`${head}, ColorFunction -> RGBColor)`, `${head}, ColorFunction -> Function(RGBColor(a, b, c), a, b, c))`);
+  }
+  const region = "RegionPlot3D(x^2 + y^2 + z^2 < 1, (x, -1, 1), (y, -1, 1), (z, -1, 1), PlotPoints -> 6";
+  same(`${region}, ColorFunction -> RGBColor)`, `${region}, ColorFunction -> Function(RGBColor(a, b, c), a, b, c))`);
+});
+
+test("a color head alone that does not take the function's arguments is said, not drawn", () => {
+  const issues = (text: string): string[] => optionIssuesOf(parseExpression(text, { ce }).json as never);
+  const unread = [
+    "DensityPlot(x, (x, 0, 1), (y, 0, 1), ColorFunction -> RGBColor)",
+    `ListPlot3D(${GRID}, ColorFunction -> GrayLevel)`,
+    "Plot3D(x*y, (x, 0, 1), (y, 0, 1), ColorFunction -> GrayLevel)",
+    "ContourPlot3D(x^2 + y^2 + z^2 == 1, (x, -1, 1), (y, -1, 1), (z, -1, 1), ColorFunction -> Hue)",
+    "ParametricPlot3D((u, v, u*v), (u, 0, 1), (v, 0, 1), ColorFunction -> Hue)",
+    "SphericalPlot3D(1, (θ, 0, Pi), (φ, 0, 2*Pi), ColorFunction -> Hue)",
+    "ComplexPlot3D(z, (z, -1 - I, 1 + I), ColorFunction -> Hue)",
+    "VectorPlot((y, -x), (x, -1, 1), (y, -1, 1), VectorColorFunction -> Hue)",
+    "StreamPlot((y, -x), (x, -1, 1), (y, -1, 1), StreamColorFunction -> Hue)",
+  ];
+  for (const text of unread) expect(issues(text), text).toHaveLength(1);
+  expect(issues(unread[0]!)[0]).toMatch(/RGBColor does not take the arguments this function gets/);
+});
+
 test("a ColorFunction over names the head does not have is said, not drawn", () => {
   expect(() => boxOf(`ListPlot3D(${GRID}, ColorFunction -> Hue(w))`)).toThrow(/no value for w/);
 });
