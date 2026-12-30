@@ -4,6 +4,8 @@ import { type BoxNode, optionsOfBox } from "@notatio/boxes";
 import { expect, test } from "vite-plus/test";
 import { complexFunction } from "../src/complex-eval.ts";
 import { argColor, complexContourBoxOf, complexContourSourceOf, complexPartSeries } from "../src/complex-parts.ts";
+import { plotBox } from "../src/plot-box.ts";
+import { plotOptionsOf } from "../src/plot-lowering.ts";
 import { optionIssuesOf, plotSettingsOf } from "../src/symbols.ts";
 
 const at = (...parts: unknown[]): unknown[] => ["Tuple", ...parts];
@@ -35,6 +37,48 @@ test("AbsArgPlot is the modulus, each point colored by the argument", () => {
   expect(right.color).toBe(argColor([1, 0]));
   expect(left.color).toBe(argColor([0, 1]));
   expect(argColor([Number.NaN, 0])).toBeUndefined();
+});
+
+/** A parts plot of √x under a `PlotLegends` value: its settings, what was left unread, and the legend it draws. */
+const legendOf = (head: "ReImPlot" | "AbsArgPlot", legends: unknown) => {
+  const expr = [head, ["Sqrt", "x"], at("x", -4, 4), ["Rule", "PlotLegends", legends]];
+  const settings = plotSettingsOf(expr as never)!;
+  const series = complexPartSeries(head === "ReImPlot" ? "reim" : "absarg", root, settings);
+  const drawn = optionsOfBox(plotBox(series, plotOptionsOf(settings)) as BoxNode).PlotLegends as
+    | unknown[][]
+    | undefined;
+  return { settings, issues: optionIssuesOf(expr as never), names: drawn?.map(([name]) => name) };
+};
+
+test("a list of names in PlotLegends names a parts plot's curves, as it does a Plot's", () => {
+  const two = legendOf("ReImPlot", ["List", { str: "real" }, { str: "imaginary" }]);
+  expect(two.settings).toMatchObject({ legend: "true", "legend-names": '["real","imaginary"]' });
+  expect(two.issues).toEqual([]);
+  expect(two.names).toEqual(["real", "imaginary"]);
+  // AbsArgPlot, with no legend unless asked, gets one from its names.
+  expect(legendOf("AbsArgPlot", ["List", { str: "modulus" }]).names).toEqual(["modulus"]);
+  expect(legendOf("ReImPlot", "Automatic").names).toEqual(["Re", "Im"]);
+  // One curve alone has no name of its own to list, as in a Plot of one function.
+  expect(legendOf("AbsArgPlot", "Automatic").names).toBeUndefined();
+  expect(legendOf("ReImPlot", "None").names).toBeUndefined();
+});
+
+test("a parts plot's name list of another length, a placement and an unread value are a Plot's", () => {
+  // A curve with no name has no entry; a name with no curve is dropped.
+  expect(legendOf("ReImPlot", ["List", { str: "real" }]).names).toEqual(["real"]);
+  expect(legendOf("AbsArgPlot", ["List", { str: "modulus" }, { str: "spare" }]).names).toEqual(["modulus"]);
+  // A name that is not a string is written as its expression.
+  expect(legendOf("ReImPlot", ["List", ["Sqrt", "x"], 2]).settings["legend-names"]).toBe(
+    plotSettingsOf(["Plot", "x", at("x", 0, 1), ["Rule", "PlotLegends", ["List", ["Sqrt", "x"], 2]]] as never)![
+      "legend-names"
+    ],
+  );
+  const placed = legendOf("ReImPlot", ["Placed", ["List", { str: "real" }, { str: "imaginary" }], "Below"]);
+  expect(placed.settings).toMatchObject({ "legend-at": "below", "legend-names": '["real","imaginary"]' });
+  // A value that is no word or list is said, and ReImPlot keeps the legend it has by default.
+  const unread = legendOf("ReImPlot", 5);
+  expect(unread.issues.length).toBe(1);
+  expect(unread.names).toEqual(["Re", "Im"]);
 });
 
 test("a zoomed parts plot samples its window", () => {

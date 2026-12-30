@@ -1509,7 +1509,7 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     attributes: (ops) => oneVariable(ops, { value: "value", variable: "var", range: "domain" }),
     options: {
       ...CURVE_OPTIONS,
-      PlotLegends: legendSwitch("legend"),
+      PlotLegends: curveNames("PlotLegends", "legend"),
       PlotPoints: "samples",
       AxesLabel: axesLabel,
     },
