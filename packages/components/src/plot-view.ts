@@ -251,7 +251,8 @@ export class PlotView {
     this.#text = text;
     this.#settings = settings;
     // An option the lowering could not read is said, not silently dropped.
-    this.#reportIssues(optionIssuesOf(plain));
+    const issues = optionIssuesOf(plain);
+    this.#reportIssues(issues);
     this.#reset();
     if (settings["layout"] !== undefined) return this.#diagramize(settings);
     const head = Array.isArray(plain) ? plain[0] : undefined;
@@ -261,7 +262,7 @@ export class PlotView {
     const show = planeShowOf(plain);
     try {
       if (show !== undefined) await this.#layers(show, generation);
-      else if (settings["parts"] !== undefined) await this.#complexParts(settings, generation);
+      else if (settings["parts"] !== undefined) await this.#complexParts(settings, generation, issues);
       else if (typeof head === "string" && POLAR.has(head)) await this.#polarize(head, settings, generation);
       else if (typeof head === "string" && LIST_VECTOR_HEADS.includes(head))
         await this.#listVectors(settings, generation);
@@ -297,9 +298,14 @@ export class PlotView {
 
   /**
    * A complex-valued function drawn by its parts (`ReImPlot`, `AbsArgPlot`, `ComplexContourPlot`):
-   * its canonical form from the kernel, sampled by the engine-free complex evaluator.
+   * its canonical form from the kernel, sampled by the engine-free complex evaluator. `issues` are what the
+   * lowering could not read, to which the samples add what a function of complex values leaves unread.
    */
-  async #complexParts(settings: Readonly<Record<string, string>>, generation: number): Promise<void> {
+  async #complexParts(
+    settings: Readonly<Record<string, string>>,
+    generation: number,
+    issues: readonly string[],
+  ): Promise<void> {
     const raw = settings["value"]?.trim();
     const kind = settings["parts"];
     if (!raw) return this.#clear();
@@ -325,6 +331,7 @@ export class PlotView {
       const { colorFunction } = read;
       const whole = complexContourBoxOf(source, settings, undefined, colorFunction);
       if (whole === undefined) return decline("a list or an equation is drawn of functions whose values are real");
+      if (whole.unread?.length) this.#reportIssues([...issues, ...whole.unread]);
       // A real function's bands and lines are a `ContourPlot`'s, drawn per pixel where its shader is.
       const shader =
         whole.shown === undefined

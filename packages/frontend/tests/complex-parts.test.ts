@@ -245,6 +245,56 @@ test("ComplexContourPlot of a complex function keeps its two families whatever t
   ]);
 });
 
+test("ComplexContourPlot of a complex function says each contour option its two families leave unread", () => {
+  const f = ["Power", "z", 2];
+  const unread = (...options: unknown[]) => drawn(f, ...options).plot!.unread!.map((issue) => issue.split(":")[0]);
+  expect(unread()).toEqual([]);
+  expect(drawn(f, ["Rule", "ContourLines", "False"]).plot!.unread).toEqual([
+    "ContourLines: not read for a function of complex values, drawn by its real and imaginary parts' level curves",
+  ]);
+  for (const [name, value] of [
+    ["ContourStyle", "Red"],
+    ["ContourStyle", "None"],
+    ["ContourLines", "False"],
+    ["PlotLegends", "Automatic"],
+    ["ColorFunction", { str: "viridis" }],
+    ["ColorFunction", ["Function", ["GrayLevel", "v"], "v"]],
+    ["ColorFunctionScaling", "False"],
+    ["Gpu", "True"],
+    ["Gpu", 64],
+  ] as const)
+    expect(unread(["Rule", name, value])).toEqual([name]);
+  expect(unread(["Rule", "ContourStyle", "Red"], ["Rule", "Gpu", "True"])).toEqual(["ContourStyle", "Gpu"]);
+  // What the families do anyway, or read, is not said: lines alone on the sampled grid, at the levels asked for.
+  for (const option of [
+    ["Rule", "ContourLines", "True"],
+    ["Rule", "ContourShading", "False"],
+    ["Rule", "PlotLegends", "False"],
+    ["Rule", "ColorFunctionScaling", "True"],
+    ["Rule", "Gpu", "False"],
+    ["Rule", "Contours", 5],
+    ["Rule", "PlotPoints", 20],
+  ])
+    expect(unread(option)).toEqual([]);
+  // A zoomed view's families say the same.
+  const { source, settings, plot } = drawn(f, ["Rule", "ContourStyle", "Red"]);
+  expect(complexContourBoxOf(source, { ...settings, xrange: "0,1" }, plot!.levels)!.unread).toEqual(plot!.unread);
+});
+
+test("ComplexContourPlot of real values, a list or an equation leaves no contour option unread by its families", () => {
+  const options = [
+    ["Rule", "ContourStyle", "Red"],
+    ["Rule", "PlotLegends", "Automatic"],
+    ["Rule", "Gpu", "True"],
+  ];
+  for (const f of [
+    ["Abs", "z"],
+    ["List", ["Abs", "z"], ["Real", "z"]],
+    ["Equal", ["Abs", "z"], 1],
+  ])
+    expect(drawn(f, ...options).plot!.unread).toBeUndefined();
+});
+
 test("ComplexContourPlot of a list draws each real function's level curves, never filled", () => {
   const list = ["List", ["Abs", "z"], ["Real", "z"], ["Imaginary", "z"]];
   const { source, settings, plot } = drawn(list);
