@@ -1,18 +1,21 @@
 ---
 name: ComplexContourPlot
 domain: Graphics
-signature: ComplexContourPlot(f, (z, zmin, zmax))
-summary: Contours of a function over the complex plane, a real function's levels or a complex one's real and imaginary parts.
+signature: ComplexContourPlot(...)
+summary: Contours of a function over the complex plane, a real function's levels or a complex one's real and imaginary parts, or the curve where an equation holds.
 names:
   wolframIdentity: true
 attributes:
   - HoldAll
 options:
   - ColorFunction
+  - ContourLines
   - ContourShading
+  - ContourStyle
   - Contours
   - FrameLabel
   - PlotLabel
+  - PlotLegends
   - PlotPoints
 seeAlso:
   - ReImPlot
@@ -20,10 +23,12 @@ seeAlso:
   - ComplexPlot
   - ContourPlot
 signatures:
-  - call: ComplexContourPlot(f, (z, zmin, zmax))
-    description: Contours of a function over the complex plane, a real function's levels or a complex one's real and imaginary parts.
+  - call: ComplexContourPlot(...)
+    description: Contours of a function over the complex plane, a real function's levels or a complex one's real and imaginary parts, or the curve where an equation holds.
     library: enumeratio-formats
     type: (any*) -> any
 ---
 
-`ComplexContourPlot(f, (z, zmin, zmax))` draws the contours of `f` over the rectangle with corners `zmin` and `zmax`. A function whose values are real, such as `Abs(z)`, is drawn as `ContourPlot` draws it: the bands between its levels filled and each level's line over them, and `ContourShading -> False` or `None` leaves the lines alone. Any other function is drawn by the level curves of `Re f` and of `Im f`, a color each and never filled, where Wolfram, which reads only real values, leaves the plot empty. `Contours -> n` asks for about `n` levels (of each part), and `PlotPoints` is the samples per side.
+`ComplexContourPlot(f, (z, zmin, zmax))` draws the contours of `f` over the rectangle with corners `zmin` and `zmax`. A function whose values are real, such as `Abs(z)`, is drawn as `ContourPlot` draws it, and reads the contour options as `ContourPlot` does: the bands between its levels filled and each level's line over them, `ContourShading -> False` or `None` leaving the lines alone, `ContourStyle` styling the lines (`None` draws none, as `ContourLines -> False` does), `PlotLegends -> Automatic` adding a color bar, and `ColorFunction` naming the gradient (a function of the value is not read here). Any other function is drawn by the level curves of `Re f` and of `Im f`, a color each and never filled, where Wolfram, which reads only real values, leaves the plot empty; of those options this form reads none. `Contours -> n` asks for about `n` levels and a list for those levels (of each part), and `PlotPoints` is the samples per side.
+
+`ComplexContourPlot([f1, f2, …], …)` draws the level curves of each function, a color each and never filled, and `ComplexContourPlot(f == g, …)` or a list of equations the curve where the two sides agree, as `ContourPlot` draws it; over either, a list given to `ContourStyle` is a look per function or curve. Both are drawn of functions whose values are real: a list or an equation of complex values is not drawn, an equation between complex values holding at points and not along a curve.

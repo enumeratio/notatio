@@ -516,35 +516,32 @@ export function implicitPlotBox(
 }
 
 /**
- * The level curves of two grids on the same axes, each family in its own category color: the real
- * and the imaginary part of a complex function (`ComplexContourPlot`). `levels` are each family's.
+ * The level curves of several grids on the same axes, a family each in its own category color unless `ContourStyle`
+ * says: the real and the imaginary part of a complex function, or a list's functions (`ComplexContourPlot`).
+ * `levels` are each family's.
  */
-export function complexContourBox(
-  re: Grid,
-  im: Grid,
+export function contourFamiliesBox(
+  grids: readonly Grid[],
   xs: readonly number[],
   ys: readonly number[],
-  levels: { readonly re: readonly number[]; readonly im: readonly number[] },
+  levels: readonly (readonly number[])[],
   opts: ContourOptions = {},
 ): Box {
-  const ny = re.length;
-  const nx = ny > 0 ? re[0]!.length : 0;
-  const ready = nx >= 2 && ny >= 2 && xs.length >= nx && ys.length >= ny && im.length === ny;
-  const options = fieldFrame(re, xs, ys, opts, ready);
+  const first = grids[0] ?? [];
+  const ny = first.length;
+  const nx = ny > 0 ? first[0]!.length : 0;
+  const ready = nx >= 2 && ny >= 2 && xs.length >= nx && ys.length >= ny && grids.every((g) => g.length === ny);
+  const options = fieldFrame(first, xs, ys, opts, ready);
   if (!ready) return graphics([], options);
-  const [first, second] = categoryColors(plotPalette(opts), 2);
-  const family = (grid: Grid, at: readonly number[], color: string): Box[] =>
-    at.flatMap((level) => {
-      const curve = levelLine(
-        grid,
-        xs.slice(0, nx),
-        ys.slice(0, ny),
-        level,
-        lineStroke(undefined, 0, { color, opacity: 1, fixed: true })!,
-      );
-      return curve === undefined ? [] : [curve];
-    });
-  return graphics([...family(re, levels.re, first!), ...family(im, levels.im, second!)], options);
+  const marks = curveStrokes(grids.length, opts).flatMap((stroke, k) =>
+    stroke === undefined
+      ? []
+      : (levels[k] ?? []).flatMap((level) => {
+          const curve = levelLine(grids[k]!, xs.slice(0, nx), ys.slice(0, ny), level, stroke);
+          return curve === undefined ? [] : [curve];
+        }),
+  );
+  return graphics(marks, options);
 }
 
 /** `contourPlotBox` drawn: the SVG a page, a build or an export shows. */
