@@ -1,4 +1,4 @@
-// `RegionPlot` and `ComplexPlot3D` draw no legend: a `PlotLegends` that asks for one is said, not lowered to an
+// `RegionPlot`, `ComplexPlot3D` and `ListPointPlot3D` draw no legend: a `PlotLegends` that asks for one is said, not lowered to an
 // attribute nothing reads, and one that asks for none is read as nothing.
 
 import { parseExpression } from "@notatio/formats/expression";
@@ -19,6 +19,10 @@ const HEADS = {
   ComplexPlot3D: {
     call: "ComplexPlot3D(z^2, (z, -2 - 2*I, 2 + 2*I)",
     why: "the surface is colored by the argument, with no height for a legend to key",
+  },
+  ListPointPlot3D: {
+    call: "ListPointPlot3D([[1, 2, 3], [3, 4, 5]]",
+    why: "points have no surface for a height legend to key",
   },
 };
 

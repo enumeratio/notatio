@@ -2875,6 +2875,7 @@ export function figureIssuesOf(text: string, kind: FigureKind): string[] {
 const NO_LEGEND: Readonly<Record<string, string>> = {
   RegionPlot: "a region is one fill, with no values for a legend to key",
   ComplexPlot3D: "the surface is colored by the argument, with no height for a legend to key",
+  ListPointPlot3D: "points have no surface for a height legend to key",
 };
 
 /**
