@@ -15,4 +15,5 @@ levels	ComplexContourPlot[Abs[Subtract[Power[z, 2], 1]], List[z, Subtract[-2, Ti
 contour-style	ComplexContourPlot[Abs[Subtract[Power[z, 2], 1]], List[z, Subtract[-2, Times[2, I]], Plus[2, Times[2, I]]], Rule[ContourStyle, Directive[White, Thick]]]
 no-lines	ComplexContourPlot[Abs[Sin[z]], List[z, Subtract[-3, Times[1.5, I]], Plus[3, Times[1.5, I]]], Rule[ContourLines, False]]
 color-bar	ComplexContourPlot[Abs[Sin[z]], List[z, Subtract[-3, Times[1.5, I]], Plus[3, Times[1.5, I]]], Rule[PlotLegends, Automatic]]
+color-function-function	ComplexContourPlot[Abs[Sin[z]], List[z, Subtract[-3, Times[1.5, I]], Plus[3, Times[1.5, I]]], Rule[ColorFunction, Function[c, Hue[Times[0.7, c]]]]]
 functions-style	ComplexContourPlot[List[Abs[Subtract[z, 1]], Abs[Plus[z, 1]]], List[z, Subtract[-3, Times[3, I]], Plus[3, Times[3, I]]], Rule[ContourStyle, List[Red, Directive[Blue, Dashed]]]]
