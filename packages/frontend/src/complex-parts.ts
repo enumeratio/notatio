@@ -128,6 +128,26 @@ const isReal = (values: readonly (readonly Complex[])[]): boolean => {
 };
 
 /**
+ * The contour options a function of complex values leaves unread, a sentence each: its two families of level curves
+ * are lines alone on the sampled grid, a color each, with no color bar. An option that asks for just that is read.
+ */
+const familiesUnread = (settings: PlotSettings): string[] => {
+  const colored = ["gradient", "reverse", "color-function"].some((key) => settings[key] !== undefined);
+  return [
+    settings["contour-style"] !== undefined && "ContourStyle",
+    settings["contour-lines"] === "false" && "ContourLines",
+    settings["legend"] === "true" && "PlotLegends",
+    colored && "ColorFunction",
+    settings["color-scaling"] === "false" && "ColorFunctionScaling",
+    (settings["gpu"] ?? "false") !== "false" && "Gpu",
+  ].flatMap((name) =>
+    name
+      ? `${name}: not read for a function of complex values, drawn by its real and imaginary parts' level curves`
+      : [],
+  );
+};
+
+/**
  * `ComplexContourPlot` over a rectangle of the plane (`xrange` by `yrange`). A function whose values are real is a
  * `ContourPlot` of them, its bands filled unless `ContourShading` says not; any other is the level curves of its
  * real part and of its imaginary part, in two colors, whatever the options say of lines, shading and legend. A
@@ -136,14 +156,15 @@ const isReal = (values: readonly (readonly Complex[])[]): boolean => {
  * between complex values holds at points, not along a curve. `levels` are a zoomed view's: the whole plot's, so a
  * window keeps them. `shown` is a real function's samples, which a shader's paints are scaled from
  * (`fieldScalePaintsOf`). `colorFunction` is a function-valued `ColorFunction`, of a real function's value as
- * `ContourPlot`'s is; the families of lines keep their own colors.
+ * `ContourPlot`'s is; the families of lines keep their own colors. `unread` are the options the two families of a
+ * complex function leave unread, which only the samples tell.
  */
 export function complexContourBoxOf(
   source: ComplexContourSource,
   settings: PlotSettings,
   levels?: ComplexLevels,
   colorFunction?: ColorAt,
-): { box: Box; levels: ComplexLevels; shown?: readonly (readonly number[])[] } | undefined {
+): { box: Box; levels: ComplexLevels; shown?: readonly (readonly number[])[]; unread?: readonly string[] } | undefined {
   // Lines alone leave no color bar to draw.
   const lines: PlotSettings = { ...settings, legend: "false" };
   const curves: PlotSettings = { ...lines, field: "curves" };
@@ -177,5 +198,5 @@ export function complexContourBoxOf(
   }
   const drawn = levels ?? [fitted(re), fitted(im)];
   const { lineStyles: _styles, ...plain } = options;
-  return { box: contourFamiliesBox([re, im], xs, ys, drawn, plain), levels: drawn };
+  return { box: contourFamiliesBox([re, im], xs, ys, drawn, plain), levels: drawn, unread: familiesUnread(settings) };
 }
