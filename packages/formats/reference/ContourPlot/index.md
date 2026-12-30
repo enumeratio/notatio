@@ -6,6 +6,7 @@ summary: Contours of a function of two variables, or the curve where an equation
 names:
   wolframIdentity: true
 options:
+  - Axes
   - ColorFunction
   - ColorFunctionScaling
   - ContourLines
@@ -15,6 +16,8 @@ options:
   - Exclusions
   - FrameLabel
   - Gpu
+  - Label
+  - Legend
   - PlotLabel
   - PlotLegends
   - PlotPoints
@@ -32,3 +35,5 @@ signatures:
 ---
 
 `ContourPlot(f, (x, a, b), (y, c, d))` draws the levels of `f`, its bands filled, and `ContourPlot(f == g, …)` the curve where the two sides agree. `Contours` chooses the levels, `ColorFunction` names the gradient or is a function of the level, scaled to 0..1 over the plot (`Hue(z)`, a `Function` of one parameter, or `Hue` or `GrayLevel` alone, applied to it), `ContourStyle` styles the lines (a color, `Thick`, `Dashed`, `Opacity`, or a `Directive` of several; a list is cycled over the levels from the least up, or over the curves of a list of equations; `None` draws none, as `ContourLines -> False` does, and `None` in a list hides the lines it falls to), the bands between the levels are filled and each level's line drawn over them, thin, black and half transparent unless `ContourStyle` says otherwise (`ContourStyle -> None` or `ContourLines -> False` leaves the bands bare); `ContourShading -> False` or `None` leaves the bands unfilled, each line then in its level's color, and an equation's curve is never filled, `PlotLegends -> Automatic` adds a color bar for the levels, and `RegionFunction` keeps the plot to a region. An equation's curve is the one level where it holds, in a color of its own, so it reads `ContourStyle` and reports `Contours`, `ColorFunction`, `ColorFunctionScaling` and a `PlotLegends` that asks for a color bar. The page draws the lines and bands at every pixel on the graphics card when there is one, so they stay sharp when zoomed; `Gpu -> False` draws them from the sampled grid. Dashed lines, and lines whose widths or opacities differ, are drawn from the grid too.
+
+`Label` and `Legend` are our own names for `PlotLabel` and `PlotLegends`, and `Axes -> "false"` leaves the frame out.

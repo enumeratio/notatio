@@ -25,7 +25,9 @@ function optionKeys(): Map<string, string> {
 }
 
 /** Names that are both, each with the reason it stays for now. Empty is the goal. */
-const BOTH: Record<string, string> = {};
+const BOTH: Record<string, string> = {
+  N: "VectorPlot and StreamPlot's own name for VectorPoints and StreamPoints, until it is retired",
+};
 
 const options = optionKeys();
 const heads = new Set([...declaredNames(), ...records.map(({ head }) => head)]);

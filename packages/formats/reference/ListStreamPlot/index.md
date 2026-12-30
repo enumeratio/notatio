@@ -6,9 +6,14 @@ summary: A vector field given as data, drawn as streamlines.
 names:
   wolframIdentity: true
 options:
+  - Axes
   - ColorFunction
+  - Label
+  - Legend
+  - N
   - PlotLabel
   - PlotLegends
+  - Steps
   - StreamColorFunction
   - StreamColorFunctionScaling
   - StreamPoints
@@ -31,3 +36,5 @@ entry is a pair of pairs is read as vectors at points.
 Between the samples the field is interpolated: bilinearly on a grid, and from points by the average
 weighted by inverse squared distance, which is ours (Wolfram fits an interpolating function). The
 field is then drawn as `StreamPlot` draws one, over the rectangle the data spans. `DataRange` is not read.
+
+`Label` and `Legend` are our own names for `PlotLabel` and `PlotLegends`, `N` is `StreamPoints`, `Steps` caps the steps a line takes each way from its seed (60 unless given), and `Axes -> "false"` leaves the axes out.
