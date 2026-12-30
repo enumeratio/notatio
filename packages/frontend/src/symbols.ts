@@ -1526,6 +1526,8 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
       ContourStyle: CONTOUR_OPTIONS.ContourStyle,
       ContourLines: CONTOUR_OPTIONS.ContourLines,
       PlotLegends: CONTOUR_OPTIONS.PlotLegends,
+      // A real function's bands and lines are drawn per pixel as `ContourPlot`'s are: `False` keeps them on the box.
+      Gpu: (value: Json): Record<string, string> => gpuOption(value),
     },
   },
   {

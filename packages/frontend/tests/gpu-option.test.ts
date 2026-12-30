@@ -34,11 +34,17 @@ const FIELDS = {
   DensityPlot: ["DensityPlot(x*y, (x, 0, 1), (y, 0, 1)", "density"],
   RegionPlot: ["RegionPlot(x*y < 1, (x, 0, 1), (y, 0, 1)", "regions"],
 } as const;
+/** A `ComplexContourPlot` of a real function, which the page draws on `ContourPlot`'s shader. */
+const COMPLEX_FIELDS = {
+  ComplexContourPlot: "ComplexContourPlot(Abs(z^2 - 1), (z, -2 - 2*I, 2 + 2*I)",
+  "ComplexContourPlot, unfilled": "ComplexContourPlot(Abs(z), (z, -1 - I, 1 + I), ContourShading -> False",
+};
 const HEADS = {
   ...SURFACES,
   ...Object.fromEntries(Object.entries(FIELDS).map(([head, [call]]) => [head, call])),
   ComplexPlot3D: "ComplexPlot3D(z^2, (z, -1 - I, 1 + I)",
   ComplexPlot: "ComplexPlot(z^2, (z, -1 - I, 1 + I)",
+  ...COMPLEX_FIELDS,
 };
 
 test.each(Object.entries(HEADS))("%s lowers Gpu to what its element reads", (_head, call) => {
@@ -64,6 +70,15 @@ test.each(Object.entries(SURFACES))("%s samples on the GPU only when asked", (he
 test.each(Object.entries(FIELDS))("%s is drawn on its shader unless Gpu is False", (name, [call, kind]) => {
   const head = name.split(/[ ,]/)[0]!;
   const drawn = (option: string) => fieldShaderKind(head, settingsOf(`${call}${option})`));
+  expect(drawn("")).toBe(kind);
+  expect(drawn(", Gpu -> Automatic")).toBe(kind);
+  expect(drawn(", Gpu -> True")).toBe(kind);
+  expect(drawn(", Gpu -> False")).toBeUndefined();
+});
+
+test.each(Object.entries(COMPLEX_FIELDS))("%s is drawn on ContourPlot's shader unless Gpu is False", (name, call) => {
+  const kind = name.endsWith("unfilled") ? "contours" : "bands";
+  const drawn = (option: string) => fieldShaderKind("ContourPlot", settingsOf(`${call}${option})`));
   expect(drawn("")).toBe(kind);
   expect(drawn(", Gpu -> Automatic")).toBe(kind);
   expect(drawn(", Gpu -> True")).toBe(kind);
