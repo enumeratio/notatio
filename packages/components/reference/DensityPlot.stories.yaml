@@ -5,15 +5,15 @@
 - id: saddle-colour-bar
   caption: A saddle, with a colour bar
   category: Function densities
-  notes: "`legend` adds a colour bar labelled with the sampled extremes."
+  notes: "`PlotLegends` adds a colour bar labelled with the sampled extremes."
   expr:
     [
       DensityPlot,
       [Add, [Power, x, 2], [Negate, [Power, y, 2]]],
       [Tuple, x, -3, 3],
       [Tuple, y, -3, 3],
-      [Tuple, Legend, True],
-      [Tuple, Label, "'x² − y²'"],
+      [Rule, PlotLegends, True],
+      [Rule, PlotLabel, "'x² − y²'"],
     ]
 - id: interference
   caption: Interference
@@ -26,20 +26,20 @@
       [Tuple, x, -4, 4],
       [Tuple, y, -4, 4],
       [Rule, PlotPoints, 80],
-      [Tuple, Legend, True],
+      [Rule, PlotLegends, True],
     ]
 - id: pinned-colour-scale
   caption: A pinned colour scale
   category: Function densities
-  notes: "`zrange` pins the colour scale instead of using the sampled min and max, so several plots can be compared on one scale."
+  notes: "`PlotRange` pins the colour scale instead of using the sampled min and max, so several plots can be compared on one scale."
   expr:
     [
       DensityPlot,
       [Add, [Power, x, 2], [Power, y, 2]],
       [Tuple, x, -3, 3],
       [Tuple, y, -3, 3],
-      [Tuple, ZRange, "'0,30'"],
-      [Tuple, Legend, True],
+      [Rule, PlotRange, [Tuple, 0, 30]],
+      [Rule, PlotLegends, True],
       [Rule, FrameLabel, [List, "'x'", "'y'"]],
     ]
 - id: pre-sampled-grid
@@ -50,7 +50,7 @@
     [
       ListDensityPlot,
       [List, [List, 0, 1, 2, 3], [List, 1, 2, 3, 4], [List, 2, 3, 4, 5], [List, 3, 4, 5, 6]],
-      [Tuple, Legend, True],
+      [Rule, PlotLegends, True],
     ]
 - id: reversed-plasma
   caption: Reversed plasma
@@ -63,5 +63,5 @@
       [Tuple, x, 0, 6],
       [Tuple, y, 0, 6],
       [Rule, ColorFunction, [ColorData, [List, "'Plasma'", "'Reverse'"]]],
-      [Rule, Legend, True],
+      [Rule, PlotLegends, True],
     ]

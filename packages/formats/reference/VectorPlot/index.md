@@ -8,9 +8,6 @@ names:
 options:
   - Axes
   - ColorFunction
-  - Label
-  - Legend
-  - N
   - PlotLabel
   - PlotLegends
   - VectorColorFunction
@@ -30,4 +27,4 @@ signatures:
 `VectorColorFunction` is `None` for one color, a gradient's name, or a function of each arrow's `(x, y, vx, vy, norm)`, scaled
 to 0..1 over the figure unless `VectorColorFunctionScaling -> False`.
 
-`Label` and `Legend` are our own names for `PlotLabel` and `PlotLegends`, `N` is one count for both sides of the grid, as `VectorPoints -> n` is, and `Axes -> "false"` leaves the axes out.
+`VectorPoints -> n` is one count for both sides of the grid and `VectorPoints -> (nx, ny)` one for each, and `Axes -> "false"` leaves the axes out.

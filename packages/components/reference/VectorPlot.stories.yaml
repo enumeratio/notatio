@@ -7,12 +7,19 @@
   caption: A saddle
   category: Vector fields
   notes: The same field as a comma-separated pair -- `field` and separate `u`/`v` are two spellings of the same vector.
-  expr: [VectorPlot, [Tuple, x, [Negate, y]], [Tuple, x, -2, 2], [Tuple, y, -2, 2], [Tuple, Label, "'(x, −y)'"]]
+  expr: [VectorPlot, [Tuple, x, [Negate, y]], [Tuple, x, -2, 2], [Tuple, y, -2, 2], [Rule, PlotLabel, "'(x, −y)'"]]
 - id: trigonometric-field
   caption: A trigonometric field
   category: Vector fields
-  notes: "`n` sets the arrow grid's resolution."
-  expr: [VectorPlot, [Tuple, [Sin, y], [Cos, x]], [Tuple, x, -3.14, 3.14], [Tuple, y, -3.14, 3.14], [Tuple, N, 16]]
+  notes: "`VectorPoints` sets the arrow grid's resolution."
+  expr:
+    [
+      VectorPlot,
+      [Tuple, [Sin, y], [Cos, x]],
+      [Tuple, x, -3.14, 3.14],
+      [Tuple, y, -3.14, 3.14],
+      [Rule, VectorPoints, 16],
+    ]
 - id: rotation-as-streamlines
   caption: Rotation, as streamlines
   category: Streamlines
@@ -21,15 +28,15 @@
 - id: dipole-like-flow
   caption: A dipole-like flow
   category: Streamlines
-  notes: "`steps` caps the RK4 steps taken in each direction from a seed -- longer lines at the cost of more integration."
+  notes: "`Steps` caps the RK4 steps taken in each direction from a seed -- longer lines at the cost of more integration."
   expr:
     [
       StreamPlot,
       [Tuple, [Add, [Power, x, 2], [Negate, [Power, y, 2]]], [Multiply, 2, x, y]],
       [Tuple, x, -2, 2],
       [Tuple, y, -2, 2],
-      [Tuple, N, 11],
-      [Tuple, Steps, 80],
+      [Rule, StreamPoints, 11],
+      [Rule, Steps, 80],
     ]
 - id: shear-flow
   caption: Shear flow
@@ -40,12 +47,12 @@
       [Tuple, y, [Sin, x]],
       [Tuple, x, -3.14, 3.14],
       [Tuple, y, -2, 2],
-      [Tuple, N, 10],
-      [Tuple, XLabel, "'x'"],
-      [Tuple, YLabel, "'y'"],
+      [Rule, StreamPoints, 10],
+      [Rule, XLabel, "'x'"],
+      [Rule, YLabel, "'y'"],
     ]
 - id: magnitude-on-the-inferno-gradient
   caption: Magnitude on the inferno gradient
   category: Color
   notes: Arrows (and streamlines) take |F| on the gradient, `viridis` by default.
-  expr: [VectorPlot, [Tuple, [Negate, y], x], [Tuple, x, -2, 2], [Tuple, y, -2, 2], [Tuple, ColorFunction, "'Inferno'"]]
+  expr: [VectorPlot, [Tuple, [Negate, y], x], [Tuple, x, -2, 2], [Tuple, y, -2, 2], [Rule, ColorFunction, "'Inferno'"]]

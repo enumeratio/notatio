@@ -136,7 +136,7 @@ export function samplePlot(session: Session, json: Json): PlotPoint[] | undefine
   }
 }
 
-/** Arrows and streamline seeds per side on cells, unless `N` says otherwise. */
+/** Arrows and streamline seeds per side on cells, unless `VectorPoints` or `StreamPoints` says otherwise. */
 const TERMINAL_ARROWS = 8;
 const TERMINAL_STREAMS = 4;
 

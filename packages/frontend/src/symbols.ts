@@ -942,14 +942,8 @@ const complexRegionFunction = (value: Json): Record<string, string> => {
 /** `AxesLabel -> [x, y]`, or one label for the x axis: read as `FrameLabel` is. */
 const axesLabel = frameLabel;
 
-/**
- * What a field plot reads under our own names, as written: `Label` is `PlotLabel`, and `Axes -> "false"` leaves the
- * frame (a vector plot's axes) out.
- */
-const FIELD_NAMES = { Axes: "axes", Label: "label" } satisfies VisualSymbol["options"];
-
-/** `Legend`, our own name for a `PlotLegends` that is on or off. */
-const LEGEND_NAME = { Legend: "legend" } satisfies VisualSymbol["options"];
+/** What a field plot reads as written: `Axes -> "false"` leaves the frame (a vector plot's axes) out. */
+const FIELD_NAMES = { Axes: "axes" } satisfies VisualSymbol["options"];
 
 /** The 2-D vector plots' options: the axis captions, and the gradient their values are drawn from. */
 const VECTOR_OPTIONS = {
@@ -997,9 +991,6 @@ const fieldColorFunction =
 const ARROW_OPTIONS = {
   ...VECTOR_OPTIONS,
   ...BAR_LEGEND,
-  ...LEGEND_NAME,
-  // `N` is one count for both sides of the grid, as `VectorPoints -> n` is.
-  N: "n",
   VectorColorFunction: fieldColorFunction("VectorColorFunction"),
   VectorColorFunctionScaling: (value: Json): Record<string, string> => colorScalingOption(value),
   // `None` (the default) is one length for every arrow; `Automatic` scales with magnitude up to a cap.
@@ -1024,9 +1015,7 @@ const ARROW_OPTIONS = {
 const STREAMLINE_OPTIONS = {
   ...VECTOR_OPTIONS,
   ...BAR_LEGEND,
-  ...LEGEND_NAME,
-  // `N` is the count of seeds a side, as `StreamPoints` is; `Steps` caps a line's steps each way from its seed.
-  N: "n",
+  // `Steps` is ours: it caps a line's steps each way from its seed.
   Steps: "steps",
   StreamColorFunction: fieldColorFunction("StreamColorFunction"),
   StreamColorFunctionScaling: (value: Json): Record<string, string> => colorScalingOption(value),
@@ -1085,7 +1074,6 @@ const contourStyleOption =
 const CONTOUR_OPTIONS = {
   ...FIELD_OPTIONS,
   ...BAR_LEGEND,
-  ...LEGEND_NAME,
   // A count of levels, or a list of them.
   Contours: "contours",
   ContourStyle: contourStyleOption("a color, Opacity, Thickness, Dashing, a Directive of them"),
@@ -1136,13 +1124,11 @@ function fieldVariables(head: string, ops: readonly Json[]): Record<string, stri
 
 /**
  * `DensityPlot`'s options: the field options, Wolfram's `PlotLegends` for the color bar and its
- * `PlotRange -> (zmin, zmax)` for the scale the colors span (`Legend` and `ZRange` name the same).
+ * `PlotRange -> (zmin, zmax)` for the scale the colors span.
  */
 const DENSITY_OPTIONS = {
   ...FIELD_OPTIONS,
   ...BAR_LEGEND,
-  ...LEGEND_NAME,
-  ZRange: "zrange",
   PlotRange: (value: Json): Record<string, string> => {
     const ends = rangeEnds(value);
     return ends ? { zrange: ends.join(",") } : {};
@@ -1579,7 +1565,6 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     },
     options: {
       ...FIELD_NAMES,
-      ...LEGEND_NAME,
       PlotLabel: "label",
       FrameLabel: frameLabel,
       Contours: CONTOUR_OPTIONS.Contours,

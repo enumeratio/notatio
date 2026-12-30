@@ -8,9 +8,6 @@ names:
 options:
   - Axes
   - ColorFunction
-  - Label
-  - Legend
-  - N
   - PlotLabel
   - PlotLegends
   - Steps
@@ -37,4 +34,4 @@ Between the samples the field is interpolated: bilinearly on a grid, and from po
 weighted by inverse squared distance, which is ours (Wolfram fits an interpolating function). The
 field is then drawn as `StreamPlot` draws one, over the rectangle the data spans. `DataRange` is not read.
 
-`Label` and `Legend` are our own names for `PlotLabel` and `PlotLegends`, `N` is `StreamPoints`, `Steps` caps the steps a line takes each way from its seed (60 unless given), and `Axes -> "false"` leaves the axes out.
+`StreamPoints -> n` is the count of seeds a side, `Steps` is ours and caps the steps a line takes each way from its seed (60 unless given), and `Axes -> "false"` leaves the axes out.

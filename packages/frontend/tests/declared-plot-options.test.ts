@@ -145,9 +145,6 @@ const PROBES: Readonly<Record<string, Probe>> = {
     options: {
       Axes: '"false"',
       ColorFunction: '"Magma"',
-      Label: '"title"',
-      Legend: "True",
-      N: "5",
       PlotLabel: '"title"',
       PlotLegends: "Automatic",
       VectorColorFunction: "None",
@@ -163,9 +160,6 @@ const PROBES: Readonly<Record<string, Probe>> = {
     options: {
       Axes: '"false"',
       ColorFunction: '"Magma"',
-      Label: '"title"',
-      Legend: "True",
-      N: "5",
       PlotLabel: '"title"',
       PlotLegends: "Automatic",
       Steps: "5",
@@ -328,7 +322,21 @@ test.each(Object.entries(PROBES.DiscretePlot!.options))(
   },
 );
 
-/** The names Wolfram's replaced on the chart and polar heads (BL-630): each is reported, and draws nothing. */
+/** The 2-D field heads, whose own `Label`, `Legend`, `ZRange` and `N` gave way to Wolfram's names. */
+const FIELD_HEADS = [
+  "ContourPlot",
+  "DensityPlot",
+  "RegionPlot",
+  "ListContourPlot",
+  "ListDensityPlot",
+  "ComplexContourPlot",
+  "VectorPlot",
+  "StreamPlot",
+  "ListVectorPlot",
+  "ListStreamPlot",
+] as const;
+
+/** The names Wolfram's replaced on the chart, polar and field heads (BL-630): each is reported, and draws nothing. */
 const RETIRED: readonly (readonly [string, string, string])[] = [
   ["BarChart", "Labels", CHART_LABELS],
   ["BarChart", "Label", '"title"'],
@@ -346,11 +354,27 @@ const RETIRED: readonly (readonly [string, string, string])[] = [
   ["ListPolarPlot", "Label", '"title"'],
   ["ListPolarPlot", "Markers", "True"],
   ["BarChart3D", "Label", '"title"'],
+  ...FIELD_HEADS.map((head) => [head, "Label", '"title"'] as const),
+  ...FIELD_HEADS.filter((head) => head !== "RegionPlot").map((head) => [head, "Legend", "True"] as const),
+  ["DensityPlot", "ZRange", '"0,2"'],
+  ["ListDensityPlot", "ZRange", '"0,2"'],
+  ["VectorPlot", "N", "5"],
+  ["ListVectorPlot", "N", "5"],
+  ["StreamPlot", "N", "5"],
+  ["ListStreamPlot", "N", "5"],
 ];
 
 const CALLS: Readonly<Record<string, string>> = {
   ...Object.fromEntries(Object.entries(PROBES).map(([head, probe]) => [head, probe.call])),
   BarChart3D: "BarChart3D([[1, 2], [3, 4]])",
+  ContourPlot: "ContourPlot(x * y, (x, 0, 1), (y, 0, 1))",
+  DensityPlot: "DensityPlot(x * y, (x, 0, 1), (y, 0, 1))",
+  RegionPlot: "RegionPlot(x^2 + y^2 < 1, (x, -1, 1), (y, -1, 1))",
+  ListContourPlot: "ListContourPlot([[1, 2], [3, 4]])",
+  ListDensityPlot: "ListDensityPlot([[1, 2], [3, 4]])",
+  ComplexContourPlot: "ComplexContourPlot(Abs(z), (z, -1 - I, 1 + I))",
+  ListVectorPlot: "ListVectorPlot([[(1, 0), (0, 1)], [(0, 1), (1, 0)]])",
+  ListStreamPlot: "ListStreamPlot([[(1, 0), (0, 1)], [(0, 1), (1, 0)]])",
 };
 
 test.each(RETIRED)("%s: %s is no option any more, and is reported", (head, option, value) => {
