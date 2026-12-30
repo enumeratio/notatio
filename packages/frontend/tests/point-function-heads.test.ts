@@ -155,6 +155,32 @@ test("a ContourPlot colors each contour by its level through ColorFunction", () 
   expect([...edges].toSorted()).toEqual(['"#333333"', '"#666666"', '"#999999"', '"#cccccc"']);
 });
 
+test("a ComplexContourPlot of a real function colors each contour through ColorFunction as ContourPlot does", () => {
+  const grays = (text: string): string[] =>
+    [...new Set(JSON.stringify(boxOf(text)).match(/"#[0-9a-f]{6}"/g))].toSorted();
+  const options = "Contours -> 3, ContourShading -> False, ColorFunction -> Function(GrayLevel(c), c)";
+  // Re z over the unit square is `ContourPlot`'s x: the same levels, the same grays.
+  expect(grays(`ComplexContourPlot(Re(z), (z, 0, 1 + I), ${options})`)).toEqual(
+    grays(`ContourPlot(x, (x, 0, 1), (y, 0, 1), ${options})`),
+  );
+  expect(grays(`ComplexContourPlot(Re(z), (z, 0, 1 + I), ${options})`)).toEqual([
+    '"#333333"',
+    '"#666666"',
+    '"#999999"',
+    '"#cccccc"',
+  ]);
+  // Unscaled, the function reads the value itself: |z| to 2 across the square of side 4.
+  const filled = grays(
+    "ComplexContourPlot(Abs(z), (z, -2 - 2*I, 2 + 2*I), ContourLines -> False, ColorFunction -> Function(GrayLevel(c/4), c), ColorFunctionScaling -> False)",
+  );
+  expect(filled.length).toBeGreaterThan(3);
+  expect(filled.every((color) => /^"#([0-9a-f]{2})\1\1"$/.test(color) && color < '"#c0c0c0"')).toBe(true);
+  // The value has no name here: `z` is the point.
+  expect(() => boxOf("ComplexContourPlot(Abs(z), (z, -2 - 2*I, 2 + 2*I), ColorFunction -> Hue(z))")).toThrow(
+    /no value for z/,
+  );
+});
+
 test("a ColorFunction over names the head does not have is said, not drawn", () => {
   expect(() => boxOf(`ListPlot3D(${GRID}, ColorFunction -> Hue(w))`)).toThrow(/no value for w/);
 });

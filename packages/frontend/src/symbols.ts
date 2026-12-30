@@ -1521,7 +1521,8 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     options: {
       PlotLabel: "label",
       FrameLabel: frameLabel,
-      ColorFunction: colorFunction,
+      // A real function's bands and lines are colored as `ContourPlot`'s are: a gradient's name, or a `Function` of the value.
+      ...VALUE_COLOR,
       ContourShading: CONTOUR_OPTIONS.ContourShading,
       ContourStyle: CONTOUR_OPTIONS.ContourStyle,
       ContourLines: CONTOUR_OPTIONS.ContourLines,
@@ -1883,6 +1884,9 @@ const surfaceColorFunction = (
   const choice = colorChoiceOf(value);
   if (choice !== undefined && choice.over === undefined) return gradientAttributes(choice);
   if (typeof strOf(value) === "string") return noGradient(value, option);
+  // A color head alone is no function of the point here: it is said, where it would compile to no color.
+  if (COLOR_KINDS[symOf(value) ?? ""] !== undefined)
+    return unread(option, value, `a color head is written applied, as Function(${symOf(value)}(c), c)`);
   const read = functionOptionOf(head, plainJson(value as never), option);
   if (read === undefined) return unread(option, value, `a Function takes at most the head's arguments, as names`);
   const body = read.body as Json;

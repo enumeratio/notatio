@@ -329,7 +329,8 @@ function sampledParts(ce: ComputeEngine, held: readonly unknown[]): Box {
   const [json, variable] = [ce.box(held[1] as never).json, settings["var"] || (kind === "contours" ? "z" : "x")];
   if (kind === "contours") {
     const source = complexContourSourceOf(json, (body) => complexFunction(body, variable));
-    const drawn = source && complexContourBoxOf(source, settings);
+    const { colorFunction } = pointFunctionsOf(ce, "ComplexContourPlot", settings, COLOR_KIND, []);
+    const drawn = source && complexContourBoxOf(source, settings, undefined, colorFunction);
     if (drawn === undefined) throw new Error(`no real values or no complex evaluator for ${String(held[0])}`);
     return drawn.box;
   }
