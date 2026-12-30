@@ -324,14 +324,16 @@ export class PlotView {
     if (kind === "contours") {
       const source = complexContourSourceOf(json, (body) => complexFunction(body, variable));
       if (source === undefined) return decline(outside);
-      // A `ColorFunction` of the value, compiled as `ContourPlot`'s is; it has no name for the value. One function
-      // alone is colored by it: a list's functions and an equation's curves keep their own colors.
-      const read = source.kind === "value" ? await this.#colorFunction(settings, []) : { colorFunction: undefined };
+      const plain = complexContourBoxOf(source, settings);
+      if (plain === undefined) return decline("a list or an equation is drawn of functions whose values are real");
+      // A `ColorFunction` of the value, compiled as `ContourPlot`'s is; it has no name for the value. One real
+      // function alone is colored by it, which its samples tell (`colored`): a list's functions, an equation's curves
+      // and a complex function's two families keep their own colors, so a name it leaves unbound declines none.
+      const read = plain.colored === undefined ? { colorFunction: undefined } : await this.#colorFunction(settings, []);
       if (generation !== this.#generation) return;
       if ("unbound" in read) return this.#say(read);
       const { colorFunction } = read;
-      const whole = complexContourBoxOf(source, settings, undefined, colorFunction);
-      if (whole === undefined) return decline("a list or an equation is drawn of functions whose values are real");
+      const whole = colorFunction === undefined ? plain : { ...plain, box: plain.colored!(colorFunction) };
       if (whole.unread?.length) this.#reportIssues([...issues, ...whole.unread]);
       // A real function's bands and lines are a `ContourPlot`'s, drawn per pixel where its shader is.
       const shader =

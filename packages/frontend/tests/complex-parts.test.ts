@@ -110,6 +110,8 @@ test("ComplexContourPlot draws both parts' levels over its rectangle, and a wind
   expect(JSON.stringify(whole.box)).not.toContain("RasterBox");
   const colors = new Set(marks.map((mark) => ((mark[2] as { EdgeForm: unknown[][] }).EdgeForm[0] as unknown[])[0]));
   expect(colors.size).toBe(2);
+  // Nor is there a box of them under a color function.
+  expect(whole.colored).toBeUndefined();
   const zoomed = complexContourBoxOf(square, { ...settings, xrange: "0,1", yrange: "0,1" }, whole.levels)!;
   expect(zoomed.levels).toBe(whole.levels);
   expect(((zoomed.box as BoxNode)[1] as BoxNode[]).length).toBeLessThan(marks.length);
