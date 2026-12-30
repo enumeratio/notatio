@@ -36,4 +36,4 @@ signatures:
 
 `ComplexContourPlot([f1, f2, …], …)` draws the level curves of each function, a color each and never filled, and `ComplexContourPlot(f == g, …)` or a list of equations the curve where the two sides agree, as `ContourPlot` draws it; over either, a list given to `ContourStyle` is a look per function or curve. Both are drawn of functions whose values are real: a list or an equation of complex values is not drawn, an equation between complex values holding at points and not along a curve. Over either, `PlotLegends`, `ColorFunction`, `ColorFunctionScaling -> False` and `Gpu` are not read, the lines being a color each on the sampled grid with no color bar, nor is `Contours` over an equation, which has the one level; each one given is said.
 
-`Axes -> "false"` leaves the frame out.
+`FrameLabel -> (x, y)` captions the bottom and left sides, one label the bottom alone, and `None` in the pair leaves a side bare; a label for each of the four sides is not read. `Axes -> "false"` leaves the frame out.

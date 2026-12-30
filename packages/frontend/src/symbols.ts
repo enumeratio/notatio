@@ -808,15 +808,6 @@ function controlName(node: Json): string | undefined {
   return symOf(inner === undefined ? first : inner[0]);
 }
 
-/**
- * `XLabel -> "x"` / `YLabel -> "y"`: the axis captions the 2-D field plots (`ContourPlot`,
- * `DensityPlot`, `VectorPlot`/`StreamPlot`) take. `Plot` names the same idea `AxesLabel`,
- * one tuple for both axes (see its own option below) -- these are plain aliases instead,
- * since `optionAttribute` can't split `XLabel` into `x-label` on its own (no lowercase
- * letter precedes the second word's capital for it to hyphenate at).
- */
-const AXES_LABEL_OPTIONS = { XLabel: "x-label", YLabel: "y-label" };
-
 /** One of our gradients by its name (any case), from a string; Wolfram's other schemes have no counterpart here. */
 const gradientNamed = (node: Json): string | undefined => {
   const wanted = strOf(node)?.toLowerCase();
@@ -892,15 +883,25 @@ const plotColorFunction = (value: Json): Record<string, string> => {
     : unread("ColorFunction", value, "read are x, y, a gradient's name and ColorData(name, x or y)");
 };
 
-/** `FrameLabel -> [x, y]`: the captions of a framed plot's two axes. */
-const frameLabel = (value: Json): Record<string, string> => {
-  if (headOf(value) === "Set") return {};
-  const [x, y] = tupleOf(value) ?? (headOf(value) === "List" ? opsOf(value) : [value]);
-  const text = (node: Json | undefined): string | undefined =>
-    node === undefined ? undefined : (strOf(node) ?? epsil(node));
-  const [xl, yl] = [text(x), text(y)];
-  return { ...(xl !== undefined && { "x-label": xl }), ...(yl !== undefined && { "y-label": yl }) };
-};
+/**
+ * `FrameLabel -> (x, y)`: the captions of a framed plot's bottom and left sides, or one label for the bottom;
+ * `None` leaves a side uncaptioned. A label per side of four (`((left, right), (bottom, top))`) is said, not read.
+ * `name` is the option the reader stands for (`AxesLabel` reads the same forms).
+ */
+const sideLabels =
+  (name: string) =>
+  (value: Json): Record<string, string> => {
+    if (headOf(value) === "Set") return {};
+    const sides = entriesOf(value) ?? [value];
+    if (sides.length > 2 || sides.some((side) => entriesOf(side) !== undefined))
+      return unread(name, value, "read are one label for x, or (x, y), None for an axis with no label");
+    const text = (node: Json | undefined): string | undefined =>
+      node === undefined || symOf(node) === "None" ? undefined : (strOf(node) ?? epsil(node));
+    const [xl, yl] = [text(sides[0]), text(sides[1])];
+    return { ...(xl !== undefined && { "x-label": xl }), ...(yl !== undefined && { "y-label": yl }) };
+  };
+
+const frameLabel = sideLabels("FrameLabel");
 
 /** A `RegionFunction` no margin is read from: said, not drawn. */
 const unreadRegion = (value: Json): Record<string, string> =>
@@ -940,15 +941,15 @@ const complexRegionFunction = (value: Json): Record<string, string> => {
 };
 
 /** `AxesLabel -> [x, y]`, or one label for the x axis: read as `FrameLabel` is. */
-const axesLabel = frameLabel;
+const axesLabel = sideLabels("AxesLabel");
 
 /** What a field plot reads as written: `Axes -> "false"` leaves the frame (a vector plot's axes) out. */
 const FIELD_NAMES = { Axes: "axes" } satisfies VisualSymbol["options"];
 
 /** The 2-D vector plots' options: the axis captions, and the gradient their values are drawn from. */
 const VECTOR_OPTIONS = {
-  ...AXES_LABEL_OPTIONS,
   ...FIELD_NAMES,
+  FrameLabel: frameLabel,
   PlotLabel: "label",
   ColorFunction: colorFunction,
 };
@@ -1026,7 +1027,7 @@ const STREAMLINE_OPTIONS = {
 } satisfies VisualSymbol["options"];
 
 /** The 2-D field plots' options. `PlotPoints` is a plot of an expression's alone: a grid of data is its own samples. */
-const FIELD_OPTIONS = { ...VECTOR_OPTIONS, FrameLabel: frameLabel, RegionFunction: regionFunction };
+const FIELD_OPTIONS = { ...VECTOR_OPTIONS, RegionFunction: regionFunction };
 
 /**
  * What a plot of an expression colors by: `ColorFunction` a function of the value (`Hue(z)`, scaled to 0..1 over the

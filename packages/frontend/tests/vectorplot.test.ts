@@ -215,7 +215,7 @@ const settingsOf = (source: string): Record<string, string> | undefined => {
 
 test("a vector plot's options lower to the settings the box is drawn from", () => {
   const settings = settingsOf(
-    'VectorPlot((Sin(y), Cos(x)), (x, -3, 3), (y, -2, 2), VectorPoints -> 16, PlotLabel -> "F", XLabel -> "x", ColorFunction -> "Inferno")',
+    'VectorPlot((Sin(y), Cos(x)), (x, -3, 3), (y, -2, 2), VectorPoints -> 16, PlotLabel -> "F", FrameLabel -> "x", ColorFunction -> "Inferno")',
   )!;
   expect(settings).toMatchObject({
     u: "sin(y)",
@@ -224,6 +224,7 @@ test("a vector plot's options lower to the settings the box is drawn from", () =
     yvar: "y",
     n: "16",
     label: "F",
+    "x-label": "x",
     gradient: "inferno",
   });
   const { x, y, options } = vectorOptionsOf(settings);

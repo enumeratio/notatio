@@ -145,14 +145,13 @@ const PROBES: Readonly<Record<string, Probe>> = {
     options: {
       Axes: '"false"',
       ColorFunction: '"Magma"',
+      FrameLabel: '("x", "y")',
       PlotLabel: '"title"',
       PlotLegends: "Automatic",
       VectorColorFunction: "None",
       VectorColorFunctionScaling: "False",
       VectorPoints: "5",
       VectorScaling: "Automatic",
-      XLabel: '"x"',
-      YLabel: '"y"',
     },
   },
   StreamPlot: {
@@ -160,14 +159,13 @@ const PROBES: Readonly<Record<string, Probe>> = {
     options: {
       Axes: '"false"',
       ColorFunction: '"Magma"',
+      FrameLabel: '("x", "y")',
       PlotLabel: '"title"',
       PlotLegends: "Automatic",
       Steps: "5",
       StreamColorFunction: "None",
       StreamColorFunctionScaling: "False",
       StreamPoints: "5",
-      XLabel: '"x"',
-      YLabel: '"y"',
     },
   },
   ListPlot: { call: "ListPlot([1, 3, 2, 5])", options: LIST_OPTIONS },
@@ -322,7 +320,7 @@ test.each(Object.entries(PROBES.DiscretePlot!.options))(
   },
 );
 
-/** The 2-D field heads, whose own `Label`, `Legend`, `ZRange` and `N` gave way to Wolfram's names. */
+/** The 2-D field heads, whose own `Label`, `Legend`, `ZRange`, `N`, `XLabel` and `YLabel` gave way to Wolfram's names. */
 const FIELD_HEADS = [
   "ContourPlot",
   "DensityPlot",
@@ -362,6 +360,7 @@ const RETIRED: readonly (readonly [string, string, string])[] = [
   ["ListVectorPlot", "N", "5"],
   ["StreamPlot", "N", "5"],
   ["ListStreamPlot", "N", "5"],
+  ...FIELD_HEADS.flatMap((head) => [[head, "XLabel", '"x"'] as const, [head, "YLabel", '"y"'] as const]),
 ];
 
 const CALLS: Readonly<Record<string, string>> = {

@@ -26,14 +26,14 @@
     },
     "markup": "<graphics-3d-box value=\"Plot3D(x * y, (x, -1, 1), (y, -1, 1))\"></graphics-3d-box>"
   },
-  "ContourPlot(x^2 + y^2, (x, -2, 2), (y, -2, 2), XLabel -> \"x\", YLabel -> \"y\")": {
+  "ContourPlot(x^2 + y^2, (x, -2, 2), (y, -2, 2), FrameLabel -> (\"x\", \"y\"))": {
     "rendering": {
       "tag": "graphics-box",
       "attributes": {
-        "value": "ContourPlot(x ^ 2 + y ^ 2, (x, -2, 2), (y, -2, 2), XLabel -> \"x\", YLabel -> \"y\")"
+        "value": "ContourPlot(x ^ 2 + y ^ 2, (x, -2, 2), (y, -2, 2), FrameLabel -> (\"x\", \"y\"))"
       }
     },
-    "markup": "<graphics-box value=\"ContourPlot(x ^ 2 + y ^ 2, (x, -2, 2), (y, -2, 2), XLabel -> &quot;x&quot;, YLabel -> &quot;y&quot;)\"></graphics-box>"
+    "markup": "<graphics-box value=\"ContourPlot(x ^ 2 + y ^ 2, (x, -2, 2), (y, -2, 2), FrameLabel -> (&quot;x&quot;, &quot;y&quot;))\"></graphics-box>"
   },
   "ListContourPlot([[0, 1], [1, 0]])": {
     "rendering": {
@@ -44,14 +44,14 @@
     },
     "markup": "<graphics-box value=\"ListContourPlot([[0, 1], [1, 0]])\"></graphics-box>"
   },
-  "DensityPlot(Sin(x) * Cos(y), (x, 0, 6), (y, 0, 6), XLabel -> \"x\", YLabel -> \"y\")": {
+  "DensityPlot(Sin(x) * Cos(y), (x, 0, 6), (y, 0, 6), FrameLabel -> (\"x\", \"y\"))": {
     "rendering": {
       "tag": "graphics-box",
       "attributes": {
-        "value": "DensityPlot(sin(x) * cos(y), (x, 0, 6), (y, 0, 6), XLabel -> \"x\", YLabel -> \"y\")"
+        "value": "DensityPlot(sin(x) * cos(y), (x, 0, 6), (y, 0, 6), FrameLabel -> (\"x\", \"y\"))"
       }
     },
-    "markup": "<graphics-box value=\"DensityPlot(sin(x) * cos(y), (x, 0, 6), (y, 0, 6), XLabel -> &quot;x&quot;, YLabel -> &quot;y&quot;)\"></graphics-box>"
+    "markup": "<graphics-box value=\"DensityPlot(sin(x) * cos(y), (x, 0, 6), (y, 0, 6), FrameLabel -> (&quot;x&quot;, &quot;y&quot;))\"></graphics-box>"
   },
   "ListDensityPlot([[0, 1], [1, 0]])": {
     "rendering": {
@@ -80,14 +80,14 @@
     },
     "markup": "<graphics-box value=\"ListPolarPlot([[0, 1], [1.57, 2]])\"></graphics-box>"
   },
-  "VectorPlot((-y, x), (x, -2, 2), (y, -2, 2), XLabel -> \"x\", YLabel -> \"y\")": {
+  "VectorPlot((-y, x), (x, -2, 2), (y, -2, 2), FrameLabel -> (\"x\", \"y\"))": {
     "rendering": {
       "tag": "graphics-box",
       "attributes": {
-        "value": "VectorPlot((-y, x), (x, -2, 2), (y, -2, 2), XLabel -> \"x\", YLabel -> \"y\")"
+        "value": "VectorPlot((-y, x), (x, -2, 2), (y, -2, 2), FrameLabel -> (\"x\", \"y\"))"
       }
     },
-    "markup": "<graphics-box value=\"VectorPlot((-y, x), (x, -2, 2), (y, -2, 2), XLabel -> &quot;x&quot;, YLabel -> &quot;y&quot;)\"></graphics-box>"
+    "markup": "<graphics-box value=\"VectorPlot((-y, x), (x, -2, 2), (y, -2, 2), FrameLabel -> (&quot;x&quot;, &quot;y&quot;))\"></graphics-box>"
   },
   "StreamPlot((-y, x), (x, -2, 2), (y, -2, 2))": {
     "rendering": {

@@ -9,6 +9,8 @@
 // - `Label` is `PlotLabel` and `Legend` is `PlotLegends`;
 // - `ZRange -> "zmin,zmax"` is `PlotRange -> (zmin, zmax)`;
 // - `N` is `VectorPoints` on the vector plots and `StreamPoints` on the stream plots;
+// - `XLabel -> x` and `YLabel -> y` are one `FrameLabel -> (x, y)`, where the first of them stood, `None` for the
+//   side a call does not caption; a call that also writes `FrameLabel` is listed for a hand to port, and left;
 // - an option written as a `Tuple` row is written as a `Rule`.
 // `Steps` has no Wolfram name and stays (ours, declared), as does `Axes -> "false"`.
 // In those heads' records, `options:` and `optionValues:` follow.
@@ -72,6 +74,22 @@ const rangeOf = (value: Json): Json => {
   return ends?.length === 2 && ends.every(Number.isFinite) ? ["Tuple", ...ends] : value;
 };
 
+const SIDE_LABELS = ["XLabel", "YLabel"];
+const byHand: string[] = [];
+
+/** Option rows with `XLabel` and `YLabel` as one `FrameLabel -> (x, y)` where the first stood, the last of each the one read. */
+function frameLabelled(head: string, rows: readonly Json[]): Json[] {
+  const named = (name: string): Json => rows.map(rowOf).findLast((row) => row?.name === name)?.value;
+  if (!rows.some((node) => SIDE_LABELS.includes(rowOf(node)!.name))) return [...rows];
+  if (named("FrameLabel") !== undefined) {
+    byHand.push(`${head}: ${SIDE_LABELS.join(" or ")} beside FrameLabel`);
+    return [...rows];
+  }
+  const label: Json = ["Rule", "FrameLabel", ["Tuple", named("XLabel") ?? "None", named("YLabel") ?? "None"]];
+  const first = rows.findIndex((node) => SIDE_LABELS.includes(rowOf(node)!.name));
+  return rows.flatMap((node, at) => (at === first ? [label] : SIDE_LABELS.includes(rowOf(node)!.name) ? [] : [node]));
+}
+
 /** A call's trailing option rows, renamed and written as `Rule`s. */
 function rewriteCall(call: Json[]): Json[] {
   const renames = renamesOf(call[0] as string);
@@ -81,7 +99,7 @@ function rewriteCall(call: Json[]): Json[] {
     const { name, value } = rowOf(node)!;
     return ["Rule", renames[name] ?? name, name === "ZRange" && renames[name] !== undefined ? rangeOf(value) : value];
   });
-  return [...call.slice(0, end), ...rows];
+  return [...call.slice(0, end), ...frameLabelled(call[0] as string, rows)];
 }
 
 function rewrite(node: Json): Json {
@@ -103,7 +121,11 @@ for (const { dir } of recordDirs(join(root, "packages"))) {
     }));
     let next = { ...entry, examples: entry.examples === undefined ? undefined : examples };
     if (HEADS.has(head)) {
-      const renames = renamesOf(head);
+      const renames: Readonly<Record<string, string>> = {
+        ...renamesOf(head),
+        XLabel: "FrameLabel",
+        YLabel: "FrameLabel",
+      };
       const options = [...new Set((entry.options ?? []).map((o) => renames[o] ?? o))].toSorted();
       const values = Object.fromEntries(Object.entries(entry.optionValues ?? {}).map(([k, v]) => [renames[k] ?? k, v]));
       next = {
@@ -135,4 +157,5 @@ if (existsSync(stories)) {
 }
 
 for (const path of changed) console.log(path);
+for (const note of new Set(byHand)) console.error(`by hand: ${note}`);
 if (check && changed.length > 0) process.exit(1);

@@ -111,3 +111,30 @@ test("an option of another field head is said here: a grid of data has no PlotPo
     "Steps -> 80: VectorPlot has no option of that name",
   ]);
 });
+
+// Wolfram's `FrameLabel` is the one name for the axis captions: `(bottom, left)`, one label for the bottom, `None`
+// for a side with none. Our own `XLabel` and `YLabel` are no options; a label for each of four sides is said.
+test.each(Object.entries(HEADS))("%s reads FrameLabel's bottom and left, and says the rest", (head, { call }) => {
+  const labels = (option: string): readonly [string | undefined, string | undefined] => {
+    const { settings, issues } = read(`${call}, ${option})`);
+    expect(issues, option).toEqual([]);
+    return [settings["x-label"], settings["y-label"]];
+  };
+  expect(labels('FrameLabel -> ("a", "b")')).toEqual(["a", "b"]);
+  expect(labels('FrameLabel -> ["a", "b"]')).toEqual(["a", "b"]);
+  expect(labels('FrameLabel -> "a"')).toEqual(["a", undefined]);
+  expect(labels('FrameLabel -> ("a", None)')).toEqual(["a", undefined]);
+  expect(labels('FrameLabel -> (None, "b")')).toEqual([undefined, "b"]);
+  expect(labels("FrameLabel -> None")).toEqual([undefined, undefined]);
+
+  const plain = read(`${call})`).settings;
+  for (const option of ['FrameLabel -> (("l", "r"), ("b", "t"))', 'FrameLabel -> ("b", "l", "t", "r")']) {
+    const { settings, issues } = read(`${call}, ${option})`);
+    expect(issues, option).toHaveLength(1);
+    expect(issues[0], option).toMatch(/^FrameLabel -> /);
+    expect({ ...settings, "option-issues": undefined }, option).toEqual({ ...plain, "option-issues": undefined });
+  }
+  for (const option of ['XLabel -> "a"', 'YLabel -> "b"']) {
+    expect(read(`${call}, ${option})`).issues, option).toEqual([`${option}: ${head} has no option of that name`]);
+  }
+});
