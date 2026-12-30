@@ -277,6 +277,18 @@ test("ContourPlot: concentric circles are drawn as circles (E#8)", async ({ page
   for (const ratio of ratios) expect(ratio).toBeCloseTo(1, 1);
 });
 
+test("ContourPlot: complex-modulus draws a real function's bands and lines over a square frame", async ({ page }) => {
+  await page.goto("/reference/component/ContourPlot#story/complex-modulus");
+  const card = page.locator('[id="story/complex-modulus"]');
+  await card.scrollIntoViewIfNeeded();
+  // On a field shader's canvas this holds that some pixel is painted; else the marks are the SVG's.
+  expect(await frameRatio(card)).toBeCloseTo(1, 1);
+  const box = card.locator("graphics-box").first();
+  await expect(box.locator(".graphics-box-unbound")).toHaveCount(0);
+  // Bands and the lines over them: more than one color on the canvas, more than one path in the SVG.
+  await expect.poll(() => linesInView(box), { timeout: 60_000 }).toBeGreaterThan(1);
+});
+
 // --- GPUShaderForm (S#8, E#11) --------------------------------------------------------------------
 
 for (const [url, shader] of [
