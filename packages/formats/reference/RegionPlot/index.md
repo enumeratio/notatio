@@ -17,8 +17,6 @@ options:
   - PlotPoints
   - PlotStyle
   - RegionFunction
-  - XLabel
-  - YLabel
 optionValues:
   ColorMixing:
     - Normal

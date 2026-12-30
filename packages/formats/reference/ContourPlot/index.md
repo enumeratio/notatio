@@ -20,8 +20,6 @@ options:
   - PlotLegends
   - PlotPoints
   - RegionFunction
-  - XLabel
-  - YLabel
 seeAlso:
   - RegionPlot
   - DensityPlot

@@ -8,14 +8,13 @@ names:
 options:
   - Axes
   - ColorFunction
+  - FrameLabel
   - PlotLabel
   - PlotLegends
   - VectorColorFunction
   - VectorColorFunctionScaling
   - VectorPoints
   - VectorScaling
-  - XLabel
-  - YLabel
 signatures:
   - call: VectorPlot(...)
     description: A vector field as a grid of arrows.

@@ -17,8 +17,6 @@ options:
   - PlotPoints
   - PlotRange
   - RegionFunction
-  - XLabel
-  - YLabel
 signatures:
   - call: DensityPlot(...)
     description: A function of two variables as a field of color.

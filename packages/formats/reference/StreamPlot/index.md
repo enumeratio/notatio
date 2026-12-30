@@ -8,14 +8,13 @@ names:
 options:
   - Axes
   - ColorFunction
+  - FrameLabel
   - PlotLabel
   - PlotLegends
   - Steps
   - StreamColorFunction
   - StreamColorFunctionScaling
   - StreamPoints
-  - XLabel
-  - YLabel
 signatures:
   - call: StreamPlot(...)
     description: The streamlines of a vector field.

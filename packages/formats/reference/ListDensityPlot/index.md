@@ -13,8 +13,6 @@ options:
   - PlotLegends
   - PlotRange
   - RegionFunction
-  - XLabel
-  - YLabel
 signatures:
   - call: ListDensityPlot(...)
     description: A grid of values as colored cells.

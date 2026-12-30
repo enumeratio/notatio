@@ -16,8 +16,6 @@ options:
   - PlotLabel
   - PlotLegends
   - RegionFunction
-  - XLabel
-  - YLabel
 signatures:
   - call: ListContourPlot(...)
     description: Contours of a grid of values.
