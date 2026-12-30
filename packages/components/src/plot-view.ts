@@ -318,11 +318,18 @@ export class PlotView {
     if (kind === "contours") {
       const source = complexContourSourceOf(json, (body) => complexFunction(body, variable));
       if (source === undefined) return decline(outside);
-      const whole = complexContourBoxOf(source, settings);
+      // A `ColorFunction` of the value, compiled as `ContourPlot`'s is; it has no name for the value.
+      const read = await this.#colorFunction(settings, []);
+      if (generation !== this.#generation) return;
+      if ("unbound" in read) return this.#say(read);
+      const { colorFunction } = read;
+      const whole = complexContourBoxOf(source, settings, undefined, colorFunction);
       if (whole === undefined) return decline("a list or an equation is drawn of functions whose values are real");
       // A real function's bands and lines are a `ContourPlot`'s, drawn per pixel where its shader is.
       const shader =
-        whole.shown === undefined ? undefined : await this.#complexFieldShader(json, variable, settings, whole.shown);
+        whole.shown === undefined
+          ? undefined
+          : await this.#complexFieldShader(json, variable, settings, whole.shown, colorFunction);
       if (generation !== this.#generation) return;
       // Under a shader the box is only the frame, unless its color bar reads the window's samples (`#rasterize`).
       const frameOnly = shader !== undefined && (settings["legend"] ?? "false") === "false";
@@ -340,6 +347,7 @@ export class PlotView {
                   ...(this.#shader && frameOnly && { "plot-points": "2" }),
                 },
                 whole.levels,
+                colorFunction,
               )!.box
         ) as BoxNode;
         this.#draw();
@@ -674,7 +682,7 @@ export class PlotView {
       scopeV[vy] = y;
       return [su(scopeU), sv(scopeV)];
     };
-    const read = await this.#vectorColor(settings);
+    const read = await this.#colorFunction(settings, vectorColorNames(settings));
     if (generation !== this.#generation) return;
     if ("unbound" in read) return this.#say(read);
     const { x, y, options } = vectorOptionsOf(settings);
@@ -686,16 +694,16 @@ export class PlotView {
     this.#draw();
   }
 
-  /** A vector field's color function, compiled beside the field. */
-  async #vectorColor(settings: Readonly<Record<string, string>>) {
+  /** A plot's function-valued color option, compiled beside what it draws and read over `names`. */
+  async #colorFunction(settings: Readonly<Record<string, string>>, names: ReturnType<typeof vectorColorNames>) {
     const colors = functionOptionsOf(settings, COLOR_KIND);
     const loaded = await Promise.all(colors.sources.map((text) => plotFunctions(text.trim(), { each: true })));
-    return colors.read(loaded, vectorColorNames(settings), this.host.bindings);
+    return colors.read(loaded, names, this.host.bindings);
   }
 
   /** A `ListVectorPlot` or `ListStreamPlot`: its data lowered whole, once any color function is compiled. */
   async #listVectors(settings: Readonly<Record<string, string>>, generation: number): Promise<void> {
-    const read = await this.#vectorColor(settings);
+    const read = await this.#colorFunction(settings, vectorColorNames(settings));
     if (generation !== this.#generation) return;
     if ("unbound" in read) return this.#say(read);
     this.#listed(vectorBoxOfData(settings, read.colorFunction));
@@ -883,10 +891,11 @@ export class PlotView {
     variable: string,
     settings: Readonly<Record<string, string>>,
     shown: readonly (readonly number[])[],
+    colorFunction: Parameters<typeof fieldScalePaintsOf>[3],
   ): Promise<FieldShader | undefined> {
     const kind = fieldShaderKind("ContourPlot", settings);
     if (kind === undefined || typeof document === "undefined") return undefined;
-    const paints = fieldScalePaintsOf("ContourPlot", settings, shown);
+    const paints = fieldScalePaintsOf("ContourPlot", settings, shown, colorFunction);
     const emitted = paints && emitComplexGLSL(json as never, variable);
     if (!paints || !emitted) return undefined;
     try {

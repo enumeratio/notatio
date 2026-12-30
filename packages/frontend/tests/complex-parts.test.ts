@@ -154,11 +154,74 @@ test("ComplexContourPlot of a real function reads ContourPlot's own contour opti
   expect(
     optionsOfBox(drawn(modulus, ["Rule", "PlotLegends", "Automatic"]).plot!.box as BoxNode).BarLegend,
   ).toBeDefined();
-  // `ColorFunction`: a gradient's name recolors the bands; a function of the value is said, not drawn.
+  // `ColorFunction`: a gradient's name recolors the bands; a color head alone is said, not drawn.
   const named = drawn(modulus, ["Rule", "ColorFunction", { str: "Magma" }]);
   expect(named.issues).toEqual([]);
   expect(JSON.stringify(named.plot!.box)).not.toBe(JSON.stringify(plain.box));
   expect(drawn(modulus, ["Rule", "ColorFunction", "Hue"]).issues.length).toBe(1);
+});
+
+test("ComplexContourPlot reads a Function of the value as ContourPlot does, by position alone", () => {
+  const modulus = ["Abs", "z"];
+  const gray = ["Rule", "ColorFunction", ["Function", ["GrayLevel", "c"], "c"]];
+  const read = drawn(modulus, gray, ["Rule", "ColorFunctionScaling", "False"]);
+  expect(read.issues).toEqual([]);
+  expect(read.settings).toMatchObject({
+    "color-function": "[c]",
+    "color-function-kind": "gray",
+    "color-function-vars": "c",
+    "color-scaling": "false",
+  });
+  // The value is the function's one argument.
+  expect(drawn(modulus, ["Rule", "ColorFunction", ["Function", ["Hue", "a"], "a", "b"]]).issues.length).toBe(1);
+  expect(drawn(modulus, ["Rule", "ColorFunction", ["Function", ["Hue", "c", "c", "c", "c"], "c"]]).issues.length).toBe(
+    1,
+  );
+});
+
+test("a ColorFunction colors a real function's bands and lines, and leaves a complex one's families alone", () => {
+  const grayOf = (t: number): string =>
+    `#${Math.round(255 * t)
+      .toString(16)
+      .padStart(2, "0")
+      .repeat(3)}`;
+  const calls: (readonly [number, number])[] = [];
+  const colorFunction = ([scaled]: readonly number[], [raw]: readonly number[]): string => {
+    calls.push([scaled!, raw!]);
+    return grayOf(scaled!);
+  };
+  // The lines over the bands are black: a band's gray is any other.
+  const grays = (box: unknown): string[] =>
+    (JSON.stringify(box).match(/#([0-9a-f]{2})\1\1/g) ?? []).filter((color) => color !== "#000000");
+  const { settings, source, plot: plain } = drawn(["Abs", "z"]);
+  expect(grays(plain!.box)).toEqual([]);
+  const filled = complexContourBoxOf(source, settings, undefined, colorFunction)!;
+  expect(filled.levels).toEqual(plain!.levels);
+  // Every band is a gray of its place among the bands, each scaled value in 0..1 beside the value itself.
+  expect(new Set(grays(filled.box)).size).toBeGreaterThan(filled.levels[0]!.length / 2);
+  expect(calls.length).toBeGreaterThan(0);
+  expect(calls.every(([scaled, raw]) => scaled >= 0 && scaled <= 1 && raw >= 0 && raw <= Math.hypot(2, 2) + 1e-9)).toBe(
+    true,
+  );
+  // Unfilled, each line is the gray of its level over the plot's range.
+  const lines = drawn(["Abs", "z"], ["Rule", "ContourShading", "False"]);
+  const bare = complexContourBoxOf(lines.source, lines.settings, undefined, colorFunction)!;
+  expect(edgeColors(bare.box).size).toBe(bare.levels[0]!.length);
+  expect([...edgeColors(bare.box)].every((color) => /^#([0-9a-f]{2})\1\1$/.test(String(color)))).toBe(true);
+  // A zoomed view keeps the levels and still colors by the function.
+  const zoomed = complexContourBoxOf(
+    source,
+    { ...settings, xrange: "0,1", yrange: "0,1" },
+    filled.levels,
+    colorFunction,
+  )!;
+  expect(zoomed.levels).toBe(filled.levels);
+  expect(grays(zoomed.box).length).toBeGreaterThan(0);
+  // Two families keep a color each.
+  const square = drawn(["Power", "z", 2]);
+  expect(JSON.stringify(complexContourBoxOf(square.source, square.settings, undefined, colorFunction)!.box)).toBe(
+    JSON.stringify(square.plot!.box),
+  );
 });
 
 test("ComplexContourPlot of a complex function keeps its two families whatever the contour options say", () => {

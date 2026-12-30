@@ -7,6 +7,7 @@ import type { Complex, ComplexFunction } from "./complex-eval.ts";
 import { autoLevels, contourFamiliesBox } from "./contour.ts";
 import { fieldSourcesOf } from "./field-margin.ts";
 import type { PlotPoint, PlotSeries } from "./plot-box.ts";
+import type { ColorAt } from "./point-function.ts";
 import {
   fieldAxes,
   fieldBoxOfGrids,
@@ -134,12 +135,14 @@ const isReal = (values: readonly (readonly Complex[])[]): boolean => {
  * is zero, as `ContourPlot` draws it. Undefined for a list or an equation of values that are not real: an equation
  * between complex values holds at points, not along a curve. `levels` are a zoomed view's: the whole plot's, so a
  * window keeps them. `shown` is a real function's samples, which a shader's paints are scaled from
- * (`fieldScalePaintsOf`).
+ * (`fieldScalePaintsOf`). `colorFunction` is a function-valued `ColorFunction`, of a real function's value as
+ * `ContourPlot`'s is; the families of lines keep their own colors.
  */
 export function complexContourBoxOf(
   source: ComplexContourSource,
   settings: PlotSettings,
   levels?: ComplexLevels,
+  colorFunction?: ColorAt,
 ): { box: Box; levels: ComplexLevels; shown?: readonly (readonly number[])[] } | undefined {
   // Lines alone leave no color bar to draw.
   const lines: PlotSettings = { ...settings, legend: "false" };
@@ -167,7 +170,7 @@ export function complexContourBoxOf(
         ? fieldScaleOf("ContourPlot", settings, re)
         : { ...settings, contours: JSON.stringify(levels[0]) };
     return {
-      box: fieldBoxOfGrids("ContourPlot", scaled, [re], xs, ys),
+      box: fieldBoxOfGrids("ContourPlot", scaled, [re], xs, ys, undefined, colorFunction),
       levels: levels ?? [fieldOptionsOf("ContourPlot", scaled).levels ?? []],
       shown: re,
     };
