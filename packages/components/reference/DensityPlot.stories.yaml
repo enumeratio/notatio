@@ -5,7 +5,7 @@
 - id: saddle-colour-bar
   caption: A saddle, with a colour bar
   category: Function densities
-  notes: "`legend` adds a colour bar labelled with the sampled extremes."
+  notes: "`PlotLegends` adds a colour bar labelled with the sampled extremes."
   expr:
     [
       DensityPlot,
@@ -31,7 +31,7 @@
 - id: pinned-colour-scale
   caption: A pinned colour scale
   category: Function densities
-  notes: "`zrange` pins the colour scale instead of using the sampled min and max, so several plots can be compared on one scale."
+  notes: "`PlotRange` pins the colour scale instead of using the sampled min and max, so several plots can be compared on one scale."
   expr:
     [
       DensityPlot,

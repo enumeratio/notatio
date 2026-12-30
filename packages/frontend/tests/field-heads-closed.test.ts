@@ -19,8 +19,7 @@ const HEADS: Readonly<Record<string, { call: string; reads: Readonly<Record<stri
       "Contours -> 5": ["contours", "5"],
       "PlotPoints -> 30": ["plot-points", "30"],
       "PlotLegends -> True": ["legend", "true"],
-      "Legend -> True": ["legend", "true"],
-      'Label -> "f"': ["label", "f"],
+      'PlotLabel -> "f"': ["label", "f"],
       'Axes -> "false"': ["axes", "false"],
     },
   },
@@ -29,8 +28,7 @@ const HEADS: Readonly<Record<string, { call: string; reads: Readonly<Record<stri
     reads: {
       "PlotPoints -> 30": ["plot-points", "30"],
       "PlotRange -> (0, 2)": ["zrange", "0,2"],
-      'ZRange -> "0,2"': ["zrange", "0,2"],
-      "Legend -> True": ["legend", "true"],
+      "PlotLegends -> True": ["legend", "true"],
     },
   },
   RegionPlot: {
@@ -55,11 +53,11 @@ const HEADS: Readonly<Record<string, { call: string; reads: Readonly<Record<stri
   },
   VectorPlot: {
     call: "VectorPlot((x, -y), (x, -2, 2), (y, -2, 2)",
-    reads: { "VectorPoints -> 5": ["n", "5"], "N -> 5": ["n", "5"], 'Label -> "F"': ["label", "F"] },
+    reads: { "VectorPoints -> 5": ["n", "5"], 'PlotLabel -> "F"': ["label", "F"] },
   },
   StreamPlot: {
     call: "StreamPlot((x, -y), (x, -2, 2), (y, -2, 2)",
-    reads: { "StreamPoints -> 5": ["n", "5"], "N -> 5": ["n", "5"], "Steps -> 80": ["steps", "80"] },
+    reads: { "StreamPoints -> 5": ["n", "5"], "Steps -> 80": ["steps", "80"] },
   },
   ListVectorPlot: {
     call: "ListVectorPlot([[(1, 0), (0, 1)], [(0, 1), (1, 0)]]",

@@ -37,4 +37,4 @@ Between the samples the field is interpolated: bilinearly on a grid, and from po
 weighted by inverse squared distance, which is ours (Wolfram fits an interpolating function). The
 field is then drawn as `VectorPlot` draws one, over the rectangle the data spans. `DataRange` is not read.
 
-`Label` and `Legend` are our own names for `PlotLabel` and `PlotLegends`, `N` is one count for both sides of the grid, as `VectorPoints -> n` is, and `Axes -> "false"` leaves the axes out.
+`VectorPoints -> n` is one count for both sides of the grid and `VectorPoints -> (nx, ny)` one for each, and `Axes -> "false"` leaves the axes out.

@@ -43,4 +43,4 @@ signatures:
 
 `RegionPlot(pred, (x, a, b), (y, c, d))` shades where inequalities, chained or joined by `&&`, `||` and `!`, are true, and outlines the boundary. A list of predicates draws one region each, `PlotStyle` sets the fill and `BoundaryStyle` the outline; an equation draws nothing here, use `ContourPlot`. The page draws a region at every pixel on the graphics card when there is one; `Gpu -> False` draws it from the sampled grid.
 
-`Label` is our own name for `PlotLabel`, and `Axes -> "false"` leaves the frame out.
+`Axes -> "false"` leaves the frame out.

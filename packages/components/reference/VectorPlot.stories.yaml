@@ -11,7 +11,7 @@
 - id: trigonometric-field
   caption: A trigonometric field
   category: Vector fields
-  notes: "`n` sets the arrow grid's resolution."
+  notes: "`VectorPoints` sets the arrow grid's resolution."
   expr: [VectorPlot, [Tuple, [Sin, y], [Cos, x]], [Tuple, x, -3.14, 3.14], [Tuple, y, -3.14, 3.14], [Tuple, N, 16]]
 - id: rotation-as-streamlines
   caption: Rotation, as streamlines
@@ -21,7 +21,7 @@
 - id: dipole-like-flow
   caption: A dipole-like flow
   category: Streamlines
-  notes: "`steps` caps the RK4 steps taken in each direction from a seed -- longer lines at the cost of more integration."
+  notes: "`Steps` caps the RK4 steps taken in each direction from a seed -- longer lines at the cost of more integration."
   expr:
     [
       StreamPlot,

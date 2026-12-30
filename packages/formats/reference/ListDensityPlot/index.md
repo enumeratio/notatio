@@ -27,4 +27,4 @@ signatures:
 
 `ListDensityPlot(rows)` colors one cell per entry of a matrix, row 0 at the bottom. It takes `DensityPlot`'s options for the gradient, the scale and the color bar.
 
-`Label` and `Legend` are our own names for `PlotLabel` and `PlotLegends`, `ZRange -> "0,30"` pins the scale as `PlotRange -> (0, 30)` does, and `Axes -> "false"` leaves the frame out.
+`PlotRange -> (0, 30)` pins the scale, and `Axes -> "false"` leaves the frame out.
