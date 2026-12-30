@@ -8,14 +8,13 @@ names:
 options:
   - Axes
   - ColorFunction
+  - FrameLabel
   - PlotLabel
   - PlotLegends
   - Steps
   - StreamColorFunction
   - StreamColorFunctionScaling
   - StreamPoints
-  - XLabel
-  - YLabel
 seeAlso:
   - StreamPlot
   - ListVectorPlot
@@ -34,4 +33,4 @@ Between the samples the field is interpolated: bilinearly on a grid, and from po
 weighted by inverse squared distance, which is ours (Wolfram fits an interpolating function). The
 field is then drawn as `StreamPlot` draws one, over the rectangle the data spans. `DataRange` is not read.
 
-`StreamPoints -> n` is the count of seeds a side, `Steps` is ours and caps the steps a line takes each way from its seed (60 unless given), and `Axes -> "false"` leaves the axes out.
+`FrameLabel -> (x, y)` captions the bottom and left sides, one label the bottom alone, and `None` in the pair leaves a side bare; a label for each of the four sides is not read. `StreamPoints -> n` is the count of seeds a side, `Steps` is ours and caps the steps a line takes each way from its seed (60 unless given), and `Axes -> "false"` leaves the axes out.

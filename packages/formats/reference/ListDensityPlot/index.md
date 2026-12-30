@@ -13,8 +13,6 @@ options:
   - PlotLegends
   - PlotRange
   - RegionFunction
-  - XLabel
-  - YLabel
 signatures:
   - call: ListDensityPlot(...)
     description: A grid of values as colored cells.
@@ -24,4 +22,4 @@ signatures:
 
 `ListDensityPlot(rows)` colors one cell per entry of a matrix, row 0 at the bottom. It takes `DensityPlot`'s options for the gradient, the scale and the color bar.
 
-`PlotRange -> (0, 30)` pins the scale, and `Axes -> "false"` leaves the frame out.
+`FrameLabel -> (x, y)` captions the bottom and left sides, one label the bottom alone, and `None` in the pair leaves a side bare; a label for each of the four sides is not read. `PlotRange -> (0, 30)` pins the scale, and `Axes -> "false"` leaves the frame out.

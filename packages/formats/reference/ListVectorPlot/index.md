@@ -8,14 +8,13 @@ names:
 options:
   - Axes
   - ColorFunction
+  - FrameLabel
   - PlotLabel
   - PlotLegends
   - VectorColorFunction
   - VectorColorFunctionScaling
   - VectorPoints
   - VectorScaling
-  - XLabel
-  - YLabel
 seeAlso:
   - VectorPlot
   - ListStreamPlot
@@ -34,4 +33,4 @@ Between the samples the field is interpolated: bilinearly on a grid, and from po
 weighted by inverse squared distance, which is ours (Wolfram fits an interpolating function). The
 field is then drawn as `VectorPlot` draws one, over the rectangle the data spans. `DataRange` is not read.
 
-`VectorPoints -> n` is one count for both sides of the grid and `VectorPoints -> (nx, ny)` one for each, and `Axes -> "false"` leaves the axes out.
+`FrameLabel -> (x, y)` captions the bottom and left sides, one label the bottom alone, and `None` in the pair leaves a side bare; a label for each of the four sides is not read. `VectorPoints -> n` is one count for both sides of the grid and `VectorPoints -> (nx, ny)` one for each, and `Axes -> "false"` leaves the axes out.
