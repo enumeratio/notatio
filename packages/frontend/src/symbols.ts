@@ -1899,7 +1899,7 @@ const colorHeadApplied = (value: Json, head: string, option: string): Json | und
  * height; otherwise a function of the point, an expression over the head's names or a `Function` of its
  * arguments by position, or a color head alone, applied to them. Its value is a color (`Hue`, `RGBColor`, `GrayLevel`), a number placed on the
  * head's gradient, or `ColorData(spec, t)`, a number placed on the gradient `spec` names. A string
- * is a gradient's name and nothing else.
+ * is a gradient's name and nothing else, and `Automatic` and `None` are the head's own coloring.
  */
 const surfaceColorFunction = (
   value: Json,
@@ -1909,6 +1909,7 @@ const surfaceColorFunction = (
   const choice = colorChoiceOf(value);
   if (choice !== undefined && choice.over === undefined) return gradientAttributes(choice);
   if (typeof strOf(value) === "string") return noGradient(value, option);
+  if (symOf(value) === "Automatic" || symOf(value) === "None") return {};
   const applied = colorHeadApplied(value, head, option);
   if (applied === undefined)
     return unread(
@@ -2875,6 +2876,7 @@ export function figureIssuesOf(text: string, kind: FigureKind): string[] {
 const NO_LEGEND: Readonly<Record<string, string>> = {
   RegionPlot: "a region is one fill, with no values for a legend to key",
   ComplexPlot3D: "the surface is colored by the argument, with no height for a legend to key",
+  ListPointPlot3D: "points have no surface for a height legend to key",
 };
 
 /**
