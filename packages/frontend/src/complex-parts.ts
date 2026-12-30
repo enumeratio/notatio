@@ -127,24 +127,40 @@ const isReal = (values: readonly (readonly Complex[])[]): boolean => {
   return finite.length > 0 && finite.every(([re, im]) => Math.abs(im) <= 1e-9 * Math.max(1, Math.abs(re)));
 };
 
+/** Whether a contour option was given asking for other than lines alone on the sampled grid, with no color bar. */
+const GIVEN: Readonly<Record<string, (settings: PlotSettings) => boolean>> = {
+  ContourStyle: (settings) => settings["contour-style"] !== undefined,
+  ContourLines: (settings) => settings["contour-lines"] === "false",
+  Contours: (settings) => settings["contours"] !== undefined,
+  PlotLegends: (settings) => settings["legend"] === "true",
+  ColorFunction: (settings) => ["gradient", "reverse", "color-function"].some((key) => settings[key] !== undefined),
+  ColorFunctionScaling: (settings) => settings["color-scaling"] === "false",
+  Gpu: (settings) => (settings["gpu"] ?? "false") !== "false",
+};
+
+/** The contour options no family of lines reads: each is a color of its own, drawn from the sampled grid. */
+const LINES_UNREAD = ["PlotLegends", "ColorFunction", "ColorFunctionScaling", "Gpu"];
+
 /**
- * The contour options a function of complex values leaves unread, a sentence each: its two families of level curves
- * are lines alone on the sampled grid, a color each, with no color bar. An option that asks for just that is read.
+ * The contour options each form of lines leaves unread, and what it is drawn by. A complex function's two families
+ * keep their lines and their colors whatever is asked; a list's functions and an equation's curves read
+ * `ContourStyle` and `ContourLines`, and an equation has the one level, where its sides agree.
  */
-const familiesUnread = (settings: PlotSettings): string[] => {
-  const colored = ["gradient", "reverse", "color-function"].some((key) => settings[key] !== undefined);
-  return [
-    settings["contour-style"] !== undefined && "ContourStyle",
-    settings["contour-lines"] === "false" && "ContourLines",
-    settings["legend"] === "true" && "PlotLegends",
-    colored && "ColorFunction",
-    settings["color-scaling"] === "false" && "ColorFunctionScaling",
-    (settings["gpu"] ?? "false") !== "false" && "Gpu",
-  ].flatMap((name) =>
-    name
-      ? `${name}: not read for a function of complex values, drawn by its real and imaginary parts' level curves`
-      : [],
-  );
+const UNREAD = {
+  parts: {
+    names: ["ContourStyle", "ContourLines", ...LINES_UNREAD],
+    why: "a function of complex values, drawn by its real and imaginary parts' level curves",
+  },
+  each: { names: LINES_UNREAD, why: "a list of functions, drawn by the level curves of each" },
+  curves: { names: ["Contours", ...LINES_UNREAD], why: "an equation, drawn by the curve where its sides agree" },
+};
+
+/** The options of `settings` a form of lines leaves unread, a sentence each. An option that asks for what it draws anyway is read. */
+const familiesUnread = (settings: PlotSettings, form: keyof typeof UNREAD): string[] => {
+  const { names, why } = UNREAD[form];
+  return Object.keys(GIVEN)
+    .filter((name) => names.includes(name) && GIVEN[name]!(settings))
+    .map((name) => `${name}: not read for ${why}`);
 };
 
 /**
@@ -156,8 +172,8 @@ const familiesUnread = (settings: PlotSettings): string[] => {
  * between complex values holds at points, not along a curve. `levels` are a zoomed view's: the whole plot's, so a
  * window keeps them. `shown` is a real function's samples, which a shader's paints are scaled from
  * (`fieldScalePaintsOf`). `colorFunction` is a function-valued `ColorFunction`, of a real function's value as
- * `ContourPlot`'s is; the families of lines keep their own colors. `unread` are the options the two families of a
- * complex function leave unread, which only the samples tell.
+ * `ContourPlot`'s is; the families of lines keep their own colors. `unread` are the options lines alone leave unread
+ * (`familiesUnread`), which only the samples tell: a real function alone reads them all.
  */
 export function complexContourBoxOf(
   source: ComplexContourSource,
@@ -180,9 +196,11 @@ export function complexContourBoxOf(
   if (source.kind !== "value") {
     if (levels === undefined && !values.every(isReal)) return undefined;
     const grids = values.map((of) => part(0, of));
-    if (source.kind === "curves") return { box: fieldBoxOfGrids("ContourPlot", curves, grids, xs, ys), levels: [] };
+    const unread = familiesUnread(settings, source.kind);
+    if (source.kind === "curves")
+      return { box: fieldBoxOfGrids("ContourPlot", curves, grids, xs, ys), levels: [], unread };
     const drawn = levels ?? grids.map(fitted);
-    return { box: contourFamiliesBox(grids, xs, ys, drawn, options), levels: drawn };
+    return { box: contourFamiliesBox(grids, xs, ys, drawn, options), levels: drawn, unread };
   }
   const [re, im] = [part(0, values[0]!), part(1, values[0]!)];
   if (levels === undefined ? isReal(values[0]!) : levels.length === 1) {
@@ -198,5 +216,9 @@ export function complexContourBoxOf(
   }
   const drawn = levels ?? [fitted(re), fitted(im)];
   const { lineStyles: _styles, ...plain } = options;
-  return { box: contourFamiliesBox([re, im], xs, ys, drawn, plain), levels: drawn, unread: familiesUnread(settings) };
+  return {
+    box: contourFamiliesBox([re, im], xs, ys, drawn, plain),
+    levels: drawn,
+    unread: familiesUnread(settings, "parts"),
+  };
 }
