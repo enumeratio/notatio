@@ -66,6 +66,7 @@ import {
 } from "./graph-style.ts";
 import { readEdgeWeights, readGraphStyle, readWritten } from "./graph-style-input.ts";
 import { describeDiagnostic, parseExpression, serializeExpression } from "@notatio/formats/expression";
+import { functionNamesOf } from "@notatio/formats/graphics-options";
 import { FRAME_HEIGHT, figureLayerOf, VALUE_FRAMES } from "./figure-frames.ts";
 import { renderBox } from "./box-render.ts";
 import {
@@ -1870,9 +1871,22 @@ const COLOR_KINDS: Readonly<Record<string, { kind: string; arity: readonly numbe
 };
 
 /**
+ * A color head alone (`ColorFunction -> Hue`) is the head applied to the function's arguments, as Wolfram applies
+ * it: `Function(Hue(x, y, z), x, y, z)` where there are three, `Function(Hue(z), z)` where the value is the one.
+ * Undefined where the head does not take that many (`GrayLevel` of a point); any other value is itself.
+ */
+const colorHeadApplied = (value: Json, head: string, option: string): Json | undefined => {
+  const color = symOf(value);
+  const kind = COLOR_KINDS[color ?? ""];
+  if (kind === undefined) return value;
+  const args = functionNamesOf(head, option)?.args ?? [];
+  return kind.arity.includes(args.length) ? (["Function", [color, ...args], ...args] as Json) : undefined;
+};
+
+/**
  * A surface's `ColorFunction` (the wiki's Speculative-Plotting, §10.8): a gradient's name colors the
  * height; otherwise a function of the point, an expression over the head's names or a `Function` of its
- * arguments by position. Its value is a color (`Hue`, `RGBColor`, `GrayLevel`), a number placed on the
+ * arguments by position, or a color head alone, applied to them. Its value is a color (`Hue`, `RGBColor`, `GrayLevel`), a number placed on the
  * head's gradient, or `ColorData(spec, t)`, a number placed on the gradient `spec` names. A string
  * is a gradient's name and nothing else.
  */
@@ -1884,10 +1898,14 @@ const surfaceColorFunction = (
   const choice = colorChoiceOf(value);
   if (choice !== undefined && choice.over === undefined) return gradientAttributes(choice);
   if (typeof strOf(value) === "string") return noGradient(value, option);
-  // A color head alone is no function of the point here: it is said, where it would compile to no color.
-  if (COLOR_KINDS[symOf(value) ?? ""] !== undefined)
-    return unread(option, value, `a color head is written applied, as Function(${symOf(value)}(c), c)`);
-  const read = functionOptionOf(head, plainJson(value as never), option);
+  const applied = colorHeadApplied(value, head, option);
+  if (applied === undefined)
+    return unread(
+      option,
+      value,
+      `${symOf(value)} does not take the arguments this function gets; write it applied, as Function(${symOf(value)}(c), c)`,
+    );
+  const read = functionOptionOf(head, plainJson(applied as never), option);
   if (read === undefined) return unread(option, value, `a Function takes at most the head's arguments, as names`);
   const body = read.body as Json;
   const bodyChoice = headOf(body) === "ColorData" ? colorChoiceOf(body) : undefined;

@@ -154,11 +154,15 @@ test("ComplexContourPlot of a real function reads ContourPlot's own contour opti
   expect(
     optionsOfBox(drawn(modulus, ["Rule", "PlotLegends", "Automatic"]).plot!.box as BoxNode).BarLegend,
   ).toBeDefined();
-  // `ColorFunction`: a gradient's name recolors the bands; a color head alone is said, not drawn.
+  // `ColorFunction`: a gradient's name recolors the bands; a color head alone is applied to the value, and one that
+  // takes no single value is said, not drawn.
   const named = drawn(modulus, ["Rule", "ColorFunction", { str: "Magma" }]);
   expect(named.issues).toEqual([]);
   expect(JSON.stringify(named.plot!.box)).not.toBe(JSON.stringify(plain.box));
-  expect(drawn(modulus, ["Rule", "ColorFunction", "Hue"]).issues.length).toBe(1);
+  const hue = drawn(modulus, ["Rule", "ColorFunction", "Hue"]);
+  expect(hue.issues).toEqual([]);
+  expect(hue.settings).toEqual(drawn(modulus, ["Rule", "ColorFunction", ["Function", ["Hue", "f"], "f"]]).settings);
+  expect(drawn(modulus, ["Rule", "ColorFunction", "RGBColor"]).issues.length).toBe(1);
 });
 
 test("ComplexContourPlot reads a Function of the value as ContourPlot does, by position alone", () => {
