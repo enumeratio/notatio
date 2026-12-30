@@ -876,7 +876,7 @@ export class PlotView {
   /**
    * The shader for a `ComplexContourPlot` of a real function: `ContourPlot`'s bands or lines over the real part of
    * the function's complex GLSL, painted from `shown` (its samples over the whole plot). Undefined where the box
-   * draws it: no WebGL2, a head with no complex GLSL, or paints only the box has (`fieldScalePaintsOf`).
+   * draws it: `Gpu -> False`, no WebGL2, a head with no complex GLSL, or paints only the box has (`fieldScalePaintsOf`).
    */
   async #complexFieldShader(
     json: unknown,
