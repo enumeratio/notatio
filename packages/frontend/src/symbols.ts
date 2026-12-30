@@ -2871,19 +2871,32 @@ export function figureIssuesOf(text: string, kind: FigureKind): string[] {
       ];
 }
 
-/** A head's options lowered, the two `ViewPoint` replaced said where a figure in space is given them. */
+/** The heads that draw no legend and read other options by name, with why: `PlotLegends` is no option of theirs. */
+const NO_LEGEND: Readonly<Record<string, string>> = {
+  RegionPlot: "a region is one fill, with no values for a legend to key",
+  ComplexPlot3D: "the surface is colored by the argument, with no height for a legend to key",
+};
+
+/**
+ * A head's options lowered, the two `ViewPoint` replaced said where a figure in space is given them, and a
+ * `PlotLegends` that asks for a legend said where the head draws none (`NO_LEGEND`); one that asks for none is read.
+ */
 function lowerSettings(symbol: VisualSymbol, options: Readonly<Record<string, Json>>): ReturnType<typeof lowerOptions> {
   const retired =
     GRAPHICS_3D_HEADS.includes(symbol.head) && symbol.head !== "ComplexPlot3D"
       ? RETIRED_VIEW_OPTIONS.filter((name) => name in options)
       : [];
+  const noLegendWhy = "PlotLegends" in options ? NO_LEGEND[symbol.head] : undefined;
+  const skipped = noLegendWhy === undefined ? retired : [...retired, "PlotLegends"];
   const lowered = lowerOptions(
     symbol,
-    Object.fromEntries(Object.entries(options).filter(([name]) => !retired.includes(name))),
+    Object.fromEntries(Object.entries(options).filter(([name]) => !skipped.includes(name))),
   );
   const said = retired.map(
     (name) => `${name} -> ${epsil(options[name]!)}: no option of that name; the view is ViewPoint`,
   );
+  if (noLegendWhy !== undefined && !noLegend(options["PlotLegends"]!))
+    said.push(unread("PlotLegends", options["PlotLegends"]!, noLegendWhy)[OPTION_ISSUES]!);
   return { ...lowered, issues: [...lowered.issues, ...said] };
 }
 
