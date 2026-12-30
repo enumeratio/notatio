@@ -929,10 +929,16 @@ const axesLabel = frameLabel;
 /** The 2-D vector plots' options: the axis captions, and the gradient their values are drawn from. */
 const VECTOR_OPTIONS = { ...AXES_LABEL_OPTIONS, PlotLabel: "label", ColorFunction: colorFunction };
 
+/** Whether a `PlotLegends` value asks for no legend: `None`, as Wolfram writes it, or `False`. */
+const noLegend = (value: Json): boolean => isOff(value) || (symOf(value) ?? strOf(value)) === "None";
+
+/** `PlotLegends` as the on-or-off `attribute`: `None` and `False` say `false`, any other value `true`. */
+const legendSwitch =
+  (attribute: string) =>
+  (value: Json): Record<string, string> => ({ [attribute]: noLegend(value) ? "false" : "true" });
+
 /** `PlotLegends -> Automatic` (or `True`) on a plot colored by value: a color bar beside it. */
-const BAR_LEGEND = {
-  PlotLegends: (value: Json): Record<string, string> => ({ legend: isOff(value) ? "false" : "true" }),
-};
+const BAR_LEGEND = { PlotLegends: legendSwitch("legend") };
 
 /** A count of grid points an option gives: a whole number from 2. */
 const gridCount = (node: Json | undefined): string | undefined => {
@@ -1501,7 +1507,12 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     tag: "graphics-box",
     fixed: { parts: COMPLEX_PART_HEADS[head]!, ...(head === "ReImPlot" && { legend: "true" }) },
     attributes: (ops) => oneVariable(ops, { value: "value", variable: "var", range: "domain" }),
-    options: { ...CURVE_OPTIONS, PlotLegends: "legend", PlotPoints: "samples", AxesLabel: axesLabel },
+    options: {
+      ...CURVE_OPTIONS,
+      PlotLegends: legendSwitch("legend"),
+      PlotPoints: "samples",
+      AxesLabel: axesLabel,
+    },
   })),
   {
     // `ComplexContourPlot(f, (z, a + b i, c + d i))` over the rectangle its iterator's corners span: a real
@@ -1806,7 +1817,7 @@ const GRAPHICS_3D_OPTIONS = {
   ScalingFunctions: scalingFunctions3,
   // `False` lowers to no attribute, and these default to on: they say `false`.
   Axes: (value: Json): Record<string, string> => (isOff(value) ? { axes: "false" } : {}),
-  PlotLegends: (value: Json): Record<string, string> => ({ "color-legend": isOff(value) ? "false" : "true" }),
+  PlotLegends: legendSwitch("color-legend"),
 };
 
 /** The names a node uses as symbols. */
