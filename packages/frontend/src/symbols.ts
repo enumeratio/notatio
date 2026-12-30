@@ -2530,6 +2530,7 @@ export function plotSettingsOf(expr: Json): Record<string, string> | undefined {
       ? rest
       : { ...rest, [OPTION_ISSUES]: [rest[OPTION_ISSUES], ...said].filter(Boolean).join("\n") };
   }
+  if (head === "ContourPlot" && settings["field"] === "curves") return withCurveIssues(settings, options);
   return head === "Chart" ? chosenType(settings) : settings;
 }
 
@@ -2714,6 +2715,64 @@ function withTileIssues(
   return { ...settings, [OPTION_ISSUES]: issues.join("\n") };
 }
 
+const NO_VALUES = "an equation's curve has no values to color; ContourStyle sets its color";
+const isWord = (value: Json | undefined, ...words: string[]): boolean =>
+  value !== undefined && words.includes(symOf(value) ?? "");
+
+/**
+ * What a `ContourPlot` of an equation leaves unread, its curve being the one level 0 in a color of its own: the
+ * option, the settings it writes, and whether a value asks for nothing the curve lacks (`quiet`, of the value as
+ * written and as the first setting).
+ */
+const CURVES_UNREAD: readonly {
+  option: string;
+  keys: readonly string[];
+  quiet?: (value: Json | undefined, setting: string | undefined) => boolean;
+  why: string;
+}[] = [
+  {
+    option: "Contours",
+    keys: ["contours"],
+    quiet: (value) => isWord(value, "Automatic"),
+    why: "an equation is drawn as the one curve where it holds",
+  },
+  {
+    option: "PlotLegends",
+    keys: ["legend"],
+    quiet: (_value, setting) => setting === "false",
+    why: "an equation's curve has no values for a color bar to key",
+  },
+  {
+    option: "ColorFunction",
+    keys: ["gradient", "reverse", "color-function", "color-function-kind", "color-function-vars"],
+    quiet: (value) => isWord(value, "Automatic", "None"),
+    why: NO_VALUES,
+  },
+  { option: "ColorFunctionScaling", keys: ["color-scaling"], why: NO_VALUES },
+];
+
+/**
+ * `settings` of a `ContourPlot` of an equation without what its curves leave unread (`CURVES_UNREAD`), and an issue
+ * for each such option that asked for something.
+ */
+function withCurveIssues(
+  settings: Record<string, string>,
+  options: Readonly<Record<string, Json>>,
+): Record<string, string> {
+  const read = { ...settings };
+  const said: string[] = [];
+  for (const { option, keys, quiet, why } of CURVES_UNREAD) {
+    const written = keys.filter((key) => read[key] !== undefined);
+    if (written.length === 0) continue;
+    const value = options[option];
+    if (!quiet?.(value, read[keys[0]!]))
+      said.push(value === undefined ? `${option}: ${why}` : unread(option, value, why)[OPTION_ISSUES]!);
+    for (const key of written) delete read[key];
+  }
+  if (said.length === 0) return read;
+  return { ...read, [OPTION_ISSUES]: [read[OPTION_ISSUES], ...said].filter(Boolean).join("\n") };
+}
+
 /** An `Epilog` or `Prolog` as written (Epsil), read to the primitives it draws; undefined when it does not read. */
 export function marksOfText(written: string): readonly Primitive[] | undefined {
   const { json, errors } = parseExpression(written);
@@ -2812,19 +2871,32 @@ export function figureIssuesOf(text: string, kind: FigureKind): string[] {
       ];
 }
 
-/** A head's options lowered, the two `ViewPoint` replaced said where a figure in space is given them. */
+/** The heads that draw no legend and read other options by name, with why: `PlotLegends` is no option of theirs. */
+const NO_LEGEND: Readonly<Record<string, string>> = {
+  RegionPlot: "a region is one fill, with no values for a legend to key",
+  ComplexPlot3D: "the surface is colored by the argument, with no height for a legend to key",
+};
+
+/**
+ * A head's options lowered, the two `ViewPoint` replaced said where a figure in space is given them, and a
+ * `PlotLegends` that asks for a legend said where the head draws none (`NO_LEGEND`); one that asks for none is read.
+ */
 function lowerSettings(symbol: VisualSymbol, options: Readonly<Record<string, Json>>): ReturnType<typeof lowerOptions> {
   const retired =
     GRAPHICS_3D_HEADS.includes(symbol.head) && symbol.head !== "ComplexPlot3D"
       ? RETIRED_VIEW_OPTIONS.filter((name) => name in options)
       : [];
+  const noLegendWhy = "PlotLegends" in options ? NO_LEGEND[symbol.head] : undefined;
+  const skipped = noLegendWhy === undefined ? retired : [...retired, "PlotLegends"];
   const lowered = lowerOptions(
     symbol,
-    Object.fromEntries(Object.entries(options).filter(([name]) => !retired.includes(name))),
+    Object.fromEntries(Object.entries(options).filter(([name]) => !skipped.includes(name))),
   );
   const said = retired.map(
     (name) => `${name} -> ${epsil(options[name]!)}: no option of that name; the view is ViewPoint`,
   );
+  if (noLegendWhy !== undefined && !noLegend(options["PlotLegends"]!))
+    said.push(unread("PlotLegends", options["PlotLegends"]!, noLegendWhy)[OPTION_ISSUES]!);
   return { ...lowered, issues: [...lowered.issues, ...said] };
 }
 
