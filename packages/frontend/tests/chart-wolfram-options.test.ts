@@ -1,7 +1,8 @@
-// `BarChart3D` and `PieChart` read their labels, spacing, height range and scheme under Wolfram's option names, as
-// the settings their lowerings read; the old names and a value a rule does not read are said (`optionIssuesOf`).
+// The chart heads read their labels, spacing, height range, scheme and legend under Wolfram's option names, as the
+// settings their lowerings read; the old names and a value a rule does not read are said (`optionIssuesOf`).
 
 import { parseExpression } from "@notatio/formats/expression";
+import { type BoxNode, optionsOfBox } from "@notatio/boxes";
 import { expect, test } from "vite-plus/test";
 import { declaredEngine } from "../../reference/scripts/engines.ts";
 import { boxOfExample } from "../scripts/example-boxes.ts";
@@ -18,6 +19,10 @@ const box = (call: string): string => JSON.stringify(boxOfExample(ce, parseExpre
 
 const BARS = "BarChart3D([[4, 2, 3], [1, 5, 2]]";
 const PIE = "PieChart([3, 1, 4]";
+const GROUPS = "BarChart([[1, 2], [3, 4]]";
+const WHISKERS = "BoxWhiskerChart([[1, 2, 3, 4, 5], [2, 3, 4, 5, 9]]";
+const CHOSEN = "Chart([3, 1, 4]";
+const CELLS = "Chart([[1, 0, 2], [0, 3, 1], [2, 1, 0]]";
 
 test.each<[string, string, Record<string, string>]>([
   [BARS, 'ChartLabels -> ["a", "b", "c"]', { "col-labels": '["a","b","c"]' }],
@@ -28,7 +33,13 @@ test.each<[string, string, Record<string, string>]>([
   [BARS, "BarSpacing -> None", { gap: "0" }],
   [BARS, "PlotRange -> (0, 10)", { "z-range": "0,10" }],
   [BARS, "PlotRange -> (All, All, (0, 10))", { "z-range": "0,10" }],
+  [BARS, "PlotLegends -> True", { "color-legend": "true" }],
+  [BARS, "PlotLegends -> Automatic", { "color-legend": "true" }],
   [PIE, 'ChartStyle -> "Dark2"', { discrete: "dark2" }],
+  [GROUPS, 'ChartStyle -> "Dark2"', { discrete: "dark2" }],
+  [GROUPS, 'ChartStyle -> "set1"', { discrete: "set1" }],
+  [WHISKERS, 'ChartStyle -> "Dark2"', { discrete: "dark2" }],
+  [CHOSEN, 'ChartStyle -> "Dark2"', { discrete: "dark2", type: "bar" }],
 ])("%s, %s) is read", (call, option, settings) => {
   const { settings: got, issues } = read(`${call}, ${option})`);
   expect(issues).toEqual([]);
@@ -41,6 +52,9 @@ test.each<[string, string, readonly string[]]>([
   [BARS, "BarSpacing -> Automatic", ["gap"]],
   [BARS, "PlotRange -> All", ["z-range"]],
   [PIE, "ChartStyle -> Automatic", ["discrete"]],
+  [GROUPS, "ChartStyle -> Automatic", ["discrete"]],
+  [WHISKERS, "ChartStyle -> Automatic", ["discrete"]],
+  [CHOSEN, "ChartStyle -> Automatic", ["discrete"]],
 ])("%s, %s) is the default", (call, option, absent) => {
   const { settings, issues } = read(`${call}, ${option})`);
   expect(issues).toEqual([]);
@@ -58,8 +72,18 @@ test.each<[string, string]>([
   [BARS, 'RowLabels -> "x,y"'],
   [BARS, "Gap -> 0.05"],
   [BARS, 'ZRange -> "0,10"'],
+  [BARS, 'PlotLegends -> ["a", "b"]'],
+  [BARS, 'PlotLegends -> Placed(["a", "b"], Below)'],
+  [BARS, "PlotLegends -> Placed(Automatic, Below)"],
   [PIE, 'ChartStyle -> "Pastel"'],
   [PIE, "ChartStyle -> Red"],
+  [GROUPS, 'ChartStyle -> "Pastel"'],
+  [GROUPS, "ChartStyle -> Red"],
+  [GROUPS, "ChartStyle -> [Red, Blue]"],
+  [WHISKERS, 'ChartStyle -> "DarkRainbow"'],
+  [WHISKERS, "ChartStyle -> 56"],
+  [CHOSEN, 'ChartStyle -> "Pastel"'],
+  [CELLS, 'ChartStyle -> "Dark2"'],
   [PIE, 'Discrete -> "dark2"'],
 ])("%s, %s) is said, and sets nothing", (call, option) => {
   const { settings, issues } = read(`${call}, ${option})`);
@@ -68,4 +92,20 @@ test.each<[string, string]>([
   const { "option-issues": _said, ...rest } = settings;
   const { "option-issues": _none, ...base } = read(`${call})`).settings;
   expect(rest).toEqual(base);
+});
+
+test("BarChart3D's PlotLegends draws the key of the bars' heights, in the colors the bars take", () => {
+  const options = (call: string): Record<string, unknown> =>
+    optionsOfBox(boxOfExample(ce, parseExpression(call, { ce }).json as never) as BoxNode);
+  const [colors, ends] = options(`${BARS}, PlotLegends -> True)`).PlotLegends as [string[], string[]];
+  expect(ends).toEqual(["5", "0"]);
+  expect(new Set(colors).size).toBe(colors.length);
+  const other = options(`${BARS}, PlotLegends -> True, ColorFunction -> "Cividis")`).PlotLegends as [string[]];
+  expect(other[0]).not.toEqual(colors);
+  for (const none of ["None", "False"]) {
+    const { settings, issues } = read(`${BARS}, PlotLegends -> ${none})`);
+    expect(issues).toEqual([]);
+    expect(settings["color-legend"]).toBe("false");
+    expect(options(`${BARS}, PlotLegends -> ${none})`).PlotLegends).toBeUndefined();
+  }
 });

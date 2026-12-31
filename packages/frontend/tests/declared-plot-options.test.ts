@@ -176,7 +176,13 @@ const PROBES: Readonly<Record<string, Probe>> = {
   },
   BarChart: {
     call: "BarChart([1, 3, 2])",
-    options: { ChartLabels: CHART_LABELS, ColorFunction: '"Magma"', GridLines: "None", PlotLabel: '"title"' },
+    options: {
+      ChartLabels: CHART_LABELS,
+      ChartStyle: '"Dark2"',
+      ColorFunction: '"Magma"',
+      GridLines: "None",
+      PlotLabel: '"title"',
+    },
   },
   PieChart: {
     call: "PieChart([1, 3, 2])",
@@ -184,7 +190,7 @@ const PROBES: Readonly<Record<string, Probe>> = {
   },
   BoxWhiskerChart: {
     call: "BoxWhiskerChart([[1, 2, 3, 4, 5], [2, 3, 4, 5, 9], [1, 1, 2, 8, 9]])",
-    options: { ChartLabels: CHART_LABELS, PlotLabel: '"title"' },
+    options: { ChartLabels: CHART_LABELS, ChartStyle: '"Dark2"', PlotLabel: '"title"' },
   },
   Histogram: { call: "Histogram([1, 2, 2, 3, 3, 3, 4])", options: { Bins: "2", PlotLabel: '"title"' } },
   ArrayPlot: {
@@ -203,7 +209,21 @@ const PROBES: Readonly<Record<string, Probe>> = {
   },
   Chart: {
     call: "Chart([1, 3, 2])",
-    options: { ChartLabels: CHART_LABELS, ColorFunction: '"Magma"', PlotLabel: '"title"' },
+    options: { ChartLabels: CHART_LABELS, ChartStyle: '"Dark2"', ColorFunction: '"Magma"', PlotLabel: '"title"' },
+  },
+  BarChart3D: {
+    call: "BarChart3D([[1, 2], [3, 4]])",
+    options: {
+      ...VIEW,
+      Axes: "False",
+      BarSpacing: "1",
+      ChartLabels: '["a", "b"]',
+      ColorFunction: '"Magma"',
+      PlotLabel: '"title"',
+      PlotLegends: "True",
+      PlotRange: "(0, 10)",
+      ScalingFunctions: '"Log"',
+    },
   },
   Plot3D: {
     call: "Plot3D(x*y, (x, 0.1, 1), (y, 0.1, 1))",
@@ -365,7 +385,6 @@ const RETIRED: readonly (readonly [string, string, string])[] = [
 
 const CALLS: Readonly<Record<string, string>> = {
   ...Object.fromEntries(Object.entries(PROBES).map(([head, probe]) => [head, probe.call])),
-  BarChart3D: "BarChart3D([[1, 2], [3, 4]])",
   ContourPlot: "ContourPlot(x * y, (x, 0, 1), (y, 0, 1))",
   DensityPlot: "DensityPlot(x * y, (x, 0, 1), (y, 0, 1))",
   RegionPlot: "RegionPlot(x^2 + y^2 < 1, (x, -1, 1), (y, -1, 1))",

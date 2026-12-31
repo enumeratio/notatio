@@ -104,6 +104,21 @@
   category: Color
   notes: A pie's wedges are categories, so `ChartStyle` names the discrete scheme they take in turn (default `tableau10`); an array plot's cells are values, so they take the gradient.
   expr: [PieChart, [List, 3, 1, 4, 1, 5], [Rule, ChartStyle, "'Dark2'"]]
+- id: grouped-bars-in-a-discrete-scheme
+  caption: Grouped bars in another discrete scheme
+  category: Color
+  notes: "`ChartStyle` names the scheme the bars of each group take in turn; a color or a list of colors is reported, not read."
+  expr: [BarChart, [List, [List, 3, 5, 2], [List, 4, 1, 6], [List, 2, 4, 3]], [Rule, ChartStyle, "'Set1'"]]
+- id: boxes-in-a-discrete-scheme
+  caption: Boxes in another discrete scheme
+  category: Color
+  notes: A box per series, each in the next color of the scheme `ChartStyle` names.
+  expr:
+    [
+      BoxWhiskerChart,
+      [List, [List, 1, 2, 3, 4, 5], [List, 2, 3, 4, 5, 9], [List, 1, 1, 2, 8, 9]],
+      [Rule, ChartStyle, "'Dark2'"],
+    ]
 - id: array-on-a-gradient
   caption: An array plot on a gradient
   category: Color

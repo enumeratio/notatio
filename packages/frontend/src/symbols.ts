@@ -1706,6 +1706,7 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
   declaredOnly(
     chart("BarChart", "bar", {
       ChartLabels: "labels",
+      ChartStyle: chartStyle,
       ColorFunction: colorFunction,
       GridLines: gridLines,
       PlotLabel: "label",
@@ -1715,7 +1716,7 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
   declaredOnly(chart("Histogram", "histogram", { Bins: "bins", PlotLabel: "label" })),
   declaredOnly(chart("PieChart", "pie", { ...CHART_NAMES, ChartStyle: chartStyle })),
   {
-    ...declaredOnly(chart("BoxWhiskerChart", "box", CHART_NAMES)),
+    ...declaredOnly(chart("BoxWhiskerChart", "box", { ...CHART_NAMES, ChartStyle: chartStyle })),
     attributes: (ops) => ({ ...dataOnly(ops), ...(hasOutliers(ops[1]) && { outliers: "true" }) }),
   },
   chart("ArrayPlot", "array", { ColorFunction: colorFunction }),
@@ -1736,7 +1737,7 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
       if (type) out.type = type;
       return out;
     },
-    options: { ColorFunction: colorFunction, ...CHART_NAMES },
+    options: { ColorFunction: colorFunction, ...CHART_NAMES, ChartStyle: chartStyle },
     closed: true,
   },
 ];
@@ -1899,6 +1900,17 @@ const barSpacing = (value: Json): Record<string, string> => {
   return s !== undefined && s >= 0
     ? { gap: String(s / (1 + s)) }
     : unread("BarSpacing", value, "read are Automatic, None and a fraction of a bar's width, 0 or more");
+};
+
+/**
+ * `BarChart3D`'s `PlotLegends`: `True` and `Automatic` draw the key of the heights the bars' colors stand for,
+ * `None` and `False` none. Names and a placement are not read: the bars are colored by height, not by series.
+ */
+const barLegend3 = (value: Json): Record<string, string> => {
+  if (noLegend(value)) return { "color-legend": "false" };
+  return isWord(value, "True", "Automatic")
+    ? { "color-legend": "true" }
+    : unread("PlotLegends", value, "read are True, Automatic, None and False; the key is of the bars' heights");
 };
 
 /** `BarChart3D`'s `PlotRange`: `(zmin, zmax)`, the heights the box spans; the bars' places are not cut. */
@@ -2529,7 +2541,13 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
     head: "BarChart3D",
     tag: "graphics-3d-box",
     attributes: dataOnly,
-    options: { ...GRAPHICS_3D_OPTIONS, BarSpacing: barSpacing, ChartLabels: barLabels3, PlotRange: barRange3 },
+    options: {
+      ...GRAPHICS_3D_OPTIONS,
+      BarSpacing: barSpacing,
+      ChartLabels: barLabels3,
+      PlotLegends: barLegend3,
+      PlotRange: barRange3,
+    },
     closed: true,
   },
   {
@@ -2575,6 +2593,19 @@ function chosenType(settings: Record<string, string>): Record<string, string> {
     data = undefined;
   }
   return { ...settings, type: chooseChartType(data, { labels: settings["labels"] !== undefined }) };
+}
+
+/** A `Chart` with its member chosen. An array plot's cells are values on the gradient, so a `ChartStyle` scheme is said there. */
+function chartSettings(
+  settings: Record<string, string>,
+  options: Readonly<Record<string, Json>>,
+): Record<string, string> {
+  const chosen = chosenType(settings);
+  const style = options["ChartStyle"];
+  const { discrete, ...rest } = chosen;
+  if (discrete === undefined || style === undefined || chosen["type"] !== "array") return chosen;
+  const said = unread("ChartStyle", style, "an array plot's cells take the gradient, which ColorFunction names");
+  return { ...rest, [OPTION_ISSUES]: [rest[OPTION_ISSUES], said[OPTION_ISSUES]].filter(Boolean).join("\n") };
 }
 
 /**
@@ -2630,7 +2661,7 @@ export function plotSettingsOf(expr: Json): Record<string, string> | undefined {
       : { ...rest, [OPTION_ISSUES]: [rest[OPTION_ISSUES], ...said].filter(Boolean).join("\n") };
   }
   if (head === "ContourPlot" && settings["field"] === "curves") return withCurveIssues(settings, options);
-  return head === "Chart" ? chosenType(settings) : settings;
+  return head === "Chart" ? chartSettings(settings, options) : settings;
 }
 
 /**
