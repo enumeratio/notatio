@@ -7,7 +7,7 @@
 
 import { type Box, type BoxNode, graphics, line, type OptionValue, raster, style, tag } from "@notatio/boxes";
 import { niceTicks } from "./plot.ts";
-import { fieldImageSize, renderPlot } from "./plot-box.ts";
+import { fieldChrome, fieldImageSize, renderPlot } from "./plot-box.ts";
 import {
   barLegend,
   categoryColors,
@@ -232,7 +232,9 @@ export function autoLevels(min: number, max: number, count = 8): number[] {
 export interface ContourOptions extends ColorOptions {
   width?: number;
   height?: number;
-  /** Draw the axis frame with range labels (default true). */
+  /** Draw the frame with range labels (`Frame`; default true). */
+  frame?: boolean;
+  /** Draw the axes through the origin where there is no frame (`Axes`; default false). */
   axes?: boolean;
   /** Explicit contour levels; overrides the automatic ones. */
   levels?: readonly number[];
@@ -359,6 +361,7 @@ export function fieldFrame(
   opts: {
     width?: number;
     height?: number;
+    frame?: boolean;
     axes?: boolean;
     legend?: boolean;
     xLabel?: string;
@@ -371,8 +374,7 @@ export function fieldFrame(
   const ny = grid.length;
   const options: Record<string, OptionValue> = {
     ImageSize: fieldImageSize({ ...opts, titled: Boolean(opts.title), bar: opts.legend === true }),
-    Axes: false,
-    Frame: opts.axes !== false,
+    ...fieldChrome(opts),
     ScalingFunctions: ["linear", "linear"],
     ViewKind: "fixed",
     ...((opts.xLabel || opts.yLabel) && { AxesLabel: [opts.xLabel ?? null, opts.yLabel ?? null] }),

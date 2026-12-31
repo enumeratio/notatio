@@ -46,6 +46,19 @@
       [Rule, PlotPoints, 60],
       [Rule, PlotLabel, "'sin(xy)'"],
     ]
+- id: axes-through-the-origin
+  caption: Axes through the origin
+  category: Function contours
+  notes: "`Frame -> False` leaves the frame out, and `Axes -> True` then draws the two axes where they cross at the origin, as a curve plot has them."
+  expr:
+    [
+      ContourPlot,
+      [Add, [Power, x, 2], [Negate, [Power, y, 2]]],
+      [Tuple, x, -2, 2],
+      [Tuple, y, -2, 2],
+      [Rule, Frame, False],
+      [Rule, Axes, True],
+    ]
 - id: filled-saddle
   caption: Bare bands of a saddle
   category: Filled bands

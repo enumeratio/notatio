@@ -222,6 +222,12 @@ export const plotArea = (
   plotH: height - marginTop(titled) - M_BOTTOM,
 });
 
+/** A field plot's `Frame` and `Axes`: the frame unless it is off, and the axes through the origin only without it. */
+export const fieldChrome = (opts: { frame?: boolean; axes?: boolean }): { Axes: boolean; Frame: boolean } => {
+  const framed = opts.frame !== false;
+  return { Axes: !framed && opts.axes === true, Frame: framed };
+};
+
 /**
  * A field plot's `ImageSize`: `width` px wide (340 by default), and tall enough that the plot area is
  * `aspect` times as high as it is wide. Wolfram's default `AspectRatio` for a contour, density, vector

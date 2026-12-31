@@ -128,7 +128,7 @@ test("vector mode lowers to one ArrowBox per sample", () => {
 });
 
 test("an arrow is centered on its sample and points along the field, in data coordinates", () => {
-  const box = plot(uniform, 0, 1, 0, 1, { n: 2, axes: false });
+  const box = plot(uniform, 0, 1, 0, 1, { n: 2, frame: false });
   const [{ prim }] = plotItems(box);
   const [[ax, ay], [bx, by]] = (prim[1] as { Points: number[][] }).Points as [number[], number[]];
   expect((ax + bx) / 2).toBeCloseTo(0.25, 9);
@@ -138,7 +138,7 @@ test("an arrow is centered on its sample and points along the field, in data coo
 });
 
 test("a uniform field draws every arrow at full length", () => {
-  const box = plot(uniform, 0, 1, 0, 1, { n: 3, axes: false });
+  const box = plot(uniform, 0, 1, 0, 1, { n: 3, frame: false });
   expect(count(box, "ArrowBox")).toBe(9);
   const lengths = plotItems(box).map(({ prim }) => {
     const [[ax], [bx]] = (prim[1] as { Points: number[][] }).Points as [number[], number[]];
@@ -170,11 +170,26 @@ test("a mark takes its color from |F| on the gradient", () => {
   expect(colors("MAGMA")).toEqual(colors("magma"));
 });
 
-test("axes:false drops the axes and their labels", () => {
+test("frame:false drops the frame and its labels", () => {
   const withAxes = svgOf(plot(rotation, -1, 1, -1, 1, { n: 4 }));
-  const without = svgOf(plot(rotation, -1, 1, -1, 1, { n: 4, axes: false }));
+  const without = svgOf(plot(rotation, -1, 1, -1, 1, { n: 4, frame: false }));
   expect(withAxes.split("<text").length).toBeGreaterThan(1);
   expect(without.split("<text").length).toBe(1);
+});
+
+test("a field is framed unless Frame is off, and its axes cross at the origin only without the frame", () => {
+  const chrome = (opts: VectorPlotOptions) => {
+    const box = plot(rotation, -1, 1, -1, 1, { n: 4, ...opts });
+    const { Axes, Frame } = optionsOfBox(graphicsOf(box)!.box);
+    return { Axes, Frame, paths: svgOf(box).split("<path").length };
+  };
+  expect(chrome({})).toMatchObject({ Axes: false, Frame: true });
+  expect(chrome({ axes: true })).toMatchObject({ Axes: false, Frame: true });
+  expect(chrome({ frame: false })).toMatchObject({ Axes: false, Frame: false });
+  expect(chrome({ frame: false, axes: true })).toMatchObject({ Axes: true, Frame: false });
+  // Two lines through the origin where the frame was one outline.
+  expect(chrome({ frame: false, axes: true }).paths).toBe(chrome({ frame: false }).paths + 2);
+  expect(chrome({}).paths).toBe(chrome({ frame: false }).paths + 1);
 });
 
 test("an inverted or empty range yields a bare box", () => {

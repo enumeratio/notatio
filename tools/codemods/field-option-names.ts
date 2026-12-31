@@ -12,7 +12,7 @@
 // - `XLabel -> x` and `YLabel -> y` are one `FrameLabel -> (x, y)`, where the first of them stood, `None` for the
 //   side a call does not caption; a call that also writes `FrameLabel` is listed for a hand to port, and left;
 // - an option written as a `Tuple` row is written as a `Rule`.
-// `Steps` has no Wolfram name and stays (ours, declared), as does `Axes -> "false"`.
+// `Steps` has no Wolfram name and stays (ours, declared).
 // In those heads' records, `options:` and `optionValues:` follow.
 //
 // After it: `UPDATE_FORMS=1 node packages/frontend/scripts/collect-forms.ts`,

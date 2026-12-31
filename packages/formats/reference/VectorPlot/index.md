@@ -8,6 +8,7 @@ names:
 options:
   - Axes
   - ColorFunction
+  - Frame
   - FrameLabel
   - PlotLabel
   - PlotLegends
@@ -26,4 +27,4 @@ signatures:
 `VectorColorFunction` is `None` for one color, a gradient's name, or a function of each arrow's `(x, y, vx, vy, norm)`, scaled
 to 0..1 over the figure unless `VectorColorFunctionScaling -> False`.
 
-`FrameLabel -> (x, y)` captions the bottom and left sides, one label the bottom alone, and `None` in the pair leaves a side bare; a label for each of the four sides is not read. `VectorPoints -> n` is one count for both sides of the grid and `VectorPoints -> (nx, ny)` one for each, and `Axes -> "false"` leaves the axes out.
+`FrameLabel -> (x, y)` captions the bottom and left sides, one label the bottom alone, and `None` in the pair leaves a side bare; a label for each of the four sides is not read. `VectorPoints -> n` is one count for both sides of the grid and `VectorPoints -> (nx, ny)` one for each. `Frame -> False` leaves the frame out, and `Axes -> True` then draws the two axes through the origin; with the frame drawn `Axes -> True` is said, as `FrameLabel` is without it.

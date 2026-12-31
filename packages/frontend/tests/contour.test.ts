@@ -155,24 +155,24 @@ test("autoLevels on a degenerate (flat) range yields nothing", () => {
 
 test("line contours draw one path per level with segments", () => {
   const { grid, xs, ys } = radialGrid(-2, 2, 20);
-  const s = contourSvg(grid, xs, ys, { levels: [1, 2, 3], axes: false });
+  const s = contourSvg(grid, xs, ys, { levels: [1, 2, 3], frame: false });
   expect(s).toContain('viewBox="0 0 340 326"'); // a 292 px square plot area: 12 + 292 + 22 tall
   expect(count(s, "path")).toBe(3);
 });
 
 test("a level outside the sampled range draws no path", () => {
   const { grid, xs, ys } = radialGrid(-1, 1, 6); // z in [0, 2]
-  const s = contourSvg(grid, xs, ys, { levels: [50], axes: false });
+  const s = contourSvg(grid, xs, ys, { levels: [50], frame: false });
   expect(count(s, "path")).toBe(0);
 });
 
 test("filled mode draws one raster under its levels' lines, and alone where no lines are drawn", () => {
   const { grid, xs, ys } = radialGrid(-2, 2, 10);
-  const lined = contourSvg(grid, xs, ys, { levels: [2, 5], filled: true, axes: false });
+  const lined = contourSvg(grid, xs, ys, { levels: [2, 5], filled: true, frame: false });
   expect(count(lined, "path")).toBe(2);
   expect(count(lined, "image")).toBe(1);
   expect(lined.indexOf("<image")).toBeLessThan(lined.indexOf("<path"));
-  const s = contourSvg(grid, xs, ys, { levels: [2, 5], filled: true, axes: false, lineStyles: null });
+  const s = contourSvg(grid, xs, ys, { levels: [2, 5], filled: true, frame: false, lineStyles: null });
   expect(count(s, "path")).toBe(0);
   expect(count(s, "image")).toBe(1);
   const [image] = imagesIn(s);
@@ -221,10 +221,10 @@ test("filled bands are laid from the least y up, whichever way the axes run", ()
   expect(colors(grid.toReversed(), [0, 1, 2], [2, 1, 0])).toEqual(up);
 });
 
-test("axes:false drops the frame and labels", () => {
+test("frame:false drops the frame and labels", () => {
   const { grid, xs, ys } = radialGrid(-2, 2, 8);
-  const withAxes = contourSvg(grid, xs, ys, { levels: [1], axes: true });
-  const without = contourSvg(grid, xs, ys, { levels: [1], axes: false });
+  const withAxes = contourSvg(grid, xs, ys, { levels: [1] });
+  const without = contourSvg(grid, xs, ys, { levels: [1], frame: false });
   expect(count(withAxes, "text")).toBeGreaterThan(0);
   expect(count(without, "text")).toBe(0);
   expect(count(withAxes, "path")).toBe(count(without, "path") + 1);

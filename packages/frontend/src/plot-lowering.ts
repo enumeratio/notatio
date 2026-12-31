@@ -459,6 +459,12 @@ export function plotOptionsOf(
   };
 }
 
+/** A field plot's frame and axes: the frame unless `Frame -> False`, the axes where `Axes -> True`. */
+const fieldChromeOf = (settings: PlotSettings): { frame: boolean; axes: boolean } => ({
+  frame: settings["frame"] !== "false",
+  axes: settings["axes"] === "true",
+});
+
 /** A vector or stream plot's settings: the ranges it samples over and how it is drawn. */
 export function vectorOptionsOf(settings: PlotSettings): {
   x: [number, number];
@@ -476,7 +482,7 @@ export function vectorOptionsOf(settings: PlotSettings): {
       uncolored: settings["vector-color"] === "false",
       legend: on(settings["legend"]),
       steps: Number(settings["steps"]) || undefined,
-      axes: settings["axes"] !== "false",
+      ...fieldChromeOf(settings),
       xLabel: settings["x-label"] || undefined,
       yLabel: settings["y-label"] || undefined,
       title: settings["label"] || undefined,
@@ -765,7 +771,7 @@ const shaded = (settings: PlotSettings): boolean => settings["contour-shading"] 
 /** What a field plot's settings say about how it is drawn: the chrome, the levels, the colors. */
 export function fieldOptionsOf(head: string, settings: PlotSettings): ContourOptions & DensityOptions & RegionOptions {
   return {
-    axes: settings["axes"] !== "false",
+    ...fieldChromeOf(settings),
     xLabel: settings["x-label"] || undefined,
     yLabel: settings["y-label"] || undefined,
     title: settings["label"] || undefined,

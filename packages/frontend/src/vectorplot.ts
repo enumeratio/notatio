@@ -6,7 +6,7 @@
 // same picture. `renderPlot` draws the box.
 
 import { arrow, type Box, graphics, line, type OptionValue, style, tag } from "@notatio/boxes";
-import { fieldImageSize, plotArea } from "./plot-box.ts";
+import { fieldChrome, fieldImageSize, plotArea } from "./plot-box.ts";
 import { categoryColors, COLOR_SCALE, type ColorOptions, gradientBar, plotPalette, rampColor } from "./plot-color.ts";
 import { minMax } from "./extent.ts";
 import type { ColorAt } from "./point-function.ts";
@@ -225,7 +225,9 @@ export interface VectorPlotOptions extends ColorOptions {
   legend?: boolean;
   /** `vector` (default) draws arrows; `stream` integrates streamlines. */
   type?: "vector" | "stream";
-  /** Draw the axes with range labels (default true). */
+  /** Draw the frame with range labels (`Frame`; default true). */
+  frame?: boolean;
+  /** Draw the axes through the origin where there is no frame (`Axes`; default false). */
   axes?: boolean;
   /** Streamline arc-length steps per direction (default 60). */
   steps?: number;
@@ -287,7 +289,7 @@ export function vectorPlotBox(
   const { plotW, plotH } = plotArea(W, H, Boolean(opts.title), bar);
   const options: Record<string, OptionValue> = {
     ImageSize: [W, H],
-    Axes: opts.axes !== false,
+    ...fieldChrome(opts),
     ScalingFunctions: ["linear", "linear"],
     ViewKind: "fixed",
     ...((opts.xLabel || opts.yLabel) && { AxesLabel: [opts.xLabel ?? null, opts.yLabel ?? null] }),

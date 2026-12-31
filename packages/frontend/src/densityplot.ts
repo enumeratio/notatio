@@ -32,7 +32,9 @@ export function densityColor(t: number, gradient: Gradient = gradientOf()): stri
 export interface DensityOptions extends ColorOptions {
   width?: number;
   height?: number;
-  /** Draw the axis frame with range labels (default true). */
+  /** Draw the frame with range labels (`Frame`; default true). */
+  frame?: boolean;
+  /** Draw the axes through the origin where there is no frame (`Axes`; default false). */
   axes?: boolean;
   /** Draw a vertical color bar with min/max labels (default false). */
   legend?: boolean;
