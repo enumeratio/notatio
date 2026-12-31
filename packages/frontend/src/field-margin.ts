@@ -290,6 +290,18 @@ export function levelOf(json: Json): Json {
 
 const itemsOf = (json: Json): readonly Json[] => (headOf(json) === "List" ? argsOf(json) : [json]);
 
+/**
+ * What a predicate is called by the plot that draws none: an equation, an inequality (`NotEqual` too), or a
+ * condition joined by `And`, `Or` or `Not`. Undefined for anything else.
+ */
+export function predicateKindOf(json: Json): "equation" | "inequality" | "condition" | undefined {
+  const head = headOf(json);
+  if (head === undefined) return undefined;
+  if (head === "Equal") return "equation";
+  if (head === "NotEqual" || ASCENDING.has(head) || DESCENDING.has(head)) return "inequality";
+  return head === "And" || head === "Or" || head === "Not" ? "condition" : undefined;
+}
+
 /** What a field plot samples: real functions of the plot's two variables, and how to read them. */
 export interface FieldSources {
   /**
