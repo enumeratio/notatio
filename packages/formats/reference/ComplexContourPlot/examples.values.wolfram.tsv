@@ -17,3 +17,4 @@ no-lines	ComplexContourPlot[Abs[Sin[z]], List[z, Subtract[-3, Times[1.5, I]], Pl
 color-bar	ComplexContourPlot[Abs[Sin[z]], List[z, Subtract[-3, Times[1.5, I]], Plus[3, Times[1.5, I]]], Rule[PlotLegends, Automatic]]
 color-function-function	ComplexContourPlot[Abs[Sin[z]], List[z, Subtract[-3, Times[1.5, I]], Plus[3, Times[1.5, I]]], Rule[ColorFunction, Function[c, Hue[Times[0.7, c]]]]]
 functions-style	ComplexContourPlot[List[Abs[Subtract[z, 1]], Abs[Plus[z, 1]]], List[z, Subtract[-3, Times[3, I]], Plus[3, Times[3, I]]], Rule[ContourStyle, List[Red, Directive[Blue, Dashed]]]]
+region-function	ComplexContourPlot[Abs[Subtract[Power[z, 3], 1]], List[z, Subtract[-1.2, Times[1.2, I]], Plus[1.2, Times[1.2, I]]], Rule[RegionFunction, Less[Abs[z], 1]]]

@@ -9,6 +9,7 @@
 
 import { withGLSL } from "@notatio/analytic/shader";
 import { type ComplexGLSL, MAX_SLOTS } from "@notatio/ce-patches/glsl-complex";
+import { PORTRAIT_VALUE, type RegionGLSL } from "./complex-region.ts";
 import { type Df64Mode, withDf64 } from "./df64-selftest.ts";
 import type { Gpu } from "./gpu.ts";
 import { hexToRgb } from "./palettes.ts";
@@ -187,25 +188,40 @@ function valueLines(spec: FieldShaderSpec): string[] {
 
 /**
  * The real part of a complex expression as a field shader's unit: `field0(x, y)` is `emitted` at x + i y, with
- * no value where its kernels cannot vouch for one. `variable` is the name `emitted` was written over, and the
- * unit's literals are `emitted.literals` (`FieldRenderer.setFields`).
+ * no value where its kernels cannot vouch for one. `variable` is the name `emitted` was written over. With
+ * `region`, a `RegionFunction` whose literals follow `emitted`'s (`regionGLSL`), `field1` is its margin there, the
+ * spec's mask. The unit's literals are `emitted.literals`, then `region.literals` (`FieldRenderer.setFields`).
  */
-export const complexFieldUnit = (emitted: ComplexGLSL, variable: string, df64: Df64Mode = "plain"): string =>
-  withDf64(
-    withGLSL(
-      [
-        "float field0(float fieldRe, float fieldIm) {",
-        "  uncertain = 0.0;",
-        "  dfOne = prm.shape.w;",
-        `  vec2 ${variable} = vec2(fieldRe, fieldIm);`,
-        `  float fieldValue = (${emitted.code}).x;`,
-        "  return uncertain > 0.5 ? uintBitsToFloat(0x7fc00000u) : fieldValue;",
-        "}",
-        "",
-      ].join("\n"),
-    ),
-    df64,
-  );
+export const complexFieldUnit = (
+  emitted: ComplexGLSL,
+  variable: string,
+  df64: Df64Mode = "plain",
+  region?: RegionGLSL,
+): string => {
+  const field = (k: number, body: readonly string[], value: string): string[] => [
+    `float field${k}(float fieldRe, float fieldIm) {`,
+    "  uncertain = 0.0;",
+    "  dfOne = prm.shape.w;",
+    `  vec2 ${variable} = vec2(fieldRe, fieldIm);`,
+    ...body,
+    `  float fieldValue = ${value};`,
+    "  return uncertain > 0.5 ? uintBitsToFloat(0x7fc00000u) : fieldValue;",
+    "}",
+    "",
+  ];
+  const margin =
+    region === undefined
+      ? []
+      : field(
+          1,
+          [
+            ...(region.usesValue ? [`  vec2 ${PORTRAIT_VALUE} = ${emitted.code};`] : []),
+            ...region.gaps.map((gap, k) => `  float regionGap${k} = ${gap};`),
+          ],
+          region.code,
+        );
+  return withDf64(withGLSL([...field(0, [], `(${emitted.code}).x`), ...margin].join("\n")), df64);
+};
 
 /** A value plot's colors and what places a value among them. */
 export interface FieldScale {

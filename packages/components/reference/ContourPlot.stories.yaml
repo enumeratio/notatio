@@ -92,3 +92,14 @@
   category: Complex plane
   notes: "`ComplexContourPlot` of a function whose values are real is a contour plot over the plane: the bands of |z² − 1| filled, its lines over them, unless `ContourShading -> False`. A function with complex values is drawn by the level curves of its real and imaginary parts instead."
   expr: [ComplexContourPlot, [Abs, [Subtract, [Power, z, 2], 1]], [Tuple, z, [Complex, -2, -2], [Complex, 2, 2]]]
+- id: complex-region
+  caption: A contour plot kept to the unit disk
+  category: Complex plane
+  notes: "`RegionFunction` keeps a `ComplexContourPlot` to where a predicate of the point (and of the value there, `f`) holds: |z³ − 1| inside the unit disk, whose rim its three zeros lie on. The levels are fitted to the values inside."
+  expr:
+    [
+      ComplexContourPlot,
+      [Abs, [Subtract, [Power, z, 3], 1]],
+      [Tuple, z, [Complex, -1.2, -1.2], [Complex, 1.2, 1.2]],
+      [Rule, RegionFunction, [Less, [Abs, z], 1]],
+    ]

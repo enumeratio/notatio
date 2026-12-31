@@ -330,7 +330,10 @@ function sampledParts(ce: ComputeEngine, held: readonly unknown[]): Box {
   if (kind === "contours") {
     const source = complexContourSourceOf(json, (body) => complexFunction(body, variable));
     const { colorFunction } = pointFunctionsOf(ce, "ComplexContourPlot", settings, COLOR_KIND, []);
-    const drawn = source && complexContourBoxOf(source, settings, undefined, colorFunction);
+    const region = portraitRegionOf(ce, settings, variable);
+    if (region?.usesValue && source?.kind !== "value")
+      throw new Error("a RegionFunction of the value is read over one function, not a list or an equation");
+    const drawn = source && complexContourBoxOf(source, settings, undefined, colorFunction, region?.margin);
     if (drawn === undefined) throw new Error(`no real values or no complex evaluator for ${String(held[0])}`);
     return drawn.box;
   }
