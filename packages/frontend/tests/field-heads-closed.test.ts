@@ -49,6 +49,7 @@ const HEADS: Readonly<Record<string, { call: string; reads: Readonly<Record<stri
       "Contours -> 5": ["contours", "5"],
       "PlotPoints -> 30": ["plot-points", "30"],
       "ContourLines -> False": ["contour-lines", "false"],
+      "RegionFunction -> Abs(z) < 1": ["region-function", "1 - abs(z)"],
     },
   },
   VectorPlot: {

@@ -2,8 +2,9 @@
 
 import { type BoxNode, optionsOfBox } from "@notatio/boxes";
 import { expect, test } from "vite-plus/test";
-import { complexFunction } from "../src/complex-eval.ts";
+import { complexFunction, complexMargin } from "../src/complex-eval.ts";
 import { argColor, complexContourBoxOf, complexContourSourceOf, complexPartSeries } from "../src/complex-parts.ts";
+import { complexRegionOf } from "../src/complex-region.ts";
 import { plotBox } from "../src/plot-box.ts";
 import { plotOptionsOf } from "../src/plot-lowering.ts";
 import { optionIssuesOf, plotSettingsOf } from "../src/symbols.ts";
@@ -436,4 +437,88 @@ test("ComplexContourPlot of an equation draws the curve where its real sides are
   expect(edgeColors(pair.plot!.box).size).toBe(2);
   // Complex sides are equal at points, not along a curve: nothing is drawn.
   expect(drawn(["Equal", ["Power", "z", 2], 1]).plot).toBeUndefined();
+});
+
+/** The unit disk, and where the value is under a half: margins as the lowering writes them, canonical. */
+const disk = complexMargin(complexRegionOf(["Subtract", 1, ["Abs", "z"]], "z"), "z")!;
+const small = complexMargin(complexRegionOf(["Subtract", 0.5, ["Abs", "f"]], "z"), "z")!;
+/** The farthest from 0 a line of `box` goes. */
+const reach = (box: unknown): number => {
+  const points = [...JSON.stringify(box).matchAll(/"Points":(\[\[.*?\]\])/g)].flatMap(
+    ([, list]) => JSON.parse(list!) as [number, number][],
+  );
+  return Math.max(...points.map(([x, y]) => Math.hypot(x, y)));
+};
+
+test("RegionFunction lowers to the margin of the point and the value, as a portrait's does", () => {
+  const read = (region: unknown) => drawn(["Abs", "z"], ["Rule", "RegionFunction", region]);
+  const inside = read(["Less", ["Abs", "z"], 1]);
+  expect(inside.issues).toEqual([]);
+  expect(inside.settings["region-function"]).toBeDefined();
+  expect(inside.settings["declined"]).toBeUndefined();
+  // A `Function`'s parameters are the point, then the value.
+  const named = read(["Function", ["Less", ["Abs", "w"], 1], "p", "w"]);
+  expect(named.settings["region-function-vars"]).toBe("p,w");
+  // A predicate with no margin is said, and declines the plot.
+  const none = read(["Element", "z", "Integers"]);
+  expect(none.issues).toHaveLength(1);
+  expect(none.issues[0]).toMatch(/^RegionFunction -> /);
+  expect(none.settings["declined"]).toBe("RegionFunction");
+  // So is a `Function` of more than the two.
+  expect(read(["Function", ["Less", "a", 1], "a", "b", "c"]).settings["declined"]).toBe("RegionFunction");
+});
+
+test("a real function is drawn inside its RegionFunction alone, its levels fitted to the values there", () => {
+  const { source, settings, plot: whole } = drawn(["Abs", "z"]);
+  const masked = complexContourBoxOf(source, settings, undefined, undefined, disk)!;
+  // |z| reaches 2√2 over the square and 1 over the disk.
+  expect(Math.max(...whole!.levels[0]!)).toBeGreaterThan(1);
+  expect(Math.max(...masked.levels[0]!)).toBeLessThan(1);
+  expect(masked.shown!.flat().some(Number.isNaN)).toBe(true);
+  expect(Math.max(...masked.shown!.flat().filter(Number.isFinite))).toBeLessThan(1);
+  expect(count(masked.box, "RasterBox")).toBe(1);
+  // A region of the value: |z| < 1/2 is the disk of that radius.
+  const byValue = complexContourBoxOf(source, settings, undefined, undefined, small)!;
+  expect(Math.max(...byValue.shown!.flat().filter(Number.isFinite))).toBeLessThan(0.5);
+  // A window keeps the whole plot's levels, and the mask.
+  const zoomed = complexContourBoxOf(
+    source,
+    { ...settings, xrange: "0,2", yrange: "0,2" },
+    masked.levels,
+    undefined,
+    disk,
+  )!;
+  expect(zoomed.levels).toBe(masked.levels);
+  expect(Math.max(...zoomed.shown!.flat().filter(Number.isFinite))).toBeLessThan(1);
+});
+
+test("a complex function's two families, a list's functions and an equation's curve stop at the RegionFunction", () => {
+  const lines = (f: unknown, region?: typeof disk) => {
+    const { source, settings } = drawn(f);
+    return complexContourBoxOf(source, settings, undefined, undefined, region)!;
+  };
+  for (const f of [
+    ["Power", "z", 2],
+    ["List", ["Real", "z"], ["Imaginary", "z"]],
+  ]) {
+    expect(reach(lines(f).box)).toBeGreaterThan(2);
+    const masked = lines(f, disk);
+    expect(masked.levels.length).toBe(2);
+    expect(count(masked.box, "LineBox")).toBeGreaterThan(2);
+    expect(reach(masked.box)).toBeLessThanOrEqual(1);
+  }
+  // The circle of radius 3/2 lies outside the disk: nothing of it is drawn there, and all of it without the region.
+  const circle = ["Equal", ["Abs", "z"], 1.5];
+  expect(count(lines(circle).box, "LineBox")).toBeGreaterThan(0);
+  expect(count(lines(circle, disk).box, "LineBox")).toBe(0);
+});
+
+test("whether a function is real is told by its values inside the RegionFunction", () => {
+  // √(1 − |z|²) is real on the unit disk and imaginary outside it.
+  const cap = ["Sqrt", ["Subtract", 1, ["Power", ["Abs", "z"], 2]]];
+  const { source, settings, plot: whole } = drawn(cap);
+  expect(whole!.levels.length).toBe(2);
+  const masked = complexContourBoxOf(source, settings, undefined, undefined, disk)!;
+  expect(masked.levels.length).toBe(1);
+  expect(count(masked.box, "RasterBox")).toBe(1);
 });

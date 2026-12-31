@@ -18,6 +18,8 @@ import {
   complexContourSourceOf,
   complexFieldUnit,
   complexPartSeries,
+  type ComplexRegion,
+  complexRegionOf,
   curvesOf,
   debug,
   type Field2d,
@@ -63,6 +65,7 @@ import {
   polarListOf,
   primitivesOf,
   regionFunctionVars,
+  regionGLSL,
   type Primitive,
   renderChart,
   renderDiagram,
@@ -76,6 +79,7 @@ import {
   vectorPlotBox,
   wheelZooms,
 } from "@notatio/frontend/core";
+import type { ComplexMargin } from "@notatio/frontend";
 import type { PlaneLayer } from "@notatio/frontend/symbols";
 import { pageHex, watchPageColors } from "./page-colors.ts";
 import {
@@ -135,6 +139,33 @@ async function maskOf(
   const b = second?.[0] ?? vy;
   // `Function(…, y)` takes x under the name y: the other argument then goes unread.
   return { json, vars: [a, b === a ? "_unread" : b] };
+}
+
+/** A `ComplexContourPlot`'s `RegionFunction` as its samples and its shader read it. */
+interface ContourRegion extends ComplexRegion {
+  readonly margin: ComplexMargin;
+}
+
+/**
+ * The `RegionFunction` of a complex plot's `settings`, over its `variable`: none where it has none, and `unread`
+ * for one that does not parse or has a gap the complex evaluator has no lowering for.
+ */
+async function contourRegionOf(
+  settings: Readonly<Record<string, string>>,
+  variable: string,
+): Promise<ContourRegion | { unread: string } | undefined> {
+  const text = settings["region-function"]?.trim();
+  if (!text) return undefined;
+  const unread = { unread: "its RegionFunction is outside what a complex plot evaluates" };
+  try {
+    const params = (settings["region-function-vars"] ?? "").split(",").filter(Boolean);
+    const region = complexRegionOf(await canonicalOf(text), variable, params);
+    const { complexMargin } = await import("@notatio/frontend");
+    const margin = complexMargin(region, variable);
+    return margin === undefined ? unread : { ...region, margin };
+  } catch {
+    return unread;
+  }
 }
 
 /** A curve plot's series: over its whole domain, and over a window when sampled from an expression. */
@@ -322,9 +353,17 @@ export class PlotView {
     // The evaluator reads a fixed set of heads; anything else has no figure here.
     const outside = "this function is outside what a complex plot evaluates";
     if (kind === "contours") {
+      // A predicate with no margin has no region to draw.
+      if (settings["declined"] !== undefined) return this.#clear();
       const source = complexContourSourceOf(json, (body) => complexFunction(body, variable));
       if (source === undefined) return decline(outside);
-      const plain = complexContourBoxOf(source, settings);
+      const region = await contourRegionOf(settings, variable);
+      if (generation !== this.#generation) return;
+      if (region !== undefined && "unread" in region) return decline(region.unread);
+      // A list's functions and an equation's sides have a value each, none of them the plot's.
+      if (region?.usesValue && source.kind !== "value")
+        return decline("a RegionFunction of the value is read over one function, not a list or an equation");
+      const plain = complexContourBoxOf(source, settings, undefined, undefined, region?.margin);
       if (plain === undefined) return decline("a list or an equation is drawn of functions whose values are real");
       // A `ColorFunction` of the value, compiled as `ContourPlot`'s is; it has no name for the value. One real
       // function alone is colored by it, which its samples tell (`colored`): a list's functions, an equation's curves
@@ -339,7 +378,7 @@ export class PlotView {
       const shader =
         whole.shown === undefined
           ? undefined
-          : await this.#complexFieldShader(json, variable, settings, whole.shown, colorFunction);
+          : await this.#complexFieldShader(json, variable, settings, whole.shown, colorFunction, region);
       if (generation !== this.#generation) return;
       // Under a shader the box is only the frame, unless its color bar reads the window's samples (`#rasterize`).
       const frameOnly = shader !== undefined && (settings["legend"] ?? "false") === "false";
@@ -358,6 +397,7 @@ export class PlotView {
                 },
                 whole.levels,
                 colorFunction,
+                region?.margin,
               )!.box
         ) as BoxNode;
         this.#draw();
@@ -895,6 +935,7 @@ export class PlotView {
    * The shader for a `ComplexContourPlot` of a real function: `ContourPlot`'s bands or lines over the real part of
    * the function's complex GLSL, painted from `shown` (its samples over the whole plot). Undefined where the box
    * draws it: `Gpu -> False`, no WebGL2, a head with no complex GLSL, or paints only the box has (`fieldScalePaintsOf`).
+   * `region` is the plot's `RegionFunction`, the shader's mask.
    */
   async #complexFieldShader(
     json: unknown,
@@ -902,19 +943,22 @@ export class PlotView {
     settings: Readonly<Record<string, string>>,
     shown: readonly (readonly number[])[],
     colorFunction: Parameters<typeof fieldScalePaintsOf>[3],
+    region?: ComplexRegion,
   ): Promise<FieldShader | undefined> {
     const kind = fieldShaderKind("ContourPlot", settings);
     if (kind === undefined || typeof document === "undefined") return undefined;
     const paints = fieldScalePaintsOf("ContourPlot", settings, shown, colorFunction);
     const emitted = paints && emitComplexGLSL(json as never, variable);
-    if (!paints || !emitted) return undefined;
+    const mask = region && emitted && regionGLSL(region, variable, emitted.literals.length);
+    if (!paints || !emitted || (region && !mask)) return undefined;
     try {
       const gpu = await getGpu();
       if (!gpu) return undefined;
       const renderer = new FieldRenderer(gpu);
       const lines = kind === "bands" && paints.scale?.lines !== undefined;
-      const spec = { kind, count: 1, params: 0, mask: false, lines };
-      return renderer.setFields(complexFieldUnit(emitted, variable, gpu.df64), spec, emitted.literals)
+      const spec = { kind, count: 1, params: 0, mask: mask !== undefined, lines };
+      const literals = mask ? [...emitted.literals, ...mask.literals] : emitted.literals;
+      return renderer.setFields(complexFieldUnit(emitted, variable, gpu.df64, mask), spec, literals)
         ? { kind, renderer, paints, params: [] }
         : undefined;
     } catch (error) {

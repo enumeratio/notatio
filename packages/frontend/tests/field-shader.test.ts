@@ -5,6 +5,7 @@ import { emitComplexGLSL, MAX_SLOTS } from "@notatio/ce-patches/glsl-complex";
 import { expect, test } from "vite-plus/test";
 import type { BoxNode } from "@notatio/boxes";
 import { contourPlotBox, LINE_OPACITY, LINE_WIDTH } from "../src/contour.ts";
+import { complexRegionOf, PORTRAIT_VALUE, regionGLSL } from "../src/complex-region.ts";
 import { resolveColor } from "../src/css-color.ts";
 import { densityPlotBox, normalize } from "../src/densityplot.ts";
 import {
@@ -190,6 +191,29 @@ test("a complex expression's real part is a unit over the analytic kernels, its 
   expect(Array.from(fieldUniform({ x: [-2, 2], y: [-2, 2] }, 300, 300, [], paints).slice(-4 * MAX_SLOTS))).toEqual(
     Array.from({ length: 4 * MAX_SLOTS }, () => 0),
   );
+});
+
+test("a complex unit's RegionFunction is its second field, the shader's mask, its literals after the expression's", () => {
+  const emitted = emitComplexGLSL(["Abs", ["Add", ["Power", "z", 2], -1]], "z")!;
+  // |z| < 2 and |f| < 3: a margin of the point and of the value.
+  const region = complexRegionOf(["Min", ["Subtract", 2, ["Abs", "z"]], ["Subtract", 3, ["Abs", "f"]]], "z");
+  const mask = regionGLSL(region, "z", emitted.literals.length)!;
+  const unit = complexFieldUnit(emitted, "z", "plain", mask);
+  expect(unit).toContain("float field0(float fieldRe, float fieldIm) {");
+  expect(unit).toContain("float field1(float fieldRe, float fieldIm) {");
+  // The value the region reads is the expression's, both its parts.
+  expect(unit).toContain(`vec2 ${PORTRAIT_VALUE} = ${emitted.code};`);
+  expect(unit).toContain("float fieldValue = min(regionGap0, regionGap1);");
+  expect(mask.literals.length).toBe(2);
+  expect(unit).toContain("prm.p[1].xy");
+  expect(unit).toContain("prm.p[2].xy");
+  const source = fieldShader(unit, { kind: "bands", count: 1, params: 0, mask: true, lines: true });
+  expect(source).toContain("field1(x, y)");
+  // A region of the point alone evaluates no value.
+  const point = regionGLSL(complexRegionOf(["Subtract", 2, ["Abs", "z"]], "z"), "z", emitted.literals.length)!;
+  expect(complexFieldUnit(emitted, "z", "plain", point)).not.toContain(PORTRAIT_VALUE);
+  // With no region the unit is the one field.
+  expect(complexFieldUnit(emitted, "z")).not.toContain("field1");
 });
 
 test("a head with no complex GLSL has no unit to write", () => {

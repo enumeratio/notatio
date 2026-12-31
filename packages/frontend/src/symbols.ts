@@ -940,6 +940,12 @@ const complexRegionFunction = (value: Json): Record<string, string> => {
   };
 };
 
+/** `ComplexContourPlot`'s: the portrait's predicate, and as `ContourPlot`'s, one with no margin declines the plot. */
+const complexContourRegionFunction = (value: Json): Record<string, string> => {
+  const read = complexRegionFunction(value);
+  return "region-function" in read ? read : { ...read, declined: "RegionFunction" };
+};
+
 /** `AxesLabel -> [x, y]`, or one label for the x axis: read as `FrameLabel` is. */
 const axesLabel = sideLabels("AxesLabel");
 
@@ -1578,6 +1584,7 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
       PlotLegends: CONTOUR_OPTIONS.PlotLegends,
       // A real function's bands and lines are drawn per pixel as `ContourPlot`'s are: `False` keeps them on the box.
       Gpu: (value: Json): Record<string, string> => gpuOption(value),
+      RegionFunction: complexContourRegionFunction,
     },
     closed: true,
   },

@@ -3,7 +3,7 @@
 // evaluator (`complexFunction`), so the page, the build and a terminal draw the same figure.
 
 import type { Box } from "@notatio/boxes";
-import type { Complex, ComplexFunction } from "./complex-eval.ts";
+import type { Complex, ComplexFunction, ComplexMargin } from "./complex-eval.ts";
 import { autoLevels, contourFamiliesBox } from "./contour.ts";
 import { fieldSourcesOf } from "./field-margin.ts";
 import type { PlotPoint, PlotSeries } from "./plot-box.ts";
@@ -38,6 +38,18 @@ const valueAt = (f: ComplexFunction, z: Complex): Complex => {
     return f(z);
   } catch {
     return [Number.NaN, Number.NaN];
+  }
+};
+
+const NO_VALUE: Complex = [Number.NaN, Number.NaN];
+
+/** `w`, the value at `z`, where a `RegionFunction`'s margin is positive there; no value outside it, which no contour draws. */
+const within = (region: ComplexMargin | undefined, z: Complex, w: Complex): Complex => {
+  if (region === undefined) return w;
+  try {
+    return region(z, w) > 0 ? w : NO_VALUE;
+  } catch {
+    return NO_VALUE;
   }
 };
 
@@ -175,13 +187,15 @@ const familiesUnread = (settings: PlotSettings, form: keyof typeof UNREAD): stri
  * `ContourPlot`'s is; the families of lines keep their own colors. `unread` are the options lines alone leave unread
  * (`familiesUnread`), which only the samples tell: a real function alone reads them all. `colored` is a real
  * function's box of the same samples under another color function, for a caller that compiles one only once the
- * samples say it is read.
+ * samples say it is read. `region` is a `RegionFunction`'s margin of the point and a function's value there: a
+ * sample outside it has no value, so whether a function is real is told by its values inside.
  */
 export function complexContourBoxOf(
   source: ComplexContourSource,
   settings: PlotSettings,
   levels?: ComplexLevels,
   colorFunction?: ColorAt,
+  region?: ComplexMargin,
 ):
   | {
       box: Box;
@@ -195,7 +209,7 @@ export function complexContourBoxOf(
   const lines: PlotSettings = { ...settings, legend: "false" };
   const curves: PlotSettings = { ...lines, field: "curves" };
   const { xs, ys } = fieldAxes("ComplexContourPlot", source.kind === "curves" ? curves : settings);
-  const values = source.functions.map((f) => ys.map((y) => xs.map((x) => valueAt(f, [x, y]))));
+  const values = source.functions.map((f) => ys.map((y) => xs.map((x) => within(region, [x, y], valueAt(f, [x, y])))));
   const part = (k: number, of: readonly (readonly Complex[])[]): number[][] => of.map((row) => row.map((z) => z[k]!));
   const options = fieldOptionsOf("ContourPlot", lines);
   const fitted = (grid: number[][]): readonly number[] => {
