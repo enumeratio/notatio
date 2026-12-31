@@ -59,7 +59,7 @@ function rasterOf(box: BoxNode): { colors: string[][]; range: unknown } {
 
 test("one cell per sample, in one raster on the default viewBox", () => {
   const { grid, xs, ys } = rampGrid(5);
-  const s = densitySvg(grid, xs, ys, { axes: false });
+  const s = densitySvg(grid, xs, ys, { frame: false });
   expect(s).toContain('viewBox="0 0 340 326"'); // a 292 px square plot area: 12 + 292 + 22 tall
   expect(count(s, "image")).toBe(1);
   const [image] = imagesIn(s);
@@ -68,7 +68,7 @@ test("one cell per sample, in one raster on the default viewBox", () => {
 
 test("the raster is the plot area, and its rows run bottom to top", () => {
   const { grid, xs, ys } = rampGrid(2);
-  const s = densitySvg(grid, xs, ys, { axes: false });
+  const s = densitySvg(grid, xs, ys, { frame: false });
   // 340 - 38 - 10 = 292 wide, and as tall: the default aspect ratio is 1.
   expect(s).toContain('x="38" y="12" width="292" height="292"');
   // z = x + y: the least value is at the bottom left, the greatest at the top right.
@@ -82,16 +82,28 @@ test("a non-finite sample leaves its cell clear", () => {
     [0, 1],
     [Number.NaN, 3],
   ];
-  const [image] = imagesIn(densitySvg(grid, [0, 1], [0, 1], { axes: false }));
+  const [image] = imagesIn(densitySvg(grid, [0, 1], [0, 1], { frame: false }));
   const clear = image!.pixels.flat().filter((p) => p[3] === 0);
   expect(clear).toHaveLength(1);
   expect(image!.pixels[0]![0]![3]).toBe(0);
 });
 
+test("Frame -> False leaves the frame out, and Axes -> True then draws the axes through the origin", () => {
+  const chrome = (options: string) => {
+    const { json } = parseExpression(`DensityPlot(x * y, (x, -1, 1), (y, -1, 1)${options})`, { ce });
+    const { Axes, Frame } = optionsOfBox(graphicsOf(boxOfExample(ce, json as never) as BoxNode)!.box);
+    return { Axes, Frame };
+  };
+  expect(chrome("")).toEqual({ Axes: false, Frame: true });
+  expect(chrome(", Frame -> False")).toEqual({ Axes: false, Frame: false });
+  expect(chrome(", Frame -> False, Axes -> True")).toEqual({ Axes: true, Frame: false });
+  expect(chrome(", Axes -> True")).toEqual({ Axes: false, Frame: true });
+});
+
 test("the axis frame and its range labels appear by default", () => {
   const { grid, xs, ys } = rampGrid(4);
   const withAxes = densitySvg(grid, xs, ys);
-  const without = densitySvg(grid, xs, ys, { axes: false });
+  const without = densitySvg(grid, xs, ys, { frame: false });
   expect(count(withAxes, "text")).toBe(4);
   expect(count(without, "text")).toBe(0);
   expect(count(withAxes, "path")).toBe(1);
@@ -100,7 +112,7 @@ test("the axis frame and its range labels appear by default", () => {
 
 test("legend adds a color bar with min/max labels", () => {
   const { grid, xs, ys } = rampGrid(3);
-  const s = densitySvg(grid, xs, ys, { axes: false, legend: true });
+  const s = densitySvg(grid, xs, ys, { frame: false, legend: true });
   expect(count(s, "image")).toBe(2);
   const bar = imagesIn(s)[1]!;
   expect([bar.width, bar.height]).toEqual([1, 16]);
@@ -110,8 +122,8 @@ test("legend adds a color bar with min/max labels", () => {
 
 test("zRange pins the color scale instead of using the sampled extremes", () => {
   const { grid, xs, ys } = rampGrid(3);
-  const auto = densitySvg(grid, xs, ys, { axes: false });
-  const pinned = densitySvg(grid, xs, ys, { axes: false, zRange: [-10, 10] });
+  const auto = densitySvg(grid, xs, ys, { frame: false });
+  const pinned = densitySvg(grid, xs, ys, { frame: false, zRange: [-10, 10] });
   expect(auto).not.toBe(pinned);
   // With the scale pinned wide, nothing reaches either end of the ramp.
   const colors = imagesIn(pinned)[0]!.pixels.flat();
@@ -129,11 +141,11 @@ test("descending axes still render bottom-up", () => {
     [0, 0],
     [1, 1],
   ];
-  const asc = densityPlotBox(grid, [0, 1], [0, 1], { axes: false });
+  const asc = densityPlotBox(grid, [0, 1], [0, 1], { frame: false });
   // The same field with its rows and `ys` both reversed is the same box.
-  const desc = densityPlotBox([grid[1]!, grid[0]!], [0, 1], [1, 0], { axes: false });
+  const desc = densityPlotBox([grid[1]!, grid[0]!], [0, 1], [1, 0], { frame: false });
   expect(rasterOf(desc as BoxNode)).toEqual(rasterOf(asc as BoxNode));
-  const swapped = densityPlotBox([[1, 0]], [1, 0], [0], { axes: false });
+  const swapped = densityPlotBox([[1, 0]], [1, 0], [0], { frame: false });
   expect(rasterOf(swapped as BoxNode).colors[0]).toEqual(
     rasterOf(densityPlotBox([[0, 1]], [0, 1], [0], {}) as BoxNode).colors[0],
   );

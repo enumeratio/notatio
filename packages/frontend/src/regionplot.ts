@@ -21,7 +21,9 @@ export interface RegionFill {
 export interface RegionOptions extends ColorOptions {
   width?: number;
   height?: number;
-  /** Draw the axis frame with range labels (default true). */
+  /** Draw the frame with range labels (`Frame`; default true). */
+  frame?: boolean;
+  /** Draw the axes through the origin where there is no frame (`Axes`; default false). */
   axes?: boolean;
   /** `PlotStyle`: a fill per region, in order; a region past the list takes its category color. */
   fills?: readonly (RegionFill | undefined)[];

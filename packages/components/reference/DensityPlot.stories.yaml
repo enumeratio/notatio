@@ -42,6 +42,18 @@
       [Rule, PlotLegends, True],
       [Rule, FrameLabel, [List, "'x'", "'y'"]],
     ]
+- id: no-frame
+  caption: No frame
+  category: Function densities
+  notes: "`Frame -> False` leaves the frame and its range labels out: the plot is the image alone."
+  expr:
+    [
+      DensityPlot,
+      [Multiply, [Sin, x], [Cos, y]],
+      [Tuple, x, -3.14, 3.14],
+      [Tuple, y, -3.14, 3.14],
+      [Rule, Frame, False],
+    ]
 - id: pre-sampled-grid
   caption: A pre-sampled grid
   category: List densities

@@ -950,8 +950,71 @@ const complexContourRegionFunction = (value: Json): Record<string, string> => {
 /** `AxesLabel -> [x, y]`, or one label for the x axis: read as `FrameLabel` is. */
 const axesLabel = sideLabels("AxesLabel");
 
-/** What a field plot reads as written: `Axes -> "false"` leaves the frame (a vector plot's axes) out. */
-const FIELD_NAMES = { Axes: "axes" } satisfies VisualSymbol["options"];
+/**
+ * A field plot's chrome, Wolfram's two switches: `Frame` (on unless `False` or `None`) is the box with the range at
+ * its corners, and `Axes` (off unless `True`) the two lines through the origin, drawn where the frame is not.
+ * A string is no switch here: `Axes -> "false"` is said, and names `Frame -> False`.
+ */
+const FIELD_NAMES = {
+  Frame: (value: Json): Record<string, string> => {
+    const word = symOf(value);
+    if (word === "True" || word === "Automatic") return {};
+    return word === "False" || word === "None"
+      ? { frame: "false" }
+      : unread("Frame", value, "read are True and False, one for all four sides");
+  },
+  Axes: (value: Json): Record<string, string> => {
+    if (strOf(value) !== undefined)
+      return unread("Axes", value, "a string is not read; Frame -> False leaves the frame out");
+    const word = symOf(value);
+    if (word === "True") return { axes: "true" };
+    return word === "False" || word === "None"
+      ? {}
+      : unread("Axes", value, "read are True and False, one for both axes");
+  },
+} satisfies VisualSymbol["options"];
+
+/** The 2-D field heads, which read `FIELD_NAMES`. */
+const FIELD_HEADS: readonly string[] = [
+  "ContourPlot",
+  "DensityPlot",
+  "RegionPlot",
+  "ComplexContourPlot",
+  "ListContourPlot",
+  "ListDensityPlot",
+  "VectorPlot",
+  "StreamPlot",
+  "ListVectorPlot",
+  "ListStreamPlot",
+];
+
+/**
+ * A field plot's settings with what its two switches leave unread taken out and said: the captions `FrameLabel`
+ * gives where `Frame -> False` leaves no frame to caption, and `Axes -> True` where the frame is drawn.
+ */
+function withFrameIssues(
+  settings: Record<string, string>,
+  options: Readonly<Record<string, Json>>,
+): Record<string, string> {
+  const { "x-label": xLabel, "y-label": yLabel, axes, ...rest } = settings;
+  const framed = settings["frame"] !== "false";
+  const said: string[] = [];
+  const captioned = xLabel !== undefined || yLabel !== undefined;
+  if (!framed && captioned && options["FrameLabel"] !== undefined)
+    said.push(unread("FrameLabel", options["FrameLabel"], "Frame -> False leaves no frame to caption")[OPTION_ISSUES]!);
+  if (framed && axes === "true" && options["Axes"] !== undefined)
+    said.push(
+      unread("Axes", options["Axes"], "axes are drawn where Frame -> False leaves the frame out")[OPTION_ISSUES]!,
+    );
+  if (said.length === 0) return settings;
+  return {
+    ...rest,
+    ...(framed && xLabel !== undefined && { "x-label": xLabel }),
+    ...(framed && yLabel !== undefined && { "y-label": yLabel }),
+    ...(!framed && axes !== undefined && { axes }),
+    [OPTION_ISSUES]: [rest[OPTION_ISSUES], ...said].filter(Boolean).join("\n"),
+  };
+}
 
 /** The 2-D vector plots' options: the axis captions, and the gradient their values are drawn from. */
 const VECTOR_OPTIONS = {
@@ -2682,7 +2745,8 @@ export function plotSettingsOf(expr: Json): Record<string, string> | undefined {
   if (symbol.head === "TreeGraph" && !isDictionary(opsOf(expr)[0])) return treeSettingsOf(symbol, expr);
   if (symbol.head === "Dendrogram" && !isDictionary(opsOf(expr)[0])) return clusterSettingsOf(symbol, expr);
   const { ops, options } = optionsOf(expr);
-  const settings = { ...symbol.fixed, ...symbol.attributes(ops), ...settingsOf(lowerSettings(symbol, options)) };
+  const lowered = { ...symbol.fixed, ...symbol.attributes(ops), ...settingsOf(lowerSettings(symbol, options)) };
+  const settings = FIELD_HEADS.includes(symbol.head) ? withFrameIssues(lowered, options) : lowered;
   const undrawn = Object.hasOwn(FIELD_DRAWS, symbol.head) ? fieldInputIssue(symbol.head, ops[0]) : undefined;
   if (undrawn !== undefined) return withDeclinedInput(symbol.head, settings, undrawn);
   if (head === "Dendrogram") {

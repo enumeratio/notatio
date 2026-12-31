@@ -20,7 +20,6 @@ const HEADS: Readonly<Record<string, { call: string; reads: Readonly<Record<stri
       "PlotPoints -> 30": ["plot-points", "30"],
       "PlotLegends -> True": ["legend", "true"],
       'PlotLabel -> "f"': ["label", "f"],
-      'Axes -> "false"': ["axes", "false"],
     },
   },
   DensityPlot: {
@@ -138,4 +137,68 @@ test.each(Object.entries(HEADS))("%s reads FrameLabel's bottom and left, and say
   for (const option of ['XLabel -> "a"', 'YLabel -> "b"']) {
     expect(read(`${call}, ${option})`).issues, option).toEqual([`${option}: ${head} has no option of that name`]);
   }
+});
+
+// Wolfram's two switches for a field plot's chrome: `Frame` (on by default) and `Axes` (off by default). The axes are
+// drawn through the origin where the frame is not, and the frame's captions go with the frame.
+test.each(Object.entries(HEADS))("%s reads Frame and Axes as True and False", (_head, { call }) => {
+  const plain = read(`${call})`).settings;
+  const chrome = (options: string) => {
+    const { settings, issues } = read(`${call}, ${options})`);
+    return { frame: settings["frame"], axes: settings["axes"], issues, settings };
+  };
+  for (const on of [
+    "Frame -> True",
+    "Frame -> Automatic",
+    "Axes -> False",
+    "Axes -> None",
+    "Frame -> True, Axes -> False",
+  ])
+    expect(chrome(on).settings, on).toEqual(plain);
+  for (const off of ["Frame -> False", "Frame -> None"])
+    expect(chrome(off), off).toMatchObject({ frame: "false", axes: undefined, issues: [] });
+  for (const both of ["Frame -> False, Axes -> True", "Axes -> True, Frame -> False"])
+    expect(chrome(both), both).toMatchObject({ frame: "false", axes: "true", issues: [] });
+
+  // The frame is drawn with no axes inside it: `Axes -> True` alone is said.
+  const inside = chrome("Axes -> True");
+  expect(inside.issues).toEqual(["Axes -> True: axes are drawn where Frame -> False leaves the frame out"]);
+  expect({ ...inside.settings, "option-issues": undefined }).toEqual({ ...plain, "option-issues": undefined });
+
+  // A string is no switch: it is said, with the option that leaves the frame out, and changes nothing.
+  const spelled = chrome('Axes -> "false"');
+  expect(spelled.issues).toEqual(['Axes -> "false": a string is not read; Frame -> False leaves the frame out']);
+  expect({ ...spelled.settings, "option-issues": undefined }).toEqual({ ...plain, "option-issues": undefined });
+
+  for (const option of ["Frame -> ((True, False), (True, False))", "Frame -> 1", "Axes -> (True, False)"]) {
+    const { settings, issues } = chrome(option);
+    expect(issues, option).toHaveLength(1);
+    expect({ ...settings, "option-issues": undefined }, option).toEqual({ ...plain, "option-issues": undefined });
+  }
+});
+
+test.each(Object.entries(HEADS))("%s captions a frame it draws, and says FrameLabel without one", (_head, { call }) => {
+  const framed = read(`${call}, Frame -> True, FrameLabel -> ("a", "b"))`);
+  expect(framed.issues).toEqual([]);
+  expect([framed.settings["x-label"], framed.settings["y-label"]]).toEqual(["a", "b"]);
+
+  for (const options of [
+    'Frame -> False, FrameLabel -> ("a", "b")',
+    'FrameLabel -> ("a", "b"), Frame -> False, Axes -> True',
+  ]) {
+    const { settings, issues } = read(`${call}, ${options})`);
+    expect(issues, options).toEqual(['FrameLabel -> ("a", "b"): Frame -> False leaves no frame to caption']);
+    expect([settings["x-label"], settings["y-label"]], options).toEqual([undefined, undefined]);
+    expect(settings["frame"], options).toBe("false");
+  }
+  // `FrameLabel -> None` asks for no caption, so there is nothing to say.
+  expect(read(`${call}, Frame -> False, FrameLabel -> None)`).issues).toEqual([]);
+});
+
+test("a declined first argument's issue stands first, before what Frame and Axes leave unread", () => {
+  const { settings, issues } = read("DensityPlot(x == y, (x, 0, 1), (y, 0, 1), Axes -> True)");
+  expect(settings["declined"]).toBe("DensityPlot");
+  expect(issues).toHaveLength(2);
+  expect(issues[0]).toMatch(/^DensityPlot: /);
+  expect(issues[1]).toBe("Axes -> True: axes are drawn where Frame -> False leaves the frame out");
 });

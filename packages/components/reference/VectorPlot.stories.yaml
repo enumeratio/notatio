@@ -20,6 +20,19 @@
       [Tuple, y, -3.14, 3.14],
       [Rule, VectorPoints, 16],
     ]
+- id: field-on-axes
+  caption: A field on axes
+  category: Vector fields
+  notes: "A vector plot is framed as the other field plots are; `Frame -> False, Axes -> True` draws the axes through the origin in the frame's place."
+  expr:
+    [
+      VectorPlot,
+      [Tuple, [Negate, y], x],
+      [Tuple, x, -2, 2],
+      [Tuple, y, -2, 2],
+      [Rule, Frame, False],
+      [Rule, Axes, True],
+    ]
 - id: rotation-as-streamlines
   caption: Rotation, as streamlines
   category: Streamlines

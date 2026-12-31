@@ -11,6 +11,7 @@ options:
   - ColorFunction
   - ColorMixing
   - Exclusions
+  - Frame
   - FrameLabel
   - Gpu
   - PlotLabel
@@ -40,4 +41,4 @@ signatures:
 
 `RegionPlot(pred, (x, a, b), (y, c, d))` shades where inequalities, chained or joined by `&&`, `||` and `!`, are true, and outlines the boundary. A list of predicates draws one region each, `PlotStyle` sets the fill and `BoundaryStyle` the outline; an equation holds on no area, so it draws nothing here and says so, as does anything else no region is read from; use `ContourPlot` for an equation. The page draws a region at every pixel on the graphics card when there is one; `Gpu -> False` draws it from the sampled grid.
 
-`FrameLabel -> (x, y)` captions the bottom and left sides, one label the bottom alone, and `None` in the pair leaves a side bare; a label for each of the four sides is not read. `Axes -> "false"` leaves the frame out.
+`FrameLabel -> (x, y)` captions the bottom and left sides, one label the bottom alone, and `None` in the pair leaves a side bare; a label for each of the four sides is not read. `Frame -> False` leaves the frame out, and `Axes -> True` then draws the two axes through the origin; with the frame drawn `Axes -> True` is said, as `FrameLabel` is without it.

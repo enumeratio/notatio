@@ -142,9 +142,12 @@ const PROBES: Readonly<Record<string, Probe>> = {
   },
   VectorPlot: {
     call: "VectorPlot((x, -y), (x, -2, 2), (y, -2, 2))",
+    // The axes are drawn where the frame is not.
+    alone: { Axes: "VectorPlot((x, -y), (x, -2, 2), (y, -2, 2), Frame -> False)" },
     options: {
-      Axes: '"false"',
+      Axes: "True",
       ColorFunction: '"Magma"',
+      Frame: "False",
       FrameLabel: '("x", "y")',
       PlotLabel: '"title"',
       PlotLegends: "Automatic",
@@ -156,9 +159,12 @@ const PROBES: Readonly<Record<string, Probe>> = {
   },
   StreamPlot: {
     call: "StreamPlot((x, -y), (x, -2, 2), (y, -2, 2))",
+    // The axes are drawn where the frame is not.
+    alone: { Axes: "StreamPlot((x, -y), (x, -2, 2), (y, -2, 2), Frame -> False)" },
     options: {
-      Axes: '"false"',
+      Axes: "True",
       ColorFunction: '"Magma"',
+      Frame: "False",
       FrameLabel: '("x", "y")',
       PlotLabel: '"title"',
       PlotLegends: "Automatic",
