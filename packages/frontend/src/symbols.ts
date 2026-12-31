@@ -76,6 +76,7 @@ import {
   marginOf,
   marginPartsOf,
   piecewisePartsOf,
+  predicateKindOf,
   regionMarginOf,
   solidOf,
 } from "./field-margin.ts";
@@ -1121,6 +1122,59 @@ function fieldVariables(head: string, ops: readonly Json[]): Record<string, stri
   }
   if (field.kind === "value") return out;
   return { ...out, expr: epsil(["List", ...field.sources] as Json), field: field.kind };
+}
+
+/** What each 2-D field head draws of its first argument, as its issue says it. */
+const FIELD_DRAWS: Readonly<Record<string, string>> = {
+  ContourPlot: "a function's levels or an equation's curve",
+  ComplexContourPlot: "a function's levels or an equation's curve",
+  DensityPlot: "a function's values",
+  RegionPlot: "where a predicate holds",
+  VectorPlot: "a field's two components",
+  StreamPlot: "a field's two components",
+  ListContourPlot: "a grid of values",
+  ListDensityPlot: "a grid of values",
+  ListVectorPlot: "vectors at points or a grid of vectors",
+  ListStreamPlot: "vectors at points or a grid of vectors",
+};
+
+/**
+ * Why a 2-D field head draws nothing of its first argument, as a head-prefixed issue; undefined for a form it
+ * draws. A `RegionPlot` says a predicate with no margin. The others say a predicate, whole or as an item of a list
+ * or of a field's pair: an equation's curve is `ContourPlot`'s (one equation of two sides, or a list of them alone),
+ * and where an inequality holds is `RegionPlot`'s.
+ */
+function fieldInputIssue(head: string, first: Json | undefined): string | undefined {
+  if (first === undefined) return undefined;
+  const body = plainJson(first as never) as Json;
+  const items = headOf(body) === "List" || headOf(body) === "Tuple" ? opsOf(body) : [body];
+  if (head === "RegionPlot") {
+    if (fieldSourcesOf(head, body) !== undefined) return undefined;
+    const flat = items.find((item) => solidOf(item) === "False");
+    if (flat !== undefined)
+      return `${head}: ${epsil(flat)} holds on no area: an equation holds on a curve at most, which ContourPlot draws`;
+    const unread = items.find((item) => marginOf(item) === undefined) ?? body;
+    return `${head}: no region is read from ${epsil(unread)}: read are comparisons joined by And, Or and Not`;
+  }
+  const curves = head === "ContourPlot" || head === "ComplexContourPlot";
+  if (curves && fieldSourcesOf("ContourPlot", body)?.kind === "curves") return undefined;
+  const predicate = items.find((item) => predicateKindOf(item) !== undefined);
+  if (predicate === undefined) return undefined;
+  const kind = predicateKindOf(predicate)!;
+  if (kind !== "equation")
+    return `${head}: ${epsil(predicate)} is ${kind === "inequality" ? "an inequality" : "a condition"}, and ${head} draws ${FIELD_DRAWS[head]}: RegionPlot draws where it holds`;
+  return curves
+    ? `${head}: ${epsil(predicate)} is an equation, whose curve is drawn of an equation of two sides or of a list of them alone`
+    : `${head}: ${epsil(predicate)} is an equation, and ${head} draws ${FIELD_DRAWS[head]}: ContourPlot draws an equation's curve`;
+}
+
+/** The settings a field head's first argument is read to: none is left of one the head declines. */
+const FIELD_INPUT_KEYS: readonly string[] = ["expr", "field", "value", "u", "v", "data"];
+
+/** `settings` of a field head that draws nothing of its first argument: declined by the head, with `issue` first. */
+function withDeclinedInput(head: string, settings: Record<string, string>, issue: string): Record<string, string> {
+  const kept = Object.fromEntries(Object.entries(settings).filter(([key]) => !FIELD_INPUT_KEYS.includes(key)));
+  return { ...kept, declined: head, [OPTION_ISSUES]: [issue, settings[OPTION_ISSUES]].filter(Boolean).join("\n") };
 }
 
 /**
@@ -2622,6 +2676,8 @@ export function plotSettingsOf(expr: Json): Record<string, string> | undefined {
   if (symbol.head === "Dendrogram" && !isDictionary(opsOf(expr)[0])) return clusterSettingsOf(symbol, expr);
   const { ops, options } = optionsOf(expr);
   const settings = { ...symbol.fixed, ...symbol.attributes(ops), ...settingsOf(lowerSettings(symbol, options)) };
+  const undrawn = Object.hasOwn(FIELD_DRAWS, symbol.head) ? fieldInputIssue(symbol.head, ops[0]) : undefined;
+  if (undrawn !== undefined) return withDeclinedInput(symbol.head, settings, undrawn);
   if (head === "Dendrogram") {
     const { [LINKAGE]: linkage, [DISTANCE]: distance, ...rest } = settings;
     const oriented = orientationOf(ops.slice(1));

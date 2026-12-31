@@ -256,6 +256,8 @@ export class PlotView {
     this.#reset();
     if (settings["layout"] !== undefined) return this.#diagramize(settings);
     const head = Array.isArray(plain) ? plain[0] : undefined;
+    // A first argument its head draws nothing of is said in the plot's place: the head's own issue, the first.
+    if (settings["declined"] === head && issues[0]?.startsWith(`${head}: `)) return this.#say({ unread: issues[0] });
     const chart = chartBoxOfSettings(settings);
     if (chart !== undefined) return this.#chart(chart as BoxNode);
     if (head === "Graphics") return this.#graphics(settings);
