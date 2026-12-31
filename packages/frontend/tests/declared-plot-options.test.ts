@@ -95,11 +95,15 @@ const SURFACE = {
   MeshShading: "[Red, Blue]",
   MeshStyle: "Red",
   PlotLabel: '"title"',
+  PlotLegends: "True",
   PlotPoints: "(5, 6)",
   PlotRange: "(0.1, 0.4)",
   PlotStyle: "Red",
   RegionFunction: "z > 0.3",
 };
+
+/** A parametric surface's key is of the heights a gradient colors, so its `PlotLegends` is measured on one. */
+const onGradient = (call: string) => ({ PlotLegends: `${call.slice(0, -1)}, ColorFunction -> "Magma")` });
 
 /** What the height fields read: a surface of a function, and of data (here scattered points, triangulated). */
 const HEIGHT_FIELD = {
@@ -257,9 +261,21 @@ const PROBES: Readonly<Record<string, Probe>> = {
     call: "ListPlot3D([[0, 0, 1], [1, 0, 2], [2, 0, 1], [0, 1, 2], [1, 1, 4], [2, 1, 2], [0, 2, 1], [1, 2, 2], [2, 2, 1], [0.4, 0.4, 1.5], [1.6, 1.4, 3]])",
     options: { ...HEIGHT_FIELD, ColorFunctionScaling: "False", Mesh: "Full", MeshFunctions: "[z]" },
   },
-  ParametricPlot3D: { call: "ParametricPlot3D((Cos(u), Sin(u), v), (u, 0, 1), (v, 0, 1))", options: SURFACE },
-  RevolutionPlot3D: { call: "RevolutionPlot3D(t^2, (t, 0, 1))", options: SURFACE },
-  SphericalPlot3D: { call: "SphericalPlot3D(1, (t, 0, Pi), (p, 0, 2*Pi))", options: SURFACE },
+  ParametricPlot3D: {
+    call: "ParametricPlot3D((Cos(u), Sin(u), v), (u, 0, 1), (v, 0, 1))",
+    options: SURFACE,
+    alone: onGradient("ParametricPlot3D((Cos(u), Sin(u), v), (u, 0, 1), (v, 0, 1))"),
+  },
+  RevolutionPlot3D: {
+    call: "RevolutionPlot3D(t^2, (t, 0, 1))",
+    options: SURFACE,
+    alone: onGradient("RevolutionPlot3D(t^2, (t, 0, 1))"),
+  },
+  SphericalPlot3D: {
+    call: "SphericalPlot3D(1, (t, 0, Pi), (p, 0, 2*Pi))",
+    options: SURFACE,
+    alone: onGradient("SphericalPlot3D(1, (t, 0, Pi), (p, 0, 2*Pi))"),
+  },
   ContourPlot3D: {
     call: "ContourPlot3D(x^2 + y^2 + z^2 - 1, (x, -1.3, 1.3), (y, -1.3, 1.3), (z, -1.3, 1.3))",
     // The grid is not refined and no mesh lines are drawn: `MaxRecursion` and a `Mesh` other than `None` are said.

@@ -120,3 +120,16 @@
       [Tuple, ColorFunction, "'Magma'"],
       [Tuple, ColorLegend, True],
     ]
+- id: a-sphere-keyed-by-height
+  caption: A bumpy sphere with a height key
+  category: Color
+  notes: "A `SphericalPlot3D` (like `ParametricPlot3D` and `RevolutionPlot3D`) is one color unless `ColorFunction` names a gradient, which colors it by height; `PlotLegends -> Automatic` then draws the key those colors read against. In one color, or colored by a function of the point, there are no heights to key and the option is reported."
+  expr:
+    [
+      SphericalPlot3D,
+      [Add, 1, [Divide, [Multiply, [Sin, [Multiply, 4, t]], [Sin, [Multiply, 3, p]]], 6]],
+      [Tuple, t, 0, Pi],
+      [Tuple, p, 0, [Multiply, 2, Pi]],
+      [Rule, ColorFunction, "'Viridis'"],
+      [Rule, PlotLegends, Automatic],
+    ]

@@ -64,7 +64,7 @@ export interface Graphics3dOptions extends ColorOptions {
   xScale?: string;
   yScale?: string;
   zScale?: string;
-  /** A height color key at the right (`PlotLegends`). */
+  /** A height color key at the right (`PlotLegends`), where the gradient colors by height. */
   colorLegend?: boolean;
   /** The color of the face at cell `(i, j)` of a lone surface, in place of its height on the gradient. */
   faceColor?: (i: number, j: number) => string;
@@ -188,7 +188,7 @@ type Grid = readonly (readonly number[])[];
 const shade = (base: string, t: number): string => `color-mix(in srgb, ${base} ${n2(22 + 60 * t)}%, ${BG})`;
 
 /** Swatches of the height key, top to bottom. */
-const KEY_STEPS = 8;
+export const KEY_STEPS = 8;
 
 /**
  * Height grids as surfaces. `grids[k][j][i]` is z at the (i-th of `xs`, j-th of `ys`) sample; a

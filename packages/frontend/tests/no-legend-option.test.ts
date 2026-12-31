@@ -1,5 +1,6 @@
-// `RegionPlot`, `ComplexPlot3D`, `ListPointPlot3D` and the parametric heads draw no legend: a `PlotLegends` that asks
-// for one is said, not lowered to an attribute nothing reads, and one that asks for none is read as nothing.
+// `RegionPlot`, `ComplexPlot3D`, `ListPointPlot3D` and the parametric heads' curves and one-color surfaces draw no
+// legend: a `PlotLegends` that asks for one is said, not lowered to an attribute nothing reads, and one that asks for
+// none is read as nothing. A parametric surface colored by height has a key (`parametric-height-legend.test.ts`).
 
 import { optionsOfBox } from "@notatio/boxes";
 import { parseExpression } from "@notatio/formats/expression";
@@ -14,7 +15,8 @@ const read = (call: string) => {
   return { settings: (plotSettingsOf(plain) ?? graphics3dSettingsOf(plain))!, issues: optionIssuesOf(plain) };
 };
 
-const PARAMETRIC = "a parametric surface or curve is drawn with no key for its coloring";
+const PARAMETRIC =
+  "a parametric surface has a key of its heights only where ColorFunction names a gradient and no PlotStyle is set; a curve has none";
 
 const HEADS = {
   RegionPlot: {
@@ -37,8 +39,20 @@ const HEADS = {
     call: "ParametricPlot3D((Cos(u), Sin(u), u), (u, 0, 2*Pi)",
     why: PARAMETRIC,
   },
-  "ParametricPlot3D colored by height": {
-    call: 'ParametricPlot3D((Cos(u), Sin(u), v), (u, 0, 2*Pi), (v, 0, 1), ColorFunction -> "viridis"',
+  "ParametricPlot3D of a curve on a gradient": {
+    call: 'ParametricPlot3D((Cos(u), Sin(u), u), (u, 0, 2*Pi), ColorFunction -> "viridis"',
+    why: PARAMETRIC,
+  },
+  "ParametricPlot3D colored by a function": {
+    call: "ParametricPlot3D((Cos(u), Sin(u), v), (u, 0, 2*Pi), (v, 0, 1), ColorFunction -> Hue(u)",
+    why: PARAMETRIC,
+  },
+  "ParametricPlot3D on a gradient placed by a parameter": {
+    call: 'ParametricPlot3D((Cos(u), Sin(u), v), (u, 0, 2*Pi), (v, 0, 1), ColorFunction -> ColorData("viridis", u)',
+    why: PARAMETRIC,
+  },
+  "ParametricPlot3D in a PlotStyle color": {
+    call: 'ParametricPlot3D((Cos(u), Sin(u), v), (u, 0, 2*Pi), (v, 0, 1), ColorFunction -> "viridis", PlotStyle -> Red',
     why: PARAMETRIC,
   },
   RevolutionPlot3D: {
@@ -57,6 +71,7 @@ for (const [head, { call, why }] of Object.entries(HEADS)) {
       const { settings, issues } = read(`${call}, PlotLegends -> ${value})`);
       expect(issues, value).toEqual([`PlotLegends -> ${value}: ${why}`]);
       expect(settings["plot-legends"], value).toBeUndefined();
+      expect(settings["color-legend"], value).toBeUndefined();
     }
   });
 
@@ -69,7 +84,7 @@ for (const [head, { call, why }] of Object.entries(HEADS)) {
   });
 }
 
-test("a parametric surface's and a space curve's box has no key, where a height field's has one", () => {
+test("a one-color parametric surface's and a space curve's box has no key, where a height field's has one", () => {
   const asked = { colorLegend: true, gradient: "viridis" };
   const flat = [
     [0, 0],
@@ -86,7 +101,7 @@ test("a parametric surface's and a space curve's box has no key, where a height 
       y: flat,
       z: flat,
     },
-    asked,
+    { ...asked, color: "red" },
   );
   const curve = curveBox(
     [
