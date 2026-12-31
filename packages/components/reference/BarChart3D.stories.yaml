@@ -43,3 +43,8 @@
   category: Color
   notes: Bars take their height on the gradient; the sides are the same color, darkened.
   expr: [BarChart3D, [List, [List, 1, 2, 3], [List, 2, 4, 1]], [Rule, ColorFunction, "'Cividis'"]]
+- id: a-key-of-the-heights
+  caption: A key of the heights
+  category: Color
+  notes: "`PlotLegends -> True` draws the key the bars' colors read against, the heights from the box's floor to its top; the bars are colored by height, so a list of names is reported, not drawn."
+  expr: [BarChart3D, [List, [List, 1, 2, 3], [List, 2, 4, 1]], [Rule, PlotLegends, True]]

@@ -678,6 +678,10 @@ export function barChart3dBox(matrix: Grid, o: BarOptions = {}): Box {
       );
   }
   const frame = chrome(o, [frameOf(atX, nx), frameOf(atY, ny), [zlo, top]], "Fit", defaults, description);
+  if (o.colorLegend) {
+    const steps = Array.from({ length: KEY_STEPS }, (_, k) => heightShade(1 - k / KEY_STEPS, gradient));
+    frame["PlotLegends"] = [steps, [label(top), label(zlo)]];
+  }
   return graphics3d(items, {
     ...frame,
     ...(places === undefined && { Axes: o.axes === false ? [false, false, false] : [false, false, true] }),
