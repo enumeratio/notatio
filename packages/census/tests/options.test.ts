@@ -25,7 +25,9 @@ function optionKeys(): Map<string, string> {
 }
 
 /** Names that are both, each with the reason it stays for now. Empty is the goal. */
-const BOTH: Record<string, string> = {};
+const BOTH: Record<string, string> = {
+  Mode: "Plot and ParametricPlot's own name for samples drawn as dots, which a Manipulate's inferred plot writes, until it has another",
+};
 
 const options = optionKeys();
 const heads = new Set([...declaredNames(), ...records.map(({ head }) => head)]);

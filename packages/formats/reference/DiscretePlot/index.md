@@ -10,6 +10,7 @@ options:
   - Axes
   - AxesLabel
   - AxesOrigin
+  - Discrete
   - Epilog
   - Filling
   - FillingStyle
@@ -30,3 +31,5 @@ signatures:
     library: enumeratio-formats
     type: (any*) -> any
 ---
+
+`Discrete -> "set1"` is ours: it names the indexed scheme the series take their colors from. An option the record does not list is said, not read.

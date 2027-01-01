@@ -11,6 +11,7 @@ options:
   - AxesLabel
   - AxesOrigin
   - ColorFunction
+  - Discrete
   - Epilog
   - Exclusions
   - Filling
@@ -18,6 +19,7 @@ options:
   - Frame
   - GridLines
   - MaxRecursion
+  - Mode
   - PlotLabel
   - PlotLabels
   - PlotLegends
@@ -47,3 +49,5 @@ signatures:
     library: enumeratio-formats
     type: (any*) -> any
 ---
+
+`Mode -> "points"` and `Discrete -> "set1"` are ours: the first draws the samples as dots with no line through them, the second names the indexed scheme the curves take their colors from. An option the record does not list is said, not read.

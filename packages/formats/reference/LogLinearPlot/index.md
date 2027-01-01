@@ -11,6 +11,7 @@ options:
   - AxesLabel
   - AxesOrigin
   - ColorFunction
+  - Discrete
   - Epilog
   - Exclusions
   - Filling
@@ -18,6 +19,7 @@ options:
   - Frame
   - GridLines
   - MaxRecursion
+  - Mode
   - PlotLabel
   - PlotLabels
   - PlotLegends

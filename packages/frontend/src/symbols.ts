@@ -1614,6 +1614,20 @@ const FRAME_OPTIONS = {
 /** A curve plot's `PlotStyle`, as written, for the lowering to read as directives. */
 const CURVE_OPTIONS = { ...FRAME_OPTIONS, PlotStyle: written("plot-style") } satisfies VisualSymbol["options"];
 
+/**
+ * What a curve plot of the plane reads besides: `Epilog` and `Prolog`, as written, for the lowering to read as the
+ * marks over and under the curves, and our own `Discrete`, the indexed scheme its series are colored from.
+ */
+const PLANE_CURVE_OPTIONS = {
+  ...CURVE_OPTIONS,
+  Epilog: "epilog",
+  Prolog: "prolog",
+  Discrete: "discrete",
+} satisfies VisualSymbol["options"];
+
+/** `Mode`, ours: `"points"` draws a sampled curve's samples as dots, with no line through them. */
+const SAMPLED_NAMES = { Mode: "mode" } satisfies VisualSymbol["options"];
+
 /** What the curve heads that fill and name their curves read besides: `Filling` in full, a legend and labels. */
 const NAMED_CURVE_OPTIONS = {
   Filling: filling,
@@ -1624,7 +1638,7 @@ const NAMED_CURVE_OPTIONS = {
 
 /** What a plot of a list reads besides the curve options: its captions, its fill to the axis and its scales. */
 const LIST_OPTIONS = {
-  ...CURVE_OPTIONS,
+  ...PLANE_CURVE_OPTIONS,
   AxesLabel: axesLabel,
   ...NAMED_CURVE_OPTIONS,
   ScalingFunctions: scalingFunctionsOption,
@@ -1643,7 +1657,8 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     tag: "graphics-box",
     attributes: (ops) => oneVariable(ops, { value: "value", variable: "var", range: "domain" }),
     options: {
-      ...CURVE_OPTIONS,
+      ...PLANE_CURVE_OPTIONS,
+      ...SAMPLED_NAMES,
       ...NAMED_CURVE_OPTIONS,
       // `ColorFunction -> "y"`: a genuine Wolfram `Plot` option with no kebab-cased match on the
       // component's own attribute name (`color-by`).
@@ -1656,6 +1671,7 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
       AxesLabel: axesLabel,
       ScalingFunctions: scalingFunctionsOption,
     },
+    closed: true,
   },
   ...(["ReImPlot", "AbsArgPlot"] as const).map((head): VisualSymbol => ({
     // A complex-valued function of a real variable, by its parts: the real and imaginary part as
@@ -1665,11 +1681,12 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     fixed: { parts: COMPLEX_PART_HEADS[head]!, ...(head === "ReImPlot" && { legend: "true" }) },
     attributes: (ops) => oneVariable(ops, { value: "value", variable: "var", range: "domain" }),
     options: {
-      ...CURVE_OPTIONS,
+      ...PLANE_CURVE_OPTIONS,
       PlotLegends: curveNames("PlotLegends", "legend"),
       PlotPoints: "samples",
       AxesLabel: axesLabel,
     },
+    closed: true,
   })),
   {
     // `ComplexContourPlot(f, (z, a + b i, c + d i))` over the rectangle its iterator's corners span: a real
@@ -1712,7 +1729,8 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     tag: "graphics-box",
     fixed: { parametric: "true" },
     attributes: (ops) => oneVariable(ops, { value: "value", variable: "var", range: "domain" }),
-    options: { ...CURVE_OPTIONS, PlotPoints: "samples", AxesLabel: axesLabel },
+    options: { ...PLANE_CURVE_OPTIONS, ...SAMPLED_NAMES, PlotPoints: "samples", AxesLabel: axesLabel },
+    closed: true,
   },
   {
     head: "PolarPlot",
@@ -1730,8 +1748,8 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     options: { ...CURVE_OPTIONS, ...POLAR_GRID_OPTIONS, Closed: "closed", Joined: joined, PlotMarkers: polarMarkers },
     closed: true,
   },
-  chart("ListPlot", "list", LIST_OPTIONS),
-  chart("ListLinePlot", "listline", LIST_OPTIONS),
+  declaredOnly(chart("ListPlot", "list", LIST_OPTIONS)),
+  declaredOnly(chart("ListLinePlot", "listline", LIST_OPTIONS)),
   {
     head: "VectorPlot",
     tag: "graphics-box",
@@ -1849,6 +1867,7 @@ const PLAIN_PLOT_SETTINGS: readonly VisualSymbol[] = [
     tag: "graphics-box",
     attributes: discreteAttributes,
     options: LIST_OPTIONS,
+    closed: true,
   },
   {
     // The family head: no `type`, so the chart is chosen from the data -- unless a second
