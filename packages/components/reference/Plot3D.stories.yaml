@@ -10,19 +10,19 @@
   caption: Auto-rotating (spin on)
   category: Surfaces
   notes: "`Spin -> True` starts the view turning on load; the ⟳ spin button toggles it, and drag to take over."
-  expr: [Plot3D, [Multiply, [Sin, x], [Cos, y]], [Tuple, x, -3.14, 3.14], [Tuple, y, -3.14, 3.14], [Tuple, Spin, True]]
+  expr: [Plot3D, [Multiply, [Sin, x], [Cos, y]], [Tuple, x, -3.14, 3.14], [Tuple, y, -3.14, 3.14], [Rule, Spin, True]]
 - id: radial-bump-title-key
   caption: A radial bump (title + height key)
   category: Surfaces
-  notes: "`PlotLabel` is a title; `ColorLegend` draws a height key matching the surface's shading. Hover to read a sample."
+  notes: "`PlotLabel` is a title; `PlotLegends` draws a height key matching the surface's shading. Hover to read a sample."
   expr:
     [
       Plot3D,
       [Exp, [Negate, [Divide, [Add, [Power, x, 2], [Power, y, 2]], 4]]],
       [Tuple, x, -4, 4],
       [Tuple, y, -4, 4],
-      [Tuple, PlotLabel, "'Gaussian'"],
-      [Tuple, ColorLegend, True],
+      [Rule, PlotLabel, "'Gaussian'"],
+      [Rule, PlotLegends, True],
     ]
 - id: a-preset-view
   caption: A preset view
@@ -35,7 +35,7 @@
       [Tuple, x, -3.14, 3.14],
       [Tuple, y, -3.14, 3.14],
       [Rule, ViewPoint, [Tuple, -0.262, -0.72, 0.643]],
-      [Tuple, Zoom, 0.8],
+      [Rule, Zoom, 0.8],
     ]
 - id: two-overlaid-surfaces
   caption: Two overlaid surfaces
@@ -52,7 +52,7 @@
   caption: Axes off
   category: Surfaces
   expr:
-    [Plot3D, [Subtract, [Power, x, 2], [Power, y, 2]], [Tuple, x, -2, 2], [Tuple, y, -2, 2], [Tuple, Axes, "'false'"]]
+    [Plot3D, [Subtract, [Power, x, 2], [Power, y, 2]], [Tuple, x, -2, 2], [Tuple, y, -2, 2], [Rule, Axes, "'false'"]]
 - id: sweep-a-frequency
   caption: Sweep a frequency (press ▶)
   category: Manipulate
@@ -106,7 +106,7 @@
   caption: A surface evaluated on the GPU
   category: GPU evaluation
   notes: The grid (here 100×100) is computed in a fragment shader, then drawn through the same SVG surface. Needs a WebGL2 browser; otherwise it renders on the CPU.
-  expr: [Plot3D, [Multiply, [Sin, x], [Cos, y]], [Tuple, x, -3.14, 3.14], [Tuple, y, -3.14, 3.14], [Tuple, Gpu, 100]]
+  expr: [Plot3D, [Multiply, [Sin, x], [Cos, y]], [Tuple, x, -3.14, 3.14], [Tuple, y, -3.14, 3.14], [Rule, Gpu, 100]]
 - id: surface-on-the-magma-gradient
   caption: A surface on the magma gradient
   category: Color
@@ -117,13 +117,13 @@
       [Multiply, [Sin, x], [Cos, y]],
       [Tuple, x, -3, 3],
       [Tuple, y, -3, 3],
-      [Tuple, ColorFunction, "'Magma'"],
-      [Tuple, ColorLegend, True],
+      [Rule, ColorFunction, "'Magma'"],
+      [Rule, PlotLegends, True],
     ]
 - id: a-sphere-keyed-by-height
   caption: A bumpy sphere with a height key
   category: Color
-  notes: "A `SphericalPlot3D` (like `ParametricPlot3D` and `RevolutionPlot3D`) is one color unless `ColorFunction` names a gradient, which colors it by height; `PlotLegends -> Automatic` then draws the key those colors read against. In one color, or colored by a function of the point, there are no heights to key and the option is reported."
+  notes: A `SphericalPlot3D` (like `ParametricPlot3D` and `RevolutionPlot3D`) is one color unless `ColorFunction` names a gradient, which colors it by height; `PlotLegends -> Automatic` then draws the key those colors read against. In one color, or colored by a function of the point, there are no heights to key and the option is reported.
   expr:
     [
       SphericalPlot3D,

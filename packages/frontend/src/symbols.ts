@@ -2271,8 +2271,15 @@ const gpuOption = (value: Json): Record<string, string> => {
     : unread("Gpu", value, "read are True, False, Automatic and a grid side");
 };
 
+/**
+ * Ours, on a figure in space, each read as written under its own attribute: `Zoom`, the scale the view starts at,
+ * `Spin -> True`, the view turning on its own, and `Caption`, the line under the figure.
+ */
+const SPACE_VIEW_NAMES = { Zoom: "zoom", Spin: "spin", Caption: "caption" } satisfies VisualSymbol["options"];
+
 /** What a parametric surface or curve reads as options. */
 const PARAMETRIC_3D_OPTIONS = {
+  ...SPACE_VIEW_NAMES,
   Gpu: gpuOption,
   PlotLabel: "label",
   Lighting: lightingOption,
@@ -2589,6 +2596,7 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
       twoVariables(ops, { value: "value", x: "xvar", y: "yvar", xrange: "x-domain", yrange: "y-domain" }),
     options: {
       ...HEIGHT_FIELD_OPTIONS,
+      ...SPACE_VIEW_NAMES,
       ColorFunction: surfaceColorFunction,
       ColorFunctionScaling: colorScalingOption,
       RegionFunction: surfaceRegionFunction,
@@ -2598,20 +2606,29 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
       MeshFunctions: surfaceMeshFunctions,
       Exclusions: surfaceExclusions,
     },
+    closed: true,
   },
   {
     head: "ParametricPlot3D",
     tag: "graphics-3d-box",
     attributes: parametricAttributes,
     options: PARAMETRIC_3D_OPTIONS,
+    closed: true,
   },
   {
     head: "RevolutionPlot3D",
     tag: "graphics-3d-box",
     attributes: revolutionAttributes,
     options: PARAMETRIC_3D_OPTIONS,
+    closed: true,
   },
-  { head: "SphericalPlot3D", tag: "graphics-3d-box", attributes: sphericalAttributes, options: PARAMETRIC_3D_OPTIONS },
+  {
+    head: "SphericalPlot3D",
+    tag: "graphics-3d-box",
+    attributes: sphericalAttributes,
+    options: PARAMETRIC_3D_OPTIONS,
+    closed: true,
+  },
   {
     head: "ContourPlot3D",
     tag: "graphics-3d-box",
@@ -2640,6 +2657,12 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
       return out;
     },
     options: {
+      ...SPACE_VIEW_NAMES,
+      // Ours: the grid on each side, the height a pole is cut at, and the view as the camera's two angles.
+      Samples: "samples",
+      MaxHeight: "max-height",
+      Azimuth: "azimuth",
+      Elevation: "elevation",
       PlotLabel: GRAPHICS_3D_OPTIONS.PlotLabel,
       Axes: GRAPHICS_3D_OPTIONS.Axes,
       ColorFunction: surfaceColorFunction,
@@ -2649,6 +2672,7 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
       FillingStyle: written("filling-style"),
       RegionFunction: complexRegionFunction,
     },
+    closed: true,
   },
   {
     head: "ListPlot3D",
@@ -2656,11 +2680,15 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
     attributes: dataOnly,
     options: {
       ...HEIGHT_FIELD_OPTIONS,
+      ...SPACE_VIEW_NAMES,
+      // Ours: the surface as its outlines only.
+      Wireframe: "wireframe",
       ColorFunction: surfaceColorFunction,
       ColorFunctionScaling: colorScalingOption,
       Mesh: meshOption(true),
       MeshFunctions: surfaceMeshFunctions,
     },
+    closed: true,
   },
   {
     // Points have no surface to key a height legend to.
@@ -2669,8 +2697,13 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
     attributes: dataOnly,
     options: {
       ...Object.fromEntries(Object.entries(GRAPHICS_3D_OPTIONS).filter(([name]) => name !== "PlotLegends")),
+      ...SPACE_VIEW_NAMES,
       PlotStyle: written("plot-style"),
+      // Ours: a point's size, and how much a far point shrinks and fades (0 is not at all).
+      Size: "size",
+      DepthCue: "depth-cue",
     },
+    closed: true,
   },
   { head: "ListLinePlot3D", tag: "graphics-3d-box", attributes: dataOnly, options: POINTS_3D_OPTIONS, closed: true },
   {
@@ -2713,6 +2746,9 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
     },
     options: {
       ...GRAPHICS_3D_OPTIONS,
+      ...SPACE_VIEW_NAMES,
+      // Ours: where along the curve the clock's marker is pinned, from 0 to 1.
+      Phase: "phase",
       // `Torus -> (2, 1)`: the tube the curve lies on, faintly behind it.
       Torus: (value: Json): Record<string, string> => {
         const parts = tupleOf(value);
@@ -2721,6 +2757,7 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
       Closed: (value: Json): Record<string, string> => ({ closed: isOff(value) ? "false" : "true" }),
       Clock: (value: Json): Record<string, string> => ({ clock: isOff(value) ? "false" : "true" }),
     },
+    closed: true,
   },
 ];
 
