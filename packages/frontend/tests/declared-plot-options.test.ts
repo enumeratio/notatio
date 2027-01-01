@@ -238,6 +238,7 @@ const PROBES: Readonly<Record<string, Probe>> = {
     call: "BarChart3D([[1, 2], [3, 4]])",
     options: {
       ...VIEW,
+      ...SPACE_VIEW,
       Axes: "False",
       BarSpacing: "1",
       ChartLabels: '["a", "b"]',
@@ -286,6 +287,7 @@ const PROBES: Readonly<Record<string, Probe>> = {
     // The grid is not refined and no mesh lines are drawn: `MaxRecursion` and a `Mesh` other than `None` are said.
     options: {
       ...VIEW,
+      ...SPACE_VIEW,
       Axes: "False",
       BoxRatios: "(1, 1, 3)",
       ColorFunction: "Hue(z)",
@@ -305,6 +307,7 @@ const PROBES: Readonly<Record<string, Probe>> = {
     // The grid is not refined and no mesh lines are drawn: `MaxRecursion` and a `Mesh` other than `None` are said.
     options: {
       ...VIEW,
+      ...SPACE_VIEW,
       Axes: "False",
       BoxRatios: "(1, 1, 3)",
       ColorFunction: "Hue(z)",
@@ -340,9 +343,17 @@ const PROBES: Readonly<Record<string, Probe>> = {
 const ROUTED: Readonly<Record<string, readonly string[]>> = {
   ComplexPlot: ["Gpu"],
   ...Object.fromEntries(
-    ["Plot3D", "ListPlot3D", "ListPointPlot3D", "ParametricPlot3D", "RevolutionPlot3D", "SphericalPlot3D"].map(
-      (head) => [head, ["Caption", "Spin"]],
-    ),
+    [
+      "Plot3D",
+      "ListPlot3D",
+      "ListPointPlot3D",
+      "ParametricPlot3D",
+      "RevolutionPlot3D",
+      "SphericalPlot3D",
+      "ContourPlot3D",
+      "RegionPlot3D",
+      "BarChart3D",
+    ].map((head) => [head, ["Caption", "Spin"]]),
   ),
 };
 

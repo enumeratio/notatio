@@ -2318,6 +2318,7 @@ const HEIGHT_FIELD_OPTIONS = {
 /** The options a figure of points or lines reads: the chrome and a style, with no height legend to key. */
 const POINTS_3D_OPTIONS = {
   ...Object.fromEntries(Object.entries(GRAPHICS_3D_OPTIONS).filter(([name]) => name !== "PlotLegends")),
+  ...SPACE_VIEW_NAMES,
   PlotStyle: written("plot-style"),
 };
 
@@ -2513,6 +2514,7 @@ const boxRange = (value: Json): Record<string, string> => {
 
 /** What a figure meshed from a grid over a box reads: the chrome, the grid, its box and its color. */
 const BOX_GRID_3D_OPTIONS = {
+  ...SPACE_VIEW_NAMES,
   ColorFunction: surfaceColorFunction,
   ColorFunctionScaling: colorScalingOption,
   PlotRange: boxRange,
@@ -2719,6 +2721,7 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
     attributes: dataOnly,
     options: {
       ...GRAPHICS_3D_OPTIONS,
+      ...SPACE_VIEW_NAMES,
       BarSpacing: barSpacing,
       ChartLabels: barLabels3,
       PlotLegends: barLegend3,
@@ -2730,7 +2733,7 @@ export const GRAPHICS_3D_SETTINGS: readonly VisualSymbol[] = [
     head: "Histogram3D",
     tag: "graphics-3d-box",
     attributes: histogram3Attributes,
-    options: GRAPHICS_3D_OPTIONS,
+    options: { ...GRAPHICS_3D_OPTIONS, ...SPACE_VIEW_NAMES },
     closed: true,
   },
   {
