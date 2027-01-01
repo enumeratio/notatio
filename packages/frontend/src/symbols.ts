@@ -1025,7 +1025,7 @@ const VECTOR_OPTIONS = {
 };
 
 /** Whether a `PlotLegends` value asks for no legend: `None`, as Wolfram writes it, or `False`. */
-const noLegend = (value: Json): boolean => isOff(value) || (symOf(value) ?? strOf(value)) === "None";
+const noLegend = (value: Json): boolean => isOff(value) || (strOf(value) ?? symOf(value)) === "None";
 
 /** `PlotLegends` as the on-or-off `attribute`: `None` and `False` say `false`, any other value `true`. */
 const legendSwitch =
@@ -1150,14 +1150,14 @@ const CONTOUR_OPTIONS = {
   ContourStyle: contourStyleOption("a color, Opacity, Thickness, Dashing, a Directive of them"),
   ContourLines: (value: Json): Record<string, string> => {
     if (isOff(value)) return { "contour-lines": "false" };
-    const word = symOf(value) ?? strOf(value);
+    const word = strOf(value) ?? symOf(value);
     return word === "True" || word === "Automatic" || word?.toLowerCase() === "true"
       ? {}
       : unread("ContourLines", value, "read are True and False");
   },
   // The bands are filled unless this says not, so `False` and `None` say `false`.
   ContourShading: (value: Json): Record<string, string> => {
-    const word = (symOf(value) ?? strOf(value))?.toLowerCase();
+    const word = (strOf(value) ?? symOf(value))?.toLowerCase();
     if (word === "false" || word === "none") return { "contour-shading": "false" };
     return word === "true" || word === "automatic"
       ? {}
@@ -1367,7 +1367,7 @@ const entriesOf = (value: Json): readonly Json[] | undefined =>
  * own: a list of positions, `Automatic`, or `None`. `None` or `False` for the whole draws none.
  */
 const gridLines = (value: Json): Record<string, string> => {
-  const word = symOf(value) ?? strOf(value);
+  const word = strOf(value) ?? symOf(value);
   if (word === "True" || word === "Automatic" || word === "true") return { grid: "true" };
   if (word === "None" || word === "False" || word === "false") return { grid: "false" };
   const pair = entriesOf(value);
@@ -1538,7 +1538,7 @@ const curveNames =
     const where = placed ? placement(at) : undefined;
     if (placed && (where === undefined || attribute !== "legend"))
       return unread(option, value, "a placement is Right, Below or a scaled point (x, y), on PlotLegends");
-    const word = inner === undefined ? undefined : (symOf(inner) ?? strOf(inner));
+    const word = inner === undefined ? undefined : (strOf(inner) ?? symOf(inner));
     const names = inner === undefined || word !== undefined ? undefined : entriesOf(inner);
     const placedAt = where === undefined ? {} : { [`${attribute}-at`]: where };
     if (word === "None" || word === "False" || word?.toLowerCase() === "false") return { [attribute]: "false" };
@@ -1550,7 +1550,7 @@ const curveNames =
 
 /** `ListPolarPlot`'s `PlotMarkers`: `Automatic` marks each point, `None` leaves them unmarked; a marker shape is not drawn. */
 const polarMarkers = (value: Json): Record<string, string> => {
-  const word = symOf(value) ?? strOf(value);
+  const word = strOf(value) ?? symOf(value);
   if (word === "Automatic") return { markers: "true" };
   return word === "None" ? { markers: "false" } : unread("PlotMarkers", value, "not Automatic or None");
 };
@@ -1567,7 +1567,7 @@ const polarAxes = (value: Json): Record<string, string> => {
  * Wolfram says (`PolarAxes::polargrid`), and is reported.
  */
 const polarGridLines = (value: Json): Record<string, string> => {
-  const word = symOf(value) ?? strOf(value);
+  const word = strOf(value) ?? symOf(value);
   if (word === "Automatic" || word === "True") return { "polar-grid-angles": "auto", "polar-grid-radii": "auto" };
   if (word === "None" || word === "False") return {};
   const pair = entriesOf(value);
@@ -1935,7 +1935,7 @@ const NAMED_VIEW_POINTS: Readonly<Record<string, readonly [number, number, numbe
  * ignored: the camera is orthographic.
  */
 const viewPointOption = (value: Json): Record<string, string> => {
-  const named = NAMED_VIEW_POINTS[symOf(value) ?? strOf(value) ?? ""];
+  const named = NAMED_VIEW_POINTS[strOf(value) ?? symOf(value) ?? ""];
   const point = named ?? numbersOf(value);
   const length = point?.length === 3 ? Math.hypot(...point) : 0;
   if (point?.length !== 3 || !(length > 0))
@@ -1989,7 +1989,7 @@ const surfaceRange = (value: Json): Record<string, string> => {
 
 /** `Lighting -> Automatic | "Neutral" | None`: the named scheme the faces are lit by; `None` is flat color. */
 const lightingOption = (value: Json): Record<string, string> => {
-  const name = symOf(value) ?? strOf(value);
+  const name = strOf(value) ?? symOf(value);
   if (name === "Automatic") return {};
   if (name === "Neutral" || name === "None") return { lighting: name };
   return unread("Lighting", value, 'read are Automatic, "Neutral" and None; a list of light sources is not');
@@ -2088,7 +2088,7 @@ const numbersOf = (value: Json): number[] | undefined => {
 const meshOption =
   (full: boolean) =>
   (value: Json): Record<string, string> => {
-    const name = symOf(value) ?? strOf(value);
+    const name = strOf(value) ?? symOf(value);
     if (name === "Automatic" || name === "None" || name === "All" || (full && name === "Full")) return { mesh: name };
     const counts = numbersOf(value) ?? [realOf(value)];
     const read =
@@ -2104,7 +2104,7 @@ const meshOption =
 
 /** `BoxRatios -> Automatic` (a head's own framing: true scale on the parametric heads) or `(a, b, c)`, the box's three sides. */
 const boxRatiosOption = (value: Json): Record<string, string> => {
-  if ((symOf(value) ?? strOf(value)) === "Automatic") return {};
+  if ((strOf(value) ?? symOf(value)) === "Automatic") return {};
   const ratios = numbersOf(value);
   return ratios?.length === 3 && ratios.every((r) => r > 0)
     ? { "box-ratios": ratios.join(",") }
@@ -2262,7 +2262,7 @@ const colorScalingOption = (value: Json): Record<string, string> => (isOff(value
  */
 const gpuOption = (value: Json): Record<string, string> => {
   if (isOff(value)) return { gpu: "false" };
-  const word = symOf(value) ?? strOf(value);
+  const word = strOf(value) ?? symOf(value);
   if (word === "Automatic") return {};
   if (word === "True" || word?.toLowerCase() === "true") return { gpu: "true" };
   const side = realOf(value);
@@ -2528,7 +2528,7 @@ const BOX_GRID_3D_OPTIONS = {
   MaxRecursion: (value: Json): Record<string, string> =>
     unread("MaxRecursion", value, "the grid is not refined where the surface bends; PlotPoints sets it"),
   Mesh: (value: Json): Record<string, string> =>
-    (symOf(value) ?? strOf(value)) === "None"
+    (strOf(value) ?? symOf(value)) === "None"
       ? {}
       : unread("Mesh", value, "a surface meshed from a grid draws no mesh lines; read is None"),
 };
