@@ -2764,7 +2764,7 @@ export function plotSettingsOf(expr: Json): Record<string, string> | undefined {
   if (symbol.head === "TreeGraph" && !isDictionary(opsOf(expr)[0])) return treeSettingsOf(symbol, expr);
   if (symbol.head === "Dendrogram" && !isDictionary(opsOf(expr)[0])) return clusterSettingsOf(symbol, expr);
   const { ops, options } = optionsOf(expr);
-  const lowered = { ...symbol.fixed, ...symbol.attributes(ops), ...settingsOf(lowerSettings(symbol, options)) };
+  const lowered = { ...symbol.fixed, ...symbol.attributes(ops), ...settingsOf(lowerSettings(symbol, options, ops)) };
   const settings = FIELD_HEADS.includes(symbol.head) ? withFrameIssues(lowered, options) : lowered;
   const undrawn = Object.hasOwn(FIELD_DRAWS, symbol.head) ? fieldInputIssue(symbol.head, ops[0]) : undefined;
   if (undrawn !== undefined) return withDeclinedInput(symbol.head, settings, undrawn);
@@ -3147,8 +3147,9 @@ export function figureIssuesOf(text: string, kind: FigureKind): string[] {
       ];
 }
 
-/** Why a parametric head draws no legend: its box has no key, whether the surface or curve is one color or colored by `ColorFunction`. */
-const NO_PARAMETRIC_LEGEND = "a parametric surface or curve is drawn with no key for its coloring";
+/** Why a parametric head draws no legend: its key is of heights, drawn where a gradient colors the surface by height. */
+const NO_PARAMETRIC_LEGEND =
+  "a parametric surface has a key of its heights only where ColorFunction names a gradient and no PlotStyle is set; a curve has none";
 
 /** The heads that draw no legend and read other options by name, with why: `PlotLegends` is no option of theirs. */
 const NO_LEGEND: Readonly<Record<string, string>> = {
@@ -3160,11 +3161,23 @@ const NO_LEGEND: Readonly<Record<string, string>> = {
   SphericalPlot3D: NO_PARAMETRIC_LEGEND,
 };
 
+/** Whether a parametric head's settings are a surface (two parameters) a gradient colors by height. */
+const coloredByHeight = (settings: Readonly<Record<string, string>>): boolean =>
+  (settings["vvar"] !== undefined || settings["v-domain"] !== undefined) &&
+  settings["gradient"] !== undefined &&
+  settings["color-function"] === undefined &&
+  settings["plot-style"] === undefined;
+
 /**
  * A head's options lowered, the two `ViewPoint` replaced said where a figure in space is given them, and a
  * `PlotLegends` that asks for a legend said where the head draws none (`NO_LEGEND`); one that asks for none is read.
+ * A parametric surface colored by height (`ops` say it is a surface) draws the height key for `True` and `Automatic`.
  */
-function lowerSettings(symbol: VisualSymbol, options: Readonly<Record<string, Json>>): ReturnType<typeof lowerOptions> {
+function lowerSettings(
+  symbol: VisualSymbol,
+  options: Readonly<Record<string, Json>>,
+  ops: readonly Json[] = [],
+): ReturnType<typeof lowerOptions> {
   const retired =
     GRAPHICS_3D_HEADS.includes(symbol.head) && symbol.head !== "ComplexPlot3D"
       ? RETIRED_VIEW_OPTIONS.filter((name) => name in options)
@@ -3178,8 +3191,14 @@ function lowerSettings(symbol: VisualSymbol, options: Readonly<Record<string, Js
   const said = retired.map(
     (name) => `${name} -> ${epsil(options[name]!)}: no option of that name; the view is ViewPoint`,
   );
-  if (noLegendWhy !== undefined && !noLegend(options["PlotLegends"]!))
-    said.push(unread("PlotLegends", options["PlotLegends"]!, noLegendWhy)[OPTION_ISSUES]!);
+  if (noLegendWhy !== undefined && !noLegend(options["PlotLegends"]!)) {
+    const keyed =
+      noLegendWhy === NO_PARAMETRIC_LEGEND &&
+      isWord(options["PlotLegends"]!, "True", "Automatic") &&
+      coloredByHeight({ ...symbol.attributes(ops), ...lowered.attributes });
+    if (keyed) lowered.attributes["color-legend"] = "true";
+    else said.push(unread("PlotLegends", options["PlotLegends"]!, noLegendWhy)[OPTION_ISSUES]!);
+  }
   return { ...lowered, issues: [...lowered.issues, ...said] };
 }
 
@@ -3192,7 +3211,7 @@ export function graphics3dSettingsOf(expr: Json): Record<string, string> | undef
   const symbol = head === undefined || !GRAPHICS_3D_HEADS.includes(head) ? undefined : SETTINGS_BY_HEAD.get(head);
   if (symbol === undefined) return undefined;
   const { ops, options } = optionsOf(expr);
-  return { ...symbol.fixed, ...symbol.attributes(ops), ...settingsOf(lowerSettings(symbol, options)) };
+  return { ...symbol.fixed, ...symbol.attributes(ops), ...settingsOf(lowerSettings(symbol, options, ops)) };
 }
 
 /** What `<graphics-3d-box value>` makes of its text: the expression as plain MathJSON and its settings, if it is a figure in space. */

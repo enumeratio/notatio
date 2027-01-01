@@ -5,7 +5,7 @@
 // three draw alike. The painter reads `FaceColors`; the vertex data is for a drawer that shades.
 
 import { type Box, graphics3d, graphicsComplex3d, line3d, type OptionValue, polygon3d, tag } from "@notatio/boxes";
-import { chrome, emptyBox, type Graphics3dOptions } from "./graphics-3d-box.ts";
+import { chrome, emptyBox, type Graphics3dOptions, KEY_STEPS } from "./graphics-3d-box.ts";
 import { MESH_LINE_OPACITY } from "./graphics-3d-frame.ts";
 import { meshOfGrid, type Vertex3 } from "./mesh.ts";
 import { meshLines } from "./mesh-lines.ts";
@@ -21,6 +21,7 @@ import {
   levelsOf,
   shadeOf,
 } from "./mesh-levels.ts";
+import { label } from "./plot-box.ts";
 import { plotPalette, rampColor } from "./plot-color.ts";
 import { fenceWindow } from "./plot-range.ts";
 import {
@@ -89,7 +90,8 @@ function sameEdge(a: readonly Vertex3[], b: readonly Vertex3[], tolerance: numbe
 /**
  * The surface of `grids` as a box. The first and last column or row that land on the same points are
  * one seam, welded; a node with no value is a hole. A surface with no face to draw is an empty frame.
- * The color is the caller's choice: the head's plan sets the one-color default.
+ * The color is the caller's choice: the head's plan sets the one-color default. `colorLegend` draws the
+ * height key where neither a color nor a `colorFunction` is given, so the gradient is by height.
  */
 export function parametricSurfaceBox(grids: SurfaceGrids, o: SurfaceOptions = {}): Box {
   const { us, vs } = grids;
@@ -372,6 +374,11 @@ export function parametricSurfaceBox(grids: SurfaceGrids, o: SurfaceOptions = {}
         ];
   const options = chrome(o, range, "Fixed", defaults, description);
   options["BoxRatios"] = boxRatiosOf(o.boxRatios ?? "Automatic", range);
+  // The key is of heights, so only a surface the gradient colors by height has one.
+  if (o.colorLegend && o.color === undefined && o.colorFunction === undefined) {
+    const steps = Array.from({ length: KEY_STEPS }, (_, k) => rampColor(palette, 1 - k / KEY_STEPS));
+    options["PlotLegends"] = [steps, [label(range[2][1]), label(range[2][0])]];
+  }
   return graphics3d(
     [
       graphicsComplex3d(coordinates, [surface, ...cap, ...lines], {

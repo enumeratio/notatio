@@ -21,6 +21,7 @@ options:
   - MeshShading
   - MeshStyle
   - PlotLabel
+  - PlotLegends
   - PlotPoints
   - PlotRange
   - PlotStyle
@@ -34,3 +35,5 @@ signatures:
 ---
 
 `RevolutionPlot3D(f, (t, a, b))` turns the curve `z = f(t)` about the z axis, and `RevolutionPlot3D((r, h), (t, a, b))` the curve with radius `r(t)` at height `h(t)`; a third argument `(θ, c, d)` limits the angle. It takes the options of `ParametricPlot3D`, and `ColorFunction -> "r"` colors by the distance from the axis. `Gpu -> n` evaluates the grid on the graphics card and, where `PlotPoints` is absent, is the grid side (`Gpu -> True` is 120); with both, `PlotPoints` is the grid and `Gpu` only chooses where it is evaluated.
+
+`PlotLegends -> True` (or `Automatic`) draws a key of the heights where `ColorFunction` names a gradient, as on `ParametricPlot3D`.
