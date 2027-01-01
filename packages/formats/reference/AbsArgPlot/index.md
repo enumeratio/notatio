@@ -12,6 +12,8 @@ options:
   - Axes
   - AxesLabel
   - AxesOrigin
+  - Discrete
+  - Epilog
   - Frame
   - GridLines
   - PlotLabel
@@ -20,6 +22,7 @@ options:
   - PlotRange
   - PlotRangePadding
   - PlotStyle
+  - Prolog
   - Ticks
 seeAlso:
   - ReImPlot

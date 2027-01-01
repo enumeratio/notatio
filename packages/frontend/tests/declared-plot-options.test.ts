@@ -38,6 +38,12 @@ const FRAME = {
   Ticks: "None",
 };
 
+/** Ours, on every curve head of the plane: the indexed scheme its series are colored from. */
+const SERIES = { Discrete: '"set1"' };
+
+/** Ours, on the heads that sample a curve: its samples as dots. */
+const SAMPLED = { Mode: '"points"' };
+
 /** What the polar heads read of the frame, besides the polar grid. */
 const POLAR_FRAME = {
   AspectRatio: "0.5",
@@ -72,7 +78,7 @@ const BESIDE: Readonly<Record<string, string>> = {
 /** What every figure in space reads of its view and chrome. */
 const VIEW = { AxesLabel: '("x", "y", "z")', Boxed: "False", Lighting: "None", ViewPoint: "Top" };
 
-const LIST_OPTIONS = { ...FRAME, ...NAMED, ScalingFunctions: '"Log"' };
+const LIST_OPTIONS = { ...FRAME, ...NAMED, ...SERIES, ScalingFunctions: '"Log"' };
 
 /** What the three parametric surface heads read: the grid (`Gpu -> n` is a denser one), the lines, the color and the box. */
 const SURFACE = {
@@ -125,6 +131,8 @@ const PROBES: Readonly<Record<string, Probe>> = {
     options: {
       ...FRAME,
       ...NAMED,
+      ...SERIES,
+      ...SAMPLED,
       ColorFunction: '"Magma"',
       Exclusions: "[1]",
       MaxRecursion: "0",
@@ -134,7 +142,7 @@ const PROBES: Readonly<Record<string, Probe>> = {
   },
   ParametricPlot: {
     call: "ParametricPlot((Cos(t), Sin(t)), (t, 0, 5))",
-    options: { ...FRAME, PlotPoints: "10" },
+    options: { ...FRAME, ...SERIES, ...SAMPLED, PlotPoints: "10" },
   },
   PolarPlot: {
     call: "PolarPlot(1 + Sin(t), (t, 0, 6))",

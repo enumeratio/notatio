@@ -1,5 +1,5 @@
 id	in	out	tex.in	tex.out
-lissajous	ParametricPlot[List[Sin[Times[3, t]], Sin[Times[4, t]]], List[t, 0, 6.283], List[PlotPoints, 400]]	ParametricPlot[{Sin[3*t], Sin[4*t]}, {t, 0, 6.283}, {PlotPoints, 400}]	\text{ParametricPlot}[\{\sin (3 t),\sin (4 t)\},\{t,0,6.283\},\{\text{PlotPoints},400\}]	\text{ParametricPlot}[\{\sin (3 t),\sin (4 t)\},\{t,0,6.283\},\{\text{PlotPoints},400\}]
+lissajous	ParametricPlot[List[Sin[Times[3, t]], Sin[Times[4, t]]], List[t, 0, 6.283], Rule[PlotPoints, 400]]	ParametricPlot[{Sin[3*t], Sin[4*t]}, {t, 0, 6.283}, {PlotPoints, 400}]	\text{ParametricPlot}[\{\sin (3 t),\sin (4 t)\},\{t,0,6.283\},\{\text{PlotPoints},400\}]	\text{ParametricPlot}[\{\sin (3 t),\sin (4 t)\},\{t,0,6.283\},\{\text{PlotPoints},400\}]
 figure-eight	ParametricPlot[List[Cos[t], Times[Sin[t], Cos[t]]], List[t, 0, 6.283]]			
 lissajous-three-two	ParametricPlot[List[Sin[Times[3, t]], Sin[Times[2, t]]], List[t, 0, 6.283], Rule[PlotPoints, 300]]			
 lissajous-five-four	ParametricPlot[List[Sin[Times[5, t]], Sin[Times[4, t]]], List[t, 0, 6.283], Rule[PlotPoints, 400]]			

@@ -169,7 +169,9 @@ interface Override {
  * their Wolfram options (`PlotRange`, `PlotLabel`, `Filling`, `ColorFunction`, `Epilog`, …). The page's kernel
  * samples the expression, the samples lower to a curve (`LineBox`), dots (`PointBox`) or a filled
  * region (`PolygonBox`) in data coordinates, and hovering reads out the nearest sample of each
- * series. Inside a `Manipulate`, its wildcards (`_a`) follow the controls.
+ * series. Inside a `Manipulate`, its wildcards (`_a`) follow the controls. A curve head reads only the
+ * options its record declares, `Discrete` (the scheme its series are colored from) and `Mode -> "points"`
+ * (samples as dots) being ours; another name is reported.
  *
  * So is a chart of data: `<graphics-box value="BarChart([3, 1, 4], ChartLabels -> ["a", "b", "c"])">`, and
  * `Histogram`, `PieChart`, `BoxWhiskerChart`, `ArrayPlot` of a matrix and `DiscretePlot` likewise. A bar

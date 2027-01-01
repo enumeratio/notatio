@@ -10,9 +10,11 @@ options:
   - Axes
   - AxesLabel
   - AxesOrigin
+  - Discrete
   - Epilog
   - Frame
   - GridLines
+  - Mode
   - PlotLabel
   - PlotPoints
   - PlotRange
@@ -26,3 +28,5 @@ signatures:
     library: enumeratio-formats
     type: (any*) -> any
 ---
+
+`Mode -> "points"` and `Discrete -> "set1"` are ours: the first draws the samples as dots with no line through them, the second names the indexed scheme the curves take their colors from. An option the record does not list is said, not read.

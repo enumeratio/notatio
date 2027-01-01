@@ -10,6 +10,7 @@ options:
   - Axes
   - AxesLabel
   - AxesOrigin
+  - Discrete
   - Epilog
   - Filling
   - FillingStyle

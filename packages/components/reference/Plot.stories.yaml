@@ -15,12 +15,12 @@
   caption: A wider domain, more samples
   category: Curves
   notes: The playground page's demo highlighted a `$…$` LaTeX island parsing to this same expression -- moot for a story, whose `expr` is already parsed MathJSON; `PlotPoints` raises the resolution over the wider domain.
-  expr: [Plot, [Multiply, x, [Sin, x]], [Tuple, x, -12.566, 12.566], [Tuple, PlotPoints, 240]]
+  expr: [Plot, [Multiply, x, [Sin, x]], [Tuple, x, -12.566, 12.566], [Rule, PlotPoints, 240]]
 - id: log-y-scale
   caption: Log y-scale (exponential ⇒ straight line)
   category: Curves
   notes: A `ScalingFunctions -> "Log"` y-axis renders eˣ as a straight line; the range labels still read the raw values. Non-positive samples fall outside the log domain and gap out.
-  expr: [Plot, [Exp, x], [Tuple, x, 0, 5], [Tuple, ScalingFunctions, "'Log'"]]
+  expr: [Plot, [Exp, x], [Tuple, x, 0, 5], [Rule, ScalingFunctions, "'Log'"]]
 - id: several-series
   caption: Several series
   category: Curves
@@ -35,12 +35,12 @@
       ParametricPlot,
       [Tuple, [Sin, [Multiply, 3, t]], [Sin, [Multiply, 4, t]]],
       [Tuple, t, 0, 6.283],
-      [Tuple, PlotPoints, 400],
+      [Rule, PlotPoints, 400],
     ]
 - id: points-mode
   caption: Points mode
   category: Curves
-  expr: [Plot, [Sin, x], [Tuple, x, 0, 6.283], [Tuple, Mode, "'points'"], [Tuple, PlotPoints, 40]]
+  expr: [Plot, [Sin, x], [Tuple, x, 0, 6.283], [Rule, Mode, "'points'"], [Rule, PlotPoints, 40]]
 - id: grid-fill-legend-labels
   caption: Grid, fill, legend, labels
   category: Chrome & color
@@ -50,12 +50,12 @@
       Plot,
       [List, [Sin, x], [Cos, x]],
       [Tuple, x, -6.283, 6.283],
-      [Tuple, GridLines, True],
-      [Tuple, Filling, True],
-      [Tuple, PlotLegends, True],
-      [Tuple, AxesLabel, "'x'"],
-      [Tuple, PlotRange, [Tuple, -1.2, 1.2]],
-      [Tuple, PlotLabel, "'sin & cos'"],
+      [Rule, GridLines, True],
+      [Rule, Filling, True],
+      [Rule, PlotLegends, True],
+      [Rule, AxesLabel, "'x'"],
+      [Rule, PlotRange, [Tuple, -1.2, 1.2]],
+      [Rule, PlotLabel, "'sin & cos'"],
     ]
 - id: color-by-value
   caption: Colour by value (ColorFunction)
@@ -65,7 +65,7 @@
 - id: axes-off
   caption: Axes off (bare curve)
   category: Chrome & color
-  expr: [Plot, [Sin, x], [Tuple, x, -6.283, 6.283], [Tuple, Axes, "'false'"]]
+  expr: [Plot, [Sin, x], [Tuple, x, -6.283, 6.283], [Rule, Axes, "'false'"]]
 - id: two-parameters
   caption: Two parameters
   category: Manipulate
@@ -88,7 +88,7 @@
         Plot,
         [Multiply, A, [Sin, [Add, [Multiply, w, x], p]]],
         [Tuple, x, -6.283, 6.283],
-        [Tuple, PlotRange, [Tuple, -2, 2]],
+        [Rule, PlotRange, [Tuple, -2, 2]],
       ],
       [Tuple, [Tuple, A, 1], 0, 2],
       [Tuple, [Tuple, w, 2], 0.5, 6],
@@ -110,8 +110,8 @@
         Plot,
         [Exp, [Negate, [Divide, [Power, [Subtract, x, c], 2], s]]],
         [Tuple, x, -6.283, 6.283],
-        [Tuple, PlotRange, [Tuple, 0, 1.1]],
-        [Tuple, Filling, True],
+        [Rule, PlotRange, [Tuple, 0, 1.1]],
+        [Rule, Filling, True],
       ],
       [Tuple, [Tuple, c, 0], -5, 5],
       [Tuple, [Tuple, s, 1], 0.2, 4],
@@ -123,7 +123,7 @@
   expr:
     [
       Manipulate,
-      [Plot, [Sin, [Multiply, n, x]], [Tuple, x, -6.283, 6.283], [Tuple, GridLines, True]],
+      [Plot, [Sin, [Multiply, n, x]], [Tuple, x, -6.283, 6.283], [Rule, GridLines, True]],
       [Tuple, [Tuple, n, 1], 1, 8, 1],
     ]
 - id: discrete-choice
@@ -133,7 +133,7 @@
   expr:
     [
       Manipulate,
-      [Plot, [Sin, [Multiply, k, x]], [Tuple, x, -6.283, 6.283], [Tuple, GridLines, True]],
+      [Plot, [Sin, [Multiply, k, x]], [Tuple, x, -6.283, 6.283], [Rule, GridLines, True]],
       [Tuple, k, [List, 1, 2, 3, 5]],
     ]
 - id: colored-by-height-on-a-gradient
@@ -146,4 +146,4 @@
   caption: Series in another discrete scheme
   category: Chrome & color
   expr:
-    [Plot, [List, [Sin, x], [Cos, x]], [Tuple, x, -6.283, 6.283], [Tuple, Discrete, "'set1'"], [Tuple, Legend, True]]
+    [Plot, [List, [Sin, x], [Cos, x]], [Tuple, x, -6.283, 6.283], [Rule, Discrete, "'set1'"], [Rule, PlotLegends, True]]
