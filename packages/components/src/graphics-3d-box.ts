@@ -21,7 +21,6 @@ import {
   MAX_SURFACE_SAMPLES,
   onGpuLost,
   Orbit,
-  PARAMETRIC_3D_HEADS,
   pointBoxOfSettings,
   ORBIT_HINT,
   pageClock,
@@ -76,7 +75,7 @@ const on = (v: string | undefined): boolean => v !== undefined && v !== "" && v 
  * buffer and lighting, on the page's shared context, copied to a canvas between two SVG layers of chrome) where the page has one;
  * every other box, Node and print are drawn by `graphics3dSvg`. `data-backend` says which, `data-frames` counts the canvas's frames.
  * Drag rotates (`ViewPoint` is where it starts), ⌘/Ctrl + wheel or a pinch zooms (`Zoom`), double-click returns to
- * the first view. Its wildcards (`_k`) are a surrounding Manipulate's controls, and moving one
+ * the first view, and the ⟳ button under the figure starts and stops its turning (`Spin -> True` starts it turning). Its wildcards (`_k`) are a surrounding Manipulate's controls, and moving one
  * samples the compiled code again. A head reads only the options its record declares, `Zoom`, `Spin` and `Caption`
  * being ours on each; another name is reported.
  *
@@ -146,7 +145,6 @@ export class Graphics3DBoxElement extends LitElement {
   #generation = 0;
   #figure: Box | undefined;
   #settings: Settings = {};
-  #head = "";
   #usedGpu = false;
   /** Rebuilds the figure from a grid thinned to `MAX_SURFACE_SAMPLES`, when the GPU sampled it finer: what the painter draws. */
   #coarse: (() => Box | undefined) | undefined;
@@ -267,7 +265,6 @@ export class Graphics3DBoxElement extends LitElement {
     this.removeAttribute("data-option-issues");
     this.#settings = figure.settings;
     const head = Array.isArray(figure.json) ? String(figure.json[0]) : "";
-    this.#head = head;
     // A host that has evaluated the curve already hands over its points, so they are not evaluated twice.
     if (this.points !== undefined && this.points.length >= 2) {
       this.#curve = this.points;
@@ -648,24 +645,20 @@ export class Graphics3DBoxElement extends LitElement {
     if (!this.#orbit.dragging) this._hover = this.#toViewBox(e);
   };
 
+  /** The spin's button and the GPU's badge. Every figure drawn here is a view that turns, so each has the button. */
   #toolbar(): unknown {
-    const spins = this.#head === "Plot3D" || PARAMETRIC_3D_HEADS.includes(this.#head);
-    if (!spins && !(this.#head === "ComplexPlot3D" && this.#usedGpu)) return nothing;
+    if (this.#figure === undefined) return nothing;
     return html`<div class="notatio-toolbar">
-      ${
-        spins
-          ? html`<button
-              type="button"
-              class="notatio-spin ${this.#spinWanted ? "is-on" : ""}"
-              aria-pressed=${this.#spinWanted ? "true" : "false"}
-              title="auto-rotate"
-              aria-label="auto-rotate"
-              @click=${() => this.#spin(!this.#spinWanted)}
-            >
-              ⟳
-            </button>`
-          : nothing
-      }
+      <button
+        type="button"
+        class="notatio-spin ${this.#spinWanted ? "is-on" : ""}"
+        aria-pressed=${this.#spinWanted ? "true" : "false"}
+        title="auto-rotate"
+        aria-label="auto-rotate"
+        @click=${() => this.#spin(!this.#spinWanted)}
+      >
+        ⟳
+      </button>
       ${this.#usedGpu ? html`<span class="graphics-3d-box-badge" title="grid evaluated on the GPU">GPU</span>` : nothing}
     </div>`;
   }
@@ -700,9 +693,10 @@ export class Graphics3DBoxElement extends LitElement {
             : unsafeHTML(this._svg)
       }</span
     >`;
+    // A caption stands in for the toolbar, but not for the one control that stops a figure set turning.
     if (this._caption)
       return html`<figure class="graphics-3d-box-figure">
-        ${view}
+        ${view}${on(this.#settings["spin"]) ? this.#toolbar() : nothing}
         <figcaption>${this._caption}</figcaption>
       </figure>`;
     return html`${view}${this.#toolbar()}`;
