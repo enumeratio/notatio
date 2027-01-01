@@ -214,6 +214,9 @@ test("Lighting -> None draws every face in its own color, and the neutral light 
   expect(graphics3dSvg(boxOf(`${body})`))).toContain("color-mix");
   expect(graphics3dSvg(boxOf(`${body}, Lighting -> None)`))).not.toContain("color-mix");
   expect(graphics3dSvg(boxOf(`${body}, Lighting -> "Neutral")`))).toBe(graphics3dSvg(boxOf(`${body})`)));
+  expect(optionsOfBox(boxOf(`${body}, Lighting -> "Neutral")`) as never).Lighting).toBe("Neutral");
+  const neutral = parseExpression(`${body}, Lighting -> "Neutral")`, { ce });
+  expect(optionIssuesOf(plainJson(neutral.json as never) as never)).toEqual([]);
   expect(optionsOfBox(boxOf(`${body}, Lighting -> None)`) as never).Lighting).toBe("None");
   const { json } = parseExpression(`${body}, Lighting -> "Soft")`, { ce });
   expect(optionIssuesOf(plainJson(json as never) as never).join()).toContain("Lighting");
