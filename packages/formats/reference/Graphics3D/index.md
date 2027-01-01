@@ -11,15 +11,19 @@ options:
   - Axes
   - AxesLabel
   - Boxed
+  - Caption
   - Clock
   - Closed
   - ColorFunction
   - Lighting
+  - Phase
   - PlotLabel
   - PlotLegends
   - ScalingFunctions
+  - Spin
   - Torus
   - ViewPoint
+  - Zoom
 signatures:
   - call: Graphics3D(primitives, options)
     description: Primitives drawn in space, each styled by the directives before it.
@@ -54,3 +58,5 @@ marker along the curve with the page's clock.
 `ViewPoint` is the direction the viewer looks from (a triple, or `Top`, `Front` and the like; the camera is orthographic, so the distance does not count), and `AxesLabel` names the axes. `Zoom` is ours; `Closed` is ours too, as a
 knot is a loop and Wolfram repeats the first point. Wolfram draws no axes around a `Graphics3D`
 unless asked; ours labels the box's ranges, and `Axes -> False` leaves them out with the box.
+
+`Spin -> True` turns the view on its own, `Caption` is a line under the figure, and `Phase` pins the clock's marker at a place along the curve, from 0 to 1; all three are ours. An option the record does not list is said, not read.

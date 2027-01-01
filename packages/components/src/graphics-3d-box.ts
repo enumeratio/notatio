@@ -75,13 +75,14 @@ const on = (v: string | undefined): boolean => v !== undefined && v !== "" && v 
  * 2-D plot does), the page's kernel samples it, and the samples lower to boxes. A box with faces is drawn by the WebGL backend (a depth
  * buffer and lighting, on the page's shared context, copied to a canvas between two SVG layers of chrome) where the page has one;
  * every other box, Node and print are drawn by `graphics3dSvg`. `data-backend` says which, `data-frames` counts the canvas's frames.
- * Drag rotates (`Azimuth`, `Elevation`), ⌘/Ctrl + wheel or a pinch zooms (`Zoom`), double-click returns to
+ * Drag rotates (`ViewPoint` is where it starts), ⌘/Ctrl + wheel or a pinch zooms (`Zoom`), double-click returns to
  * the first view. Its wildcards (`_k`) are a surrounding Manipulate's controls, and moving one
- * samples the compiled code again.
+ * samples the compiled code again. A head reads only the options its record declares, `Zoom`, `Spin` and `Caption`
+ * being ours on each; another name is reported.
  *
  * - `Plot3D(f, (x, a, b), (y, c, d))`: a surface, `f` a list for several on one scale. Hover reads
  *   out a sample. `Gpu -> True` (or a grid size) evaluates the grid in a WebGL2 shader, falling back
- *   to the CPU; `Spin -> True` turns the view on its own; `N` is the grid per side (2 to 60).
+ *   to the CPU; `Spin -> True` turns the view on its own; `PlotPoints` is the grid per side.
  *   `PlotLegends -> True` draws a height key; `PlotLabel` titles it.
  * - `ContourPlot3D(f == g, (x, a, b), (y, c, d), (z, e, g))` is the surface where the equation holds (a function, where
  *   it is 0), meshed on the CPU from a `PlotPoints` grid; `Contours` lists other levels.
@@ -91,11 +92,12 @@ const on = (v: string | undefined): boolean => v !== undefined && v !== "" && v 
  *   the `ColorFunction` gradient (default `phase`, the hue wheel). The grid is sampled in a WebGL2 shader through
  *   the portrait's complex lowering, falling back to the CPU (the base package's evaluator, or the engine's own
  *   numeric evaluation for a head it lacks); `Gpu -> False` forces the CPU, a number sets the GPU grid. `Samples`
- *   sets the CPU's, and `MaxHeight` cuts |f| where a pole would flatten the rest.
+ *   sets the CPU's, and `MaxHeight` cuts |f| where a pole would flatten the rest; its view is `Azimuth` and
+ *   `Elevation`, in degrees.
  *   `RegionFunction -> pred` keeps it to where a predicate of the point and the value holds, as the portrait's does.
  * - `ListPlot3D(grid)` is a mesh of a height grid, or of scattered `[x, y, z]` points the Delaunay triangles of
- *   their `(x, y)`; `Type -> "points"` a scatter, `Wireframe -> True` outlines only.
- * - `BarChart3D(matrix)` is bars, one row of a flat list; `Gap`, `ZRange`, `RowLabels`, `ColLabels`.
+ *   their `(x, y)`; `Wireframe -> True` outlines only. `ListPointPlot3D(points)` is a scatter (`Size`, `DepthCue`).
+ * - `BarChart3D(matrix)` is bars, one row of a flat list; `BarSpacing`, `PlotRange`, `ChartLabels`.
  * - `Graphics3D(Line(points), Closed -> True)` is a curve in space, `points` an expression the page
  *   evaluates (`KnotCurve(TorusKnot(2, 3))`). The nearer strand passes in front of the farther,
  *   color runs along the parameter, `Torus -> (2, 1)` draws the tube it lies on, `Clock -> True`

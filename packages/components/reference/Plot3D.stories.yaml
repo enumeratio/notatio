@@ -14,7 +14,7 @@
 - id: radial-bump-title-key
   caption: A radial bump (title + height key)
   category: Surfaces
-  notes: "`PlotLabel` is a title; `ColorLegend` draws a height key matching the surface's shading. Hover to read a sample."
+  notes: "`PlotLabel` is a title; `PlotLegends` draws a height key matching the surface's shading. Hover to read a sample."
   expr:
     [
       Plot3D,

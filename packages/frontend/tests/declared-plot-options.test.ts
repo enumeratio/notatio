@@ -1,8 +1,8 @@
 // A plotting head's declared options (`options:` in its record) each do something: for every one, a
 // call that sets it lowers to another box than the call without it, or the head reports the option
 // (`optionIssuesOf`) because it does not read it there. A declared option that does neither is a
-// promise the head does not keep, and fails here. An option that only picks where the page evaluates (`ROUTED`)
-// draws the same box, so it is held to changing the settings its element reads. `graphics.test.ts` holds the readers of each option;
+// promise the head does not keep, and fails here. An option that only picks where the page evaluates, or that the
+// element reads for itself (`ROUTED`), draws the same box, so it is held to changing the settings its element reads. `graphics.test.ts` holds the readers of each option;
 // `formats/tests/declared-options.test.ts` holds the record's list to what `rulesInCalls` knows.
 
 import { readEntries } from "@notatio/entry/node";
@@ -11,7 +11,7 @@ import { expect, test } from "vite-plus/test";
 import { declaredEngine } from "../../reference/scripts/engines.ts";
 import { boxOfExample } from "../scripts/example-boxes.ts";
 import { plainJson } from "../src/graphics-rules.ts";
-import { complexPlotSettingsOf, optionIssuesOf } from "../src/symbols.ts";
+import { complexPlotSettingsOf, graphics3dSettingsOf, optionIssuesOf } from "../src/symbols.ts";
 
 /** A head's call without the option, and for each declared option a value that makes a difference. */
 interface Probe {
@@ -78,11 +78,15 @@ const BESIDE: Readonly<Record<string, string>> = {
 /** What every figure in space reads of its view and chrome. */
 const VIEW = { AxesLabel: '("x", "y", "z")', Boxed: "False", Lighting: "None", ViewPoint: "Top" };
 
+/** Ours, on the figures in space that sample or draw their own data: the view's scale, its turning and a caption. */
+const SPACE_VIEW = { Caption: '"a caption"', Spin: "True", Zoom: "0.8" };
+
 const LIST_OPTIONS = { ...FRAME, ...NAMED, ...SERIES, ScalingFunctions: '"Log"' };
 
 /** What the three parametric surface heads read: the grid (`Gpu -> n` is a denser one), the lines, the color and the box. */
 const SURFACE = {
   ...VIEW,
+  ...SPACE_VIEW,
   Axes: "False",
   BoxRatios: "(1, 1, 3)",
   ClippingStyle: "Automatic",
@@ -108,6 +112,7 @@ const onGradient = (call: string) => ({ PlotLegends: `${call.slice(0, -1)}, Colo
 /** What the height fields read: a surface of a function, and of data (here scattered points, triangulated). */
 const HEIGHT_FIELD = {
   ...VIEW,
+  ...SPACE_VIEW,
   Axes: "False",
   BoxRatios: "(1, 1, 3)",
   ClippingStyle: "Automatic",
@@ -259,7 +264,7 @@ const PROBES: Readonly<Record<string, Probe>> = {
   ListPlot3D: {
     // Scattered points join as Delaunay triangles; the corner points leave one that a `PlotRange` cuts.
     call: "ListPlot3D([[0, 0, 1], [1, 0, 2], [2, 0, 1], [0, 1, 2], [1, 1, 4], [2, 1, 2], [0, 2, 1], [1, 2, 2], [2, 2, 1], [0.4, 0.4, 1.5], [1.6, 1.4, 3]])",
-    options: { ...HEIGHT_FIELD, ColorFunctionScaling: "False", Mesh: "Full", MeshFunctions: "[z]" },
+    options: { ...HEIGHT_FIELD, ColorFunctionScaling: "False", Mesh: "Full", MeshFunctions: "[z]", Wireframe: "True" },
   },
   ParametricPlot3D: {
     call: "ParametricPlot3D((Cos(u), Sin(u), v), (u, 0, 1), (v, 0, 1))",
@@ -316,17 +321,30 @@ const PROBES: Readonly<Record<string, Probe>> = {
     call: "ListPointPlot3D([[1, 1, 1], [2, 2, 2], [3, 1, 2]])",
     options: {
       ...VIEW,
+      ...SPACE_VIEW,
       Axes: "False",
       ColorFunction: '"Magma"',
+      DepthCue: "0",
       PlotLabel: '"title"',
       PlotStyle: "Red",
       ScalingFunctions: '"Log"',
+      Size: "5",
     },
   },
 };
 
-/** The options that pick the page's evaluation route, by head: the Node box is the CPU's either way. */
-const ROUTED: Readonly<Record<string, readonly string[]>> = { ComplexPlot: ["Gpu"] };
+/**
+ * The options that draw the same box, by head: one that picks the page's evaluation route (the Node box is the CPU's
+ * either way), and a figure in space's turning and caption, which its element reads for itself.
+ */
+const ROUTED: Readonly<Record<string, readonly string[]>> = {
+  ComplexPlot: ["Gpu"],
+  ...Object.fromEntries(
+    ["Plot3D", "ListPlot3D", "ListPointPlot3D", "ParametricPlot3D", "RevolutionPlot3D", "SphericalPlot3D"].map(
+      (head) => [head, ["Caption", "Spin"]],
+    ),
+  ),
+};
 
 const entries = readEntries(new URL("../../formats/reference", import.meta.url));
 const declared = (head: string): string[] => [...(entries.find((e) => e.name === head)?.options ?? [])];
@@ -340,7 +358,7 @@ const lowered = (text: string): { box: string; issues: string[]; settings: strin
   return {
     box: JSON.stringify(boxOfExample(ce, json as never)),
     issues: optionIssuesOf(plain),
-    settings: JSON.stringify(complexPlotSettingsOf(plain)),
+    settings: JSON.stringify(complexPlotSettingsOf(plain) ?? graphics3dSettingsOf(plain)),
   };
 };
 
