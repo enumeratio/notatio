@@ -31,10 +31,10 @@ const tagByName = new Map([
 // check is its own -- an actual DATA row (a row that is not `aria-busy`, which a placeholder
 // row is until its block arrives), and no `.nct-error` or `.tvb-error` (a count or parse the
 // table couldn't resolve). The table asks the kernel for its rows, so they may take a moment.
-// `notatio-complex-plot` needs WebGL2, painting into a `<canvas>` rather than SVG, and
-// reports its own "needs WebGL2" status in light DOM when there is no context -- a real
-// condition in a headless/sandboxed runner, not a bug, so that case is *skipped* (with a
-// reason) rather than failed. A tag with no entry here falls back to "at least one <svg>".
+// `notatio-complex-plot` paints into a `<canvas>` rather than SVG, on the GPU or, without
+// WebGL2, on the CPU. Its status line says why it drew nothing (an expression it could not
+// read or lower), so one fails the story with its text.
+// A tag with no entry here falls back to "at least one <svg>".
 const RENDER_CHECKS: Readonly<Record<string, (el: Locator) => Promise<void>>> = {
   "notatio-collection-table": async (el) => {
     // A table asks the kernel for rows once it is near the viewport, and a story's hash link can
@@ -54,14 +54,12 @@ const RENDER_CHECKS: Readonly<Record<string, (el: Locator) => Promise<void>>> = 
   "notatio-complex-plot": async (el) => {
     const status = el.locator(".notatio-complex-plot-status");
     const canvas = el.locator("canvas");
-    // `#init()` (notatio-complex-plot.ts) settles one way or the other -- a status
-    // paragraph (no WebGL2 context) or an actually-painted frame -- give it time before
-    // deciding which.
+    // It settles one way or the other, a status line or a painted frame: give it time before deciding which.
     await expect(async () => {
       const drew = await canvasHasContent(canvas);
       expect(drew || (await status.count()) > 0).toBe(true);
     }).toPass();
-    test.skip((await status.count()) > 0, "WebGL2 unavailable in this browser -- see notatio-complex-plot-status");
+    expect(await status.allTextContents()).toEqual([]);
     await expect(canvas).toBeVisible();
     expect(await canvasHasContent(canvas)).toBe(true);
   },
