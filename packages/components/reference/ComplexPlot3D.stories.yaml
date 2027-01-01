@@ -12,7 +12,7 @@
       ComplexPlot3D,
       [Divide, [Add, [Power, z, 3], -1], [Add, [Power, z, 2], 1]],
       [Tuple, z, [Complex, -2, -2], [Complex, 2, 2]],
-      [Tuple, Samples, 60],
+      [Rule, Samples, 60],
     ]
 - id: gamma-function
   caption: The gamma function
@@ -23,25 +23,20 @@
       ComplexPlot3D,
       [Gamma, z],
       [Tuple, z, [Complex, -4, -3], [Complex, 4, 3]],
-      [Tuple, Samples, 60],
-      [Tuple, MaxHeight, 6],
+      [Rule, Samples, 60],
+      [Rule, MaxHeight, 6],
     ]
 - id: riemann-zeta
   caption: The Riemann zeta function
   category: Special functions
   notes: The pole at z = 1, and up the critical line the first non-trivial zeros at ½ + 14.13i, ½ + 21.02i, ½ + 25.01i -- the dimples every hue winds round.
-  expr: [ComplexPlot3D, [Zeta, z], [Tuple, z, -2, [Complex, 3, 30]], [Tuple, Samples, 70], [Tuple, MaxHeight, 3]]
+  expr: [ComplexPlot3D, [Zeta, z], [Tuple, z, -2, [Complex, 3, 30]], [Rule, Samples, 70], [Rule, MaxHeight, 3]]
 - id: dense-rational-surface
   caption: A dense rational surface
   category: GPU evaluation
   notes: The rational function again at 160 samples a side, so the spikes come to a point and the hue is continuous across each face.
   expr:
-    [
-      ComplexPlot3D,
-      [Divide, [Add, [Power, z, 3], -1], [Add, [Power, z, 2], 1]],
-      [Tuple, Gpu, 160],
-      [Tuple, MaxHeight, 3],
-    ]
+    [ComplexPlot3D, [Divide, [Add, [Power, z, 3], -1], [Add, [Power, z, 2], 1]], [Rule, Gpu, 160], [Rule, MaxHeight, 3]]
 - id: essential-singularity
   caption: An essential singularity
   category: GPU evaluation
@@ -51,9 +46,9 @@
       ComplexPlot3D,
       [Power, ExponentialE, [Divide, 1, z]],
       [Tuple, z, [Complex, -1, -1], [Complex, 1, 1]],
-      [Tuple, Gpu, 200],
-      [Tuple, MaxHeight, 3],
-      [Tuple, Elevation, 30],
+      [Rule, Gpu, 200],
+      [Rule, MaxHeight, 3],
+      [Rule, Elevation, 30],
     ]
 - id: trigamma-function
   caption: The trigamma function
@@ -64,8 +59,8 @@
       ComplexPlot3D,
       [PolyGamma, 1, z],
       [Tuple, z, [Complex, -4, -2], [Complex, 2, 2]],
-      [Tuple, Gpu, 160],
-      [Tuple, MaxHeight, 5],
+      [Rule, Gpu, 160],
+      [Rule, MaxHeight, 5],
     ]
 - id: through-an-expression
   caption: Through an expression, corner-to-corner
@@ -81,5 +76,5 @@
       ComplexPlot3D,
       [Divide, 1, [Add, [Power, z, 2], 1]],
       [Tuple, z, [Complex, -2, -2], [Complex, 2, 2]],
-      [Tuple, ColorFunction, "'Sinebow'"],
+      [Rule, ColorFunction, "'Sinebow'"],
     ]
