@@ -86,21 +86,55 @@ async function assertDrew(el: Locator, tag: string): Promise<void> {
   await expect(async () => expect(await el.locator("svg").count()).toBeGreaterThan(0)).toPass();
 }
 
-/** A story's live render, as a fingerprint that changes when the render does -- the SVG's
- * own markup, a canvas's pixels (as a data URL), or (a fallback for anything else) its
- * whole markup. Used to prove a slider move actually reached the driven component, not
- * just its own attribute. */
-function fingerprintOf(target: Locator): Promise<string> {
+/** Whether a story's live render has drawn. An element is mounted, and visible by its toolbar, before it draws, so
+ * its markup alone says nothing: a `graphics-box` says so itself (`data-drawn`), a figure in space names its backend
+ * and counts its canvas's frames, a portrait on the CPU notes that it is done, and in every case there must be something
+ * to look at -- a canvas on show with pixels, or an SVG with marks in it. */
+function hasDrawn(target: Locator): Promise<boolean> {
   return target.evaluate((node) => {
-    const svg = node.querySelector("svg");
-    const canvas = node.querySelector("canvas");
-    // A figure in space on the WebGL backend is both: its first SVG is the box's back edges, the same for every
-    // surface in that box, and the surface is on the canvas.
-    if (svg && canvas) return svg.outerHTML + (canvas as HTMLCanvasElement).toDataURL();
-    if (svg) return svg.outerHTML;
-    if (canvas) return (canvas as HTMLCanvasElement).toDataURL();
-    return node.outerHTML;
+    const marked = [...node.querySelectorAll("svg")].some(
+      (svg) => svg.querySelector("path, line, polyline, polygon, circle, ellipse, rect, text, image") !== null,
+    );
+    const painted = [...node.querySelectorAll("canvas")].some((canvas) => {
+      if (getComputedStyle(canvas).display === "none") return false;
+      const blank = document.createElement("canvas");
+      blank.width = canvas.width;
+      blank.height = canvas.height;
+      return canvas.toDataURL() !== blank.toDataURL();
+    });
+    if (node.localName === "graphics-box") return node.hasAttribute("data-drawn") && (marked || painted);
+    if (node.localName === "graphics-3d-box") {
+      const backend = node.getAttribute("data-backend");
+      return backend === "webgl" ? node.hasAttribute("data-frames") && painted : backend !== null && marked;
+    }
+    // A portrait on the CPU is drawn coarse to fine, and says so under itself once it has stopped refining.
+    const shown = [...node.querySelectorAll("canvas")].find((canvas) => getComputedStyle(canvas).display !== "none");
+    if (shown?.getAttribute("data-drawn") === "cpu")
+      return painted && node.querySelector(".notatio-complex-plot-note") !== null;
+    return marked || painted;
   });
+}
+
+/** A story's live render, as a fingerprint that changes when the render does: the markup of its SVGs and the
+ * pixels of the canvases it shows, and nothing else -- an attribute or a control that follows the slider is not the
+ * drawing. Empty until `hasDrawn`. Used to prove a slider move actually reached the driven component. */
+function fingerprintOf(target: Locator): Promise<string> {
+  return target.evaluate((node) =>
+    [
+      ...[...node.querySelectorAll("svg")].map((svg) => svg.outerHTML),
+      ...[...node.querySelectorAll("canvas")]
+        .filter((canvas) => getComputedStyle(canvas).display !== "none")
+        .map((canvas) => canvas.toDataURL()),
+    ].join("\n"),
+  );
+}
+
+/** Sets a slider the way a reader's drag does: the native input's value, then a real `input` event. */
+function setSlider(slider: Locator, value: string): Promise<void> {
+  return slider.evaluate((input: HTMLInputElement, next) => {
+    input.value = next;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }, value);
 }
 
 for (const [name, stories] of Object.entries(STORIES_DATA)) {
@@ -149,7 +183,7 @@ for (const [name, stories] of Object.entries(STORIES_DATA)) {
 // event, exactly what a reader's drag would fire) changes the driven element's render. Every
 // `<notatio-manipulate>` holds its controls in a `.notatio-manip-host` div and the original
 // slotted content as its other light-DOM child (manipulate-ui.ts, notatio-manipulate.ts) --
-// that child is what gets fingerprinted, before and after.
+// that child is what gets fingerprinted: before, after, and back at the first value.
 for (const [name, stories] of Object.entries(STORIES_DATA)) {
   const tag = tagByName.get(name);
   const manipulateStories = stories.filter((s) => Array.isArray(s.expr) && s.expr[0] === "Manipulate");
@@ -176,40 +210,47 @@ for (const [name, stories] of Object.entries(STORIES_DATA)) {
         const slider = manipulate.locator(".notatio-manip-host input[type=range]").first();
         test.skip((await slider.count()) === 0, "no slider control on this Manipulate (a discrete choice, say)");
 
-        // Let the first render (and, for a ComplexPlot child, its WebGL2 context request)
-        // settle before taking the "before" fingerprint.
-        await expect(async () => expect((await fingerprintOf(driven)).length).toBeGreaterThan(0)).toPass();
-        const webGlUnavailable = (await driven.locator(".notatio-complex-plot-status").count()) > 0;
-        test.skip(webGlUnavailable, "WebGL2 unavailable in this browser -- nothing to compare");
-
-        // A figure in space draws its canvas only near the viewport, and is mounted (and visible, by its
-        // toolbar or not) before it is drawn: "before" is its first frame, not the element still empty.
-        if (await driven.evaluate((node) => node.localName === "graphics-3d-box")) {
-          await driven.scrollIntoViewIfNeeded();
-          await expect(driven).toHaveAttribute("data-backend", /./);
-          if ((await driven.getAttribute("data-backend")) === "webgl")
-            await expect(driven).toHaveAttribute("data-frames", /./);
-        }
-
-        const before = await fingerprintOf(driven);
+        // "Before" is a drawing, and one that has stopped changing: a figure in space draws its canvas only near
+        // the viewport, and a first frame that a second replaces would read as a change the slider never made.
+        // A plot that says why it drew nothing (an expression it could not read or lower) has failed.
+        await driven.scrollIntoViewIfNeeded();
+        let before = "";
+        await expect(async () => {
+          expect(await driven.locator(".notatio-complex-plot-status").allTextContents()).toEqual([]);
+          expect(await hasDrawn(driven)).toBe(true);
+          before = await fingerprintOf(driven);
+          await page.waitForTimeout(500);
+          expect(await fingerprintOf(driven)).toBe(before);
+        }).toPass();
 
         // Move by an irrational-ish fraction of the range rather than to an endpoint: a
         // control whose own range spans a period (`{t, 0, 6.283}`, a phase) would otherwise
         // risk landing back on a numerically near-identical value. Snapped to the
         // control's own step, so an integer-stepped parameter (an order, a count) stays on
         // a value its own head actually accepts.
-        await slider.evaluate((input: HTMLInputElement) => {
+        const { from, to } = await slider.evaluate((input: HTMLInputElement) => {
           const min = Number(input.min);
           const max = Number(input.max);
           const span = max - min;
           const step = Number(input.step) || 0;
           let next = min + ((Number(input.value) - min + span * 0.37) % span);
           if (step > 0) next = min + Math.round((next - min) / step) * step;
-          input.value = String(next);
-          input.dispatchEvent(new Event("input", { bubbles: true }));
+          return { from: input.value, to: String(next) };
         });
+        expect(Number(to)).not.toBe(Number(from));
 
-        await expect(async () => expect(await fingerprintOf(driven)).not.toBe(before)).toPass();
+        await setSlider(slider, to);
+        await expect(async () => {
+          expect(await hasDrawn(driven)).toBe(true);
+          expect(await fingerprintOf(driven)).not.toBe(before);
+        }).toPass();
+
+        // And back: the drawing is the slider's value's, so the first value draws the first drawing again. A
+        // render that was only still arriving would not. Not a portrait on the CPU, which refines against a
+        // clock: two renders of one value need not stop at the same detail.
+        if ((await driven.locator('canvas[data-drawn="cpu"]:visible').count()) > 0) return;
+        await setSlider(slider, from);
+        await expect(async () => expect(await fingerprintOf(driven)).toBe(before)).toPass();
       });
     }
   });
