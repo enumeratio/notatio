@@ -60,6 +60,46 @@ test("Spin -> True turns a bar chart, and its button stops the turning and start
   await vi.waitFor(() => expect(Number(el.azimuth)).not.toBe(stopped));
 });
 
+const pointer = (type: string, init: PointerEventInit): PointerEvent =>
+  new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, ...init });
+
+test("a drag stops the turning and sets the button off, and the view stays where the hand put it", async () => {
+  const el = await mount("BarChart3D([[1, 2, 3], [2, 4, 3]], Spin -> True)");
+  const view = el.querySelector(".graphics-3d-box-view")!;
+  const start = Number(el.azimuth);
+  await vi.waitFor(() => expect(Number(el.azimuth)).not.toBe(start));
+
+  view.dispatchEvent(pointer("pointerdown", { clientX: 100, clientY: 100 }));
+  await el.updateComplete;
+  expect(buttonOf(el)!.getAttribute("aria-pressed")).toBe("false");
+  const held = Number(el.azimuth);
+  view.dispatchEvent(pointer("pointermove", { clientX: 140, clientY: 100 }));
+  view.dispatchEvent(pointer("pointerup", { clientX: 140, clientY: 100 }));
+  const dragged = Number(el.azimuth);
+  expect(dragged).toBe((held + 20) % 360);
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  expect(Number(el.azimuth)).toBe(dragged);
+
+  buttonOf(el)!.click();
+  await el.updateComplete;
+  expect(buttonOf(el)!.getAttribute("aria-pressed")).toBe("true");
+  await vi.waitFor(() => expect(Number(el.azimuth)).not.toBe(dragged));
+});
+
+test("neither a view set from outside nor a press of another button stops the turning", async () => {
+  const el = await mount("BarChart3D([[1, 2, 3], [2, 4, 3]], Spin -> True)");
+  el.azimuth = 200;
+  await el.updateComplete;
+  expect(buttonOf(el)!.getAttribute("aria-pressed")).toBe("true");
+  await vi.waitFor(() => expect(Number(el.azimuth)).not.toBe(200));
+
+  el.querySelector(".graphics-3d-box-view")!.dispatchEvent(pointer("pointerdown", { button: 2 }));
+  await el.updateComplete;
+  expect(buttonOf(el)!.getAttribute("aria-pressed")).toBe("true");
+  const now = Number(el.azimuth);
+  await vi.waitFor(() => expect(Number(el.azimuth)).not.toBe(now));
+});
+
 test("a caption takes the toolbar's place, but a captioned figure set turning keeps the button", async () => {
   const still = await mount('BarChart3D([[1, 2, 3], [2, 4, 3]], Caption -> "bars")');
   expect(still.querySelector("figcaption")!.textContent).toBe("bars");

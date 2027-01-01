@@ -75,7 +75,7 @@ const on = (v: string | undefined): boolean => v !== undefined && v !== "" && v 
  * buffer and lighting, on the page's shared context, copied to a canvas between two SVG layers of chrome) where the page has one;
  * every other box, Node and print are drawn by `graphics3dSvg`. `data-backend` says which, `data-frames` counts the canvas's frames.
  * Drag rotates (`ViewPoint` is where it starts), ⌘/Ctrl + wheel or a pinch zooms (`Zoom`), double-click returns to
- * the first view, and the ⟳ button under the figure starts and stops its turning (`Spin -> True` starts it turning). Its wildcards (`_k`) are a surrounding Manipulate's controls, and moving one
+ * the first view, and the ⟳ button under the figure starts and stops its turning (`Spin -> True` starts it turning, and a drag stops it). Its wildcards (`_k`) are a surrounding Manipulate's controls, and moving one
  * samples the compiled code again. A head reads only the options its record declares, `Zoom`, `Spin` and `Caption`
  * being ours on each; another name is reported.
  *
@@ -639,6 +639,12 @@ export class Graphics3DBoxElement extends LitElement {
     return [((e.clientX - rect.left) / (rect.width || 1)) * vw!, ((e.clientY - rect.top) / (rect.height || 1)) * vh!];
   }
 
+  // A hand on the view takes it: the turning stops as if by its button. Setting `azimuth` from outside is not a drag.
+  #onPointerDown = (e: PointerEvent): void => {
+    this.#orbit.onPointerDown(e);
+    if (this.#orbit.dragging && this.#spinWanted) this.#spin(false);
+  };
+
   #onPointerMove = (e: PointerEvent): void => {
     this.#orbit.onPointerMove(e);
     // Not dragging: read out the nearest sample under the pointer.
@@ -676,7 +682,7 @@ export class Graphics3DBoxElement extends LitElement {
   protected override render(): unknown {
     const view = html`<span
       class="graphics-3d-box-view"
-      @pointerdown=${this.#orbit.onPointerDown}
+      @pointerdown=${this.#onPointerDown}
       @pointermove=${this.#onPointerMove}
       @pointerup=${this.#orbit.onPointerUp}
       @pointercancel=${this.#orbit.onPointerUp}

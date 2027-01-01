@@ -9,7 +9,7 @@
 - id: auto-rotating-spin
   caption: Auto-rotating (spin on)
   category: Surfaces
-  notes: "`Spin -> True` starts the view turning on load; the ⟳ spin button toggles it, and drag to take over."
+  notes: "`Spin -> True` starts the view turning on load; the ⟳ button under the figure stops it and starts it again, and a drag stops it too, leaving the view where the hand put it."
   expr: [Plot3D, [Multiply, [Sin, x], [Cos, y]], [Tuple, x, -3.14, 3.14], [Tuple, y, -3.14, 3.14], [Rule, Spin, True]]
 - id: radial-bump-title-key
   caption: A radial bump (title + height key)
