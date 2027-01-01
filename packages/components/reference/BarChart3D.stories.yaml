@@ -28,6 +28,11 @@
       [Rule, BarSpacing, 0.05],
       [Rule, ViewPoint, [Tuple, 0.455, 0.542, 0.707]],
     ]
+- id: turning-on-its-own
+  caption: Turning on its own
+  category: Bars
+  notes: "`Spin -> True` starts the view turning on load; the ⟳ button under the figure stops it and starts it again, as on every figure in space."
+  expr: [BarChart3D, [List, [List, 1, 2, 3], [List, 2, 4, 3], [List, 3, 1, 5]], [Rule, Spin, True]]
 - id: negative-values
   caption: Negative values
   category: Bars

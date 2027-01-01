@@ -93,8 +93,11 @@ async function assertDrew(el: Locator, tag: string): Promise<void> {
 function fingerprintOf(target: Locator): Promise<string> {
   return target.evaluate((node) => {
     const svg = node.querySelector("svg");
-    if (svg) return svg.outerHTML;
     const canvas = node.querySelector("canvas");
+    // A figure in space on the WebGL backend is both: its first SVG is the box's back edges, the same for every
+    // surface in that box, and the surface is on the canvas.
+    if (svg && canvas) return svg.outerHTML + (canvas as HTMLCanvasElement).toDataURL();
+    if (svg) return svg.outerHTML;
     if (canvas) return (canvas as HTMLCanvasElement).toDataURL();
     return node.outerHTML;
   });
@@ -178,6 +181,15 @@ for (const [name, stories] of Object.entries(STORIES_DATA)) {
         await expect(async () => expect((await fingerprintOf(driven)).length).toBeGreaterThan(0)).toPass();
         const webGlUnavailable = (await driven.locator(".notatio-complex-plot-status").count()) > 0;
         test.skip(webGlUnavailable, "WebGL2 unavailable in this browser -- nothing to compare");
+
+        // A figure in space draws its canvas only near the viewport, and is mounted (and visible, by its
+        // toolbar or not) before it is drawn: "before" is its first frame, not the element still empty.
+        if (await driven.evaluate((node) => node.localName === "graphics-3d-box")) {
+          await driven.scrollIntoViewIfNeeded();
+          await expect(driven).toHaveAttribute("data-backend", /./);
+          if ((await driven.getAttribute("data-backend")) === "webgl")
+            await expect(driven).toHaveAttribute("data-frames", /./);
+        }
 
         const before = await fingerprintOf(driven);
 
