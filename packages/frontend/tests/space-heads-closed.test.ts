@@ -16,12 +16,26 @@ const read = (call: string) => {
 const withoutIssues = (settings: Record<string, string>) => ({ ...settings, "option-issues": undefined });
 
 /** What every one of these heads reads: the title and the box's axes, and ours, the view's scale, its turning and a caption. */
-const SHARED: Readonly<Record<string, readonly [string, string]>> = {
-  'PlotLabel -> "f"': ["label", "f"],
-  "Axes -> False": ["axes", "false"],
+const SPACE_VIEW: Readonly<Record<string, readonly [string, string]>> = {
   "Zoom -> 0.8": ["zoom", "0.8"],
   "Spin -> True": ["spin", "true"],
   'Caption -> "a figure"': ["caption", "a figure"],
+};
+
+const SHARED: Readonly<Record<string, readonly [string, string]>> = {
+  'PlotLabel -> "f"': ["label", "f"],
+  "Axes -> False": ["axes", "false"],
+  ...SPACE_VIEW,
+};
+
+/** The heads closed before these, open for options: they read the view's scale, its turning and a caption too. */
+const CLOSED_BEFORE: Readonly<Record<string, string>> = {
+  ContourPlot3D: "ContourPlot3D(x^2 + y^2 + z^2 - 1, (x, -1, 1), (y, -1, 1), (z, -1, 1)",
+  RegionPlot3D: "RegionPlot3D(x^2 + y^2 + z^2 <= 1, (x, -1, 1), (y, -1, 1), (z, -1, 1)",
+  ListLinePlot3D: "ListLinePlot3D([[1, 1, 1], [2, 2, 2], [3, 1, 2]]",
+  DiscretePlot3D: "DiscretePlot3D(m + n, (m, 1, 3), (n, 1, 3)",
+  BarChart3D: "BarChart3D([[1, 2], [3, 4]]",
+  Histogram3D: "Histogram3D([[1, 1], [2, 2], [2, 3]]",
 };
 
 /** What the heads that take `ViewPoint` read of the box. */
@@ -86,8 +100,18 @@ const HEADS: Readonly<Record<string, { call: string; reads: Readonly<Record<stri
 test("every figure in space is closed, and those that were open are held here", () => {
   for (const head of GRAPHICS_3D_HEADS)
     expect(GRAPHICS_3D_SETTINGS.find((s) => s.head === head)?.closed, head).toBe(true);
-  const held = [...Object.keys(HEADS), "ContourPlot3D", "RegionPlot3D", "ListLinePlot3D", "DiscretePlot3D"];
-  expect([...held, "BarChart3D", "Histogram3D"].toSorted()).toEqual(GRAPHICS_3D_HEADS.toSorted());
+  expect([...Object.keys(HEADS), ...Object.keys(CLOSED_BEFORE)].toSorted()).toEqual(GRAPHICS_3D_HEADS.toSorted());
+});
+
+test.each(Object.entries(CLOSED_BEFORE))("%s reads the view's scale, its turning and a caption", (head, call) => {
+  const plain = read(`${call})`);
+  expect(plain.issues).toEqual([]);
+  for (const [option, [key, value]] of Object.entries(SPACE_VIEW)) {
+    const { settings, issues } = read(`${call}, ${option})`);
+    expect(issues, option).toEqual([]);
+    expect(settings, option).toEqual({ ...plain.settings, [key]: value });
+  }
+  expect(read(`${call}, Bogus -> 1)`).issues).toEqual([`Bogus -> 1: ${head} has no option of that name`]);
 });
 
 for (const [head, { call, reads }] of Object.entries(HEADS)) {
