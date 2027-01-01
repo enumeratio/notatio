@@ -1282,14 +1282,8 @@ function signedTerms(expr: Expression, sign: 1 | -1 = 1, depth = 0): { term: Exp
   return [{ term: expr, sign }];
 }
 
-/**
- * Monotonicity of `p(x) + sum c_i Ramp(a_i x + b_i)` with `p` of degree at most 1: the function is piecewise
- * linear, with slope `p' + sum c_i a_i` over the `Ramp`s active on a piece (`a_i x + b_i > 0`). When every
- * piece's slope has one sign the answer is `1` (nondecreasing, as Wolfram answers), `-1` or `0`; slopes of both
- * signs prove it is not monotone (`"indeterminate"`). The slopes are read as exact integers over a common
- * denominator, or the call declines. `undefined` when `expr` has no `Ramp` or is not of this shape.
- */
-function rampMonotonicity(expr: Expression, x: string): Trend | undefined {
+/** `p(x) + sum c_i Ramp(a_i x + b_i)` with `p` of degree at most 1 and at least one `Ramp`, within `MAX_RAMP_TERMS`. */
+function rampSum(expr: Expression, x: string): { linear: number[]; ramps: RampTerm[] } | undefined {
   const ramps: RampTerm[] = [];
   let linear: number[] = [0];
   for (const { term, sign } of signedTerms(expr)) {
@@ -1305,7 +1299,46 @@ function rampMonotonicity(expr: Expression, x: string): Trend | undefined {
       p.map((c) => sign * c),
     );
   }
-  if (ramps.length === 0 || ramps.length > MAX_RAMP_TERMS) return undefined;
+  return ramps.length === 0 || ramps.length > MAX_RAMP_TERMS ? undefined : { linear, ramps };
+}
+
+/**
+ * Convexity of a `Ramp` sum. `Ramp(a x + b)` is linear except at `t = -b/a`, where its slope rises by `|a|`
+ * (from 0 to `a` for `a > 0`, from `a` to 0 for `a < 0`), so `c Ramp(a x + b)` adds the kink `c |a|` there and
+ * the sum's slope jumps by the total kink at each `t`. Kinks at one `t` are added first (`Ramp(x) - Ramp(x)`
+ * has none). All effective kinks `>= 0` is convex (`1`), all `<= 0` concave (`-1`), none linear (`0`), both
+ * signs `"indeterminate"`. The coefficients are read as exact integers, or the call declines.
+ */
+function rampConvexity(expr: Expression, x: string): Trend | undefined {
+  const sum = rampSum(expr, x);
+  if (sum === undefined) return undefined;
+  const { ramps } = sum;
+  const scaled = integerCoefficients(ramps.flatMap((r) => [r.c, r.a, r.b]));
+  if (scaled === undefined) return undefined;
+  const kinks: { a: number; b: number; k: number }[] = [];
+  for (let i = 0; i < ramps.length; i++) {
+    const [c, a, b] = [scaled[3 * i]!, scaled[3 * i + 1]!, scaled[3 * i + 2]!];
+    // The same breakpoint, -b/a = -b'/a': integers, so the cross products are exact.
+    const at = kinks.find((q) => q.b * a === b * q.a);
+    if (at === undefined) kinks.push({ a, b, k: c * Math.abs(a) });
+    else at.k += c * Math.abs(a);
+  }
+  const up = kinks.some((q) => q.k > 0);
+  const down = kinks.some((q) => q.k < 0);
+  return up && down ? "indeterminate" : up ? 1 : down ? -1 : 0;
+}
+
+/**
+ * Monotonicity of `p(x) + sum c_i Ramp(a_i x + b_i)` with `p` of degree at most 1: the function is piecewise
+ * linear, with slope `p' + sum c_i a_i` over the `Ramp`s active on a piece (`a_i x + b_i > 0`). When every
+ * piece's slope has one sign the answer is `1` (nondecreasing, as Wolfram answers), `-1` or `0`; slopes of both
+ * signs prove it is not monotone (`"indeterminate"`). The slopes are read as exact integers over a common
+ * denominator, or the call declines. `undefined` when `expr` has no `Ramp` or is not of this shape.
+ */
+function rampMonotonicity(expr: Expression, x: string): Trend | undefined {
+  const sum = rampSum(expr, x);
+  if (sum === undefined) return undefined;
+  const { linear, ramps } = sum;
   const scaled = integerCoefficients([linear[1] ?? 0, ...ramps.map((r) => r.c * r.a)]);
   if (scaled === undefined) return undefined;
   const [base, ...steps] = scaled as [number, ...number[]];
@@ -1379,7 +1412,11 @@ export function declareFunctionProperties(ce: ComputeEngine, restrictedRange?: R
       if (isPolynomialExpr(expr)) return ce.symbol("True");
       if (vars.length > 1) return multivariateDomain(ce, expr, vars);
       const rec = recognize(expr, vars[0]!);
-      if (rec === undefined) return undefined;
+      if (rec === undefined) {
+        // A piecewise-linear `Ramp` sum is defined everywhere.
+        const ramp = !hasForeignSymbol(expr, vars[0]!) && rampSum(expr, vars[0]!) !== undefined;
+        return ramp ? ce.symbol("True") : undefined;
+      }
       if (rec.tag === "trig" && rec.fn === "Tan") return tanDomain(ce, expr);
       return domainOf(ce, rec, vars[0]!)?.expr;
     },
@@ -1423,7 +1460,9 @@ export function declareFunctionProperties(ce: ComputeEngine, restrictedRange?: R
       if (expr === undefined || vars === undefined) return undefined;
       if (vars.length > 1) return trendToExpr(ce, multivariateConvexity(expr, vars));
       const rec = recognize(expr, vars[0]!);
-      if (rec === undefined) return undefined;
+      if (rec === undefined) {
+        return hasForeignSymbol(expr, vars[0]!) ? undefined : trendToExpr(ce, rampConvexity(expr, vars[0]!));
+      }
       const all = definedEverywhere(rec);
       return all === undefined ? undefined : trendToExpr(ce, convexityOf(rec, all));
     },

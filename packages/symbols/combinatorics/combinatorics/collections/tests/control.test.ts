@@ -162,6 +162,35 @@ test("Attributes reports Add's Flat, HoldAll, Listable and Orderless", () => {
   // approximation) on this engine, and Protected like every declared head.
   expect(run(["Attributes", "Add"])).toEqual(["List", "Flat", "HoldAll", "Listable", "Orderless", "Protected"]);
 });
+test("Attributes reads HoldFirst and HoldRest from the operand roles of a head that is not lazy", () => {
+  const held = { kind: "held" } as const;
+  const value = { kind: "value" } as const;
+  ce.declare("ControlTestHoldFirst", {
+    signature: "(any, any) -> any",
+    operands: (ops: readonly unknown[]) => ops.map((_, i) => (i === 0 ? held : value)),
+    evaluate: (ops: readonly unknown[]) => ops[0],
+  } as never);
+  ce.declare("ControlTestHoldRest", {
+    signature: "(any, any) -> any",
+    operands: (ops: readonly unknown[]) => ops.map((_, i) => (i === 0 ? value : held)),
+    evaluate: (ops: readonly unknown[]) => ops[0],
+  } as never);
+  ce.declare("ControlTestHoldMixed", {
+    signature: "(any, any) -> any",
+    operands: (ops: readonly unknown[]) => ops.map((_, i) => (i === 1 ? held : value)),
+    evaluate: (ops: readonly unknown[]) => ops[0],
+  } as never);
+  expect(run(["Attributes", "ControlTestHoldFirst"])).toEqual(["List", "HoldFirst"]);
+  expect(run(["Attributes", "ControlTestHoldRest"])).toEqual(["List", "HoldRest"]);
+  expect(run(["Attributes", "ControlTestHoldMixed"])).toEqual(["List"]);
+  // A lazy head stays HoldAll, whatever its roles.
+  expect(run(["Attributes", "If"])).toEqual(["List", "HoldAll", "Protected"]);
+});
+test("SetAttributes declines HoldFirst, which is read from roles and not a flag", () => {
+  ce.declare("ControlTestSetHold", { signature: "(any) -> any", evaluate: (ops) => ops[0] });
+  expect((run(["SetAttributes", "ControlTestSetHold", "HoldFirst"]) as readonly unknown[])[0]).toEqual("SetAttributes");
+  expect(run(["Attributes", "ControlTestSetHold"])).toEqual(["List"]);
+});
 test("Attributes of an undeclared symbol is empty", () => {
   expect(run(["Attributes", "SomeUndeclaredHeadZz"])).toEqual(["List"]);
 });

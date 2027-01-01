@@ -532,6 +532,40 @@ function declareAbsoluteTiming(ce: Engine): void {
 const ATTRIBUTE_NAMES = ["Flat", "HoldAll", "Listable", "Orderless"] as const;
 type AttributeName = (typeof ATTRIBUTE_NAMES)[number];
 
+/** `HoldFirst` and `HoldRest` are read from the operand roles of a head that is not `lazy`, never written: a role
+ * is part of the definition's `operands` handler, not a flag `SetAttributes` can flip. Listed in `Attributes`'
+ * alphabetical order with `ATTRIBUTE_NAMES`. */
+const ROLE_ATTRIBUTE_NAMES = ["HoldFirst", "HoldRest"] as const;
+const READ_ATTRIBUTE_NAMES = [...ATTRIBUTE_NAMES, ...ROLE_ATTRIBUTE_NAMES].toSorted();
+
+/** Operand count at which the roles are read: enough to tell the first operand from the rest. */
+const ROLE_PROBE_ARITY = 3;
+
+/**
+ * `HoldFirst` when only the first operand is not evaluated (any role but `value`), `HoldRest` when every operand
+ * after the first is not and the first is. A head that is `lazy` is `HoldAll` instead, and a head with no
+ * `operands` handler, or whose roles mix (`held, held, value`), reads as neither.
+ */
+function holdFromRoles(ce: Engine, op: FlaggedOperator): "HoldFirst" | "HoldRest" | undefined {
+  if (op.lazy === true) return undefined;
+  const probe = Array.from({ length: ROLE_PROBE_ARITY }, () => ce.Nothing);
+  let roles: readonly string[] | undefined;
+  try {
+    roles = (op as unknown as OperandRoleReader).operandRoles(probe);
+  } catch {
+    return undefined;
+  }
+  if (roles === undefined || roles.length !== ROLE_PROBE_ARITY) return undefined;
+  const held = roles.map((kind) => kind !== "value");
+  if (held[0] && held.slice(1).every((h) => !h)) return "HoldFirst";
+  if (!held[0] && held.slice(1).every((h) => h)) return "HoldRest";
+  return undefined;
+}
+
+interface OperandRoleReader {
+  operandRoles(ops: readonly Expr[]): readonly string[] | undefined;
+}
+
 /**
  * `Protected` is not a flag on the operator: a head is protected when we declare it, as in
  * Wolfram. The reference records name every head compute-engine or a package declares, and
@@ -603,7 +637,13 @@ function declareAttributes(ce: Engine): void {
       const name = ops[0] !== undefined ? symbolNameOf(ops[0]) : undefined;
       if (name === undefined) return undefined;
       const op = operatorFlagsOf(ce, name);
-      const present: string[] = op === undefined ? [] : ATTRIBUTE_NAMES.filter((a) => readAttribute(ce, name, op, a));
+      const hold = op === undefined ? undefined : holdFromRoles(ce, op);
+      const present: string[] =
+        op === undefined
+          ? []
+          : READ_ATTRIBUTE_NAMES.filter((a) =>
+              a === "HoldFirst" || a === "HoldRest" ? a === hold : readAttribute(ce, name, op, a),
+            );
       if (isProtected(name)) present.push("Protected");
       return ce.box(["List", ...present.map((a) => ce.symbol(a))]);
     },
