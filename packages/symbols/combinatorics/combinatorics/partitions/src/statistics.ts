@@ -1383,8 +1383,8 @@ const multisetVectors: MathJSON = ["Product", "rd"];
 const axes: MathJSON = upTo(length("rd"));
 /** The radices of the box of a partition's own parts: one more than each part, so each digit runs 0 .. part. */
 const partRadices: MathJSON = forEach(positions, add(at("i"), 1));
-/** The digit of vector `value` at part i, from the bound table of digits `dg`: one flat list, the digits of each vector in turn. */
-const vectorDigit = (value: MathJSON, i: MathJSON): MathJSON => at(add(["Multiply", value, length("rd")], i), "dg");
+/** The digit of vector `value` at part i, from the bound table of digits `dg`: a row of digits for each vector. */
+const vectorDigit = (value: MathJSON, i: MathJSON): MathJSON => at(i, at(add(value, 1), "dg"));
 /** The sum of the digits of vector `value`: the number of elements it holds. */
 const vectorSize = (value: MathJSON): MathJSON => ["Sum", forEach(axes, vectorDigit(value, "vs"), "vs")];
 /** 1 when the vector `value` has every digit divisible by `k`, else 0 (the zero vector is divisible by all). */
@@ -1407,19 +1407,11 @@ const overVectors = (radices: MathJSON, body: MathJSON): MathJSON =>
     bind(
       "pl",
       forEach(axes, ["Product", forEach(axes, ["If", less("j", "i"), at("j", "rd"), 1], "j")]),
-      // Flat, not a list of rows: compute-engine 0.224's bigint mode declines a `list<list<integer>>` parameter.
       bind(
         "dg",
-        typedFold(
-          ["Join", "dga", forEach(axes, radixDigit("w", "i"))],
-          "dga",
-          "w",
-          ["List"],
-          ["Range", 0, subtract(multisetVectors, 1), 1],
-          "list<integer>",
-        ),
+        forEach(["Range", 0, subtract(multisetVectors, 1), 1], forEach(axes, ["Floor", radixDigit("w", "i")]), "w"),
         body,
-        "list<integer>",
+        "list<list<integer>>",
       ),
       "list<integer>",
     ),
@@ -2038,39 +2030,40 @@ const formalGroupLawCoefficient = (
   tables: (body: MathJSON) => MathJSON = (body) => body,
 ): MathJSON =>
   tables(
-    // The table is one flat list, a row of largest + 1 entries after another: compute-engine 0.224's bigint mode declines a
-    // `list<list<integer>>` parameter.
     bind(
       "bt",
       typedFold(
         [
           "Join",
           "a",
-          forEach(
-            ["Range", 0, largest, 1],
-            [
-              "If",
-              equals("j", 0),
-              0,
-              signedSumOver(
-                upTo("k"),
-                [
-                  "Multiply",
-                  ["Binomial", subtract("k", 1), subtract("m", 1)],
-                  a("m"),
-                  at(add(["Multiply", subtract("k", "m"), add(largest, 1)], "j"), "a"),
-                ],
-                "m",
-              ),
-            ],
-            "j",
-          ),
+          [
+            "List",
+            forEach(
+              ["Range", 0, largest, 1],
+              [
+                "If",
+                equals("j", 0),
+                0,
+                signedSumOver(
+                  upTo("k"),
+                  [
+                    "Multiply",
+                    ["Binomial", subtract("k", 1), subtract("m", 1)],
+                    a("m"),
+                    at("j", at(add(subtract("k", "m"), 1), "a")),
+                  ],
+                  "m",
+                ),
+              ],
+              "j",
+            ),
+          ],
         ],
         "a",
         "k",
-        forEach(["Range", 0, largest, 1], ["If", equals("j", 0), 1, 0], "j"),
+        ["List", forEach(["Range", 0, largest, 1], ["If", equals("j", 0), 1, 0], "j")],
         upTo(largest),
-        "list<integer>",
+        "list<list<integer>>",
       ),
       bind(
         "pl",
@@ -2082,11 +2075,7 @@ const formalGroupLawCoefficient = (
               [
                 "If",
                 atMostValue("j", "d"),
-                [
-                  "Multiply",
-                  at(add(subtract("d", "j"), 1), "a"),
-                  at(add(add(["Multiply", "b", add(largest, 1)], "j"), 1), "bt"),
-                ],
+                ["Multiply", at(add(subtract("d", "j"), 1), "a"), at(add("j", 1), at(add("b", 1), "bt"))],
                 0,
               ],
               "j",
@@ -2102,7 +2091,7 @@ const formalGroupLawCoefficient = (
         floored(["Sum", forEach(["Range", 0, total, 1], ["Multiply", at(add("d", 1), "pl"), gOf("d")], "d")]),
         "list<integer>",
       ),
-      "list<integer>",
+      "list<list<integer>>",
     ),
   );
 /** 1 when the digits of vector `w` weakly decrease: the vector is a partition. */
@@ -3492,37 +3481,29 @@ export const PARTITION_STATISTICS: readonly Definition[] = [
     "YoungLatticeCoveringRelationCount",
     "The covering relations of Young's lattice among the partitions contained in this one: the sum of their corners.",
     nonEmpty(
-      // The state is two rows of largest + 1 entries, joined into one flat list: compute-engine 0.224's bigint mode declines a
-      // `list<list<integer>>` parameter.
+      // The state is two rows of largest + 1 entries.
       bind(
         "t",
         fold(
           ["Rest", x],
-          ["Join", forEach(upTo(add(largest, 1)), 1), forEach(upTo(add(largest, 1)), 0)],
+          ["List", forEach(upTo(add(largest, 1)), 1), forEach(upTo(add(largest, 1)), 0)],
           [
-            "Join",
-            subpartitionRow("a", 0, "b"),
+            "List",
+            subpartitionRow(at(1, "a"), 0, "b"),
             forEach(upTo(add(largest, 1)), [
               "If",
               atMostValue("i", add("b", 1)),
               sumOver(
                 ["Range", "i", add(largest, 1)],
-                add(at(add(add("k", largest), 1), "a"), ["If", greater("k", "i"), at("k", "a"), 0]),
+                add(at("k", at(2, "a")), ["If", greater("k", "i"), at("k", at(1, "a")), 0]),
                 "k",
               ),
               0,
             ]),
           ],
         ),
-        [
-          "Max",
-          add(
-            ["Sum", forEach(["Range", add(largest, 2), ["Multiply", 2, add(largest, 1)], 1], at("i", "t"))],
-            ["Sum", forEach(["Range", 2, add(largest, 1)], at("i", "t"))],
-          ),
-          0,
-        ],
-        "list<integer>",
+        ["Max", add(["Sum", at(2, "t")], ["Sum", forEach(["Range", 2, add(largest, 1)], at("i", at(1, "t")))]), 0],
+        "list<list<integer>>",
       ),
       0,
     ),

@@ -41,7 +41,3 @@ test("bigint mode takes the quotient of a sum written out (radixDigit)", () => {
   const quotient = ["Divide", ["Subtract", sum, ["Mod", sum, "b"]], "b"];
   expect(bigintOf({ x: "integer", b: "integer" }, quotient, { x: 7, b: 3 })).toBe("2");
 });
-
-test("bigint mode takes a list of lists as a parameter (the flat tables in statistics.ts predate this)", () => {
-  expect(bigintOf({ m: "list<list<integer>>" }, ["At", ["At", "m", 2], 1], { m: [[1, 2], [3]] })).toBe("3");
-});
